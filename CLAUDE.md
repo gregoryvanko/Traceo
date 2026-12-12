@@ -32,23 +32,25 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 ## Sécurité et authentification
 
 - Authentification par **identifiant (login) et mot de passe**. Inscription ouverte à tous.
-- **Toutes les API exigent un utilisateur authentifié**, sauf l'API d'authentification (et, par hypothèse, l'inscription : voir `Q-17` dans `docs/compte-utilisateur.md`). Un appel non authentifié est refusé.
+- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base (décision de Gregory, 12/12/2026).
+- **Toutes les API exigent un utilisateur authentifié, sauf ces API publiques** (décision de Gregory, 12/12/2026) :
+  1. l'authentification (connexion) ;
+  2. l'inscription ;
+  3. la **consultation en lecture seule des randonnées publiées par la communauté**. Un visiteur sans compte voit ces randonnées et ne peut rien faire d'autre.
+- Tout autre appel non authentifié est refusé.
 - Les routes d'administration sont réservées à l'administrateur, contrôlé côté serveur (pas seulement masqué dans l'interface).
 - L'identifiant et le mot de passe de l'**administrateur** sont dans le fichier `.env` et pris en compte au démarrage de l'application.
 
+- Variables `.env` de l'administrateur : **`ADMIN_LOGIN`** et **`ADMIN_PASSWORD`** (validé).
+
 ### Proposé, à confirmer par Gregory
 
-- Noms des variables : `ADMIN_LOGIN` et `ADMIN_PASSWORD` dans `.env`.
-- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API).
-- Mécanisme d'authentification de l'API, à choisir en tenant compte de l'app iOS :
-  1. **Jeton (ex. JWT) dans l'en-tête `Authorization`** : identique pour le web et iOS ; mais la révocation (déconnexion, suppression par l'admin) demande une liste de jetons révoqués ou des jetons courts.
-  2. **Session serveur stockée dans MongoDB, avec cookie pour le web et jeton opaque pour iOS** : révocation immédiate ; deux façons de transmettre l'identifiant de session.
-  3. **Jeton opaque stocké en base, en en-tête pour tous les clients** : simple et révocable ; une lecture en base à chaque appel.
-  L'option 3 est la plus simple pour couvrir web et iOS avec un seul mécanisme.
+- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API). Les jetons stockés en base sont aussi hachés, pour qu'une fuite de la base ne donne pas d'accès direct.
+- Durée de vie d'un jeton : à définir (ex. expiration après N jours d'inactivité).
 
 ## Journalisation (logs)
 
-Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Il faut enregistrer :
+Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** (décision de Gregory, 12/12/2026). Il faut enregistrer :
 
 - **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
@@ -58,7 +60,7 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 
 - Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
 - Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
-- Durée de conservation limitée avec purge automatique : les logs d'activité sont des données personnelles (RGPD). Voir `Q-24` dans `docs/administration.md`.
+- Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
 - `Q-27` : les erreurs survenues dans le navigateur (front) sont-elles envoyées au serveur pour être journalisées ?
 
 ## Interface

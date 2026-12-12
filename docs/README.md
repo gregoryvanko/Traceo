@@ -64,7 +64,7 @@ Le périmètre cible est **C**, construit progressivement :
 
 | Profil | Description |
 |---|---|
-| **Visiteur** (non connecté) | Peut seulement créer un compte ou se connecter (toutes les API sont authentifiées). |
+| **Visiteur** (non connecté) | Peut créer un compte, se connecter, et consulter en lecture seule les randonnées de la communauté. Rien d'autre. |
 | **Randonneur** (connecté) | Planifie, publie, reprend, met hors ligne. |
 | **Administrateur** | Défini dans `.env`. Gère les utilisateurs, lit les logs, et traite les signalements en phase B. |
 
