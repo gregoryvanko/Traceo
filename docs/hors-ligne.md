@@ -29,4 +29,4 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-13 | Source des tuiles hors ligne, largeur du couloir, niveaux de zoom ? | (a) fournisseur OSM tiers qui autorise le pré-téléchargement (payant au-delà d'un seuil) ; (b) tuiles auto-hébergées (coût d'infrastructure) ; (c) tuiles vectorielles stockées par zone. |
+| Q-13 | Source des tuiles hors ligne, largeur du couloir, niveaux de zoom ? Les deux fonds retenus (OSM standard et OpenTopoMap) passent par des serveurs publics ; OSM interdit le pré-téléchargement, et pour OpenTopoMap ce n'est pas confirmé. | (a) fournisseur OSM tiers qui autorise le pré-téléchargement (payant au-delà d'un seuil) ; (b) tuiles auto-hébergées (coût d'infrastructure) ; (c) tuiles vectorielles stockées par zone. |
