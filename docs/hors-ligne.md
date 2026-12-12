@@ -38,11 +38,12 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
+| H-27 | Hors des pays couverts par un modèle national, on se replie sur un modèle mondial d'environ 30 m. | Sinon, pas de courbes de niveau du tout dans ces zones. |
 | H-11 | Hors ligne, la consultation est en lecture seule. | Évite la gestion de conflits de synchronisation. |
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-42 | Courbes de niveau : quel modèle de terrain et quel intervalle ? | Modèle : jeu ouvert mondial à environ 30 m de résolution (ex. Copernicus GLO-30, licence à vérifier) ou modèle national plus précis selon le pays. Intervalle : 10 m (lisible en montagne, plus lourd) ou 20 m (plus léger). |
+| Q-43 | Quels pays couvrir avec un modèle national, et dans quel ordre ? | Commencer par les pays où Gregory randonne (ex. France, Belgique, Espagne) et ajouter les autres au fil de l'eau. Chaque source ajoute du travail : téléchargement, licence et attribution, conversion, et **raccord aux frontières** (les courbes de deux modèles différents ne se rejoignent pas exactement). |
 | Q-39 | Les deux fonds sont-ils mis hors ligne, ou un seul au choix ? | (a) au choix de l'utilisateur ; (b) toujours les deux (stockage doublé) ; (c) OpenTopoMap seulement. |
 
 ### Source des tuiles hors ligne : décision
@@ -51,7 +52,10 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 - **Zoom 19** : en vectoriel, les données s'arrêtent en général vers le zoom 14 ou 15 et restent nettes quand on agrandit jusqu'au zoom 19. La règle « jusqu'au zoom 19 » est donc respectée à l'écran sans télécharger ces niveaux.
 - **Stockage** : bien plus faible que l'estimation raster ci-dessus (à mesurer sur une vraie randonnée).
-- **Relief** : des **courbes de niveau** sont ajoutées au fond vectoriel, générées à partir d'un modèle numérique de terrain et hébergées elles aussi sur le serveur (décision de Gregory, 12/12/2026 ; `Q-42`).
+- **Relief** : des **courbes de niveau** sont ajoutées au fond vectoriel, générées à partir d'un modèle numérique de terrain et hébergées elles aussi sur le serveur (décision de Gregory, 12/12/2026).
+  - **Écart entre les courbes : 10 m.**
+  - **Source** : un **modèle national plus précis quand il existe** (France, Belgique, Espagne…), et un modèle mondial ouvert d'environ 30 m ailleurs (`H-27`, `Q-43`).
+  - Candidats à vérifier (licence, résolution, accès) : France, RGE ALTI de l'IGN ; Belgique, deux modèles régionaux (Wallonie et Flandre) ; Espagne, MDT du CNIG ; ailleurs, un modèle mondial type Copernicus GLO-30.
 - **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme troisième fond à côté d'OSM standard et d'OpenTopoMap (décision de Gregory, 12/12/2026).
 
 ### Options étudiées (12/12/2026)
