@@ -67,9 +67,10 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 
 On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env`, y compris dans les requêtes enregistrées (validé par Gregory, 12/12/2026).
 
+Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). **Cas non couvert** : une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) ne peut pas être enregistrée en base ; son traitement reste à préciser.
+
 ### Proposé, à confirmer par Gregory
 
-- Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
 - Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
 
 ## Interface
