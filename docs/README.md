@@ -1,0 +1,127 @@
+# Traceo : vue d'ensemble des spécifications fonctionnelles
+
+> Statut : **brouillon v0.2** (12/12/2026), à relire par Gregory.
+> Les specs décrivent **ce que** fait l'application. Les choix techniques sont dans `CLAUDE.md` à la racine du repo.
+> Chaque exigence garde un identifiant dont le préfixe indique sa phase : `A-xx` (planificateur), `B-xx` (communauté), `C-xx` (terrain hors ligne), `T-xx` (transverse). Les hypothèses sont notées `H-xx` et les questions ouvertes `Q-xx`.
+
+## 1. Vision
+
+Traceo est une web app qui permet de **planifier des randonnées d'un ou plusieurs jours** avec des **lieux de bivouac**, de **partager** traces et bivouacs au sein d'une **communauté**, puis de **consulter** sa randonnée sur le terrain, y compris sans réseau.
+
+L'utilisateur peut construire sa propre randonnée ou reprendre une randonnée publiée par la communauté, puis la « suivre », c'est-à-dire **la consulter et l'exporter** (GPX). La navigation en direct (guidage) relève d'une future application iOS distincte.
+
+## 2. Phases
+
+Le périmètre cible est **C**, construit progressivement :
+
+| Phase | Nom | Contenu résumé |
+|---|---|---|
+| **A** | Planificateur | Carte, construction de trace, étapes, bivouacs personnels, GPX, gestion de ses randonnées. |
+| **B** | Communauté | Publication, recherche, reprise d'une randonnée, bivouacs communautaires, avis, modération. |
+| **C1** | Terrain hors ligne | Mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
+
+## 3. Specs par fonctionnalité
+
+| Fichier | Fonctionnalité | Phases |
+|---|---|---|
+| [compte-utilisateur.md](compte-utilisateur.md) | Compte, données personnelles, profil public, favoris | A, B |
+| [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A |
+| [construction-trace.md](construction-trace.md) | Points de passage, routage sur sentiers, points libres | A, B |
+| [profil-et-statistiques.md](profil-et-statistiques.md) | Distance, dénivelé, durée, profil altimétrique | A |
+| [etapes.md](etapes.md) | Découpage en jours | A |
+| [bivouacs.md](bivouacs.md) | Bivouacs personnels et communautaires, POI | A, B |
+| [gpx.md](gpx.md) | Import et export GPX | A, B, C1 |
+| [mes-randonnees.md](mes-randonnees.md) | Liste, sauvegarde, consultation de ses randonnées | A |
+| [publication.md](publication.md) | Visibilité et publication d'une randonnée | B |
+| [recherche.md](recherche.md) | Découverte, recherche, fiches publiques | B |
+| [reprise-randonnee.md](reprise-randonnee.md) | Reprendre une randonnée existante | B |
+| [avis-et-moderation.md](avis-et-moderation.md) | Avis, signalements, modération | B |
+| [hors-ligne.md](hors-ligne.md) | Mise hors ligne d'une randonnée | C1 |
+| [position-gps.md](position-gps.md) | Position GPS et consultation sur le terrain | A, C1 |
+
+## 4. Hors périmètre (toutes phases)
+
+- Navigation en direct, guidage vocal, alertes de hors-trace, enregistrement de trace en temps réel : **future app iOS**.
+- **Réglementation** du bivouac (parcs nationaux, réserves, arrêtés locaux) : **reportée**.
+- Validation officielle des bivouacs : ce sont des points communautaires, sans garantie.
+- Réservation de refuges, météo, messagerie entre utilisateurs, monétisation (voir `Q-12`).
+
+## 5. Glossaire
+
+| Terme | Définition |
+|---|---|
+| **Randonnée** | Objet principal : un itinéraire complet, sur un ou plusieurs jours, avec titre, description, trace, étapes et bivouacs. |
+| **Trace** | Ligne continue du parcours (suite de coordonnées, avec altitude quand elle est connue). |
+| **Point de passage** | Point placé par l'utilisateur pour façonner la trace. |
+| **Segment** | Portion de trace entre deux points de passage, en mode *routé* (sur sentiers) ou *libre* (ligne droite). |
+| **Étape** | Portion de randonnée correspondant à une journée. |
+| **Bivouac** | Point où l'on peut passer la nuit, **personnel** ou **communautaire**. Jamais validé officiellement. |
+| **POI** | Point d'intérêt facultatif (eau, point de vue, passage délicat…). |
+| **Mise hors ligne** | Action qui rend une randonnée consultable sans réseau sur l'appareil. |
+
+## 6. Utilisateurs et contextes d'usage
+
+| Profil | Description |
+|---|---|
+| **Visiteur** (non connecté) | Découvre l'app ; accès aux contenus publics selon `Q-03`. |
+| **Randonneur** (connecté) | Planifie, publie, reprend, met hors ligne. |
+| **Modérateur / admin** | Traite les signalements (phase B). |
+
+| Contexte | Appareil | Usage principal |
+|---|---|---|
+| Préparation | Desktop | Construire, éditer, découper en étapes, placer les bivouacs, importer/exporter. |
+| Préparation légère | iPad | Consulter, retoucher, rechercher dans la communauté. |
+| Terrain | iPhone | Consulter hors ligne, voir sa position, exporter le GPX. |
+
+## 7. Exigences transverses
+
+- **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop).
+- **T-02 Responsive** : mises en page téléphone (portrait prioritaire), tablette, desktop. Sur téléphone, la carte occupe l'écran et les panneaux s'ouvrent en tiroir.
+- **T-04 Langue** : interface en français (multilingue : `Q-11`).
+- **T-05 Unités** : kilomètres, mètres, heures/minutes.
+- **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
+
+Les exigences T-03 (carte), T-06 et T-07 (compte), T-09 (routage) sont dans leur spec respective.
+
+## 8. Critères de fin de phase
+
+**Phase A**
+1. Sur desktop, un utilisateur crée une randonnée de 3 jours mêlant segments routés et libres, avec 2 bivouacs, sans aide.
+2. Il exporte le GPX et l'ouvre dans une application tierce ; trace, étapes et bivouacs sont présents.
+3. Il réimporte ce GPX dans Traceo et retrouve une randonnée équivalente.
+4. Il consulte la randonnée sur son iPhone (en ligne).
+
+**Phase B**
+1. Un utilisateur publie une randonnée et deux bivouacs ; un second utilisateur les trouve par la carte et par recherche texte.
+2. Le second reprend la randonnée, la modifie, et l'original reste inchangé.
+3. Un avis et un signalement sont possibles ; un modérateur traite le signalement.
+
+**Phase C1**
+1. En mode avion, sur iPhone, la PWA installée s'ouvre sur une randonnée mise hors ligne, affiche la carte de la zone, la trace, les bivouacs et la position GPS.
+2. L'export GPX fonctionne en mode avion.
+3. La taille estimée et la taille réelle d'une randonnée de 3 jours sont affichées et cohérentes.
+
+## 9. Hypothèses et questions transverses
+
+Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
+
+| Id | Hypothèse | Pourquoi elle compte |
+|---|---|---|
+| H-01 | Le public est d'abord francophone et européen (Alpes, Pyrénées…). | Langue, unités, couverture des données de sentiers. |
+| H-12 | « Suivre » signifie consulter et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
+
+| Id | Question | Options possibles |
+|---|---|---|
+| Q-11 | Langues de l'interface ? | Français seul au départ, ou français + anglais. |
+| Q-12 | Modèle économique ? | Gratuit, freemium, dons. Les quotas des services hébergés (routage, tuiles) ont un coût au-delà de l'usage gratuit. |
+
+**Ambiguïté** : la planification est prévue sur desktop et la consultation sur mobile. Les specs permettent aussi une consultation sur desktop et une retouche légère sur iPad. À confirmer que l'édition sur iPhone n'est pas attendue.
+
+## 10. Contraintes externes connues
+
+| Source | Contrainte | Specs concernées |
+|---|---|---|
+| Politique d'usage des tuiles OSM ([lien](https://operations.osmfoundation.org/policies/tiles/)) | Hors ligne et pré-téléchargement interdits sur `tile.openstreetmap.org` ; attribution visible obligatoire ; application identifiable. | carte, hors-ligne |
+| OpenRouteService, API hébergée ([restrictions](https://giscience.github.io/openrouteservice/hosted-api-restrictions)) | Au plus 50 points de passage par requête ; quotas d'usage selon le plan. | construction-trace |
+| Licence ODbL des données OSM | Les traces routées sont dérivées de données ODbL. | gpx, publication |
+| PWA sur iOS | Stockage hors ligne et position soumis aux règles du navigateur d'Apple (espace, éviction possible). | hors-ligne, position-gps |
