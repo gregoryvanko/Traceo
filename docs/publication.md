@@ -10,6 +10,7 @@ Phase : **B**. Retour à la [vue d'ensemble](README.md). La publication des bivo
   Pas de lien secret, pas de partage à des personnes précises.
 - **B-02** Publier demande un minimum d'informations : titre, description, région (déduite de la trace si possible), photos facultatives (mêmes règles que pour les bivouacs : 3 au maximum, configurable ; voir [bivouacs.md](bivouacs.md)).
 - **B-03** Dépublier retire la randonnée des recherches. Les copies déjà faites par d'autres utilisateurs restent chez eux (`H-09`).
+- **B-07b** Licence : en publiant, l'utilisateur accorde à Traceo une **licence d'utilisation non exclusive, gratuite et sans limite de durée** sur ses contenus (traces, textes, bivouacs, photos), comme indiqué dans les [CGU](cgu.md) (décision de Gregory, 12/12/2026).
 - **B-06** Chaque contenu publié affiche son auteur (pseudo) et sa date.
 
 ## Hypothèses et questions
@@ -20,4 +21,4 @@ Phase : **B**. Retour à la [vue d'ensemble](README.md). La publication des bivo
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-16 | Licence des contenus publiés (traces, textes, photos) ? | Traces routées dérivées de données ODbL ; licence des textes et photos à définir dans les CGU. |
+| Q-49 | Les traces routées sont calculées à partir des données OpenStreetMap (licence ODbL). Une licence propriétaire sur ces traces est-elle compatible avec l'ODbL ? | L'attribution OSM est conservée partout dans tous les cas. À faire vérifier par une personne compétente en droit avant l'ouverture publique. |
