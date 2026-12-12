@@ -32,7 +32,7 @@ Estimation grossière, à vérifier sur un vrai cas. **Hypothèses** : randonné
 | 0 à 18 | 5 200 | 80 à 200 Mo |
 | 0 à 19 (zoom max d'OSM standard) | 17 000 | 250 à 700 Mo |
 
-Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : chaque niveau multiplie le nombre de tuiles par 2 à 4. Si les deux fonds (OSM et OpenTopoMap) sont mis hors ligne, le stockage s'additionne. Le stockage d'une PWA sur iOS est limité et peut être vidé par le système : à vérifier en phase C1.
+Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : chaque niveau multiplie le nombre de tuiles par 2 à 4. Cette estimation concerne des tuiles raster ; elle reste ici à titre de comparaison, puisque seul le fond vectoriel est mis hors ligne. Le stockage d'une PWA sur iOS est limité et peut être vidé par le système : à vérifier en phase C1.
 
 ## Hypothèses et questions
 
@@ -43,9 +43,10 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-39 | Les deux fonds sont-ils mis hors ligne, ou un seul au choix ? | (a) au choix de l'utilisateur ; (b) toujours les deux (stockage doublé) ; (c) OpenTopoMap seulement. |
 
 ### Source des tuiles hors ligne : décision
+
+**Seul le fond vectoriel est disponible hors ligne** ; OSM standard et OpenTopoMap restent utilisables en ligne uniquement (décision de Gregory, 12/12/2026).
 
 **Tuiles vectorielles auto-hébergées** sur le serveur de Gregory (par ex. un fichier PMTiles de la région, généré par Protomaps), affichées avec un plugin Leaflet (décision de Gregory, 12/12/2026). Conséquences :
 
