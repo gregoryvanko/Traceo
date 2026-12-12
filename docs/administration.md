@@ -13,6 +13,7 @@ La journalisation technique (ce qui est enregistré et comment) est dans `CLAUDE
 - **ADM-04 Suppression** : l'administrateur peut supprimer un utilisateur et les données le concernant. **Exceptions conservées** (décision de Gregory, 12/12/2026) : ses **bivouacs publiés** et ses **randonnées publiées**, affichés sous le libellé « Utilisateur supprimé » (sans pseudo), ainsi que les copies faites par d'autres (elles appartiennent à ceux qui les ont faites). Ses randonnées privées et ses bivouacs privés sont supprimés.
 - **ADM-08** Seul l'administrateur peut modifier ou dépublier les contenus conservés d'un utilisateur supprimé. Mêmes règles que la suppression par l'utilisateur lui-même (voir [compte-utilisateur.md](compte-utilisateur.md), `T-07`, [CGU](cgu.md)). La suppression est confirmée avant d'être exécutée et elle est définitive.
 - **ADM-07** Les logs sont effacés automatiquement après **90 jours**, durée configurable dans `.env`.
+- **ADM-11** Quand un utilisateur est supprimé (par lui-même ou par l'admin), **ses logs sont supprimés** avec lui (décision de Gregory, 12/12/2026 ; `H-38`).
 - **ADM-05 Lecture des logs** : l'administrateur dispose d'une interface pour lire les logs de l'application : appels au serveur et aux API, activités des utilisateurs, erreurs.
 - **ADM-06** Dans l'interface de logs, l'administrateur peut filtrer par type (appel, activité, erreur), par utilisateur et par période (`H-14`).
 - **B-33** En phase B, l'administrateur traite aussi les signalements (voir [avis-et-moderation.md](avis-et-moderation.md)).
@@ -21,11 +22,11 @@ La journalisation technique (ce qui est enregistré et comment) est dans `CLAUDE
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
+| H-38 | La suppression elle-même reste journalisée, sans pseudo ni e-mail (ex. « compte supprimé par l'administrateur », avec la date). | Garder une trace de l'action sans conserver de donnée personnelle. |
 | H-13 | L'administration arrive dès la phase A, puisque les comptes existent dès A. | Ajoute du travail à la première phase. |
 | H-14 | L'interface de logs propose des filtres simples. La demande dit seulement « lire les logs ». | Sans filtre, les logs deviennent vite illisibles. |
 | H-08 | La modération (phase B) est assurée par l'administrateur. | Un seul rôle à privilège, pas de rôle « modérateur » distinct. |
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-23 | Les logs concernant un utilisateur supprimé : supprimés ou anonymisés avec lui ? | (a) supprimés ; (b) anonymisés (utile pour l'historique des erreurs) ; (c) conservés jusqu'à leur effacement à 90 jours. |
 | Q-25 | L'admin peut-il aussi suspendre un compte sans le supprimer, ou réinitialiser un mot de passe ? | Non demandé. La réinitialisation passe par e-mail (`T-16`) ; une réinitialisation par l'admin servirait seulement de secours. |
