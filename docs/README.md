@@ -24,6 +24,8 @@ Le périmètre cible est **C**, construit progressivement :
 
 | Fichier | Fonctionnalité | Phases |
 |---|---|---|
+| [landing-page.md](landing-page.md) | Page d'accueil, connexion, inscription, accès visiteur | A |
+| [cgu.md](cgu.md) | Contenu attendu des CGU (RGPD, logs, licences) | A |
 | [compte-utilisateur.md](compte-utilisateur.md) | Inscription, connexion, données personnelles, profil public, favoris | A, B |
 | [administration.md](administration.md) | Gestion des utilisateurs, lecture des logs | A |
 | [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A |
