@@ -16,9 +16,9 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
   Eau, abri et terrain plat se renseignent par **oui / non / inconnu**, la capacité par un **nombre** (validé par Gregory, 12/12/2026).
   Les attributs de la liste servent aux filtres de recherche ; les remarques ne sont pas filtrables.
 - **A-52** Ajouter des photos à un bivouac (décisions de Gregory, 12/12/2026) :
-  - **3 photos au maximum**, nombre **configurable** (`H-35`) ;
+  - **3 photos au maximum**, par bivouac comme par randonnée, avec **la même limite et le même réglage** (`MAX_PHOTOS` dans `.env`) ;
   - formats acceptés : **JPEG et PNG uniquement**, **5 Mo au maximum** par photo. Le HEIC des iPhone n'est pas accepté ; Safari sur iPhone convertit souvent la photo en JPEG à l'envoi (à vérifier) ;
-  - la **position GPS contenue dans les métadonnées EXIF est retirée** à l'envoi (`H-36`) ;
+  - **toutes les métadonnées sont retirées sauf la localisation GPS**, qui est conservée (décisions de Gregory, 12/12/2026 ; `Q-46`) ;
   - l'utilisateur accorde à Traceo une **licence d'utilisation** non exclusive, gratuite et sans limite de durée sur ses photos, inscrite dans les [CGU](cgu.md) (décisions de Gregory, 12/12/2026).
 - **A-53** En phase A, les bivouacs sont **privés** : seul leur auteur les voit.
 - **A-54** Ajouter des POI facultatifs le long de la trace, choisis dans une **liste fermée** de trois types : **eau, point de vue, danger**, avec un champ libre « remarques » D'autres types pourront être ajoutés plus tard (décisions de Gregory, 12/12/2026).
@@ -34,15 +34,11 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
 - **B-31** Un bivouac affiche la date du dernier avis, pour juger de la fraîcheur de l'information.
 - **B-34** À la publication d'un bivouac proche d'un bivouac existant (distance à définir), proposer de rejoindre l'existant plutôt que d'en créer un nouveau.
 
-## Hypothèses, questions et ambiguïtés
-
-| Id | Hypothèse | Pourquoi elle compte |
-|---|---|---|
-| H-35 | Le maximum de 3 photos s'applique par bivouac et par randonnée ; il est réglé dans `.env` (ex. `MAX_PHOTOS`). | « Configurable » ne dit pas où ni pour quels contenus. |
-| H-36 | « Faut-il retirer la position EXIF » est lu comme « il faut la retirer ». Les autres métadonnées EXIF (appareil, date) sont aussi retirées, sauf décision contraire. | La position d'une photo peut révéler un lieu personnel. |
+## Questions et ambiguïtés
 
 
 | Id | Question | Options possibles |
 |---|---|---|
+| Q-46 | La position GPS des photos est conservée : est-elle visible des autres (dans le fichier téléchargeable ou affichée), ou seulement stockée ? Une photo prise ailleurs que sur le bivouac (domicile, voiture) révélerait ce lieu. | (a) conservée en interne, retirée des photos servies aux autres ; (b) conservée et visible, avec un avertissement à l'envoi ; (c) conservée seulement si elle est proche du bivouac ou de la trace. |
 
 **Ambiguïté** : le besoin initial parle de *zones* de bivouac, la décision retenue parle de *points*. Cette spec modélise des **points**. Une zone (polygone, ex. « bivouac toléré dans ce vallon ») serait un ajout futur.

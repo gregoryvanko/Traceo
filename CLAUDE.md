@@ -22,6 +22,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 - Nom de la variable : `MONGODB_URI` dans `.env`.
 - Le fichier `.env` n'est pas versionné ; un `.env.example` sans secret documente les variables attendues.
+- `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
 
 ## API
@@ -69,7 +70,6 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 - Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
 - Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
 - Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
-- Nombre maximal de photos par bivouac ou randonnée : `MAX_PHOTOS` dans `.env` (défaut 3).
 - `Q-27` : les erreurs survenues dans le navigateur (front) sont-elles envoyées au serveur pour être journalisées ?
 
 ## Interface
