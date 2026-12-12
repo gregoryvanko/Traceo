@@ -9,7 +9,7 @@ L'administration des comptes est décrite dans [administration.md](administratio
 - **T-11 Authentification** : un utilisateur se connecte avec un **identifiant (login) et un mot de passe**.
 - **T-06** L'accès à l'application se fait par authentification. Seules exceptions : l'inscription, la connexion, et la **consultation et la recherche de tout le contenu public** par un visiteur sans compte, qui ne peut ni créer, ni copier, ni exporter (voir [recherche.md](recherche.md)).
 - **T-12** Un utilisateur peut se déconnecter.
-- **T-07** Un utilisateur peut exporter ses données et supprimer son compte. À la suppression, **ses randonnées publiées et ses bivouacs publiés restent**, ainsi que les copies faites par d'autres ; ils s'affichent **avec le nom de l'utilisateur supprimé** (`Q-28`). **Ses randonnées privées sont supprimées** (décisions de Gregory, 12/12/2026 ; `H-20`). Ses autres données sont supprimées (`H-16`).
+- **T-07** Un utilisateur peut exporter ses données et supprimer son compte. À la suppression, **ses randonnées publiées et ses bivouacs publiés restent**, ainsi que les copies faites par d'autres ; ils s'affichent **sous le libellé « Utilisateur supprimé » (sans pseudo)** (décision : libellé « Utilisateur supprimé », sans pseudo). **Ses randonnées privées sont supprimées** (décisions de Gregory, 12/12/2026 ; `H-20`). Ses autres données sont supprimées (`H-16`).
 - **B-40** Profil public minimal : pseudo, avatar facultatif, randonnées et bivouacs publiés. « Public » signifie ici visible par les autres utilisateurs connectés (`Q-03`).
 - **B-41** Favoris : enregistrer une randonnée ou un bivouac public sans le copier.
 
@@ -23,7 +23,7 @@ L'administration des comptes est décrite dans [administration.md](administratio
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-28 | « Avec le nom de l'utilisateur supprimé » : garder son pseudo, ou afficher le libellé « Utilisateur supprimé » ? Et qui peut encore modifier ces contenus ? | (a) pseudo conservé ; (b) libellé « Utilisateur supprimé » ; (c) pseudo suivi de « (compte supprimé) ». Pour la modification : personne, ou l'administrateur seul. |
-| Q-30 | **Tension RGPD** : « supprimer l'utilisateur et toutes les données le concernant » (admin) et le droit à l'effacement s'opposent à la conservation de ses contenus sous son pseudo. | (a) conserver, mais anonymiser l'auteur ; (b) conserver le pseudo, en l'annonçant clairement à l'inscription et à la suppression ; (c) laisser l'utilisateur choisir à la suppression. |
+| Q-28 | Qui peut encore modifier ou dépublier les contenus affichés « Utilisateur supprimé » ? | (a) personne, ils sont figés ; (b) l'administrateur seul. |
+| Q-30 | **RGPD, tension réduite** : l'auteur est anonymisé (« Utilisateur supprimé »), mais les textes et photos conservés peuvent encore contenir des données personnelles (nom dans une description, visage sur une photo). | (a) l'annoncer dans les CGU, à l'inscription et à la suppression du compte ; (b) laisser l'utilisateur supprimer aussi ses contenus publiés s'il le demande ; (c) supprimer les photos et garder le reste. |
 | Q-18 | Mot de passe oublié : faut-il une réinitialisation ? | (a) par e-mail (il faut alors collecter et vérifier l'e-mail, et un service d'envoi) ; (b) réinitialisation par l'admin ; (c) rien au départ. |
 | Q-19 | Quelles règles pour l'identifiant et le mot de passe ? | Identifiant = e-mail ou pseudo libre ; longueur minimale du mot de passe ; limitation des tentatives de connexion. |
