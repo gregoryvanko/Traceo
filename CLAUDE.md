@@ -52,7 +52,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ## Services externes
 
-- **Routage** : **BRouter**, en remplacement d'OpenRouteService (décision de Gregory, 12/12/2026). Par hypothèse, hébergé sur le serveur de Gregory dans un container Docker, avec les données de routage des régions couvertes (au minimum France, Belgique, Espagne, Luxembourg). Adresse dans `.env` : `BROUTER_URL`. Les appels passent par le backend.
+- **Routage** : **BRouter**, en remplacement d'OpenRouteService (décision de Gregory, 12/12/2026). Par hypothèse, hébergé sur le serveur de Gregory dans un container Docker, avec les données de routage des régions couvertes (au minimum France, Belgique, Espagne, Luxembourg). Adresse dans `.env` : `BROUTER_URL`. Les appels passent par le backend. Profil de marche avec le paramètre `hiking_routes_preference`, dont la valeur est réglée par l'admin depuis l'interface et stockée en base (voir `docs/administration.md`, ADM-13).
 - **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026), avec la clé **`ORS_API_KEY`** dans `.env` (validé). ORS ne sert plus qu'au géocodage.
 
 - **Fond vectoriel** : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), avec **courbes de niveau tous les 10 m** générées à partir de modèles de terrain (nationaux pour France, Belgique, Espagne, Luxembourg ; mondial ailleurs ; ajout d'autres pays prévu pays par pays), affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Il sert au **hors ligne** (phase C1) et peut aussi être **choisi en ligne** comme troisième fond. Détails : `docs/hors-ligne.md`.

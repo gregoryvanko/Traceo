@@ -6,7 +6,7 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 
 - **A-10** Créer une nouvelle randonnée (titre obligatoire, description facultative).
 - **A-11** Ajouter un point de passage par clic/tap sur la carte. Le premier point est le départ.
-- **A-12** **Mode routé** : entre deux points de passage, la trace suit les sentiers calculés par **BRouter**, avec un profil de randonnée pédestre (décision de Gregory, 12/12/2026, en remplacement d'OpenRouteService ; `H-39`, `Q-48`).
+- **A-12** **Mode routé** : entre deux points de passage, la trace suit les sentiers calculés par **BRouter**, avec un profil de randonnée pédestre utilisant le paramètre **`hiking_routes_preference`** (préférence pour les itinéraires de randonnée balisés). Sa valeur est **réglable par l'administrateur** dans une interface d'administration (voir [administration.md](administration.md), `ADM-13`) (décisions de Gregory, 12/12/2026, BRouter en remplacement d'OpenRouteService ; `H-39`, `H-41`).
 - **A-13** **Mode libre** : entre deux points de passage, la trace est une ligne droite (hors sentier, passage non cartographié).
 - **A-14** Le mode est choisi **par segment** : un mode par défaut s'applique aux nouveaux points, et l'utilisateur peut changer le mode d'un segment existant (`H-04`).
 - **A-15** Déplacer un point de passage par glisser-déposer ; les segments adjacents sont recalculés.
@@ -34,8 +34,8 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 | H-03 | Une randonnée a un seul auteur ; pas d'édition collaborative. | La co-planification entre amis est un usage plausible. |
 | H-04 | Le mode routé/libre se choisit segment par segment. | Simple pour l'utilisateur, mais à valider. |
 | H-39 | BRouter est **hébergé sur le serveur de Gregory** (container Docker), avec les données des régions couvertes, au minimum France, Belgique, Espagne et Luxembourg. | « Remplacement » ne dit pas où il tourne ; le serveur public brouter.de n'est pas prévu pour un usage applicatif intensif. |
+| H-41 | Le profil utilisé est un profil de marche qui expose `hiking_routes_preference` (ce paramètre vient de la famille de profils *Walking/Hiking* de [poutnikl](https://github.com/poutnikl/Brouter-profiles/wiki), à vérifier). Les autres paramètres du profil gardent leurs valeurs par défaut. | Seul ce paramètre a été demandé ; en exposer d'autres compliquerait l'écran d'admin. |
 | H-40 | En cas d'indisponibilité de BRouter, les nouveaux segments passent en mode libre et sont signalés ; ils peuvent être recalculés plus tard. | Plus de quota avec un BRouter auto-hébergé, mais le service peut tomber. |
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-48 | Quel profil BRouter ? | BRouter propose plusieurs profils de marche (dont un profil montagne) et permet d'écrire le sien. À choisir après essais sur des itinéraires connus. |
