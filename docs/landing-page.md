@@ -19,7 +19,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 ### Authentification
 
 - **LP-10** Depuis la landing page, un visiteur peut **se connecter** (identifiant et mot de passe).
-- **LP-11** Depuis la landing page, un visiteur peut **créer un compte** (inscription ouverte à tous). L'inscription demande d'**accepter les CGU** (voir [cgu.md](cgu.md)).
+- **LP-11** Depuis la landing page, un visiteur peut **créer un compte** (inscription ouverte à tous). L'inscription demande un pseudo, un mot de passe et une **adresse e-mail vérifiée**, et d'**accepter les CGU** (voir [cgu.md](cgu.md)).
 - **LP-12** Après connexion ou inscription, l'utilisateur arrive dans l'application dans l'écran **« Mes randonnées »** (décision de Gregory, 12/12/2026).
 - **LP-15** Un utilisateur **déjà connecté** ne repasse pas par la landing page : il arrive **directement dans l'application, sur « Mes randonnées »**, y compris quand il rouvre la PWA (décision de Gregory, 12/12/2026).
 - **LP-13** Un message d'erreur clair s'affiche si la connexion échoue, sans préciser si c'est l'identifiant ou le mot de passe qui est faux (pour ne pas révéler l'existence d'un compte).
@@ -34,7 +34,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 
 - **LP-30** Respecter la charte : minimaliste, tons bleu, noir et blanc (`T-13`).
 - **LP-31** Responsive : iPhone, iPad, desktop.
-- **LP-32** Pied de page : lien vers les **CGU**, attribution « © OpenStreetMap contributors » si une carte est affichée.
+- **LP-32** Pied de page : liens vers les **CGU** et la **politique de confidentialité**, attribution « © OpenStreetMap contributors » si une carte est affichée.
 - **LP-33** La landing page est publique : elle n'exige aucune authentification.
 
 ## Hypothèses et questions

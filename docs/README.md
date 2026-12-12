@@ -25,12 +25,13 @@ Le périmètre cible est **C**, construit progressivement :
 | Fichier | Fonctionnalité | Phases |
 |---|---|---|
 | [landing-page.md](landing-page.md) | Page d'accueil, connexion, inscription, accès visiteur | A |
-| [cgu.md](cgu.md) | Contenu attendu des CGU (RGPD, logs, licences) | A |
+| [cgu.md](cgu.md) | Contenu attendu des CGU (licences, bivouacs, modération) | A |
+| [confidentialite.md](confidentialite.md) | Contenu attendu de la politique de confidentialité (RGPD) | A |
 | [compte-utilisateur.md](compte-utilisateur.md) | Inscription, connexion, données personnelles, profil public, favoris | A, B |
 | [administration.md](administration.md) | Gestion des utilisateurs, lecture des logs | A |
 | [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A |
 | [construction-trace.md](construction-trace.md) | Points de passage, routage sur sentiers, points libres | A, B |
-| [profil-et-statistiques.md](profil-et-statistiques.md) | Distance, dénivelé, durée, profil altimétrique | A |
+| [profil-et-statistiques.md](profil-et-statistiques.md) | Distance, dénivelé, profil altimétrique (durée et difficulté : plus tard) | A |
 | [etapes.md](etapes.md) | Découpage en jours | A |
 | [bivouacs.md](bivouacs.md) | Bivouacs personnels et communautaires, POI | A, B |
 | [gpx.md](gpx.md) | Import et export GPX | A, B, C1 |
@@ -47,7 +48,8 @@ Le périmètre cible est **C**, construit progressivement :
 - Navigation en direct, guidage vocal, alertes de hors-trace, enregistrement de trace en temps réel : **future app iOS**.
 - **Réglementation** du bivouac (parcs nationaux, réserves, arrêtés locaux) : **reportée**.
 - Validation officielle des bivouacs : ce sont des points communautaires, sans garantie.
-- Réservation de refuges, météo, messagerie entre utilisateurs, monétisation (voir `Q-12`).
+- Durée estimée de marche et difficulté : **plus tard**.
+- Réservation de refuges, météo, messagerie entre utilisateurs, monétisation : l'application est **gratuite pour le moment** (décision de Gregory, 12/12/2026).
 
 ## 5. Glossaire
 
@@ -72,18 +74,19 @@ Le périmètre cible est **C**, construit progressivement :
 
 | Contexte | Appareil | Usage principal |
 |---|---|---|
-| Préparation | Desktop | Construire, éditer, découper en étapes, placer les bivouacs, importer/exporter. |
-| Préparation légère | iPad | Consulter, retoucher, rechercher dans la communauté. |
+| Préparation | Desktop | Construire, éditer, découper en étapes, placer les bivouacs, importer/exporter. Usage principal pour planifier. |
+| Préparation | iPad, iPhone | **Mêmes possibilités d'édition qu'au desktop**, au doigt (décision de Gregory, 12/12/2026). |
 | Terrain | iPhone | Consulter hors ligne, voir sa position, exporter le GPX. |
 
 ## 7. Exigences transverses
 
 - **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop).
 - **T-02 Responsive** : mises en page téléphone (portrait prioritaire), tablette, desktop. Sur téléphone, la carte occupe l'écran et les panneaux s'ouvrent en tiroir.
-- **T-04 Langue** : interface en français (multilingue : `Q-11`).
+- **T-14 Édition tactile** : toutes les fonctions d'édition (trace, étapes, bivouacs, POI) sont utilisables sur iPad et iPhone, au doigt. Aucune action ne dépend du survol ou du clic droit. Détails dans [construction-trace.md](construction-trace.md).
+- **T-04 Langues** : interface en **français et en anglais**. Le **français est la langue par défaut** ; l'utilisateur peut passer en anglais Les textes saisis par les utilisateurs (titres, descriptions, avis) ne sont pas traduits (décisions de Gregory, 12/12/2026).
 - **T-05 Unités** : kilomètres, mètres, heures/minutes.
 - **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
-- **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions et à la trace, le noir au texte, le blanc au fond (`H-15`).
+- **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions, le noir au texte, le blanc au fond. Hors carte, seuls les **messages d'erreur** peuvent utiliser une couleur d'alerte (rouge) (validé par Gregory, 12/12/2026). **Cette palette ne s'applique pas aux éléments sur la carte** (trace, étapes, bivouacs, POI, position) : ils ont leurs propres couleurs, choisies pour être lisibles et distinctes (décision de Gregory, 12/12/2026).
 
 Les exigences T-03 (carte), T-06, T-07, T-10 à T-12 (compte), T-09 (routage) sont dans leur spec respective.
 
@@ -105,7 +108,7 @@ Les exigences T-03 (carte), T-06, T-07, T-10 à T-12 (compte), T-09 (routage) so
 2. L'export GPX fonctionne en mode avion.
 3. La taille estimée et la taille réelle d'une randonnée de 3 jours sont affichées et cohérentes.
 
-## 9. Hypothèses et questions transverses
+## 9. Hypothèses transverses
 
 Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 
@@ -113,21 +116,15 @@ Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 |---|---|---|
 | H-01 | Le public est d'abord francophone et européen (Alpes, Pyrénées…). | Langue, unités, couverture des données de sentiers. |
 | H-12 | « Suivre » signifie consulter et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
-| H-15 | Répartition des couleurs proposée : bleu pour les actions et la trace, noir pour le texte, blanc pour le fond. | Sur une carte, les étapes, bivouacs et POI ont besoin de couleurs distinctes ; trois tons peuvent manquer (`Q-26`). |
 
-| Id | Question | Options possibles |
-|---|---|---|
-| Q-11 | Langues de l'interface ? | Français seul au départ, ou français + anglais. |
-| Q-26 | La palette bleu/noir/blanc s'applique-t-elle aussi aux éléments sur la carte (étapes colorées, types de POI, alertes, erreurs) ? | (a) nuances de bleu uniquement ; (b) bleu/noir/blanc pour l'interface, couleurs fonctionnelles autorisées sur la carte et pour les erreurs (ex. rouge). |
-| Q-12 | Modèle économique ? | Gratuit, freemium, dons. Les quotas des services hébergés (routage, tuiles) ont un coût au-delà de l'usage gratuit. |
-
-**Ambiguïté** : la planification est prévue sur desktop et la consultation sur mobile. Les specs permettent aussi une consultation sur desktop et une retouche légère sur iPad. À confirmer que l'édition sur iPhone n'est pas attendue.
+**Décidé** : l'édition d'une randonnée est possible sur desktop, iPad et iPhone (Gregory, 12/12/2026).
 
 ## 10. Contraintes externes connues
 
 | Source | Contrainte | Specs concernées |
 |---|---|---|
 | Politique d'usage des tuiles OSM ([lien](https://operations.osmfoundation.org/policies/tiles/)) | Hors ligne et pré-téléchargement interdits sur `tile.openstreetmap.org` ; attribution visible obligatoire ; application identifiable. | carte, hors-ligne |
-| OpenRouteService, API hébergée ([restrictions](https://giscience.github.io/openrouteservice/hosted-api-restrictions)) | Au plus 50 points de passage par requête ; quotas d'usage selon le plan. | construction-trace |
+| OpenRouteService, API hébergée, géocodage uniquement ([restrictions](https://giscience.github.io/openrouteservice/hosted-api-restrictions)) | Quotas d'usage selon le plan. | carte |
+| BRouter, auto-hébergé | Données de routage à télécharger par région et à mettre à jour ; disponibilité dépend du serveur de Gregory. | construction-trace |
 | Licence ODbL des données OSM | Les traces routées sont dérivées de données ODbL. | gpx, publication |
 | PWA sur iOS | Stockage hors ligne et position soumis aux règles du navigateur d'Apple (espace, éviction possible). | hors-ligne, position-gps |

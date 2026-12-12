@@ -22,6 +22,9 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 - Nom de la variable : `MONGODB_URI` dans `.env`.
 - Le fichier `.env` n'est pas versionné ; un `.env.example` sans secret documente les variables attendues.
+- `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
+- Envoi des e-mails (vérification, réinitialisation du mot de passe) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (validé). Le lien de réinitialisation est un jeton à usage unique, stocké haché, valable 1 heure.
+- La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
 
 ## API
@@ -47,20 +50,27 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 - Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API). - Durée de vie d'un jeton : à définir (ex. expiration après N jours d'inactivité).
 
+## Services externes
+
+- **Routage** : **BRouter**, en remplacement d'OpenRouteService (décision de Gregory, 12/12/2026). Hébergé sur le serveur de Gregory dans un container Docker (validé), avec les données de routage des régions couvertes (au minimum France, Belgique, Espagne, Luxembourg). Adresse dans `.env` : `BROUTER_URL`. Les appels passent par le backend. Profil officiel `hiking-mountain` ; ses paramètres (`hiking_routes_preference`, `SAC_scale_limit`, `SAC_scale_preferred`, `consider_*`, `iswet`, `allow_steps`, `allow_ferries`) sont réglés globalement par l'admin depuis l'interface et stockés en base (voir `docs/administration.md`, ADM-13).
+- **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026), avec la clé **`ORS_API_KEY`** dans `.env` (validé). ORS ne sert plus qu'au géocodage.
+
+- **Fond vectoriel** : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), avec **courbes de niveau tous les 10 m** générées à partir de modèles de terrain (nationaux pour France, Belgique, Espagne, Luxembourg ; mondial ailleurs ; ajout d'autres pays prévu pays par pays), affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Il sert au **hors ligne** (phase C1) et peut aussi être **choisi en ligne** comme troisième fond. Détails : `docs/hors-ligne.md`.
+- Les appels à ORS et à BRouter passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ces services. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
+
 ## Journalisation (logs)
 
 Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** (décision de Gregory, 12/12/2026). Il faut enregistrer :
 
 - **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
-- **Toutes les erreurs**, côté serveur (et côté front si possible : `Q-27`).
+- **Toutes les erreurs côté serveur.** Les erreurs survenues dans le navigateur ne sont **pas** journalisées (décision de Gregory, 12/12/2026).
 
 ### Proposé, à confirmer par Gregory
 
 - Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
 - Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
 - Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
-- `Q-27` : les erreurs survenues dans le navigateur (front) sont-elles envoyées au serveur pour être journalisées ?
 
 ## Interface
 

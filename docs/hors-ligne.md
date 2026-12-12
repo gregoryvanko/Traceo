@@ -6,7 +6,7 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 
 - **C-01** Depuis une randonnée (personnelle ou copiée), action « Rendre disponible hors ligne ».
 - **C-02** Sont stockés sur l'appareil : la trace, les étapes, les bivouacs et POI de la randonnée, leurs descriptions, le profil altimétrique, et **la carte de la zone**.
-- **C-03** La zone de carte téléchargée est un **couloir autour de la trace** (largeur à définir, ex. 1 à 2 km), sur une plage de niveaux de zoom définie (`Q-13`).
+- **C-03** La zone de carte téléchargée est un **couloir le plus fin possible autour de la trace**, et **tous les niveaux de zoom** sont disponibles hors ligne, pour zoomer et dézoomer librement (décisions de Gregory, 12/12/2026). Hors du couloir, la carte est vide aux zooms élevés. Les tuiles sont téléchargées **jusqu'au zoom 19 quand la source le permet**, sinon jusqu'au zoom maximal de la source (décision de Gregory, 12/12/2026). Voir l'ordre de grandeur ci-dessous.
 - **C-04** Avant le téléchargement, l'utilisateur voit la taille estimée. Pendant, une progression ; à la fin, une confirmation explicite « prête hors ligne ».
 - **C-05** Liste des randonnées hors ligne, avec espace occupé et possibilité de supprimer.
 - **C-06** Si la randonnée a été modifiée depuis sa mise hors ligne, l'utilisateur en est averti et peut mettre à jour.
@@ -21,12 +21,50 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **Tuiles OSM (vérifié le 12/12/2026)** : la [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/) **interdit le hors ligne et le pré-téléchargement** sur `tile.openstreetmap.org` (« Offline use is not permitted on tile.openstreetmap.org »). Le fond OpenStreetMap reste possible, mais C1 suppose une source de tuiles OSM qui autorise le pré-téléchargement. **Bloquant pour C1** (`Q-13`).
 - **PWA sur iOS** : le stockage hors ligne est soumis aux règles du navigateur d'Apple (espace disponible, éviction possible si l'app n'est pas utilisée). Justifie l'indicateur « prête hors ligne » (`C-04`). À vérifier au démarrage de C1.
 
+## Ordre de grandeur du stockage
+
+Estimation grossière, à vérifier sur un vrai cas. **Hypothèses** : randonnée de 3 jours, 60 km ; latitude des Alpes (45°) ; couloir de 500 m de large ; tuiles raster de 15 à 40 Ko ; trace rectiligne (une trace sinueuse demande environ 1,5 fois plus de tuiles).
+
+| Niveaux de zoom téléchargés | Tuiles (environ) | Stockage pour un fond |
+|---|---|---|
+| 0 à 15 | 300 | moins de 10 Mo |
+| 0 à 17 (zoom max d'OpenTopoMap) | 1 800 | 30 à 75 Mo |
+| 0 à 18 | 5 200 | 80 à 200 Mo |
+| 0 à 19 (zoom max d'OSM standard) | 17 000 | 250 à 700 Mo |
+
+Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : chaque niveau multiplie le nombre de tuiles par 2 à 4. Cette estimation concerne des tuiles raster ; elle reste ici à titre de comparaison, puisque seul le fond vectoriel est mis hors ligne. Le stockage d'une PWA sur iOS est limité et peut être vidé par le système : à vérifier en phase C1.
+
 ## Hypothèses et questions
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
+| H-27 | Hors des pays couverts par un modèle national, on se replie sur un modèle mondial d'environ 30 m. | Sinon, pas de courbes de niveau du tout dans ces zones. |
 | H-11 | Hors ligne, la consultation est en lecture seule. | Évite la gestion de conflits de synchronisation. |
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-13 | Source des tuiles hors ligne, largeur du couloir, niveaux de zoom ? | (a) fournisseur OSM tiers qui autorise le pré-téléchargement (payant au-delà d'un seuil) ; (b) tuiles auto-hébergées (coût d'infrastructure) ; (c) tuiles vectorielles stockées par zone. |
+
+### Source des tuiles hors ligne : décision
+
+**Seul le fond vectoriel est disponible hors ligne** ; OSM standard et OpenTopoMap restent utilisables en ligne uniquement (décision de Gregory, 12/12/2026).
+
+**Tuiles vectorielles auto-hébergées** sur le serveur de Gregory (par ex. un fichier PMTiles de la région, généré par Protomaps), affichées avec un plugin Leaflet (décision de Gregory, 12/12/2026). Conséquences :
+
+- **Zoom 19** : en vectoriel, les données s'arrêtent en général vers le zoom 14 ou 15 et restent nettes quand on agrandit jusqu'au zoom 19. La règle « jusqu'au zoom 19 » est donc respectée à l'écran sans télécharger ces niveaux.
+- **Stockage** : bien plus faible que l'estimation raster ci-dessus (à mesurer sur une vraie randonnée).
+- **Relief** : des **courbes de niveau** sont ajoutées au fond vectoriel, générées à partir d'un modèle numérique de terrain et hébergées elles aussi sur le serveur (décision de Gregory, 12/12/2026).
+  - **Écart entre les courbes : 10 m.**
+  - **Source** : un **modèle national plus précis** pour la **France, la Belgique, l'Espagne et le Luxembourg** au départ, et un modèle mondial ouvert d'environ 30 m ailleurs (décisions de Gregory, 12/12/2026 ; `H-27`).
+  - **Extensible** : d'autres pays doivent pouvoir être ajoutés par la suite, un par un, sans refaire les pays existants. Chaque ajout demande un téléchargement, une vérification de licence et d'attribution, une conversion, et un raccord aux frontières (les courbes de deux modèles différents ne se rejoignent pas exactement).
+  - Candidats à vérifier (licence, résolution, accès) : France, RGE ALTI de l'IGN ; Belgique, deux modèles régionaux (Wallonie et Flandre) ; Espagne, MDT du CNIG ; Luxembourg, modèle national à identifier ; ailleurs, un modèle mondial type Copernicus GLO-30.
+- **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme troisième fond à côté d'OSM standard et d'OpenTopoMap (décision de Gregory, 12/12/2026).
+
+### Options étudiées (12/12/2026)
+
+| Option | Ce que c'est | Avantages | Inconvénients |
+|---|---|---|---|
+| **(a) Thunderforest** (style *Outdoors*, topographique) | Fournisseur commercial de tuiles raster basées sur OSM. Ses [conditions](https://www.thunderforest.com/terms/) autorisent le cache sur l'appareil pour le hors ligne, mais le pré-téléchargement exige un plan payant (« Small Business » ou plus). | Le plus simple : fonctionne directement avec Leaflet, style randonnée avec courbes de niveau. | Payant (prix à vérifier) ; dépendance à un tiers ; style différent d'OpenTopoMap ; interdiction de passer par un proxy de cache. |
+| **(b) Tuiles vectorielles auto-hébergées** (ex. [Protomaps](https://protomaps.com/faq), un fichier PMTiles de la région sur ton serveur) | Les données OSM au format vectoriel, servies par ton propre serveur, affichées avec le plugin Leaflet `protomaps-leaflet`. | Gratuit, aucune restriction de tiers ; beaucoup plus léger : le vectoriel reste net au zoom 19 sans télécharger ces niveaux. | Pas de courbes de niveau par défaut (il faudrait ajouter une couche de relief) ; style différent d'OSM standard ; rendu plus gourmand pour le téléphone ; mise en place côté serveur. |
+| **(c) Serveur de tuiles raster auto-hébergé** (rendu OSM standard, voire OpenTopoMap) | Recalculer soi-même les tuiles à partir des données OSM (et d'un modèle de terrain pour le topo). | Rendu identique à ce qu'on voit en ligne ; aucune restriction. | Lourd : base de données géographique, rendu, des dizaines à des centaines de Go de disque, maintenance des mises à jour. |
+
+MapTiler a aussi été regardé : ses [conditions Cloud](https://www.maptiler.com/cloud/terms/) interdisent le téléchargement en masse sans accord écrit.
