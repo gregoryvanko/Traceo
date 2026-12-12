@@ -67,7 +67,7 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 
 On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env`, y compris dans les requêtes enregistrées (validé par Gregory, 12/12/2026).
 
-Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). **Cas non couvert** : une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) ne peut pas être enregistrée en base ; son traitement reste à préciser.
+Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). Une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) n'est **pas enregistrée** : sa perte est acceptée (décision de Gregory, 12/12/2026).
 
 ## Interface
 
