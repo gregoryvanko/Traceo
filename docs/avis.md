@@ -1,0 +1,13 @@
+# Avis
+
+Phase : **B**. Retour à la [vue d'ensemble](README.md).
+
+## Exigences
+
+- **B-30** Laisser un avis sur une randonnée ou un bivouac : note (1 à 5) et commentaire, avec date de passage facultative. Réservé aux utilisateurs connectés (`B-09`).
+
+La fraîcheur des avis sur un bivouac (`B-31`) et la détection de doublons (`B-34`) sont dans [bivouacs.md](bivouacs.md).
+
+## Reporté : signalements et modération
+
+Les **signalements** et la **modération** (file de signalements, masquage ou suppression de contenus, information de l'auteur) sont **reportés à plus tard**, hors du périmètre actuel (décision de Gregory, 12/12/2026). Les anciennes exigences `B-32` et `B-33` et l'hypothèse `H-08` sont retirées.

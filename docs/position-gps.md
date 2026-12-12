@@ -4,7 +4,7 @@ Phases : **A** (`A-03`), **C1**. Retour à la [vue d'ensemble](README.md). **Pas
 
 ## Exigences
 
-- **A-03** Centrer la carte sur la position de l'utilisateur, sur demande et après autorisation.
+- `A-03` (centrer la carte sur sa position) est décrit dans [carte.md](carte.md).
 - **C-10** À l'ouverture de la PWA, après autorisation, la position GPS actuelle s'affiche sur la carte, avec un indicateur de précision.
 - **C-11** Un bouton recentre la carte sur la position.
 - **C-12** La consultation hors ligne offre : carte, trace avec étapes colorées, bivouacs, POI, fiches des étapes et des bivouacs, profil altimétrique.

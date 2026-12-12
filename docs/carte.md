@@ -5,17 +5,17 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 ## Exigences
 
 - **A-01** Afficher une carte OpenStreetMap navigable (zoom, déplacement, plein écran).
-- **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding**. La recherche se lance **à la validation**, sans suggestions pendant la frappe (décisions de Gregory, 12/12/2026).
+- **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding**. La recherche se lance **à la validation**, sans suggestions pendant la frappe. **Réservé aux utilisateurs connectés** : un visiteur ne peut pas rechercher de lieu (décisions de Gregory, 12/12/2026).
 - **A-05** Si le service de géocodage est indisponible ou si son quota est atteint, un message l'indique ; le reste de la carte reste utilisable.
 - **A-03** Centrer la carte sur la position de l'utilisateur, sur demande et après autorisation (voir aussi [position-gps.md](position-gps.md)).
-- **A-04** L'utilisateur peut **choisir entre trois fonds** : OSM standard, un fond topographique (courbes de niveau), et le **fond vectoriel avec courbes de niveau** hébergé sur le serveur de Traceo, qui sert aussi au hors ligne (voir [hors-ligne.md](hors-ligne.md)) (décisions de Gregory, 12/12/2026). Le fond par défaut est OSM standard (`H-25`). Le fond topographique est **OpenTopoMap** (décision de Gregory, 12/12/2026).
-- **T-03** L'attribution « © OpenStreetMap contributors » est toujours visible sur la carte (licence ODbL et politique d'usage des tuiles OSM). Avec le fond topographique, l'attribution mentionne aussi **OpenTopoMap** et sa licence **CC-BY-SA**.
+- **A-04** L'utilisateur peut **choisir entre deux fonds** : OSM standard et un fond topographique, **OpenTopoMap** (décisions de Gregory, 12/12/2026). Le fond par défaut est OSM standard (`H-25`). Le **fond vectoriel avec courbes de niveau** s'y ajoute comme troisième fond en **phase C1**, pas en phase A (`C-08`, [hors-ligne.md](hors-ligne.md) ; décision de Gregory, 12/12/2026).
+- **T-03** L'attribution « © OpenStreetMap contributors » est toujours visible sur la carte (licence ODbL et politique d'usage des tuiles OSM). Avec le fond topographique, l'attribution mentionne aussi **OpenTopoMap** et sa licence **CC-BY-SA**. Avec le fond vectoriel (C1), elle cite aussi les sources des courbes de niveau, selon ce qu'exige leur licence.
 
 ## Contraintes
 
 La [politique d'usage des tuiles OSM](https://operations.osmfoundation.org/policies/tiles/) impose une attribution visible, une application identifiable, et interdit le hors ligne et le pré-téléchargement sur `tile.openstreetmap.org`. Conséquence pour la phase C1 : voir [hors-ligne.md](hors-ligne.md).
 
-Pour **OpenTopoMap**, le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopoMap) indique une licence CC-BY-SA, l'obligation de toujours citer opentopomap.org, et demande de contacter les mainteneurs pour les projets plus importants. Je n'ai pas pu lire leur politique d'usage complète : le pré-téléchargement pour le hors ligne n'est **pas confirmé** (`Q-13`).
+Pour **OpenTopoMap**, le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopoMap) indique une licence CC-BY-SA, l'obligation de toujours citer opentopomap.org, et demande de contacter les mainteneurs pour les projets plus importants. OpenTopoMap n'est pas utilisé hors ligne : seul le fond vectoriel l'est (voir [hors-ligne.md](hors-ligne.md)).
 
 ## Contrainte de quota
 
