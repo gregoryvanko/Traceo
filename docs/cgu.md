@@ -16,7 +16,7 @@ Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'
 - **Logs** : les appels, activités et erreurs sont journalisés et effacés après 90 jours (durée configurable).
 - **Bivouacs** : les bivouacs sont proposés par la communauté, non vérifiés ; l'utilisateur doit se renseigner sur les règles locales.
 - **Licences** : données cartographiques © contributeurs OpenStreetMap (ODbL) ; licence accordée par l'utilisateur sur ses contenus publiés (`Q-16`).
-- **Photos** : les photos envoyées sont la propriété de l'application (formulation juridique exacte à définir, voir `Q-45` dans [bivouacs.md](bivouacs.md)) ; leur position GPS EXIF est retirée à l'envoi.
+- **Photos** : l'utilisateur accorde à Traceo une **licence d'utilisation non exclusive, gratuite et sans limite de durée** sur les photos qu'il envoie ; leur position GPS EXIF est retirée à l'envoi. Formats JPEG et PNG, 5 Mo au maximum. Formulation juridique à faire relire.
 - **Copies** : une randonnée copiée appartient à celui qui l'a copiée et survit à la suppression du compte de l'auteur original.
 - **Contenus privés** : un contenu privé n'est visible par aucun autre utilisateur, mais l'**administrateur peut le consulter** pour la modération.
 - **Modération** : l'administrateur peut masquer, modifier ou supprimer un contenu, notamment les contenus d'un utilisateur supprimé.

@@ -17,9 +17,9 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
   Les attributs de la liste servent aux filtres de recherche ; les remarques ne sont pas filtrables.
 - **A-52** Ajouter des photos à un bivouac (décisions de Gregory, 12/12/2026) :
   - **3 photos au maximum**, nombre **configurable** (`H-35`) ;
-  - seules les **extensions d'image connues et classiques** sont acceptées (`Q-44`) ;
+  - formats acceptés : **JPEG et PNG uniquement**, **5 Mo au maximum** par photo. Le HEIC des iPhone n'est pas accepté ; Safari sur iPhone convertit souvent la photo en JPEG à l'envoi (à vérifier) ;
   - la **position GPS contenue dans les métadonnées EXIF est retirée** à l'envoi (`H-36`) ;
-  - les photos sont la **propriété de l'application** : voir les [CGU](cgu.md) et `Q-45`.
+  - l'utilisateur accorde à Traceo une **licence d'utilisation** non exclusive, gratuite et sans limite de durée sur ses photos, inscrite dans les [CGU](cgu.md) (décisions de Gregory, 12/12/2026).
 - **A-53** En phase A, les bivouacs sont **privés** : seul leur auteur les voit.
 - **A-54** Ajouter des POI facultatifs le long de la trace, choisis dans une **liste fermée** de trois types : **eau, point de vue, danger**, avec un champ libre « remarques » D'autres types pourront être ajoutés plus tard (décisions de Gregory, 12/12/2026).
 
@@ -44,7 +44,5 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-44 | Quelles extensions exactement, et quelle taille maximale ? | Extensions : JPEG et PNG, plus WebP ; **HEIC**, le format par défaut des photos d'iPhone, à accepter (puis convertir côté serveur) ou refuser (l'utilisateur doit alors convertir). Taille : par ex. 5 ou 10 Mo par photo, avec redimensionnement automatique. |
-| Q-45 | « Propriété de l'application » : en droit d'auteur, le photographe reste en général l'auteur ; l'usage est plutôt de prévoir dans les CGU une **licence d'utilisation** large accordée par l'utilisateur. Laquelle retenir ? | (a) licence d'utilisation non exclusive, gratuite et sans limite de durée, accordée à Traceo ; (b) cession de droits (plus lourde juridiquement) ; (c) licence libre (ex. CC BY-SA) pour tous les contenus publiés. À faire relire par une personne compétente en droit. |
 
 **Ambiguïté** : le besoin initial parle de *zones* de bivouac, la décision retenue parle de *points*. Cette spec modélise des **points**. Une zone (polygone, ex. « bivouac toléré dans ce vallon ») serait un ajout futur.
