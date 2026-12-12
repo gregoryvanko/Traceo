@@ -69,6 +69,7 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 - Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
 - Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
 - Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
+- Nombre maximal de photos par bivouac ou randonnée : `MAX_PHOTOS` dans `.env` (défaut 3).
 - `Q-27` : les erreurs survenues dans le navigateur (front) sont-elles envoyées au serveur pour être journalisées ?
 
 ## Interface

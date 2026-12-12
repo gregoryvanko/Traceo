@@ -8,7 +8,7 @@ Phase : **B**. Retour à la [vue d'ensemble](README.md). La publication des bivo
   - **privée** (par défaut) : visible par son auteur et par l'**administrateur**, qui voit tout pour la modération (décision de Gregory, 12/12/2026) ;
   - **publique** : visible par tout le monde, visiteurs sans compte compris.
   Pas de lien secret, pas de partage à des personnes précises.
-- **B-02** Publier demande un minimum d'informations : titre, description, région (déduite de la trace si possible), photos facultatives.
+- **B-02** Publier demande un minimum d'informations : titre, description, région (déduite de la trace si possible), photos facultatives (mêmes règles que pour les bivouacs : 3 au maximum, configurable ; voir [bivouacs.md](bivouacs.md)).
 - **B-03** Dépublier retire la randonnée des recherches. Les copies déjà faites par d'autres utilisateurs restent chez eux (`H-09`).
 - **B-06** Chaque contenu publié affiche son auteur (pseudo) et sa date.
 
