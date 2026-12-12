@@ -10,7 +10,7 @@ L'administration des comptes est décrite dans [administration.md](administratio
 - **T-06** L'accès à l'application se fait par authentification. Seules exceptions : l'inscription, la connexion, et la **consultation et la recherche de tout le contenu public** par un visiteur sans compte, qui ne peut ni créer, ni copier, ni exporter (voir [recherche.md](recherche.md)).
 - **T-12** Un utilisateur peut se déconnecter.
 - **T-07** Un utilisateur peut exporter ses données et supprimer son compte. À la suppression, **ses randonnées publiées et ses bivouacs publiés restent**, ainsi que les copies faites par d'autres ; ils s'affichent **sous le libellé « Utilisateur supprimé » (sans pseudo)** (décision : libellé « Utilisateur supprimé », sans pseudo). **Ses randonnées privées et ses bivouacs privés sont supprimés.** Seul l'**administrateur** peut ensuite modifier les contenus conservés (décisions de Gregory, 12/12/2026). Ces règles figurent dans les [CGU](cgu.md). Ses autres données sont supprimées (`H-16`).
-- **B-40** Profil public minimal : pseudo, avatar facultatif, randonnées et bivouacs publiés. « Public » signifie ici visible par les autres utilisateurs connectés (`Q-03`).
+- **B-40** Profil public minimal : pseudo, avatar facultatif, randonnées et bivouacs publiés. Le profil public est visible par tout le monde, visiteurs sans compte compris.
 - **B-41** Favoris : enregistrer une randonnée ou un bivouac public sans le copier.
 
 ## Hypothèses et questions
