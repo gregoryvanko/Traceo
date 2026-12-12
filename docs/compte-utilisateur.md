@@ -12,7 +12,7 @@ L'administration des comptes est décrite dans [administration.md](administratio
   - l'**identifiant** est un **pseudo unique** de 3 à 30 caractères (lettres, chiffres, `_` et `-`), qui sert aussi de **nom affiché** ;
   - le **mot de passe** fait au moins **8 caractères**, sans règle de complexité ;
   - après **5 échecs de connexion**, il faut attendre **15 minutes** avant de réessayer.
-- **T-16 Mot de passe oublié** : le compte a une **adresse e-mail**, qui permet de **réinitialiser le mot de passe** par un lien envoyé par e-mail (décision de Gregory, 12/12/2026 ; `Q-47`). L'administrateur, défini dans `.env`, change son mot de passe dans `.env` et n'utilise pas ce mécanisme.
+- **T-16 Mot de passe oublié** : le compte a une **adresse e-mail**, qui permet de **réinitialiser le mot de passe** par un lien envoyé par e-mail. L'e-mail est **obligatoire et vérifié** à l'inscription (lien de confirmation) ; le lien de réinitialisation est **valable 1 heure et à usage unique** ; l'e-mail n'est **jamais affiché publiquement** (décisions de Gregory, 12/12/2026). L'administrateur, défini dans `.env`, change son mot de passe dans `.env` et n'utilise pas ce mécanisme.
 - **T-12** Un utilisateur peut se déconnecter.
 - **T-07** Un utilisateur peut exporter ses données et supprimer son compte. À la suppression, **ses randonnées publiées et ses bivouacs publiés restent**, ainsi que les copies faites par d'autres ; ils s'affichent **sous le libellé « Utilisateur supprimé » (sans pseudo)** (décision : libellé « Utilisateur supprimé », sans pseudo). **Ses randonnées privées et ses bivouacs privés sont supprimés.** Seul l'**administrateur** peut ensuite modifier les contenus conservés (décisions de Gregory, 12/12/2026). Ces règles figurent dans les [CGU](cgu.md). Ses autres données sont supprimées (`H-16`).
 - **B-40** Profil public minimal : pseudo, avatar facultatif, randonnées et bivouacs publiés. Le profil public est visible par tout le monde, visiteurs sans compte compris.
@@ -27,4 +27,3 @@ L'administration des comptes est décrite dans [administration.md](administratio
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-47 | Détails de l'e-mail : obligatoire ou facultatif à l'inscription ? Faut-il le vérifier par un lien de confirmation ? Quelle durée de validité pour le lien de réinitialisation ? L'e-mail est-il visible des autres ? | Proposition : obligatoire, vérifié à l'inscription, lien valable 1 heure et utilisable une seule fois, jamais affiché publiquement. Sans e-mail, un utilisateur qui oublie son mot de passe perd son compte. |

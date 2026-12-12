@@ -13,7 +13,7 @@ Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'
 ## Points à mentionner dans les CGU
 
 - **RGPD et suppression de compte** (décision de Gregory, 12/12/2026) : quand un compte est supprimé, par l'utilisateur ou par l'administrateur, ses **randonnées publiées** et ses **bivouacs publiés** sont **conservés** et affichés sous le libellé « Utilisateur supprimé ». Les textes et photos qu'ils contiennent restent visibles. Ses contenus privés et ses données de compte sont supprimés.
-- **Adresse e-mail** : collectée pour la réinitialisation du mot de passe ; c'est une donnée personnelle, jamais affichée publiquement (`Q-47`), supprimée avec le compte.
+- **Adresse e-mail** : collectée pour la réinitialisation du mot de passe ; c'est une donnée personnelle, obligatoire et vérifiée à l'inscription, jamais affichée publiquement, supprimée avec le compte.
 - **Logs** : les appels, activités et erreurs sont journalisés et effacés après 90 jours (durée configurable).
 - **Bivouacs** : les bivouacs sont proposés par la communauté, non vérifiés ; l'utilisateur doit se renseigner sur les règles locales.
 - **Licences** : données cartographiques © contributeurs OpenStreetMap (ODbL) ; licence accordée par l'utilisateur sur ses contenus publiés (`Q-16`).
