@@ -12,11 +12,12 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
   - abri ;
   - terrain plat ;
   - capacité en tentes ;
-  - altitude (`H-33`).
+  - altitude, **calculée automatiquement** à partir de la position.
+  Eau, abri et terrain plat se renseignent par **oui / non / inconnu**, la capacité par un **nombre** (validé par Gregory, 12/12/2026).
   Les attributs de la liste servent aux filtres de recherche ; les remarques ne sont pas filtrables.
 - **A-52** Ajouter une ou plusieurs photos à un bivouac (`Q-10`).
 - **A-53** En phase A, les bivouacs sont **privés** : seul leur auteur les voit.
-- **A-54** Ajouter des POI facultatifs le long de la trace, choisis dans une **liste fermée** de trois types : **eau, point de vue, danger**, avec un champ libre « remarques » (décision de Gregory, 12/12/2026 ; `H-34`).
+- **A-54** Ajouter des POI facultatifs le long de la trace, choisis dans une **liste fermée** de trois types : **eau, point de vue, danger**, avec un champ libre « remarques » D'autres types pourront être ajoutés plus tard (décisions de Gregory, 12/12/2026).
 
 ### Phase B : bivouacs communautaires
 
@@ -29,12 +30,7 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
 - **B-31** Un bivouac affiche la date du dernier avis, pour juger de la fraîcheur de l'information.
 - **B-34** À la publication d'un bivouac proche d'un bivouac existant (distance à définir), proposer de rejoindre l'existant plutôt que d'en créer un nouveau.
 
-## Hypothèses, questions et ambiguïtés
-
-| Id | Hypothèse | Pourquoi elle compte |
-|---|---|---|
-| H-33 | L'altitude est calculée automatiquement à partir de la position ; les autres attributs sont saisis : oui / non / inconnu pour eau, abri et terrain plat, un nombre pour la capacité. | « Inconnu » évite de forcer une réponse fausse. |
-| H-34 | La liste des types de POI se limite à ces trois types pour l'instant ; d'autres pourront être ajoutés plus tard. | La liste initiale se terminait par « … ». |
+## Questions et ambiguïtés
 
 
 | Id | Question | Options possibles |
