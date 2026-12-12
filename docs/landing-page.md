@@ -27,8 +27,9 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 
 ### Accès sans compte
 
-- **LP-20** En plus de la connexion, la landing page propose un **accès direct à la recherche** et un **accès direct à la carte**, sans compte : ce sont de **simples boutons qui ouvrent l'application** en lecture seule (décisions de Gregory, 12/12/2026). Le visiteur peut tout voir, mais ne peut ni créer, ni copier, ni exporter.
-- **LP-21** Quand un visiteur tente une action réservée (créer, copier, exporter, donner un avis, signaler), l'application lui propose de se connecter ou de créer un compte (`H-23`).
+- **LP-20** En plus de la connexion, la landing page propose un **accès direct à la carte**, sans compte : un **simple bouton qui ouvre l'application** en lecture seule (décisions de Gregory, 12/12/2026). Le visiteur peut tout voir, mais ne peut ni créer, ni copier, ni exporter, ni rechercher un lieu (`A-02`).
+- **LP-22** En **phase B**, un second bouton donne un **accès direct à la recherche** de randonnées et de bivouacs publics. Il n'existe pas en phase A, où aucun contenu n'est public (décision de Gregory, 12/12/2026).
+- **LP-21** Quand un visiteur tente une action réservée (créer, copier, exporter, donner un avis, ajouter un favori, rechercher un lieu), l'application lui propose de se connecter ou de créer un compte (`H-23`).
 
 ### Forme
 

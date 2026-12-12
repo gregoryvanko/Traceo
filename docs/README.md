@@ -1,6 +1,6 @@
 # Traceo : vue d'ensemble des spécifications fonctionnelles
 
-> Statut : **brouillon v0.2** (12/12/2026), à relire par Gregory.
+> Statut : **v0.3** (12/12/2026), après vérification de cohérence.
 > Les specs décrivent **ce que** fait l'application. Les choix techniques sont dans `CLAUDE.md` à la racine du repo.
 > Chaque exigence garde un identifiant dont le préfixe indique sa phase : `A-xx` (planificateur), `B-xx` (communauté), `C-xx` (terrain hors ligne), `T-xx` (transverse). Les hypothèses sont notées `H-xx` et les questions ouvertes `Q-xx`.
 
@@ -17,19 +17,19 @@ Le périmètre cible est **C**, construit progressivement :
 | Phase | Nom | Contenu résumé |
 |---|---|---|
 | **A** | Planificateur | Carte, construction de trace, étapes, bivouacs personnels, GPX, gestion de ses randonnées. |
-| **B** | Communauté | Publication, recherche, reprise d'une randonnée, bivouacs communautaires, avis, modération. |
-| **C1** | Terrain hors ligne | Mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
+| **B** | Communauté | Publication, recherche, reprise d'une randonnée, bivouacs communautaires, avis. |
+| **C1** | Terrain hors ligne | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
 
 ## 3. Specs par fonctionnalité
 
 | Fichier | Fonctionnalité | Phases |
 |---|---|---|
-| [landing-page.md](landing-page.md) | Page d'accueil, connexion, inscription, accès visiteur | A |
-| [cgu.md](cgu.md) | Contenu attendu des CGU (licences, bivouacs, modération) | A |
+| [landing-page.md](landing-page.md) | Page d'accueil, connexion, inscription, accès visiteur | A, B |
+| [cgu.md](cgu.md) | Contenu attendu des CGU (licences, bivouacs, compte supprimé) | A |
 | [confidentialite.md](confidentialite.md) | Contenu attendu de la politique de confidentialité (RGPD) | A |
 | [compte-utilisateur.md](compte-utilisateur.md) | Inscription, connexion, données personnelles, profil public, favoris | A, B |
 | [administration.md](administration.md) | Gestion des utilisateurs, lecture des logs | A |
-| [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A |
+| [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A (fond vectoriel : C1) |
 | [construction-trace.md](construction-trace.md) | Points de passage, routage sur sentiers, points libres | A, B |
 | [profil-et-statistiques.md](profil-et-statistiques.md) | Distance, dénivelé, profil altimétrique (durée et difficulté : plus tard) | A |
 | [etapes.md](etapes.md) | Découpage en jours | A |
@@ -39,8 +39,8 @@ Le périmètre cible est **C**, construit progressivement :
 | [publication.md](publication.md) | Visibilité et publication d'une randonnée | B |
 | [recherche.md](recherche.md) | Découverte, recherche, fiches publiques | B |
 | [reprise-randonnee.md](reprise-randonnee.md) | Reprendre une randonnée existante | B |
-| [avis-et-moderation.md](avis-et-moderation.md) | Avis, signalements, modération | B |
-| [hors-ligne.md](hors-ligne.md) | Mise hors ligne d'une randonnée | C1 |
+| [avis.md](avis.md) | Avis (signalements et modération : plus tard) | B |
+| [hors-ligne.md](hors-ligne.md) | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée | C1 |
 | [position-gps.md](position-gps.md) | Position GPS et consultation sur le terrain | A, C1 |
 
 ## 4. Hors périmètre (toutes phases)
@@ -49,6 +49,7 @@ Le périmètre cible est **C**, construit progressivement :
 - **Réglementation** du bivouac (parcs nationaux, réserves, arrêtés locaux) : **reportée**.
 - Validation officielle des bivouacs : ce sont des points communautaires, sans garantie.
 - Durée estimée de marche et difficulté : **plus tard**.
+- Signalements et modération des contenus : **plus tard** (décision de Gregory, 12/12/2026).
 - Réservation de refuges, météo, messagerie entre utilisateurs, monétisation : l'application est **gratuite pour le moment** (décision de Gregory, 12/12/2026).
 
 ## 5. Glossaire
@@ -60,7 +61,7 @@ Le périmètre cible est **C**, construit progressivement :
 | **Point de passage** | Point placé par l'utilisateur pour façonner la trace. |
 | **Segment** | Portion de trace entre deux points de passage, en mode *routé* (sur sentiers) ou *libre* (ligne droite). |
 | **Étape** | Portion de randonnée correspondant à une journée. |
-| **Bivouac** | Point où l'on peut passer la nuit, **personnel** ou **communautaire**. Jamais validé officiellement. |
+| **Bivouac** | Point où l'on peut passer la nuit, **personnel** (privé) ou **communautaire** (publié). Jamais validé officiellement. |
 | **POI** | Point d'intérêt facultatif (eau, point de vue, passage délicat…). |
 | **Mise hors ligne** | Action qui rend une randonnée consultable sans réseau sur l'appareil. |
 
@@ -70,7 +71,7 @@ Le périmètre cible est **C**, construit progressivement :
 |---|---|
 | **Visiteur** (non connecté) | Peut créer un compte, se connecter, et voir et rechercher tout le contenu public. Ne peut ni créer, ni copier, ni exporter. |
 | **Randonneur** (connecté) | Planifie, publie, reprend, met hors ligne. |
-| **Administrateur** | Défini dans `.env`. Gère les utilisateurs, lit les logs, et traite les signalements en phase B. |
+| **Administrateur** | Défini dans `.env`. Gère les utilisateurs, règle le routage, lit les logs. |
 
 | Contexte | Appareil | Usage principal |
 |---|---|---|
@@ -83,12 +84,11 @@ Le périmètre cible est **C**, construit progressivement :
 - **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop).
 - **T-02 Responsive** : mises en page téléphone (portrait prioritaire), tablette, desktop. Sur téléphone, la carte occupe l'écran et les panneaux s'ouvrent en tiroir.
 - **T-14 Édition tactile** : toutes les fonctions d'édition (trace, étapes, bivouacs, POI) sont utilisables sur iPad et iPhone, au doigt. Aucune action ne dépend du survol ou du clic droit. Détails dans [construction-trace.md](construction-trace.md).
-- **T-04 Langues** : interface en **français et en anglais**. Le **français est la langue par défaut** ; l'utilisateur peut passer en anglais Les textes saisis par les utilisateurs (titres, descriptions, avis) ne sont pas traduits (décisions de Gregory, 12/12/2026).
+- **T-04 Langues** : interface en **français et en anglais**. Le **français est la langue par défaut** ; l'utilisateur peut passer en anglais. Les textes saisis par les utilisateurs (titres, descriptions, avis) ne sont pas traduits (décisions de Gregory, 12/12/2026).
 - **T-05 Unités** : kilomètres, mètres, heures/minutes.
-- **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
 - **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions, le noir au texte, le blanc au fond. Hors carte, seuls les **messages d'erreur** peuvent utiliser une couleur d'alerte (rouge) (validé par Gregory, 12/12/2026). **Cette palette ne s'applique pas aux éléments sur la carte** (trace, étapes, bivouacs, POI, position) : ils ont leurs propres couleurs, choisies pour être lisibles et distinctes (décision de Gregory, 12/12/2026).
 
-Les exigences T-03 (carte), T-06, T-07, T-10 à T-12 (compte), T-09 (routage) sont dans leur spec respective.
+Les exigences T-03 (carte), T-06, T-07, T-10 à T-12, T-15, T-16 (compte), T-08 (GPX) et T-09 (routage) sont dans leur spec respective.
 
 ## 8. Critères de fin de phase
 
@@ -101,12 +101,13 @@ Les exigences T-03 (carte), T-06, T-07, T-10 à T-12 (compte), T-09 (routage) so
 **Phase B**
 1. Un utilisateur publie une randonnée et deux bivouacs ; un second utilisateur les trouve par la carte et par recherche texte.
 2. Le second reprend la randonnée, la modifie, et l'original reste inchangé.
-3. Un avis et un signalement sont possibles ; un modérateur traite le signalement.
+3. Un utilisateur connecté laisse un avis ; un visiteur le voit mais ne peut pas en laisser.
 
 **Phase C1**
 1. En mode avion, sur iPhone, la PWA installée s'ouvre sur une randonnée mise hors ligne, affiche la carte de la zone, la trace, les bivouacs et la position GPS.
 2. L'export GPX fonctionne en mode avion.
 3. La taille estimée et la taille réelle d'une randonnée de 3 jours sont affichées et cohérentes.
+4. En ligne, l'utilisateur connecté peut choisir le fond vectoriel avec courbes de niveau.
 
 ## 9. Hypothèses transverses
 

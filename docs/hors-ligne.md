@@ -4,13 +4,15 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 
 ## Exigences
 
-- **C-01** Depuis une randonnée (personnelle ou copiée), action « Rendre disponible hors ligne ».
+- **C-01** Depuis une randonnée dont l'utilisateur est propriétaire (créée par lui ou copiée), action « Rendre disponible hors ligne ». Une randonnée publique d'un autre utilisateur doit d'abord être **copiée** (`B-20`) pour être mise hors ligne (décision de Gregory, 12/12/2026).
 - **C-02** Sont stockés sur l'appareil : la trace, les étapes, les bivouacs et POI de la randonnée, leurs descriptions, le profil altimétrique, et **la carte de la zone**.
 - **C-03** La zone de carte téléchargée est un **couloir le plus fin possible autour de la trace**, et **tous les niveaux de zoom** sont disponibles hors ligne, pour zoomer et dézoomer librement (décisions de Gregory, 12/12/2026). Hors du couloir, la carte est vide aux zooms élevés. Les tuiles sont téléchargées **jusqu'au zoom 19 quand la source le permet**, sinon jusqu'au zoom maximal de la source (décision de Gregory, 12/12/2026). Voir l'ordre de grandeur ci-dessous.
 - **C-04** Avant le téléchargement, l'utilisateur voit la taille estimée. Pendant, une progression ; à la fin, une confirmation explicite « prête hors ligne ».
 - **C-05** Liste des randonnées hors ligne, avec espace occupé et possibilité de supprimer.
 - **C-06** Si la randonnée a été modifiée depuis sa mise hors ligne, l'utilisateur en est averti et peut mettre à jour.
 - **C-07** Photos des bivouacs incluses ou non, au choix de l'utilisateur (impact sur la taille).
+- **C-08** Le **fond vectoriel avec courbes de niveau** (voir la décision ci-dessous) arrive en **phase C1**. Il sert au hors ligne et peut aussi être **choisi en ligne** comme troisième fond, à côté d'OSM standard et d'OpenTopoMap (`A-04`) (décisions de Gregory, 12/12/2026).
+- **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026).
 
 ## Explicitement exclu
 
@@ -18,7 +20,7 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 
 ## Contraintes
 
-- **Tuiles OSM (vérifié le 12/12/2026)** : la [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/) **interdit le hors ligne et le pré-téléchargement** sur `tile.openstreetmap.org` (« Offline use is not permitted on tile.openstreetmap.org »). Le fond OpenStreetMap reste possible, mais C1 suppose une source de tuiles OSM qui autorise le pré-téléchargement. **Bloquant pour C1** (`Q-13`).
+- **Tuiles OSM (vérifié le 12/12/2026)** : la [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/) **interdit le hors ligne et le pré-téléchargement** sur `tile.openstreetmap.org` (« Offline use is not permitted on tile.openstreetmap.org »). Le fond OpenStreetMap reste utilisable en ligne. **Résolu** : le hors ligne repose sur le fond vectoriel auto-hébergé (voir la décision ci-dessous).
 - **PWA sur iOS** : le stockage hors ligne est soumis aux règles du navigateur d'Apple (espace disponible, éviction possible si l'app n'est pas utilisée). Justifie l'indicateur « prête hors ligne » (`C-04`). À vérifier au démarrage de C1.
 
 ## Ordre de grandeur du stockage
@@ -41,9 +43,6 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 | H-27 | Hors des pays couverts par un modèle national, on se replie sur un modèle mondial d'environ 30 m. | Sinon, pas de courbes de niveau du tout dans ces zones. |
 | H-11 | Hors ligne, la consultation est en lecture seule. | Évite la gestion de conflits de synchronisation. |
 
-| Id | Question | Options possibles |
-|---|---|---|
-
 ### Source des tuiles hors ligne : décision
 
 **Seul le fond vectoriel est disponible hors ligne** ; OSM standard et OpenTopoMap restent utilisables en ligne uniquement (décision de Gregory, 12/12/2026).
@@ -59,7 +58,9 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
   - Candidats à vérifier (licence, résolution, accès) : France, RGE ALTI de l'IGN ; Belgique, deux modèles régionaux (Wallonie et Flandre) ; Espagne, MDT du CNIG ; Luxembourg, modèle national à identifier ; ailleurs, un modèle mondial type Copernicus GLO-30.
 - **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme troisième fond à côté d'OSM standard et d'OpenTopoMap (décision de Gregory, 12/12/2026).
 
-### Options étudiées (12/12/2026)
+### Options étudiées (12/12/2026, historique de la décision)
+
+Ce tableau décrit les options telles qu'elles se présentaient avant la décision ; l'ajout des courbes de niveau a été décidé ensuite.
 
 | Option | Ce que c'est | Avantages | Inconvénients |
 |---|---|---|---|

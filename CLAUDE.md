@@ -22,6 +22,8 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 - Nom de la variable : `MONGODB_URI` dans `.env`.
 - Le fichier `.env` n'est pas versionné ; un `.env.example` sans secret documente les variables attendues.
+- `PORT` : port d'écoute du serveur Node. `APP_URL` : adresse publique de l'application, utilisée pour construire les liens des e-mails.
+- `TOKEN_TTL_DAYS` : durée de vie d'un jeton de connexion, en jours depuis sa dernière utilisation (défaut 30, décision de Gregory, 12/12/2026).
 - `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
 - Envoi des e-mails (vérification, réinitialisation du mot de passe) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (validé). Le lien de réinitialisation est un jeton à usage unique, stocké haché, valable 1 heure.
 - La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
@@ -35,42 +37,37 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 ## Sécurité et authentification
 
 - Authentification par **identifiant (login) et mot de passe**. Inscription ouverte à tous.
-- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Les jetons sont **stockés hachés** en base. Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base (décisions de Gregory, 12/12/2026).
+- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Les jetons sont **stockés hachés** en base. Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base. Un jeton **expire après 30 jours sans utilisation** (expiration glissante : chaque appel authentifié repousse l'échéance), durée configurable par `TOKEN_TTL_DAYS` dans `.env` (décisions de Gregory, 12/12/2026).
 - **Toutes les API exigent un utilisateur authentifié, sauf ces API publiques** (décision de Gregory, 12/12/2026) :
   1. l'authentification (connexion) ;
-  2. l'inscription ;
-  3. la **lecture et la recherche sur tout le contenu public** : randonnées, bivouacs, avis, profils publics. Un visiteur sans compte peut tout voir et tout rechercher, mais ne peut **ni créer, ni copier, ni exporter**. Le contenu privé et l'administration restent hors de sa portée.
+  2. l'inscription, la **vérification de l'e-mail** et la **réinitialisation du mot de passe** (demande et validation du lien) (décision de Gregory, 12/12/2026) ;
+  3. la **lecture et la recherche sur tout le contenu public** : randonnées, bivouacs, avis, profils publics. Un visiteur sans compte peut tout voir et tout rechercher, mais ne peut **ni créer, ni copier, ni exporter**. Le contenu privé et l'administration restent hors de sa portée. Il ne peut pas non plus utiliser la **recherche de lieux** (géocodage) ni le **fond vectoriel** (décision de Gregory, 12/12/2026).
 - Tout autre appel non authentifié est refusé.
 - Les routes d'administration sont réservées à l'administrateur, contrôlé côté serveur (pas seulement masqué dans l'interface).
 - L'identifiant et le mot de passe de l'**administrateur** sont dans le fichier `.env` et pris en compte au démarrage de l'application.
 
 - Variables `.env` de l'administrateur : **`ADMIN_LOGIN`** et **`ADMIN_PASSWORD`** (validé).
-
-### Proposé, à confirmer par Gregory
-
-- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API). - Durée de vie d'un jeton : à définir (ex. expiration après N jours d'inactivité).
+- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API) (validé par Gregory, 12/12/2026).
 
 ## Services externes
 
 - **Routage** : **BRouter**, en remplacement d'OpenRouteService (décision de Gregory, 12/12/2026). Hébergé sur le serveur de Gregory dans un container Docker (validé), avec les données de routage des régions couvertes (au minimum France, Belgique, Espagne, Luxembourg). Adresse dans `.env` : `BROUTER_URL`. Les appels passent par le backend. Profil officiel `hiking-mountain` ; ses paramètres (`hiking_routes_preference`, `SAC_scale_limit`, `SAC_scale_preferred`, `consider_*`, `iswet`, `allow_steps`, `allow_ferries`) sont réglés globalement par l'admin depuis l'interface et stockés en base (voir `docs/administration.md`, ADM-13).
 - **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026), avec la clé **`ORS_API_KEY`** dans `.env` (validé). ORS ne sert plus qu'au géocodage.
 
-- **Fond vectoriel** : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), avec **courbes de niveau tous les 10 m** générées à partir de modèles de terrain (nationaux pour France, Belgique, Espagne, Luxembourg ; mondial ailleurs ; ajout d'autres pays prévu pays par pays), affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Il sert au **hors ligne** (phase C1) et peut aussi être **choisi en ligne** comme troisième fond. Détails : `docs/hors-ligne.md`.
+- **Fond vectoriel** : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), avec **courbes de niveau tous les 10 m** générées à partir de modèles de terrain (nationaux pour France, Belgique, Espagne, Luxembourg ; mondial ailleurs ; ajout d'autres pays prévu pays par pays), affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Il arrive en **phase C1** : il sert au **hors ligne** et peut aussi être **choisi en ligne** comme troisième fond, par les utilisateurs connectés uniquement (décisions de Gregory, 12/12/2026). Détails : `docs/hors-ligne.md`.
 - Les appels à ORS et à BRouter passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ces services. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
 
 ## Journalisation (logs)
 
-Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** (décision de Gregory, 12/12/2026). Il faut enregistrer :
+Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** par la variable **`LOG_RETENTION_DAYS`** (décisions de Gregory, 12/12/2026). Il faut enregistrer :
 
 - **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
 - **Toutes les erreurs côté serveur.** Les erreurs survenues dans le navigateur ne sont **pas** journalisées (décision de Gregory, 12/12/2026).
 
-### Proposé, à confirmer par Gregory
+On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env`, y compris dans les requêtes enregistrées (validé par Gregory, 12/12/2026).
 
-- Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
-- Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
-- Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
+Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). Une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) n'est **pas enregistrée** : sa perte est acceptée (décision de Gregory, 12/12/2026).
 
 ## Interface
 
