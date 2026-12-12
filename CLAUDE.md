@@ -65,14 +65,13 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 
 - **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
-- **Toutes les erreurs**, côté serveur (et côté front si possible : `Q-27`).
+- **Toutes les erreurs côté serveur.** Les erreurs survenues dans le navigateur ne sont **pas** journalisées (décision de Gregory, 12/12/2026).
 
 ### Proposé, à confirmer par Gregory
 
 - Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
 - Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
 - Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
-- `Q-27` : les erreurs survenues dans le navigateur (front) sont-elles envoyées au serveur pour être journalisées ?
 
 ## Interface
 
