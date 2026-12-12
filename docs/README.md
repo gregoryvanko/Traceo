@@ -30,7 +30,7 @@ Le périmètre cible est **C**, construit progressivement :
 | [administration.md](administration.md) | Gestion des utilisateurs, lecture des logs | A |
 | [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A |
 | [construction-trace.md](construction-trace.md) | Points de passage, routage sur sentiers, points libres | A, B |
-| [profil-et-statistiques.md](profil-et-statistiques.md) | Distance, dénivelé, durée, profil altimétrique | A |
+| [profil-et-statistiques.md](profil-et-statistiques.md) | Distance, dénivelé, profil altimétrique (durée et difficulté : plus tard) | A |
 | [etapes.md](etapes.md) | Découpage en jours | A |
 | [bivouacs.md](bivouacs.md) | Bivouacs personnels et communautaires, POI | A, B |
 | [gpx.md](gpx.md) | Import et export GPX | A, B, C1 |
@@ -47,6 +47,7 @@ Le périmètre cible est **C**, construit progressivement :
 - Navigation en direct, guidage vocal, alertes de hors-trace, enregistrement de trace en temps réel : **future app iOS**.
 - **Réglementation** du bivouac (parcs nationaux, réserves, arrêtés locaux) : **reportée**.
 - Validation officielle des bivouacs : ce sont des points communautaires, sans garantie.
+- Durée estimée de marche et difficulté : **plus tard**.
 - Réservation de refuges, météo, messagerie entre utilisateurs, monétisation (voir `Q-12`).
 
 ## 5. Glossaire
