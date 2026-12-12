@@ -84,7 +84,7 @@ Le périmètre cible est **C**, construit progressivement :
 - **T-04 Langue** : interface en français (multilingue : `Q-11`).
 - **T-05 Unités** : kilomètres, mètres, heures/minutes.
 - **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
-- **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions et à la trace, le noir au texte, le blanc au fond (`H-15`).
+- **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions, le noir au texte, le blanc au fond (`H-15`). **Cette palette ne s'applique pas aux éléments sur la carte** (trace, étapes, bivouacs, POI, position) : ils ont leurs propres couleurs, choisies pour être lisibles et distinctes (décision de Gregory, 12/12/2026).
 
 Les exigences T-03 (carte), T-06, T-07, T-10 à T-12 (compte), T-09 (routage) sont dans leur spec respective.
 
@@ -114,12 +114,11 @@ Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 |---|---|---|
 | H-01 | Le public est d'abord francophone et européen (Alpes, Pyrénées…). | Langue, unités, couverture des données de sentiers. |
 | H-12 | « Suivre » signifie consulter et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
-| H-15 | Répartition des couleurs proposée : bleu pour les actions et la trace, noir pour le texte, blanc pour le fond. | Sur une carte, les étapes, bivouacs et POI ont besoin de couleurs distinctes ; trois tons peuvent manquer (`Q-26`). |
+| H-15 | Hors carte, l'interface reste en bleu, noir et blanc ; seuls les messages d'erreur peuvent utiliser une couleur d'alerte (ex. rouge). | La décision porte sur la carte ; les erreurs dans l'interface n'ont pas été tranchées. |
 
 | Id | Question | Options possibles |
 |---|---|---|
 | Q-11 | Langues de l'interface ? | Français seul au départ, ou français + anglais. |
-| Q-26 | La palette bleu/noir/blanc s'applique-t-elle aussi aux éléments sur la carte (étapes colorées, types de POI, alertes, erreurs) ? | (a) nuances de bleu uniquement ; (b) bleu/noir/blanc pour l'interface, couleurs fonctionnelles autorisées sur la carte et pour les erreurs (ex. rouge). |
 | Q-12 | Modèle économique ? | Gratuit, freemium, dons. Les quotas des services hébergés (routage, tuiles) ont un coût au-delà de l'usage gratuit. |
 
 **Décidé** : l'édition d'une randonnée est possible sur desktop, iPad et iPhone (Gregory, 12/12/2026).
