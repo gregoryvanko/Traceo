@@ -6,7 +6,7 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
 
 ### Phase A : bivouacs personnels
 
-- **A-50** Placer un bivouac sur la carte. Il n'a pas besoin d'être sur la trace, mais doit en être **proche (100 m)**. Au-delà, un **message d'attention** s'affiche (décision de Gregory, 12/12/2026 ; `H-32`). La règle vaut aussi quand on ajoute un bivouac communautaire à sa randonnée (`B-23`).
+- **A-50** Placer un bivouac sur la carte. Il n'a pas besoin d'être sur la trace, mais doit en être **proche (100 m)**. Au-delà, un **message d'attention** s'affiche, **sans bloquer** : l'utilisateur peut garder le bivouac. La distance est mesurée à vol d'oiseau jusqu'au point le plus proche de la trace (décisions de Gregory, 12/12/2026). La règle vaut aussi quand on ajoute un bivouac communautaire à sa randonnée (`B-23`).
 - **A-51** Renseigner un bivouac : nom, description, et attributs facultatifs (eau à proximité, abri, terrain plat, capacité en tentes, altitude) (`Q-07`).
 - **A-52** Ajouter une ou plusieurs photos à un bivouac (`Q-10`).
 - **A-53** En phase A, les bivouacs sont **privés** : seul leur auteur les voit.
@@ -23,11 +23,7 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
 - **B-31** Un bivouac affiche la date du dernier avis, pour juger de la fraîcheur de l'information.
 - **B-34** À la publication d'un bivouac proche d'un bivouac existant (distance à définir), proposer de rejoindre l'existant plutôt que d'en créer un nouveau.
 
-## Hypothèses, questions et ambiguïtés
-
-| Id | Hypothèse | Pourquoi elle compte |
-|---|---|---|
-| H-32 | Le message d'attention ne bloque pas : l'utilisateur peut garder un bivouac à plus de 100 m. La distance est mesurée à vol d'oiseau jusqu'au point le plus proche de la trace. | Un bon emplacement peut demander un détour ; bloquer serait trop strict. |
+## Questions et ambiguïtés
 
 
 | Id | Question | Options possibles |
