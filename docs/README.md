@@ -128,6 +128,7 @@ Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 | Source | Contrainte | Specs concernées |
 |---|---|---|
 | Politique d'usage des tuiles OSM ([lien](https://operations.osmfoundation.org/policies/tiles/)) | Hors ligne et pré-téléchargement interdits sur `tile.openstreetmap.org` ; attribution visible obligatoire ; application identifiable. | carte, hors-ligne |
-| OpenRouteService, API hébergée ([restrictions](https://giscience.github.io/openrouteservice/hosted-api-restrictions)) | Au plus 50 points de passage par requête ; quotas d'usage selon le plan. | construction-trace |
+| OpenRouteService, API hébergée, géocodage uniquement ([restrictions](https://giscience.github.io/openrouteservice/hosted-api-restrictions)) | Quotas d'usage selon le plan. | carte |
+| BRouter, auto-hébergé | Données de routage à télécharger par région et à mettre à jour ; disponibilité dépend du serveur de Gregory. | construction-trace |
 | Licence ODbL des données OSM | Les traces routées sont dérivées de données ODbL. | gpx, publication |
 | PWA sur iOS | Stockage hors ligne et position soumis aux règles du navigateur d'Apple (espace, éviction possible). | hors-ligne, position-gps |

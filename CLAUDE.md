@@ -52,12 +52,11 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ## Services externes
 
-- **Routage** : OpenRouteService Directions, profil `foot-hiking`.
-- **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026).
-- Les deux services utilisent la **même clé API** OpenRouteService, définie dans `.env` sous le nom **`ORS_API_KEY`** (validé) ; les quotas sont, d'après le forum ORS, comptés **par service** (à vérifier dans le tableau de bord ORS).
+- **Routage** : **BRouter**, en remplacement d'OpenRouteService (décision de Gregory, 12/12/2026). Par hypothèse, hébergé sur le serveur de Gregory dans un container Docker, avec les données de routage des régions couvertes (au minimum France, Belgique, Espagne, Luxembourg). Adresse dans `.env` : `BROUTER_URL`. Les appels passent par le backend.
+- **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026), avec la clé **`ORS_API_KEY`** dans `.env` (validé). ORS ne sert plus qu'au géocodage.
 
 - **Fond vectoriel** : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), avec **courbes de niveau tous les 10 m** générées à partir de modèles de terrain (nationaux pour France, Belgique, Espagne, Luxembourg ; mondial ailleurs ; ajout d'autres pays prévu pays par pays), affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Il sert au **hors ligne** (phase C1) et peut aussi être **choisi en ligne** comme troisième fond. Détails : `docs/hors-ligne.md`.
-- Les appels à ORS passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ORS. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
+- Les appels à ORS et à BRouter passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ces services. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
 
 ## Journalisation (logs)
 

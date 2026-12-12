@@ -19,7 +19,7 @@ Pour **OpenTopoMap**, le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopo
 
 ## Contrainte de quota
 
-Les quotas OpenRouteService sont **par service** (routage, géocodage *search*, *autocomplete*), avec une remise à zéro quotidienne, selon un [échange de 2019 sur le forum ORS](https://ask.openrouteservice.org/t/confusing-geocode-search-quota/868) (ordre de grandeur cité : 1 000 recherches par jour). Ces chiffres sont anciens et **à vérifier** dans le tableau de bord du compte ORS.
+Le routage passe désormais par BRouter ; ORS ne sert qu'au géocodage. Les quotas OpenRouteService sont **par service** (géocodage *search*, *autocomplete*, etc.), avec une remise à zéro quotidienne, selon un [échange de 2019 sur le forum ORS](https://ask.openrouteservice.org/t/confusing-geocode-search-quota/868) (ordre de grandeur cité : 1 000 recherches par jour). Ces chiffres sont anciens et **à vérifier** dans le tableau de bord du compte ORS.
 
 ## Hypothèses et questions
 
