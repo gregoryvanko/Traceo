@@ -5,7 +5,8 @@ La journalisation technique (ce qui est enregistré et comment) est dans `CLAUDE
 
 ## Exigences
 
-- **ADM-01** Il existe un **utilisateur administrateur**. Son identifiant et son mot de passe sont définis dans le fichier `.env` et pris en compte par l'application au démarrage.
+- **ADM-01** Il existe **un seul administrateur**. Son identifiant et son mot de passe sont définis dans le fichier `.env` et pris en compte par l'application au démarrage. Il n'est pas possible de nommer d'autres administrateurs (décision de Gregory, 12/12/2026).
+- **ADM-10** L'administrateur est aussi un **randonneur normal** : il planifie, publie, copie comme tout utilisateur. Il a seulement des **menus supplémentaires** (décision de Gregory, 12/12/2026).
 - **ADM-02** L'administrateur a accès à des **interfaces supplémentaires**, invisibles et inaccessibles pour les autres utilisateurs.
 - **ADM-09** L'administrateur **voit tout le contenu**, y compris les randonnées et bivouacs **privés**, pour la modération (décision de Gregory, 12/12/2026).
 - **ADM-03 Gestion des utilisateurs** : l'administrateur voit la liste des utilisateurs (identifiant, date d'inscription, dernière connexion, nombre de randonnées et de bivouacs).
@@ -26,7 +27,5 @@ La journalisation technique (ce qui est enregistré et comment) est dans `CLAUDE
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-20 | Un seul administrateur (celui du `.env`), ou peut-il donner le rôle à d'autres utilisateurs ? | (a) un seul, défini par `.env` ; (b) plusieurs, promus depuis l'interface. |
-| Q-21 | L'administrateur est-il aussi un randonneur normal (il planifie, publie) ou un compte technique ? | (a) compte normal avec droits en plus ; (b) compte réservé à l'administration. |
 | Q-23 | Les logs concernant un utilisateur supprimé : supprimés ou anonymisés avec lui ? | (a) supprimés ; (b) anonymisés (utile pour l'historique des erreurs) ; (c) conservés jusqu'à leur effacement à 90 jours. |
 | Q-25 | L'admin peut-il aussi suspendre un compte sans le supprimer, ou réinitialiser un mot de passe ? | Non demandé ; utile si `Q-18` (b) est retenu. |
