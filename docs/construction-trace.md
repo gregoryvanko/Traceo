@@ -34,7 +34,7 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 | H-03 | Une randonnée a un seul auteur ; pas d'édition collaborative. | La co-planification entre amis est un usage plausible. |
 | H-04 | Le mode routé/libre se choisit segment par segment. | Simple pour l'utilisateur, mais à valider. |
 | H-39 | BRouter est **hébergé sur le serveur de Gregory** (container Docker), avec les données des régions couvertes, au minimum France, Belgique, Espagne et Luxembourg. | « Remplacement » ne dit pas où il tourne ; le serveur public brouter.de n'est pas prévu pour un usage applicatif intensif. |
-| H-41 | Le profil utilisé est un profil de marche qui expose `hiking_routes_preference` (ce paramètre vient de la famille de profils *Walking/Hiking* de [poutnikl](https://github.com/poutnikl/Brouter-profiles/wiki), à vérifier). Les autres paramètres du profil gardent leurs valeurs par défaut. | Seul ce paramètre a été demandé ; en exposer d'autres compliquerait l'écran d'admin. |
+| H-41 | Le profil utilisé est le profil officiel **`hiking-mountain`** de BRouter, qui contient [`hiking_routes_preference`](https://github.com/abrensch/brouter/blob/master/misc/profiles2/hiking-mountain.brf) : valeur par défaut **0,20**, réglable de 0,10 à 2,0 (plus la valeur est haute, plus les chemins non balisés sont pénalisés). Les autres paramètres gardent leurs valeurs par défaut. | Seul ce paramètre a été demandé. |
 | H-40 | En cas d'indisponibilité de BRouter, les nouveaux segments passent en mode libre et sont signalés ; ils peuvent être recalculés plus tard. | Plus de quota avec un BRouter auto-hébergé, mais le service peut tomber. |
 
 | Id | Question | Options possibles |
