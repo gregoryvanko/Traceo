@@ -65,9 +65,10 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
 - **Toutes les erreurs côté serveur.** Les erreurs survenues dans le navigateur ne sont **pas** journalisées (décision de Gregory, 12/12/2026).
 
+On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env`, y compris dans les requêtes enregistrées (validé par Gregory, 12/12/2026).
+
 ### Proposé, à confirmer par Gregory
 
-- Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
 - Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
 - Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
 
