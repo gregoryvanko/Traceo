@@ -59,7 +59,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ## Journalisation (logs)
 
-Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** (décision de Gregory, 12/12/2026). Il faut enregistrer :
+Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** par la variable **`LOG_RETENTION_DAYS`** (décisions de Gregory, 12/12/2026). Il faut enregistrer :
 
 - **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
@@ -68,10 +68,6 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env`, y compris dans les requêtes enregistrées (validé par Gregory, 12/12/2026).
 
 Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). **Cas non couvert** : une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) ne peut pas être enregistrée en base ; son traitement reste à préciser.
-
-### Proposé, à confirmer par Gregory
-
-- Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
 
 ## Interface
 
