@@ -1,2 +1,35 @@
 # Traceo
-Planifier des randonnées et des bivouac
+
+Planifier des randonnées et des bivouacs.
+
+Traceo est une web app (PWA) pour **préparer des randonnées d'un ou plusieurs jours**, découpées en étapes avec des **lieux de bivouac**, puis les **partager** avec une communauté et les **consulter sur le terrain**, même sans réseau.
+
+## Ce que fait Traceo
+
+- **Planifier** sur desktop : tracer un itinéraire sur une carte OpenStreetMap, en suivant les sentiers (routage automatique) ou par points libres, le découper en jours et placer ses bivouacs.
+- **Partager** : publier ses randonnées et ses bivouacs, rechercher et reprendre une randonnée de la communauté.
+- **Consulter sur le terrain** : sur iPhone ou iPad, mettre une randonnée hors ligne et voir sa position GPS sur la carte. Pas de guidage : la navigation en direct est prévue dans une future app iOS séparée.
+- **Échanger** avec d'autres outils grâce à l'import et à l'export GPX.
+
+Les bivouacs sont des points proposés par la communauté, **sans validation officielle**.
+
+## Feuille de route
+
+| Phase | Contenu |
+|---|---|
+| **A** | Planificateur : carte, trace, étapes, bivouacs personnels, GPX. |
+| **B** | Communauté : publication, recherche, reprise de randonnées, bivouacs communautaires, avis. |
+| **C1** | Terrain : consultation hors ligne et position GPS, sans guidage. |
+
+## État du projet
+
+Le projet en est à la **phase de spécification** : aucun code n'est encore écrit.
+
+## Documentation
+
+- [Spécifications fonctionnelles](docs/README.md) : une spec par fonctionnalité, avec les hypothèses et les questions ouvertes.
+- [CLAUDE.md](CLAUDE.md) : spécifications techniques (Node.js, JavaScript vanilla sans build côté front, Leaflet, MongoDB via Mongoose, configuration par `.env`, déploiement Docker).
+
+## Licence
+
+[Apache 2.0](LICENSE). Les données cartographiques proviennent d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (© contributeurs OpenStreetMap, licence ODbL).
