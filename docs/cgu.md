@@ -17,6 +17,7 @@ Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'
 - **Bivouacs** : les bivouacs sont proposés par la communauté, non vérifiés ; l'utilisateur doit se renseigner sur les règles locales.
 - **Licences** : données cartographiques © contributeurs OpenStreetMap (ODbL) ; licence accordée par l'utilisateur sur ses contenus publiés (`Q-16`).
 - **Copies** : une randonnée copiée appartient à celui qui l'a copiée et survit à la suppression du compte de l'auteur original.
+- **Contenus privés** : un contenu privé n'est visible par aucun autre utilisateur, mais l'**administrateur peut le consulter** pour la modération.
 - **Modération** : l'administrateur peut masquer, modifier ou supprimer un contenu, notamment les contenus d'un utilisateur supprimé.
 
 ## Questions
