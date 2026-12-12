@@ -43,7 +43,6 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-43 | Quels pays couvrir avec un modèle national, et dans quel ordre ? | Commencer par les pays où Gregory randonne (ex. France, Belgique, Espagne) et ajouter les autres au fil de l'eau. Chaque source ajoute du travail : téléchargement, licence et attribution, conversion, et **raccord aux frontières** (les courbes de deux modèles différents ne se rejoignent pas exactement). |
 | Q-39 | Les deux fonds sont-ils mis hors ligne, ou un seul au choix ? | (a) au choix de l'utilisateur ; (b) toujours les deux (stockage doublé) ; (c) OpenTopoMap seulement. |
 
 ### Source des tuiles hors ligne : décision
@@ -54,8 +53,9 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 - **Stockage** : bien plus faible que l'estimation raster ci-dessus (à mesurer sur une vraie randonnée).
 - **Relief** : des **courbes de niveau** sont ajoutées au fond vectoriel, générées à partir d'un modèle numérique de terrain et hébergées elles aussi sur le serveur (décision de Gregory, 12/12/2026).
   - **Écart entre les courbes : 10 m.**
-  - **Source** : un **modèle national plus précis quand il existe** (France, Belgique, Espagne…), et un modèle mondial ouvert d'environ 30 m ailleurs (`H-27`, `Q-43`).
-  - Candidats à vérifier (licence, résolution, accès) : France, RGE ALTI de l'IGN ; Belgique, deux modèles régionaux (Wallonie et Flandre) ; Espagne, MDT du CNIG ; ailleurs, un modèle mondial type Copernicus GLO-30.
+  - **Source** : un **modèle national plus précis** pour la **France, la Belgique, l'Espagne et le Luxembourg** au départ, et un modèle mondial ouvert d'environ 30 m ailleurs (décisions de Gregory, 12/12/2026 ; `H-27`).
+  - **Extensible** : d'autres pays doivent pouvoir être ajoutés par la suite, un par un, sans refaire les pays existants. Chaque ajout demande un téléchargement, une vérification de licence et d'attribution, une conversion, et un raccord aux frontières (les courbes de deux modèles différents ne se rejoignent pas exactement).
+  - Candidats à vérifier (licence, résolution, accès) : France, RGE ALTI de l'IGN ; Belgique, deux modèles régionaux (Wallonie et Flandre) ; Espagne, MDT du CNIG ; Luxembourg, modèle national à identifier ; ailleurs, un modèle mondial type Copernicus GLO-30.
 - **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme troisième fond à côté d'OSM standard et d'OpenTopoMap (décision de Gregory, 12/12/2026).
 
 ### Options étudiées (12/12/2026)
