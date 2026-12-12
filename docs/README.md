@@ -24,7 +24,10 @@ Le périmètre cible est **C**, construit progressivement :
 
 | Fichier | Fonctionnalité | Phases |
 |---|---|---|
-| [compte-utilisateur.md](compte-utilisateur.md) | Compte, données personnelles, profil public, favoris | A, B |
+| [landing-page.md](landing-page.md) | Page d'accueil, connexion, inscription, accès visiteur | A |
+| [cgu.md](cgu.md) | Contenu attendu des CGU (RGPD, logs, licences) | A |
+| [compte-utilisateur.md](compte-utilisateur.md) | Inscription, connexion, données personnelles, profil public, favoris | A, B |
+| [administration.md](administration.md) | Gestion des utilisateurs, lecture des logs | A |
 | [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A |
 | [construction-trace.md](construction-trace.md) | Points de passage, routage sur sentiers, points libres | A, B |
 | [profil-et-statistiques.md](profil-et-statistiques.md) | Distance, dénivelé, durée, profil altimétrique | A |
@@ -63,9 +66,9 @@ Le périmètre cible est **C**, construit progressivement :
 
 | Profil | Description |
 |---|---|
-| **Visiteur** (non connecté) | Découvre l'app ; accès aux contenus publics selon `Q-03`. |
+| **Visiteur** (non connecté) | Peut créer un compte, se connecter, et voir et rechercher tout le contenu public. Ne peut ni créer, ni copier, ni exporter. |
 | **Randonneur** (connecté) | Planifie, publie, reprend, met hors ligne. |
-| **Modérateur / admin** | Traite les signalements (phase B). |
+| **Administrateur** | Défini dans `.env`. Gère les utilisateurs, lit les logs, et traite les signalements en phase B. |
 
 | Contexte | Appareil | Usage principal |
 |---|---|---|
@@ -80,8 +83,9 @@ Le périmètre cible est **C**, construit progressivement :
 - **T-04 Langue** : interface en français (multilingue : `Q-11`).
 - **T-05 Unités** : kilomètres, mètres, heures/minutes.
 - **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
+- **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions et à la trace, le noir au texte, le blanc au fond (`H-15`).
 
-Les exigences T-03 (carte), T-06 et T-07 (compte), T-09 (routage) sont dans leur spec respective.
+Les exigences T-03 (carte), T-06, T-07, T-10 à T-12 (compte), T-09 (routage) sont dans leur spec respective.
 
 ## 8. Critères de fin de phase
 
@@ -109,10 +113,12 @@ Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 |---|---|---|
 | H-01 | Le public est d'abord francophone et européen (Alpes, Pyrénées…). | Langue, unités, couverture des données de sentiers. |
 | H-12 | « Suivre » signifie consulter et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
+| H-15 | Répartition des couleurs proposée : bleu pour les actions et la trace, noir pour le texte, blanc pour le fond. | Sur une carte, les étapes, bivouacs et POI ont besoin de couleurs distinctes ; trois tons peuvent manquer (`Q-26`). |
 
 | Id | Question | Options possibles |
 |---|---|---|
 | Q-11 | Langues de l'interface ? | Français seul au départ, ou français + anglais. |
+| Q-26 | La palette bleu/noir/blanc s'applique-t-elle aussi aux éléments sur la carte (étapes colorées, types de POI, alertes, erreurs) ? | (a) nuances de bleu uniquement ; (b) bleu/noir/blanc pour l'interface, couleurs fonctionnelles autorisées sur la carte et pour les erreurs (ex. rouge). |
 | Q-12 | Modèle économique ? | Gratuit, freemium, dons. Les quotas des services hébergés (routage, tuiles) ont un coût au-delà de l'usage gratuit. |
 
 **Ambiguïté** : la planification est prévue sur desktop et la consultation sur mobile. Les specs permettent aussi une consultation sur desktop et une retouche légère sur iPad. À confirmer que l'édition sur iPhone n'est pas attendue.

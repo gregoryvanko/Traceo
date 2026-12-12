@@ -24,6 +24,48 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - Le fichier `.env` n'est pas versionné ; un `.env.example` sans secret documente les variables attendues.
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
 
+## API
+
+- Le front communique avec le backend **uniquement via des API** (HTTP, échanges JSON). Le but est de réutiliser ces mêmes API pour une **future application iOS native**.
+- Conséquence : aucune logique métier ne doit dépendre du rendu des pages côté serveur ; tout ce que fait le front doit être faisable par un autre client via l'API.
+
+## Sécurité et authentification
+
+- Authentification par **identifiant (login) et mot de passe**. Inscription ouverte à tous.
+- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Les jetons sont **stockés hachés** en base. Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base (décisions de Gregory, 12/12/2026).
+- **Toutes les API exigent un utilisateur authentifié, sauf ces API publiques** (décision de Gregory, 12/12/2026) :
+  1. l'authentification (connexion) ;
+  2. l'inscription ;
+  3. la **lecture et la recherche sur tout le contenu public** : randonnées, bivouacs, avis, profils publics. Un visiteur sans compte peut tout voir et tout rechercher, mais ne peut **ni créer, ni copier, ni exporter**. Le contenu privé et l'administration restent hors de sa portée.
+- Tout autre appel non authentifié est refusé.
+- Les routes d'administration sont réservées à l'administrateur, contrôlé côté serveur (pas seulement masqué dans l'interface).
+- L'identifiant et le mot de passe de l'**administrateur** sont dans le fichier `.env` et pris en compte au démarrage de l'application.
+
+- Variables `.env` de l'administrateur : **`ADMIN_LOGIN`** et **`ADMIN_PASSWORD`** (validé).
+
+### Proposé, à confirmer par Gregory
+
+- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API). - Durée de vie d'un jeton : à définir (ex. expiration après N jours d'inactivité).
+
+## Journalisation (logs)
+
+Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** (décision de Gregory, 12/12/2026). Il faut enregistrer :
+
+- **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
+- **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
+- **Toutes les erreurs**, côté serveur (et côté front si possible : `Q-27`).
+
+### Proposé, à confirmer par Gregory
+
+- Ne **jamais** journaliser les mots de passe, jetons ou contenus de `.env`, même dans les corps de requête.
+- Stocker les logs dans MongoDB (lisibles par l'interface d'administration) et les écrire aussi sur la sortie standard (pratique dans Docker).
+- Nom de la variable de rétention : `LOG_RETENTION_DAYS`.
+- `Q-27` : les erreurs survenues dans le navigateur (front) sont-elles envoyées au serveur pour être journalisées ?
+
+## Interface
+
+- **Minimaliste et simple**, dans des tons **bleu, noir et blanc**. Détails et questions : `T-13` dans `docs/README.md`.
+
 ## Façon de travailler
 
 - Documentation et échanges en français.

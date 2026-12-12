@@ -1,0 +1,27 @@
+# Conditions générales d'utilisation (CGU)
+
+Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'ensemble](README.md).
+
+> Ce fichier décrit **ce que les CGU doivent contenir et où elles apparaissent**. Ce n'est pas le texte juridique des CGU, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
+
+## Exigences
+
+- **CGU-01** Les CGU sont accessibles depuis la landing page et depuis l'application (pied de page ou menu), y compris pour un visiteur sans compte.
+- **CGU-02** L'inscription demande d'accepter explicitement les CGU (case à cocher, non cochée par défaut).
+- **CGU-03** La date et la version des CGU acceptées sont enregistrées pour chaque utilisateur (`Q-35`).
+
+## Points à mentionner dans les CGU
+
+- **RGPD et suppression de compte** (décision de Gregory, 12/12/2026) : quand un compte est supprimé, par l'utilisateur ou par l'administrateur, ses **randonnées publiées** et ses **bivouacs publiés** sont **conservés** et affichés sous le libellé « Utilisateur supprimé ». Les textes et photos qu'ils contiennent restent visibles. Ses contenus privés et ses données de compte sont supprimés.
+- **Logs** : les appels, activités et erreurs sont journalisés et effacés après 90 jours (durée configurable).
+- **Bivouacs** : les bivouacs sont proposés par la communauté, non vérifiés ; l'utilisateur doit se renseigner sur les règles locales.
+- **Licences** : données cartographiques © contributeurs OpenStreetMap (ODbL) ; licence accordée par l'utilisateur sur ses contenus publiés (`Q-16`).
+- **Copies** : une randonnée copiée appartient à celui qui l'a copiée et survit à la suppression du compte de l'auteur original.
+- **Modération** : l'administrateur peut masquer, modifier ou supprimer un contenu, notamment les contenus d'un utilisateur supprimé.
+
+## Questions
+
+| Id | Question | Options possibles |
+|---|---|---|
+| Q-35 | Que faire quand les CGU changent ? | (a) redemander l'acceptation à la prochaine connexion ; (b) simple information. |
+| Q-36 | Faut-il une politique de confidentialité séparée des CGU ? | (a) un seul document ; (b) deux documents, ce qui est l'usage courant pour le RGPD. |
