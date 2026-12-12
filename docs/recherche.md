@@ -15,9 +15,9 @@ La couche des bivouacs communautaires (`B-12`) et leur fiche (`B-14`) sont dans 
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
-| H-17 | Le visiteur ne peut pas exporter le GPX (« il ne pourra rien faire d'autre »). | L'export est une action, pas une consultation. |
+| — | **Décidé** (Gregory, 12/12/2026) : un visiteur sans compte ne peut pas exporter de GPX. | |
 
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-03 | Que voit exactement un visiteur sans compte ? « Rien faire d'autre » laisse des cas ouverts. | Recherche et filtres : oui ou non ? Fiche complète (étapes, profil, photos, avis) ou réduite ? Couche des bivouacs communautaires sur la carte : oui ou non ? Export GPX : exclu par hypothèse (`H-17`). |
+| Q-03 | Que voit exactement un visiteur sans compte ? « Rien faire d'autre » laisse des cas ouverts. | Recherche et filtres : oui ou non ? Fiche complète (étapes, profil, photos, avis) ou réduite ? Couche des bivouacs communautaires sur la carte : oui ou non ? Export GPX : exclu (décidé). |

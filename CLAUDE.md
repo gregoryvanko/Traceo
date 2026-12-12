@@ -32,7 +32,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 ## Sécurité et authentification
 
 - Authentification par **identifiant (login) et mot de passe**. Inscription ouverte à tous.
-- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base (décision de Gregory, 12/12/2026).
+- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Les jetons sont **stockés hachés** en base. Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base (décisions de Gregory, 12/12/2026).
 - **Toutes les API exigent un utilisateur authentifié, sauf ces API publiques** (décision de Gregory, 12/12/2026) :
   1. l'authentification (connexion) ;
   2. l'inscription ;
@@ -45,8 +45,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ### Proposé, à confirmer par Gregory
 
-- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API). Les jetons stockés en base sont aussi hachés, pour qu'une fuite de la base ne donne pas d'accès direct.
-- Durée de vie d'un jeton : à définir (ex. expiration après N jours d'inactivité).
+- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API). - Durée de vie d'un jeton : à définir (ex. expiration après N jours d'inactivité).
 
 ## Journalisation (logs)
 

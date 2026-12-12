@@ -23,7 +23,7 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
   - ou une étape seule ;
   - les bivouacs et POI en waypoints (`wpt`), avec nom et description.
 - **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants (critère : ouverture testée dans au moins deux applications tierces à choisir).
-- **B-22** Exporter le GPX d'une randonnée publique sans la reprendre.
+- **B-22** Exporter le GPX d'une randonnée publique sans la reprendre. Réservé aux utilisateurs connectés : un visiteur sans compte ne peut pas exporter.
 - **C-14** Exporter le GPX depuis le téléphone, y compris hors ligne.
 
 ## Hypothèses et questions
