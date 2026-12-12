@@ -53,7 +53,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026).
 - Les deux services utilisent la **même clé API** OpenRouteService, définie dans `.env` sous le nom **`ORS_API_KEY`** (validé) ; les quotas sont, d'après le forum ORS, comptés **par service** (à vérifier dans le tableau de bord ORS).
 
-- **Tuiles hors ligne** (phase C1) : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Détails : `docs/hors-ligne.md`.
+- **Fond vectoriel** : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), avec **courbes de niveau** générées à partir d'un modèle de terrain, affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Il sert au **hors ligne** (phase C1) et peut aussi être **choisi en ligne** comme troisième fond. Détails : `docs/hors-ligne.md`.
 - Les appels à ORS passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ORS. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
 
 ## Journalisation (logs)

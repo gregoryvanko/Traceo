@@ -42,8 +42,7 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-40 | Le fond vectoriel sert-il aussi en ligne, ou seulement hors ligne ? | (a) seulement hors ligne : la carte change d'aspect entre en ligne (OSM, OpenTopoMap) et hors ligne ; (b) aussi en ligne, comme troisième fond ; (c) il remplace OSM standard partout. |
-| Q-41 | Relief et courbes de niveau hors ligne : le fond vectoriel n'en a pas par défaut. | (a) pas de relief au départ ; (b) ajouter un ombrage du relief calculé à partir d'un modèle de terrain et hébergé chez toi ; (c) ajouter des courbes de niveau vectorielles générées à partir d'un modèle de terrain. (a) est le plus simple, (c) le plus utile en montagne. |
+| Q-42 | Courbes de niveau : quel modèle de terrain et quel intervalle ? | Modèle : jeu ouvert mondial à environ 30 m de résolution (ex. Copernicus GLO-30, licence à vérifier) ou modèle national plus précis selon le pays. Intervalle : 10 m (lisible en montagne, plus lourd) ou 20 m (plus léger). |
 | Q-39 | Les deux fonds sont-ils mis hors ligne, ou un seul au choix ? | (a) au choix de l'utilisateur ; (b) toujours les deux (stockage doublé) ; (c) OpenTopoMap seulement. |
 
 ### Source des tuiles hors ligne : décision
@@ -52,8 +51,8 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 - **Zoom 19** : en vectoriel, les données s'arrêtent en général vers le zoom 14 ou 15 et restent nettes quand on agrandit jusqu'au zoom 19. La règle « jusqu'au zoom 19 » est donc respectée à l'écran sans télécharger ces niveaux.
 - **Stockage** : bien plus faible que l'estimation raster ci-dessus (à mesurer sur une vraie randonnée).
-- **Relief** : pas de courbes de niveau par défaut (`Q-41`).
-- **Aspect** : le style diffère d'OSM standard et d'OpenTopoMap (`Q-40`).
+- **Relief** : des **courbes de niveau** sont ajoutées au fond vectoriel, générées à partir d'un modèle numérique de terrain et hébergées elles aussi sur le serveur (décision de Gregory, 12/12/2026 ; `Q-42`).
+- **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme troisième fond à côté d'OSM standard et d'OpenTopoMap (décision de Gregory, 12/12/2026).
 
 ### Options étudiées (12/12/2026)
 

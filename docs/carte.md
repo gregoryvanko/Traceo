@@ -8,7 +8,7 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 - **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding**. La recherche se lance **à la validation**, sans suggestions pendant la frappe (décisions de Gregory, 12/12/2026).
 - **A-05** Si le service de géocodage est indisponible ou si son quota est atteint, un message l'indique ; le reste de la carte reste utilisable.
 - **A-03** Centrer la carte sur la position de l'utilisateur, sur demande et après autorisation (voir aussi [position-gps.md](position-gps.md)).
-- **A-04** L'utilisateur peut **choisir entre le fond OSM standard et un fond topographique** (courbes de niveau) (décision de Gregory, 12/12/2026). Le fond par défaut est OSM standard (`H-25`). Le fond topographique est **OpenTopoMap** (décision de Gregory, 12/12/2026).
+- **A-04** L'utilisateur peut **choisir entre trois fonds** : OSM standard, un fond topographique (courbes de niveau), et le **fond vectoriel avec courbes de niveau** hébergé sur le serveur de Traceo, qui sert aussi au hors ligne (voir [hors-ligne.md](hors-ligne.md)) (décisions de Gregory, 12/12/2026). Le fond par défaut est OSM standard (`H-25`). Le fond topographique est **OpenTopoMap** (décision de Gregory, 12/12/2026).
 - **T-03** L'attribution « © OpenStreetMap contributors » est toujours visible sur la carte (licence ODbL et politique d'usage des tuiles OSM). Avec le fond topographique, l'attribution mentionne aussi **OpenTopoMap** et sa licence **CC-BY-SA**.
 
 ## Contraintes
