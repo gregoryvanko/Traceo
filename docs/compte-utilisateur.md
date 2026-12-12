@@ -7,7 +7,7 @@ L'administration des comptes est décrite dans [administration.md](administratio
 
 - **T-10 Inscription ouverte** : n'importe qui peut créer un compte (décision de Gregory, 12/12/2026).
 - **T-11 Authentification** : un utilisateur se connecte avec un **identifiant (login) et un mot de passe**.
-- **T-06** L'accès à l'application se fait par authentification. Seules exceptions : l'inscription, la connexion, et la **consultation en lecture seule des randonnées de la communauté** par un visiteur sans compte, qui ne peut rien faire d'autre (voir [recherche.md](recherche.md)).
+- **T-06** L'accès à l'application se fait par authentification. Seules exceptions : l'inscription, la connexion, et la **consultation et la recherche de tout le contenu public** par un visiteur sans compte, qui ne peut ni créer, ni copier, ni exporter (voir [recherche.md](recherche.md)).
 - **T-12** Un utilisateur peut se déconnecter.
 - **T-07** Un utilisateur peut exporter ses données et supprimer son compte. À la suppression, **ses bivouacs et ses randonnées restent**, ainsi que les copies faites par d'autres ; ils s'affichent **avec le nom de l'utilisateur supprimé** (décision de Gregory, 12/12/2026 ; `Q-28`, `Q-29`). Ses autres données sont supprimées (`H-16`).
 - **B-40** Profil public minimal : pseudo, avatar facultatif, randonnées et bivouacs publiés. « Public » signifie ici visible par les autres utilisateurs connectés (`Q-03`).

@@ -36,7 +36,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - **Toutes les API exigent un utilisateur authentifié, sauf ces API publiques** (décision de Gregory, 12/12/2026) :
   1. l'authentification (connexion) ;
   2. l'inscription ;
-  3. la **consultation en lecture seule des randonnées publiées par la communauté**. Un visiteur sans compte voit ces randonnées et ne peut rien faire d'autre.
+  3. la **lecture et la recherche sur tout le contenu public** : randonnées, bivouacs, avis, profils publics. Un visiteur sans compte peut tout voir et tout rechercher, mais ne peut **ni créer, ni copier, ni exporter**. Le contenu privé et l'administration restent hors de sa portée.
 - Tout autre appel non authentifié est refusé.
 - Les routes d'administration sont réservées à l'administrateur, contrôlé côté serveur (pas seulement masqué dans l'interface).
 - L'identifiant et le mot de passe de l'**administrateur** sont dans le fichier `.env` et pris en compte au démarrage de l'application.
