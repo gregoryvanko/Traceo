@@ -53,9 +53,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026).
 - Les deux services utilisent la **même clé API** OpenRouteService, définie dans `.env` sous le nom **`ORS_API_KEY`** (validé) ; les quotas sont, d'après le forum ORS, comptés **par service** (à vérifier dans le tableau de bord ORS).
 
-### Proposé, à confirmer par Gregory
-
-- Les appels à ORS passent **par le backend** (le front appelle l'API Traceo, qui appelle ORS) pour ne pas exposer la clé dans le navigateur et pour journaliser les appels. Contrepartie : un appel réseau de plus et la charge passe par le serveur.
+- Les appels à ORS passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ORS. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
 
 ## Journalisation (logs)
 
