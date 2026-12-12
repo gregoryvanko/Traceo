@@ -23,7 +23,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - Nom de la variable : `MONGODB_URI` dans `.env`.
 - Le fichier `.env` n'est pas versionné ; un `.env.example` sans secret documente les variables attendues.
 - `PORT` : port d'écoute du serveur Node. `APP_URL` : adresse publique de l'application, utilisée pour construire les liens des e-mails.
-- `TOKEN_TTL_DAYS` : durée de vie d'un jeton de connexion, en jours (défaut 30, décision de Gregory, 12/12/2026).
+- `TOKEN_TTL_DAYS` : durée de vie d'un jeton de connexion, en jours depuis sa dernière utilisation (défaut 30, décision de Gregory, 12/12/2026).
 - `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
 - Envoi des e-mails (vérification, réinitialisation du mot de passe) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (validé). Le lien de réinitialisation est un jeton à usage unique, stocké haché, valable 1 heure.
 - La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
@@ -37,7 +37,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 ## Sécurité et authentification
 
 - Authentification par **identifiant (login) et mot de passe**. Inscription ouverte à tous.
-- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Les jetons sont **stockés hachés** en base. Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base. Un jeton **expire au bout de 30 jours**, durée configurable par `TOKEN_TTL_DAYS` dans `.env` (décisions de Gregory, 12/12/2026).
+- **Mécanisme : jeton opaque stocké en base** (MongoDB), transmis dans l'en-tête `Authorization` par tous les clients (web et future app iOS). Les jetons sont **stockés hachés** en base. Déconnexion et suppression de compte révoquent le jeton en le supprimant de la base. Un jeton **expire après 30 jours sans utilisation** (expiration glissante : chaque appel authentifié repousse l'échéance), durée configurable par `TOKEN_TTL_DAYS` dans `.env` (décisions de Gregory, 12/12/2026).
 - **Toutes les API exigent un utilisateur authentifié, sauf ces API publiques** (décision de Gregory, 12/12/2026) :
   1. l'authentification (connexion) ;
   2. l'inscription, la **vérification de l'e-mail** et la **réinitialisation du mot de passe** (demande et validation du lien) (décision de Gregory, 12/12/2026) ;

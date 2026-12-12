@@ -4,7 +4,7 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 
 ## Exigences
 
-- **C-01** Depuis une randonnée (personnelle ou copiée), action « Rendre disponible hors ligne ».
+- **C-01** Depuis une randonnée dont l'utilisateur est propriétaire (créée par lui ou copiée), action « Rendre disponible hors ligne ». Une randonnée publique d'un autre utilisateur doit d'abord être **copiée** (`B-20`) pour être mise hors ligne (décision de Gregory, 12/12/2026).
 - **C-02** Sont stockés sur l'appareil : la trace, les étapes, les bivouacs et POI de la randonnée, leurs descriptions, le profil altimétrique, et **la carte de la zone**.
 - **C-03** La zone de carte téléchargée est un **couloir le plus fin possible autour de la trace**, et **tous les niveaux de zoom** sont disponibles hors ligne, pour zoomer et dézoomer librement (décisions de Gregory, 12/12/2026). Hors du couloir, la carte est vide aux zooms élevés. Les tuiles sont téléchargées **jusqu'au zoom 19 quand la source le permet**, sinon jusqu'au zoom maximal de la source (décision de Gregory, 12/12/2026). Voir l'ordre de grandeur ci-dessous.
 - **C-04** Avant le téléchargement, l'utilisateur voit la taille estimée. Pendant, une progression ; à la fin, une confirmation explicite « prête hors ligne ».

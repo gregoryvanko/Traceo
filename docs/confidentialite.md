@@ -22,8 +22,8 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
 - **Durées de conservation** :
   - logs : effacés après 90 jours (durée configurable), et immédiatement à la suppression du compte concerné ; la suppression elle-même reste journalisée sans donnée personnelle ;
   - compte : jusqu'à sa suppression ;
-  - jeton de connexion : expire au bout de 30 jours (durée configurable).
-- **Suppression du compte** (par l'utilisateur ou par l'administrateur) : pseudo, e-mail, mot de passe, jetons, favoris, profil, avis, contenus privés et logs sont supprimés. Les **randonnées publiées** et les **bivouacs publiés** sont **conservés**, affichés sous le libellé « Utilisateur supprimé », et restent modifiables par l'administrateur seul. Les copies faites par d'autres utilisateurs leur appartiennent et sont conservées.
+  - jeton de connexion : expire après 30 jours sans utilisation (durée configurable).
+- **Suppression du compte** (par l'utilisateur ou par l'administrateur) : pseudo, e-mail, mot de passe, jetons, favoris, profil, avis, contenus privés (avec leurs photos) et logs sont supprimés. Les **randonnées publiées** et les **bivouacs publiés** sont **conservés**, affichés sous le libellé « Utilisateur supprimé », et restent modifiables par l'administrateur seul. Les copies faites par d'autres utilisateurs leur appartiennent et sont conservées.
 - **Droits de l'utilisateur** : accès et export de ses données, suppression du compte, et les autres droits prévus par le RGPD.
 - **Services tiers** :
   - recherche de lieux : le texte recherché est envoyé à OpenRouteService par le serveur de Traceo (pas directement par le navigateur) ;
