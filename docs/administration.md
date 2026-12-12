@@ -28,4 +28,4 @@ La journalisation technique (ce qui est enregistré et comment) est dans `CLAUDE
 | Id | Question | Options possibles |
 |---|---|---|
 | Q-23 | Les logs concernant un utilisateur supprimé : supprimés ou anonymisés avec lui ? | (a) supprimés ; (b) anonymisés (utile pour l'historique des erreurs) ; (c) conservés jusqu'à leur effacement à 90 jours. |
-| Q-25 | L'admin peut-il aussi suspendre un compte sans le supprimer, ou réinitialiser un mot de passe ? | Non demandé ; utile si `Q-18` (b) est retenu. |
+| Q-25 | L'admin peut-il aussi suspendre un compte sans le supprimer, ou réinitialiser un mot de passe ? | Non demandé. La réinitialisation passe par e-mail (`T-16`) ; une réinitialisation par l'admin servirait seulement de secours. |
