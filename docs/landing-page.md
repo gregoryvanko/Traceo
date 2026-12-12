@@ -14,7 +14,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 - **LP-02** Expliquer les fonctions principales en quelques blocs courts : construire sa trace sur la carte, découper en étapes et placer ses bivouacs, importer et exporter en GPX, partager avec la communauté, consulter hors ligne avec sa position GPS.
 - **LP-03** Rappeler clairement que les bivouacs sont proposés par la communauté et **non vérifiés**.
 - **LP-04** Ne pas promettre de navigation en direct : la web app permet de consulter et d'exporter. **Aucune mention de la future app iOS** pour l'instant (décision de Gregory, 12/12/2026).
-- **LP-05** **Quelques visuels**, en petit nombre, pour garder une page **simple, fluide et efficace** (décision de Gregory, 12/12/2026 ; `Q-34`).
+- **LP-05** **Quelques visuels**, en petit nombre, pour garder une page **simple, fluide et efficace** (décision de Gregory, 12/12/2026). Dans un premier temps : **quelques illustrations simples** (dans la charte bleu/noir/blanc) et **quelques photos de randonnée**. Des **captures d'écran** de l'app seront ajoutées plus tard (`H-24`).
 
 ### Authentification
 
@@ -42,8 +42,6 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
 | H-23 | Une action réservée déclenche une invitation à se connecter, plutôt qu'un bouton masqué. | Le visiteur comprend ce qu'un compte apporte. |
+| H-24 | Les photos de randonnée sont libres de droits ou sous licence compatible (ou prises par Gregory), avec mention de l'auteur si la licence l'exige. | Une photo trouvée en ligne n'est pas réutilisable librement. |
 | H-22 | Pas d'écran de connexion séparé pour l'administrateur. | Plus simple ; l'interface d'administration apparaît après connexion avec le compte admin. |
 
-| Id | Question | Options possibles |
-|---|---|---|
-| Q-34 | Quelle nature pour les visuels ? | (a) captures d'écran de l'app (disponibles seulement une fois l'app construite) ; (b) illustrations simples dans la charte bleu/noir/blanc ; (c) photos de randonnée (droits à vérifier). |
