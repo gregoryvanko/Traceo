@@ -21,8 +21,9 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
 - **A-64** Exporter une randonnée en GPX :
   - toute la randonnée, avec **au moment de l'export le choix du format multi-jours** (décision de Gregory, 12/12/2026) :
     1. une seule trace (`trk`) avec un segment (`trkseg`) par jour ;
-    2. une trace (`trk`) par jour, dans un seul fichier (proposé par défaut, `H-30`) ;
-    3. un fichier par jour (`H-31`) ;
+    2. une trace (`trk`) par jour, dans un seul fichier (**proposé par défaut**) ;
+    3. un fichier par jour, livré dans **une archive ZIP** ; chaque fichier ne contient que les bivouacs et POI de son jour ;
+    (format par défaut et archive ZIP validés par Gregory, 12/12/2026) ;
   - ou une étape seule ;
   - les bivouacs et POI en waypoints (`wpt`), avec nom et description.
 - **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants (critère : ouverture testée dans au moins deux applications tierces à choisir).
@@ -33,8 +34,6 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
-| H-30 | Le format « une trace par jour dans un fichier » est proposé par défaut. | C'est le plus largement compris par les applications tierces ; à confirmer. |
-| H-31 | Le format « un fichier par jour » est livré dans une archive ZIP, et chaque fichier ne contient que les bivouacs et POI de son jour. | Un téléchargement unique est plus simple, surtout sur iPhone. |
 | H-07 | Les waypoints importés deviennent des POI, convertibles en bivouacs. | GPX n'a pas de notion standard de « bivouac ». |
 
 | Id | Question | Options possibles |
