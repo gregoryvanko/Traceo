@@ -47,10 +47,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - L'identifiant et le mot de passe de l'**administrateur** sont dans le fichier `.env` et pris en compte au démarrage de l'application.
 
 - Variables `.env` de l'administrateur : **`ADMIN_LOGIN`** et **`ADMIN_PASSWORD`** (validé).
-
-### Proposé, à confirmer par Gregory
-
-- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API).
+- Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API) (validé par Gregory, 12/12/2026).
 
 ## Services externes
 
