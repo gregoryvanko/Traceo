@@ -12,13 +12,17 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 | **Front (navigateur)** | **Vanilla JavaScript, sans framework** (pas de React, Vue, Angular, Svelte…). La règle « pas de framework » ne vaut **que pour le front**. |
 | **Carte (front)** | **Leaflet** ; les **plugins Leaflet** sont autorisés (décisions de Gregory, 12/12/2026). |
 | **Profil altimétrique (front)** | Une **petite bibliothèque de graphiques** est acceptée (sans choix de bibliothèque à ce stade). |
-| **Base de données** | MongoDB. |
+| **Langage** | **JavaScript uniquement** (pas de TypeScript). |
+| **Outillage front** | **Aucune étape de build** côté front : le JS est servi tel quel au navigateur. |
+| **Base de données** | **MongoDB**, auto-hébergée sur le serveur de Gregory. Accès via **Mongoose**. |
+| **Configuration** | Le chemin (URI) de la base est paramétré dans un fichier **`.env`**, jamais en dur dans le code. |
+| **Déploiement** | Le projet sera placé dans un **container Docker** : toute la configuration doit passer par l'environnement. |
 
-### Points non tranchés (à confirmer par Gregory)
+### Conventions proposées (à confirmer par Gregory)
 
-- **Outillage front** : un bundler ou une étape de build est-il accepté, ou le JS doit-il être servi tel quel (modules ES natifs) ?
-- **Langage** : JavaScript uniquement, ou TypeScript accepté (côté serveur et/ou front) ?
-- **MongoDB** : hébergé (service managé) ou auto-hébergé ? Accès via le driver officiel ou via un ODM (ex. Mongoose) ?
+- Nom de la variable : `MONGODB_URI` dans `.env`.
+- Le fichier `.env` n'est pas versionné ; un `.env.example` sans secret documente les variables attendues.
+- Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
 
 ## Façon de travailler
 
