@@ -42,10 +42,20 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-13 | Source des tuiles hors ligne ? Les serveurs publics d'OSM l'interdisent, et pour OpenTopoMap rien ne l'autorise clairement. Options étudiées le 12/12/2026 (voir ci-dessous). | (a) fournisseur commercial qui autorise le hors ligne ; (b) tuiles vectorielles auto-hébergées ; (c) serveur de tuiles raster auto-hébergé. |
+| Q-40 | Le fond vectoriel sert-il aussi en ligne, ou seulement hors ligne ? | (a) seulement hors ligne : la carte change d'aspect entre en ligne (OSM, OpenTopoMap) et hors ligne ; (b) aussi en ligne, comme troisième fond ; (c) il remplace OSM standard partout. |
+| Q-41 | Relief et courbes de niveau hors ligne : le fond vectoriel n'en a pas par défaut. | (a) pas de relief au départ ; (b) ajouter un ombrage du relief calculé à partir d'un modèle de terrain et hébergé chez toi ; (c) ajouter des courbes de niveau vectorielles générées à partir d'un modèle de terrain. (a) est le plus simple, (c) le plus utile en montagne. |
 | Q-39 | Les deux fonds sont-ils mis hors ligne, ou un seul au choix ? | (a) au choix de l'utilisateur ; (b) toujours les deux (stockage doublé) ; (c) OpenTopoMap seulement. |
 
-### Options pour la source des tuiles hors ligne (`Q-13`)
+### Source des tuiles hors ligne : décision
+
+**Tuiles vectorielles auto-hébergées** sur le serveur de Gregory (par ex. un fichier PMTiles de la région, généré par Protomaps), affichées avec un plugin Leaflet (décision de Gregory, 12/12/2026). Conséquences :
+
+- **Zoom 19** : en vectoriel, les données s'arrêtent en général vers le zoom 14 ou 15 et restent nettes quand on agrandit jusqu'au zoom 19. La règle « jusqu'au zoom 19 » est donc respectée à l'écran sans télécharger ces niveaux.
+- **Stockage** : bien plus faible que l'estimation raster ci-dessus (à mesurer sur une vraie randonnée).
+- **Relief** : pas de courbes de niveau par défaut (`Q-41`).
+- **Aspect** : le style diffère d'OSM standard et d'OpenTopoMap (`Q-40`).
+
+### Options étudiées (12/12/2026)
 
 | Option | Ce que c'est | Avantages | Inconvénients |
 |---|---|---|---|
