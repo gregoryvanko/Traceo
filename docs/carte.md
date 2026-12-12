@@ -5,10 +5,10 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 ## Exigences
 
 - **A-01** Afficher une carte OpenStreetMap navigable (zoom, déplacement, plein écran).
-- **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026).
+- **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding**. La recherche se lance **à la validation**, sans suggestions pendant la frappe (décisions de Gregory, 12/12/2026).
 - **A-05** Si le service de géocodage est indisponible ou si son quota est atteint, un message l'indique ; le reste de la carte reste utilisable.
 - **A-03** Centrer la carte sur la position de l'utilisateur, sur demande et après autorisation (voir aussi [position-gps.md](position-gps.md)).
-- **A-04** Changer de fond de carte si plusieurs sont proposés (ex. topographique). Le fond par défaut est OSM (`Q-09`).
+- **A-04** L'utilisateur peut **choisir entre le fond OSM standard et un fond topographique** (courbes de niveau) (décision de Gregory, 12/12/2026). Le fond par défaut est OSM standard (`H-25`). Le fournisseur du fond topographique reste à choisir (`Q-09`).
 - **T-03** L'attribution « © OpenStreetMap contributors » est toujours visible sur la carte (licence ODbL et politique d'usage des tuiles OSM).
 
 ## Contraintes
@@ -19,9 +19,13 @@ La [politique d'usage des tuiles OSM](https://operations.osmfoundation.org/polic
 
 Les quotas OpenRouteService sont **par service** (routage, géocodage *search*, *autocomplete*), avec une remise à zéro quotidienne, selon un [échange de 2019 sur le forum ORS](https://ask.openrouteservice.org/t/confusing-geocode-search-quota/868) (ordre de grandeur cité : 1 000 recherches par jour). Ces chiffres sont anciens et **à vérifier** dans le tableau de bord du compte ORS.
 
-## Questions
+## Hypothèses et questions
+
+| Id | Hypothèse | Pourquoi elle compte |
+|---|---|---|
+| H-25 | Le fond OSM standard est affiché par défaut, et le dernier fond choisi est mémorisé. | Le fond topo dépend d'un fournisseur pas encore choisi. |
+
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-08 | Recherche pendant la frappe (suggestions, endpoint *autocomplete*) ou seulement après validation (endpoint *search*) ? | (a) suggestions : plus confortable, mais beaucoup plus d'appels, donc de quota ; (b) recherche à la validation : économe ; (c) suggestions avec un délai et un minimum de 3 caractères. |
-| Q-09 | Un seul fond (OSM standard) ou aussi un fond topographique (courbes de niveau) ? | Le fond OSM standard est peu lisible en montagne ; des fonds topo basés sur OSM existent chez des fournisseurs tiers. |
+| Q-09 | Quel fournisseur pour le fond topographique ? À choisir **avec `Q-13`** (tuiles hors ligne), car le même fournisseur devra sans doute autoriser le pré-téléchargement. | (a) fournisseur tiers de tuiles topo basées sur OSM (souvent gratuit sous un seuil, payant au-delà) ; (b) tuiles topo auto-hébergées (coût d'infrastructure et de calcul) ; (c) fond topo en ligne seulement, et OSM standard pour le hors ligne. |

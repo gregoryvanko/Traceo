@@ -17,6 +17,13 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 - **A-20** Boucler la randonnée (relier l'arrivée au départ).
 - **A-21** Si le routage échoue pour un segment (aucun chemin, service indisponible, quota atteint), l'utilisateur en est informé et le segment bascule en mode libre, avec une indication visuelle distincte.
 - **A-22** Le service hébergé accepte au plus **50 points de passage par requête** (`H-05`).
+- **A-23 Édition tactile** (iPad, iPhone) : chaque action a un équivalent au doigt (`T-14`) :
+  - ajouter un point : toucher la carte ;
+  - déplacer un point : le faire glisser ;
+  - supprimer un point ou changer le mode d'un segment : toucher le point ou le segment pour ouvrir un petit menu ;
+  - insérer un point : toucher la trace entre deux points.
+- **A-24** Sur téléphone, les points et poignées sont assez grands pour être touchés précisément, et une loupe ou un réticule aide à placer un point (`Q-37`).
+- **A-25** Le profil altimétrique interactif (`A-32`) fonctionne au toucher (glisser le doigt sur le profil) et non seulement au survol.
 - **T-09** L'application reste utilisable (tracé par points libres) si le service de routage est indisponible ou si son quota est atteint.
 - **B-23** En construisant sa trace, ajouter un bivouac communautaire à sa randonnée en le sélectionnant sur la carte (voir [bivouacs.md](bivouacs.md)).
 
@@ -30,4 +37,5 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 
 | Id | Question | Options possibles |
 |---|---|---|
+| Q-37 | Sur mobile, toucher la carte sert à la fois à la déplacer et à ajouter un point. Comment éviter les points ajoutés par erreur ? | (a) un mode « édition » à activer, hors duquel la carte ne fait que se déplacer ; (b) appui long pour ajouter un point ; (c) réticule fixe au centre et bouton « ajouter ici ». (a) est le plus simple à comprendre. |
 | Q-15 | Les quotas du plan gratuit d'OpenRouteService (non vérifiés ici) sont atteints : que faire ? | (a) bascule en mode libre ; (b) message et attente ; (c) plan supérieur ou instance auto-hébergée plus tard. |

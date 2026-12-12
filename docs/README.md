@@ -72,14 +72,15 @@ Le périmètre cible est **C**, construit progressivement :
 
 | Contexte | Appareil | Usage principal |
 |---|---|---|
-| Préparation | Desktop | Construire, éditer, découper en étapes, placer les bivouacs, importer/exporter. |
-| Préparation légère | iPad | Consulter, retoucher, rechercher dans la communauté. |
+| Préparation | Desktop | Construire, éditer, découper en étapes, placer les bivouacs, importer/exporter. Usage principal pour planifier. |
+| Préparation | iPad, iPhone | **Mêmes possibilités d'édition qu'au desktop**, au doigt (décision de Gregory, 12/12/2026). |
 | Terrain | iPhone | Consulter hors ligne, voir sa position, exporter le GPX. |
 
 ## 7. Exigences transverses
 
 - **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop).
 - **T-02 Responsive** : mises en page téléphone (portrait prioritaire), tablette, desktop. Sur téléphone, la carte occupe l'écran et les panneaux s'ouvrent en tiroir.
+- **T-14 Édition tactile** : toutes les fonctions d'édition (trace, étapes, bivouacs, POI) sont utilisables sur iPad et iPhone, au doigt. Aucune action ne dépend du survol ou du clic droit. Détails dans [construction-trace.md](construction-trace.md).
 - **T-04 Langue** : interface en français (multilingue : `Q-11`).
 - **T-05 Unités** : kilomètres, mètres, heures/minutes.
 - **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
@@ -121,7 +122,7 @@ Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 | Q-26 | La palette bleu/noir/blanc s'applique-t-elle aussi aux éléments sur la carte (étapes colorées, types de POI, alertes, erreurs) ? | (a) nuances de bleu uniquement ; (b) bleu/noir/blanc pour l'interface, couleurs fonctionnelles autorisées sur la carte et pour les erreurs (ex. rouge). |
 | Q-12 | Modèle économique ? | Gratuit, freemium, dons. Les quotas des services hébergés (routage, tuiles) ont un coût au-delà de l'usage gratuit. |
 
-**Ambiguïté** : la planification est prévue sur desktop et la consultation sur mobile. Les specs permettent aussi une consultation sur desktop et une retouche légère sur iPad. À confirmer que l'édition sur iPhone n'est pas attendue.
+**Décidé** : l'édition d'une randonnée est possible sur desktop, iPad et iPhone (Gregory, 12/12/2026).
 
 ## 10. Contraintes externes connues
 
