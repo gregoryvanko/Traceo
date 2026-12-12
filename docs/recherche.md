@@ -14,4 +14,4 @@ La couche des bivouacs communautaires (`B-12`) et leur fiche (`B-14`) sont dans 
 
 | Id | Question | Options possibles |
 |---|---|---|
-| Q-03 | Les visiteurs non connectés voient-ils les contenus publics ? | (a) oui, tout ; (b) oui, sans export GPX ; (c) non. Compromis : visibilité et référencement contre contrôle. |
+| Q-03 | Les visiteurs non connectés voient-ils les contenus publics ? **Contradiction à trancher** : la règle « toutes les API sont authentifiées sauf l'authentification » (12/12/2026) impose (c) de fait. Un lien partagé (`Q-01`) ne marcherait alors que pour quelqu'un qui a un compte. | (a) oui, tout, avec une exception à la règle d'authentification pour la lecture publique ; (b) oui, une fiche réduite sans export GPX ; (c) non, compte obligatoire (conforme à la règle actuelle). Compromis : visibilité et référencement contre simplicité et contrôle. |
