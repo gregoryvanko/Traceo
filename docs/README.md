@@ -83,7 +83,7 @@ Le périmètre cible est **C**, construit progressivement :
 - **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop).
 - **T-02 Responsive** : mises en page téléphone (portrait prioritaire), tablette, desktop. Sur téléphone, la carte occupe l'écran et les panneaux s'ouvrent en tiroir.
 - **T-14 Édition tactile** : toutes les fonctions d'édition (trace, étapes, bivouacs, POI) sont utilisables sur iPad et iPhone, au doigt. Aucune action ne dépend du survol ou du clic droit. Détails dans [construction-trace.md](construction-trace.md).
-- **T-04 Langues** : interface en **français et en anglais** (décision de Gregory, 12/12/2026 ; `H-45`).
+- **T-04 Langues** : interface en **français et en anglais**. Le **français est la langue par défaut** ; l'utilisateur peut passer en anglais (décisions de Gregory, 12/12/2026 ; `H-45`).
 - **T-05 Unités** : kilomètres, mètres, heures/minutes.
 - **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
 - **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions, le noir au texte, le blanc au fond. Hors carte, seuls les **messages d'erreur** peuvent utiliser une couleur d'alerte (rouge) (validé par Gregory, 12/12/2026). **Cette palette ne s'applique pas aux éléments sur la carte** (trace, étapes, bivouacs, POI, position) : ils ont leurs propres couleurs, choisies pour être lisibles et distinctes (décision de Gregory, 12/12/2026).
@@ -115,7 +115,7 @@ Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
 | H-01 | Le public est d'abord francophone et européen (Alpes, Pyrénées…). | Langue, unités, couverture des données de sentiers. |
-| H-45 | La langue est choisie automatiquement selon le navigateur et modifiable par l'utilisateur ; les contenus saisis par les utilisateurs (titres, descriptions, avis) ne sont pas traduits. | Traduire les contenus demanderait un service de traduction. |
+| H-45 | Les contenus saisis par les utilisateurs (titres, descriptions, avis) ne sont pas traduits. | Traduire les contenus demanderait un service de traduction. |
 | H-12 | « Suivre » signifie consulter et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
 
 **Décidé** : l'édition d'une randonnée est possible sur desktop, iPad et iPhone (Gregory, 12/12/2026).

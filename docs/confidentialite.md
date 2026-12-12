@@ -12,7 +12,7 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
 
 ## Points à mentionner
 
-- **Responsable du traitement** : l'éditeur de Traceo et un moyen de le contacter (`H-44`).
+- **Responsable du traitement** : **Gregory**, éditeur de Traceo, avec un moyen de le contacter (validé).
 - **Données collectées et pourquoi** :
   - pseudo, adresse e-mail (obligatoire et vérifiée, sert à la réinitialisation du mot de passe, jamais affichée publiquement), mot de passe stocké haché ;
   - randonnées, bivouacs, avis, favoris, photos ;
@@ -29,8 +29,3 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
   - envoi des e-mails : service SMTP configuré par l'éditeur ;
   - routage, base de données et fond vectoriel : hébergés sur le serveur de l'éditeur.
 
-## Hypothèses
-
-| Id | Hypothèse | Pourquoi elle compte |
-|---|---|---|
-| H-44 | Le responsable du traitement est Gregory, éditeur de Traceo. | Le RGPD impose d'identifier un responsable et un contact. |
