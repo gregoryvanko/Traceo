@@ -25,7 +25,8 @@ Le périmètre cible est **C**, construit progressivement :
 | Fichier | Fonctionnalité | Phases |
 |---|---|---|
 | [landing-page.md](landing-page.md) | Page d'accueil, connexion, inscription, accès visiteur | A |
-| [cgu.md](cgu.md) | Contenu attendu des CGU (RGPD, logs, licences) | A |
+| [cgu.md](cgu.md) | Contenu attendu des CGU (licences, bivouacs, modération) | A |
+| [confidentialite.md](confidentialite.md) | Contenu attendu de la politique de confidentialité (RGPD) | A |
 | [compte-utilisateur.md](compte-utilisateur.md) | Inscription, connexion, données personnelles, profil public, favoris | A, B |
 | [administration.md](administration.md) | Gestion des utilisateurs, lecture des logs | A |
 | [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A |
@@ -48,7 +49,7 @@ Le périmètre cible est **C**, construit progressivement :
 - **Réglementation** du bivouac (parcs nationaux, réserves, arrêtés locaux) : **reportée**.
 - Validation officielle des bivouacs : ce sont des points communautaires, sans garantie.
 - Durée estimée de marche et difficulté : **plus tard**.
-- Réservation de refuges, météo, messagerie entre utilisateurs, monétisation (voir `Q-12`).
+- Réservation de refuges, météo, messagerie entre utilisateurs, monétisation : l'application est **gratuite pour le moment** (décision de Gregory, 12/12/2026).
 
 ## 5. Glossaire
 
@@ -82,7 +83,7 @@ Le périmètre cible est **C**, construit progressivement :
 - **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop).
 - **T-02 Responsive** : mises en page téléphone (portrait prioritaire), tablette, desktop. Sur téléphone, la carte occupe l'écran et les panneaux s'ouvrent en tiroir.
 - **T-14 Édition tactile** : toutes les fonctions d'édition (trace, étapes, bivouacs, POI) sont utilisables sur iPad et iPhone, au doigt. Aucune action ne dépend du survol ou du clic droit. Détails dans [construction-trace.md](construction-trace.md).
-- **T-04 Langue** : interface en français (multilingue : `Q-11`).
+- **T-04 Langues** : interface en **français et en anglais** (décision de Gregory, 12/12/2026 ; `H-45`).
 - **T-05 Unités** : kilomètres, mètres, heures/minutes.
 - **T-08 GPX** : format d'échange de référence, GPX 1.1 (voir [gpx.md](gpx.md)).
 - **T-13 Charte visuelle** : interface **minimaliste et simple**, dans des tons **bleu, noir et blanc** (décision de Gregory, 12/12/2026). Le bleu sert aux actions, le noir au texte, le blanc au fond. Hors carte, seuls les **messages d'erreur** peuvent utiliser une couleur d'alerte (rouge) (validé par Gregory, 12/12/2026). **Cette palette ne s'applique pas aux éléments sur la carte** (trace, étapes, bivouacs, POI, position) : ils ont leurs propres couleurs, choisies pour être lisibles et distinctes (décision de Gregory, 12/12/2026).
@@ -107,19 +108,15 @@ Les exigences T-03 (carte), T-06, T-07, T-10 à T-12 (compte), T-09 (routage) so
 2. L'export GPX fonctionne en mode avion.
 3. La taille estimée et la taille réelle d'une randonnée de 3 jours sont affichées et cohérentes.
 
-## 9. Hypothèses et questions transverses
+## 9. Hypothèses transverses
 
 Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
 | H-01 | Le public est d'abord francophone et européen (Alpes, Pyrénées…). | Langue, unités, couverture des données de sentiers. |
+| H-45 | La langue est choisie automatiquement selon le navigateur et modifiable par l'utilisateur ; les contenus saisis par les utilisateurs (titres, descriptions, avis) ne sont pas traduits. | Traduire les contenus demanderait un service de traduction. |
 | H-12 | « Suivre » signifie consulter et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
-
-| Id | Question | Options possibles |
-|---|---|---|
-| Q-11 | Langues de l'interface ? | Français seul au départ, ou français + anglais. |
-| Q-12 | Modèle économique ? | Gratuit, freemium, dons. Les quotas des services hébergés (routage, tuiles) ont un coût au-delà de l'usage gratuit. |
 
 **Décidé** : l'édition d'une randonnée est possible sur desktop, iPad et iPhone (Gregory, 12/12/2026).
 

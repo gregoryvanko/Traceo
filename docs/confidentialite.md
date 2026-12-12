@@ -1,0 +1,36 @@
+# Politique de confidentialité
+
+Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble](README.md).
+
+> Document **séparé des CGU**, comme c'est l'usage pour le RGPD (décision de Gregory, 12/12/2026). Ce fichier décrit **ce que la politique doit contenir**. Ce n'est pas le texte juridique final, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
+
+## Exigences
+
+- **PC-01** La politique de confidentialité est accessible depuis la landing page, depuis l'application et depuis le formulaire d'inscription, y compris pour un visiteur sans compte.
+- **PC-02** Elle est disponible en français et en anglais, comme l'interface.
+- **PC-03** Quand elle change, les utilisateurs sont **simplement informés**, sans nouvelle acceptation (même règle que les [CGU](cgu.md)).
+
+## Points à mentionner
+
+- **Responsable du traitement** : l'éditeur de Traceo et un moyen de le contacter (`H-44`).
+- **Données collectées et pourquoi** :
+  - pseudo, adresse e-mail (obligatoire et vérifiée, sert à la réinitialisation du mot de passe, jamais affichée publiquement), mot de passe stocké haché ;
+  - randonnées, bivouacs, avis, favoris, photos ;
+  - logs : appels au serveur, activités et erreurs.
+- **Photos et localisation** : les métadonnées des photos sont retirées à l'envoi, **sauf la localisation GPS lorsqu'elle est à moins de 100 m du bivouac ou de la trace** ; elle reste alors visible dans les photos publiées. Une position éloignée est retirée. Aucun avertissement n'est affiché à l'envoi.
+- **Qui voit quoi** : les contenus publics sont visibles par tout le monde, visiteurs compris ; un contenu privé n'est visible par aucun autre utilisateur, mais l'**administrateur peut le consulter** pour la modération.
+- **Durées de conservation** :
+  - logs : effacés après 90 jours (durée configurable), et immédiatement à la suppression du compte concerné ; la suppression elle-même reste journalisée sans donnée personnelle ;
+  - compte : jusqu'à sa suppression.
+- **Suppression du compte** (par l'utilisateur ou par l'administrateur) : pseudo, e-mail, mot de passe, jetons, favoris, profil, contenus privés et logs sont supprimés. Les **randonnées publiées** et les **bivouacs publiés** sont **conservés**, affichés sous le libellé « Utilisateur supprimé », et restent modifiables par l'administrateur seul. Les copies faites par d'autres utilisateurs leur appartiennent et sont conservées.
+- **Droits de l'utilisateur** : accès et export de ses données, suppression du compte, et les autres droits prévus par le RGPD.
+- **Services tiers** :
+  - recherche de lieux : le texte recherché est envoyé à OpenRouteService par le serveur de Traceo (pas directement par le navigateur) ;
+  - envoi des e-mails : service SMTP configuré par l'éditeur ;
+  - routage, base de données et fond vectoriel : hébergés sur le serveur de l'éditeur.
+
+## Hypothèses
+
+| Id | Hypothèse | Pourquoi elle compte |
+|---|---|---|
+| H-44 | Le responsable du traitement est Gregory, éditeur de Traceo. | Le RGPD impose d'identifier un responsable et un contact. |

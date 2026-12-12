@@ -34,7 +34,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 
 - **LP-30** Respecter la charte : minimaliste, tons bleu, noir et blanc (`T-13`).
 - **LP-31** Responsive : iPhone, iPad, desktop.
-- **LP-32** Pied de page : lien vers les **CGU**, attribution « © OpenStreetMap contributors » si une carte est affichée.
+- **LP-32** Pied de page : liens vers les **CGU** et la **politique de confidentialité**, attribution « © OpenStreetMap contributors » si une carte est affichée.
 - **LP-33** La landing page est publique : elle n'exige aucune authentification.
 
 ## Hypothèses et questions
