@@ -72,7 +72,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - Fonction utilitaire pour les **activités** (connexion, création…) et capture des **erreurs serveur**.
 - Index TTL de MongoDB réglé par `LOG_RETENTION_DAYS` ; lien log ↔ utilisateur pour pouvoir supprimer ses logs (ADM-11).
 - *Dépend de* : lot 0.
-- *Testable* : un appel produit un log ; un corps de requête contenant `password` est enregistré masqué ; l'index TTL existe avec la bonne durée.
+- *Testable* : un appel produit un log ; le corps des requêtes n'est jamais enregistré (seulement méthode, URL, statut, durée, utilisateur, date : décision de Gregory, 13/12/2026) ; l'index TTL existe avec la bonne durée.
 
 ### Lot 2 : comptes et authentification
 - API : inscription (pseudo 3-30, mot de passe ≥ 8, e-mail, acceptation CGU avec version et date), **vérification de l'e-mail** (SMTP), connexion avec **blocage 15 min après 5 échecs**, **jeton opaque haché** à expiration glissante (`TOKEN_TTL_DAYS`), déconnexion, **mot de passe oublié** (lien 1 h, usage unique, haché).

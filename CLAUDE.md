@@ -31,16 +31,18 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
 - Envoi des e-mails (vérification, réinitialisation du mot de passe) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (validé). Le lien de réinitialisation est un jeton à usage unique, stocké haché, valable 1 heure.
 - Variables **obligatoires** (le serveur refuse de démarrer sans elles) : `APP_URL`, `MONGODB_URI`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`. Les autres deviennent obligatoires dans le lot qui s'en sert : SMTP et `MAIL_FROM` au lot 2, `ORS_API_KEY` au lot 3, `BROUTER_URL` au lot 5 (décision de Gregory, 13/12/2026).
+- `TRUST_PROXY` : réglage « trust proxy » d'Express, pour journaliser l'adresse IP réelle du client derrière un proxy inverse. Défaut `loopback, linklocal, uniquelocal` (proxys sur la machine ou un réseau privé, dont Docker) (demande et valeur par défaut validées par Gregory, 13/12/2026).
 - La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
 
 ## Structure du code
 
-- `server/` : backend Express. `index.js` (démarrage), `config.js` (lecture et validation de **toutes** les variables d'environnement : toute nouvelle variable y est déclarée **et** dans `.env.example`), `app.js` (assemblage, sans connexion, pour les tests), `db.js` (Mongoose), `routes/`, `middleware/`.
+- `server/` : backend Express. `index.js` (démarrage), `config.js` (lecture et validation de **toutes** les variables d'environnement : toute nouvelle variable y est déclarée **et** dans `.env.example`), `app.js` (assemblage, sans connexion, pour les tests), `db.js` (Mongoose), `models/` (schémas Mongoose), `logging/` (journal et masquage des secrets), `routes/`, `middleware/`.
 - `public/` : front servi tel quel. `css/traceo.css` (charte T-13, couleurs en variables CSS), `js/i18n.js` + `i18n/fr.json`, `i18n/en.json` (toute clé ajoutée l'est dans les deux fichiers, vérifié par les tests).
 - `test/` : tests `node:test` (`npm test`).
 - `docker-compose.yml` : services de dev locaux (MongoDB, BRouter, Mailpit), pas la production.
 - `Dockerfile` + `.github/workflows/docker-publish.yml` : image de production publiée sur Docker Hub à chaque push sur `main` (demande de Gregory, 13/12/2026). L'image ne contient ni `.env` ni secret (`.dockerignore`).
+- Journal : collection `logs` (types `request`, `activity`, `error`), écrite via `logger.request/activity/error` (`server/logging/logger.js`) ; une activité `server.start` est enregistrée à chaque démarrage (validé par Gregory, 13/12/2026). Le middleware d'authentification doit renseigner **`req.user.id`** pour que les logs soient rattachés à l'utilisateur. Le corps des requêtes n'est pas journalisé. Les paramètres de query string et les détails d'activité nommés `password`, `token`, `secret`, `authorization`, `apiKey`… sont masqués automatiquement, ainsi que les valeurs secrètes du `.env` ; les jetons sont autorisés dans l'URL (liens de vérification d'e-mail et de réinitialisation, décision de Gregory, 13/12/2026) : le segment qui suit ces **chemins masqués** est remplacé par `***` dans les logs : `/api/auth/verify-email/<jeton>` et `/api/auth/reset-password/<jeton>` (liste `TOKEN_PATHS` dans `server/logging/mask.js`, à tenir à jour avec ce paragraphe).
 - Erreurs d'API : toujours `{ "error": { "code", "message" } }`, avec un `code` stable pour les clients (web, future app iOS).
 
 ## API
@@ -77,7 +79,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** par la variable **`LOG_RETENTION_DAYS`** (décisions de Gregory, 12/12/2026). Il faut enregistrer :
 
-- **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
+- **Les appels aux API** (`/api/…`) : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date. Ne sont **pas** journalisés : la sonde `GET /api/health` ni les fichiers du front (décision de Gregory, 13/12/2026). L'**adresse IP** et le **User-Agent** sont aussi enregistrés (à mentionner dans la politique de confidentialité, `docs/confidentialite.md`). Le **corps** des requêtes n'est **jamais** enregistré (décisions de Gregory, 13/12/2026).
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
 - **Toutes les erreurs côté serveur.** Les erreurs survenues dans le navigateur ne sont **pas** journalisées (décision de Gregory, 12/12/2026).
 
@@ -85,7 +87,10 @@ On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env
 
 Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). Une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) n'est **pas enregistrée** : sa perte est acceptée (décision de Gregory, 12/12/2026).
 
-**Seule exception** : quand le serveur ne peut pas démarrer (configuration invalide, MongoDB injoignable, port occupé), il écrit **une seule ligne** sur la sortie d'erreur puis s'arrête. Cette ligne cite le nom des variables en cause, jamais leur valeur (décision de Gregory, 13/12/2026).
+**Deux exceptions** (décisions de Gregory, 13/12/2026) :
+
+1. quand le serveur ne peut pas démarrer (configuration invalide, MongoDB injoignable, port occupé), il écrit **une seule ligne** sur la sortie d'erreur puis s'arrête. Cette ligne cite le nom des variables en cause, jamais leur valeur ;
+2. quand le serveur s'arrête en cours de route sur une **erreur inattendue** (exception non rattrapée), il tente d'abord de l'enregistrer dans MongoDB, puis écrit **une seule ligne** sur la sortie d'erreur (nom de l'erreur seulement, sans message ni valeur) et s'arrête.
 
 ## Interface
 

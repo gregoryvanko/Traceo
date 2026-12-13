@@ -17,7 +17,7 @@ export function apiNotFound(req, res, next) {
   next(new ApiError(404, 'NOT_FOUND', 'Ressource introuvable'));
 }
 
-// onError(err, req) : point d'accroche pour journaliser les erreurs serveur (lot 1).
+// onError(err, req) : journalise les erreurs serveur (branché sur le journal dans app.js).
 export function errorHandler({ onError = () => {} } = {}) {
   // Express reconnaît un gestionnaire d'erreurs à ses 4 paramètres.
   // eslint-disable-next-line no-unused-vars
