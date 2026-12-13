@@ -41,3 +41,11 @@ test('les paramètres sensibles de l\'URL sont masqués, les autres gardés', ()
   assert.equal(maskUrl('/api/x?token=abc&page=2&reset_token=z'), `/api/x?token=${MASK}&page=2&reset_token=${MASK}`);
   assert.equal(maskUrl('/api/x'), '/api/x');
 });
+
+test('le jeton dans le chemin des liens de vérification et de réinitialisation est masqué', () => {
+  assert.equal(maskUrl('/api/auth/verify-email/abc123'), `/api/auth/verify-email/${MASK}`);
+  assert.equal(maskUrl('/api/auth/reset-password/abc123?lang=fr'), `/api/auth/reset-password/${MASK}?lang=fr`);
+  assert.equal(maskUrl('/api/auth/reset-password/abc123/confirm'), `/api/auth/reset-password/${MASK}/confirm`);
+  assert.equal(maskUrl('/api/auth/reset-password'), '/api/auth/reset-password');
+  assert.equal(maskUrl('/api/randonnees/123'), '/api/randonnees/123');
+});

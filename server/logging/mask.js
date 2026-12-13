@@ -42,11 +42,31 @@ export function maskObject(value, secretValues = [], depth = 0) {
   return value;
 }
 
-// URL avec les paramètres sensibles de la query string masqués.
+// Chemins d'URL qui contiennent un jeton (liens de vérification d'e-mail et de réinitialisation
+// du mot de passe, autorisés dans l'URL par Gregory, 13/12/2026) : le segment du jeton est masqué.
+// Liste tenue à jour dans CLAUDE.md (« Structure du code », Journal) ; les routes arrivent au lot 2.
+export const TOKEN_PATHS = Object.freeze([
+  '/api/auth/verify-email/',
+  '/api/auth/reset-password/',
+]);
+
+function maskPath(path) {
+  for (const prefix of TOKEN_PATHS) {
+    if (path.startsWith(prefix) && path.length > prefix.length) {
+      // Masque le segment qui suit le préfixe ; garde la suite éventuelle (/confirmer…).
+      const rest = path.slice(prefix.length);
+      const slash = rest.indexOf('/');
+      return `${prefix}${MASK}${slash === -1 ? '' : rest.slice(slash)}`;
+    }
+  }
+  return path;
+}
+
+// URL avec le jeton des chemins sensibles et les paramètres sensibles de la query string masqués.
 export function maskUrl(url, secretValues = []) {
   const q = url.indexOf('?');
-  if (q === -1) return maskSecretValues(url, secretValues);
-  const path = url.slice(0, q);
+  if (q === -1) return maskSecretValues(maskPath(url), secretValues);
+  const path = maskPath(url.slice(0, q));
   const params = url
     .slice(q + 1)
     .split('&')
