@@ -1,0 +1,35 @@
+services:
+  traceo:
+    image: gregoryvanko/traceo-test:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Port interne du container, fixe : le port exposé se règle dans « ports ».
+      PORT: "3000"
+    # Aucun port publié : seul Traefik, sur le même réseau Docker, joint le port 3000.
+    expose:
+      - "3000"
+    labels:
+      traefik.enable: "true"
+      # Deux réseaux : Traefik doit passer par le sien, pas par celui de MongoDB.
+      traefik.docker.network: ${PROXY_NETWORK}
+      traefik.http.routers.traceo.rule: Host(`${TRAEFIK_HOST:?TRAEFIK_HOST doit être renseigné dans le .env}`)
+      traefik.http.routers.traceo.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.traceo.tls: "true"
+      traefik.http.routers.traceo.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-cloudflare}
+      traefik.http.services.traceo.loadbalancer.server.port: "3000"
+    networks:
+      - frontend
+
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - frontend
+
+networks:
+  frontend:
+    external: true
