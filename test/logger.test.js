@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLogger, MAX_BODY_LENGTH } from '../server/logging/logger.js';
+import { createLogger } from '../server/logging/logger.js';
 import { MASK } from '../server/logging/mask.js';
 
 function memoryStore() {
@@ -12,7 +12,7 @@ test('un appel est enregistré avec URL, méthode, statut, durée, utilisateur e
   const store = memoryStore();
   const logger = createLogger({ store });
   await logger.request(
-    { method: 'POST', originalUrl: '/api/x?token=abc', user: { id: 'u1' }, requestId: 'r1', body: { password: 'secret123', titre: 'GR20' } },
+    { method: 'POST', originalUrl: '/api/x?token=abc', user: { id: 'u1' }, requestId: 'r1', ip: '203.0.113.5', headers: { 'user-agent': 'Safari iOS' }, body: { password: 'secret123', titre: 'GR20' } },
     { status: 201, durationMs: 12.5 },
   );
   const [entry] = store.entries;
@@ -23,19 +23,11 @@ test('un appel est enregistré avec URL, méthode, statut, durée, utilisateur e
   assert.equal(entry.durationMs, 12.5);
   assert.equal(entry.userId, 'u1');
   assert.equal(entry.requestId, 'r1');
+  assert.equal(entry.ip, '203.0.113.5');
+  assert.equal(entry.userAgent, 'Safari iOS');
   assert.ok(entry.date instanceof Date);
-  assert.deepEqual(JSON.parse(entry.body), { password: MASK, titre: 'GR20' });
+  assert.equal('body' in entry, false, 'le corps de la requête n\'est jamais conservé');
   assert.doesNotMatch(JSON.stringify(entry), /secret123|abc/);
-});
-
-test('un corps trop long est tronqué', async () => {
-  const store = memoryStore();
-  await createLogger({ store }).request(
-    { method: 'POST', originalUrl: '/api/x', body: { texte: 'a'.repeat(10_000) } },
-    { status: 200, durationMs: 1 },
-  );
-  assert.ok(store.entries[0].body.length <= MAX_BODY_LENGTH + 20);
-  assert.match(store.entries[0].body, /tronqué/);
 });
 
 test('une activité est enregistrée avec ses détails masqués', async () => {

@@ -49,9 +49,11 @@ test('un appel d\'API produit un log', async () => {
   assert.equal(typeof entry.durationMs, 'number');
   assert.equal(entry.userId, null);
   assert.ok(entry.requestId);
+  assert.match(entry.ip, /127\.0\.0\.1/);
+  assert.equal(typeof entry.userAgent, 'string');
 });
 
-test('un corps de requête contenant password est enregistré masqué', async () => {
+test('un corps de requête contenant password n\'est pas enregistré', async () => {
   await fetch(`${baseUrl}/api/connexion?token=jeton-en-clair`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jeton-en-clair' },
@@ -60,7 +62,7 @@ test('un corps de requête contenant password est enregistré masqué', async ()
   const entry = await waitFor((e) => e.type === 'request' && e.url.startsWith('/api/connexion'));
   assert.equal(entry.status, 404);
   assert.equal(entry.url, `/api/connexion?token=${MASK}`);
-  assert.deepEqual(JSON.parse(entry.body), { login: 'alice', password: MASK });
+  assert.equal('body' in entry, false);
   assert.doesNotMatch(JSON.stringify(entries), /mot-de-passe-en-clair|jeton-en-clair/);
 });
 

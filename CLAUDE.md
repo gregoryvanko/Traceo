@@ -40,7 +40,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - `public/` : front servi tel quel. `css/traceo.css` (charte T-13, couleurs en variables CSS), `js/i18n.js` + `i18n/fr.json`, `i18n/en.json` (toute clé ajoutée l'est dans les deux fichiers, vérifié par les tests).
 - `test/` : tests `node:test` (`npm test`).
 - `docker-compose.yml` : services de dev locaux (MongoDB, BRouter, Mailpit), pas la production.
-- Journal : collection `logs` (types `request`, `activity`, `error`), écrite via `logger.request/activity/error` (`server/logging/logger.js`). Le middleware d'authentification doit renseigner **`req.user.id`** pour que les logs soient rattachés à l'utilisateur. Les champs nommés `password`, `token`, `secret`, `authorization`, `apiKey`… sont masqués automatiquement ; ne jamais placer un jeton dans le **chemin** d'une URL (seule la query string et le corps sont masqués par nom).
+- Journal : collection `logs` (types `request`, `activity`, `error`), écrite via `logger.request/activity/error` (`server/logging/logger.js`) ; une activité `server.start` est enregistrée à chaque démarrage (validé par Gregory, 13/12/2026). Le middleware d'authentification doit renseigner **`req.user.id`** pour que les logs soient rattachés à l'utilisateur. Le corps des requêtes n'est pas journalisé. Les paramètres de query string et les détails d'activité nommés `password`, `token`, `secret`, `authorization`, `apiKey`… sont masqués automatiquement, ainsi que les valeurs secrètes du `.env` ; ne jamais placer un jeton dans le **chemin** d'une URL (il ne serait pas masqué).
 - Erreurs d'API : toujours `{ "error": { "code", "message" } }`, avec un `code` stable pour les clients (web, future app iOS).
 
 ## API
@@ -77,7 +77,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** par la variable **`LOG_RETENTION_DAYS`** (décisions de Gregory, 12/12/2026). Il faut enregistrer :
 
-- **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date.
+- **Les appels** au serveur Express et aux API : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date. L'**adresse IP** et le **User-Agent** sont aussi enregistrés (à mentionner dans la politique de confidentialité, `docs/confidentialite.md`). Le **corps** des requêtes n'est **jamais** enregistré (décisions de Gregory, 13/12/2026).
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
 - **Toutes les erreurs côté serveur.** Les erreurs survenues dans le navigateur ne sont **pas** journalisées (décision de Gregory, 12/12/2026).
 
@@ -85,7 +85,10 @@ On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env
 
 Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). Une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) n'est **pas enregistrée** : sa perte est acceptée (décision de Gregory, 12/12/2026).
 
-**Seule exception** : quand le serveur ne peut pas démarrer (configuration invalide, MongoDB injoignable, port occupé), il écrit **une seule ligne** sur la sortie d'erreur puis s'arrête. Cette ligne cite le nom des variables en cause, jamais leur valeur (décision de Gregory, 13/12/2026).
+**Deux exceptions** (décisions de Gregory, 13/12/2026) :
+
+1. quand le serveur ne peut pas démarrer (configuration invalide, MongoDB injoignable, port occupé), il écrit **une seule ligne** sur la sortie d'erreur puis s'arrête. Cette ligne cite le nom des variables en cause, jamais leur valeur ;
+2. quand le serveur s'arrête en cours de route sur une **erreur inattendue** (exception non rattrapée), il tente d'abord de l'enregistrer dans MongoDB, puis écrit **une seule ligne** sur la sortie d'erreur (nom de l'erreur seulement, sans message ni valeur) et s'arrête.
 
 ## Interface
 

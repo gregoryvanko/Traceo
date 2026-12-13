@@ -20,8 +20,9 @@ const logSchema = new mongoose.Schema(
     url: String,
     status: Number,
     durationMs: Number,
-    // Corps JSON de la requête, masqué et tronqué, sous forme de texte.
-    body: String,
+    // Client : adresse IP et navigateur (donnée personnelle, voir la politique de confidentialité).
+    ip: String,
+    userAgent: String,
 
     // Activités.
     action: String,

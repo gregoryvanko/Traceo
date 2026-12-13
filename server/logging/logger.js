@@ -5,8 +5,6 @@
 
 import { maskObject, maskSecretValues, maskUrl } from './mask.js';
 
-// Taille maximale du corps de requête conservé (en caractères, après masquage).
-export const MAX_BODY_LENGTH = 2000;
 const MAX_STACK_LENGTH = 4000;
 
 // Activités connues. Les lots suivants s'en servent (connexion au lot 2, création au lot 4…).
@@ -35,16 +33,16 @@ function userIdOf(req) {
   return req?.user?.id ?? req?.user?._id ?? null;
 }
 
-// Corps JSON masqué et tronqué. Les corps non JSON (fichiers, photos) ne sont pas conservés.
-function bodyOf(req, secretValues) {
-  const body = req?.body;
-  if (!body || typeof body !== 'object' || Object.keys(body).length === 0) return undefined;
-  if (Buffer.isBuffer(body)) return undefined;
-  try {
-    return truncate(JSON.stringify(maskObject(body, secretValues)), MAX_BODY_LENGTH);
-  } catch {
-    return undefined;
-  }
+// Adresse IP et navigateur du client (décision de Gregory, 13/12/2026 ; à mentionner dans la
+// politique de confidentialité, docs/confidentialite.md). Derrière un proxy inverse, req.ip donne l'adresse du proxy
+// tant que le réglage « trust proxy » d'Express n'est pas activé (à prévoir au déploiement).
+const MAX_USER_AGENT_LENGTH = 300;
+function clientOf(req) {
+  const userAgent = req?.get?.('user-agent') ?? req?.headers?.['user-agent'];
+  return {
+    ip: req?.ip ?? req?.socket?.remoteAddress ?? null,
+    userAgent: userAgent ? truncate(userAgent, MAX_USER_AGENT_LENGTH) : null,
+  };
 }
 
 // store.insert(entry) : enregistre une entrée (renvoie une promesse).
@@ -63,7 +61,7 @@ export function createLogger({ store, secretValues = [] }) {
   }
 
   return {
-    // Appel HTTP terminé.
+    // Appel HTTP terminé. Le corps de la requête n'est jamais conservé (décision de Gregory, 13/12/2026).
     request(req, { status, durationMs }) {
       return write({
         type: 'request',
@@ -73,7 +71,7 @@ export function createLogger({ store, secretValues = [] }) {
         url: maskUrl(req.originalUrl ?? req.url ?? '', secrets),
         status,
         durationMs,
-        body: bodyOf(req, secrets),
+        ...clientOf(req),
       });
     },
 
@@ -85,6 +83,7 @@ export function createLogger({ store, secretValues = [] }) {
         userId: userId ?? userIdOf(req),
         requestId: req?.requestId ?? null,
         details: details === undefined ? undefined : maskObject(details, secrets),
+        ...(req ? clientOf(req) : {}),
       });
     },
 
@@ -97,6 +96,7 @@ export function createLogger({ store, secretValues = [] }) {
         requestId: req?.requestId ?? null,
         method: req?.method,
         url: req ? maskUrl(req.originalUrl ?? req.url ?? '', secrets) : undefined,
+        ...(req ? clientOf(req) : {}),
         errorName: e.name,
         message: maskSecretValues(e.message, secrets),
         stack: truncate(maskSecretValues(e.stack ?? '', secrets), MAX_STACK_LENGTH),

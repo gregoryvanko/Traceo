@@ -9,9 +9,10 @@ import { Log, ensureLogRetention } from './models/log.js';
 // Délai laissé à l'enregistrement d'une erreur fatale avant l'arrêt du processus.
 const FATAL_LOG_TIMEOUT_MS = 2000;
 
-// Message de démarrage fatal. Les logs applicatifs vont uniquement dans MongoDB.
-// Exception validée par Gregory (13/12/2026, voir CLAUDE.md) : quand le serveur ne peut pas
-// démarrer, il écrit une seule ligne sur la sortie d'erreur, sans aucune valeur de variable.
+// Message fatal. Les logs applicatifs vont uniquement dans MongoDB.
+// Deux exceptions validées par Gregory (13/12/2026, voir CLAUDE.md) : quand le serveur ne peut pas
+// démarrer, ou s'arrête sur une erreur inattendue, il écrit une seule ligne sur la sortie d'erreur,
+// sans aucune valeur de variable.
 function fatal(message) {
   process.stderr.write(`[traceo] ${message}\n`);
   process.exit(1);
@@ -49,8 +50,8 @@ async function main() {
   }
 
   // Erreurs hors requête : journalisées. Une exception non rattrapée arrête le serveur
-  // (son état n'est plus fiable), après une courte attente pour l'enregistrer. Pas de ligne
-  // sur la sortie d'erreur : l'exception de CLAUDE.md ne couvre que l'échec du démarrage.
+  // (son état n'est plus fiable), après une courte attente pour l'enregistrer, puis écrit une
+  // ligne sur la sortie d'erreur (deuxième exception de CLAUDE.md, décision de Gregory, 13/12/2026).
   process.on('unhandledRejection', (reason) => {
     logger.error(reason);
   });
@@ -59,7 +60,8 @@ async function main() {
       logger.error(err),
       new Promise((resolve) => setTimeout(resolve, FATAL_LOG_TIMEOUT_MS)),
     ]);
-    process.exit(1);
+    // Le nom de l'erreur seulement : son message peut contenir une donnée sensible.
+    fatal(`Erreur inattendue (${err?.name ?? 'Error'}) : arrêt du serveur, détail dans les logs.`);
   });
 
   const app = createApp({ isDatabaseConnected, logger });
