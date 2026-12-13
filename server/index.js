@@ -5,6 +5,10 @@ import { connectDatabase, disconnectDatabase, isDatabaseConnected } from './db.j
 import { createApp } from './app.js';
 import { createLogger, ACTIVITIES } from './logging/logger.js';
 import { Log, ensureLogRetention } from './models/log.js';
+import { User } from './models/user.js';
+import { AuthToken, EmailToken } from './models/auth-token.js';
+import { ensureAdmin, AdminLoginConflictError } from './auth/admin.js';
+import { createMailer } from './mail/mailer.js';
 
 // Délai laissé à l'enregistrement d'une erreur fatale avant l'arrêt du processus.
 const FATAL_LOG_TIMEOUT_MS = 2000;
@@ -49,6 +53,20 @@ async function main() {
     fatal('Impossible de créer les index des logs dans MongoDB (vérifier les droits de MONGODB_URI).');
   }
 
+  // Comptes : index (unicité des pseudos et e-mails, expiration des jetons), puis administrateur.
+  try {
+    await Promise.all([User.init(), AuthToken.init(), EmailToken.init()]);
+  } catch {
+    fatal('Impossible de créer les index des comptes dans MongoDB (vérifier les droits de MONGODB_URI).');
+  }
+  try {
+    const result = await ensureAdmin(config.admin);
+    if (result !== 'unchanged') logger.activity(ACTIVITIES.ADMIN_SYNC, { details: { result } });
+  } catch (err) {
+    if (err instanceof AdminLoginConflictError) fatal(`${err.message} Choisir un autre ADMIN_LOGIN.`);
+    fatal('Impossible de créer le compte administrateur dans MongoDB.');
+  }
+
   // Erreurs hors requête : journalisées. Une exception non rattrapée arrête le serveur
   // (son état n'est plus fiable), après une courte attente pour l'enregistrer, puis écrit une
   // ligne sur la sortie d'erreur (deuxième exception de CLAUDE.md, décision de Gregory, 13/12/2026).
@@ -64,7 +82,17 @@ async function main() {
     fatal(`Erreur inattendue (${err?.name ?? 'Error'}) : arrêt du serveur, détail dans les logs.`);
   });
 
-  const app = createApp({ isDatabaseConnected, logger, trustProxy: config.trustProxy });
+  const app = createApp({
+    isDatabaseConnected,
+    logger,
+    trustProxy: config.trustProxy,
+    auth: {
+      tokenTtlDays: config.tokenTtlDays,
+      appUrl: config.appUrl,
+      adminLogin: config.admin.login,
+      mailer: createMailer(config.smtp),
+    },
+  });
   const server = app.listen(config.port, () => {
     logger.activity(ACTIVITIES.SERVER_START);
   });

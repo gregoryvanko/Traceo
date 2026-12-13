@@ -20,7 +20,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 
 - **LP-10** Depuis la landing page, un visiteur peut **se connecter** (identifiant et mot de passe).
 - **LP-11** Depuis la landing page, un visiteur peut **créer un compte** (inscription ouverte à tous). L'inscription demande un pseudo, un mot de passe et une **adresse e-mail vérifiée**, et d'**accepter les CGU** (voir [cgu.md](cgu.md)).
-- **LP-12** Après connexion ou inscription, l'utilisateur arrive dans l'application dans l'écran **« Mes randonnées »** (décision de Gregory, 12/12/2026).
+- **LP-12** Après connexion ou inscription, l'utilisateur arrive dans l'application dans l'écran **« Mes randonnées »** (décision de Gregory, 12/12/2026). Après l'inscription, il y arrive **sans attendre la vérification de son e-mail** (décision de Gregory, 13/12/2026, voir `T-16`).
 - **LP-15** Un utilisateur **déjà connecté** ne repasse pas par la landing page : il arrive **directement dans l'application, sur « Mes randonnées »**, y compris quand il rouvre la PWA (décision de Gregory, 12/12/2026).
 - **LP-13** Un message d'erreur clair s'affiche si la connexion échoue, sans préciser si c'est l'identifiant ou le mot de passe qui est faux (pour ne pas révéler l'existence d'un compte).
 - **LP-14** L'administrateur se connecte depuis la même landing page, avec ses identifiants du `.env` (`H-22`).

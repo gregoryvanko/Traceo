@@ -30,7 +30,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - `TOKEN_TTL_DAYS` : durée de vie d'un jeton de connexion, en jours depuis sa dernière utilisation (défaut 30, décision de Gregory, 12/12/2026).
 - `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
 - Envoi des e-mails (vérification, réinitialisation du mot de passe) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (validé). Le lien de réinitialisation est un jeton à usage unique, stocké haché, valable 1 heure.
-- Variables **obligatoires** (le serveur refuse de démarrer sans elles) : `APP_URL`, `MONGODB_URI`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`. Les autres deviennent obligatoires dans le lot qui s'en sert : SMTP et `MAIL_FROM` au lot 2, `ORS_API_KEY` au lot 3, `BROUTER_URL` au lot 5 (décision de Gregory, 13/12/2026).
+- Variables **obligatoires** (le serveur refuse de démarrer sans elles) : `APP_URL`, `MONGODB_URI`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`, et depuis le lot 2 `SMTP_HOST` et `MAIL_FROM` (`SMTP_USER` et `SMTP_PASSWORD` restent facultatives : un relais local n'en demande pas). Les autres deviennent obligatoires dans le lot qui s'en sert : `ORS_API_KEY` au lot 3, `BROUTER_URL` au lot 5 (décision de Gregory, 13/12/2026). `ADMIN_LOGIN` suit les règles d'un pseudo (3 à 30 lettres, chiffres, `_` ou `-`).
 - `TRUST_PROXY` : réglage « trust proxy » d'Express, pour journaliser l'adresse IP réelle du client derrière un proxy inverse. Défaut `loopback, linklocal, uniquelocal` (proxys sur la machine ou un réseau privé, dont Docker) (demande et valeur par défaut validées par Gregory, 13/12/2026).
 - La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
@@ -65,6 +65,14 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 - Variables `.env` de l'administrateur : **`ADMIN_LOGIN`** et **`ADMIN_PASSWORD`** (validé).
 - Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API) (validé par Gregory, 12/12/2026).
+
+### Mise en œuvre (lot 2)
+
+- Mots de passe : **scrypt** intégré à Node (`server/auth/passwords.js`). Jetons (connexion, liens d'e-mail) : 32 octets aléatoires, stockés en **SHA-256** (`server/auth/tokens.js`) ; collections `users`, `authtokens`, `emailtokens` (index TTL sur `expiresAt`).
+- `server/middleware/auth.js` : `authenticate` (lit `Authorization: Bearer`, repousse l'échéance, renseigne `req.user` = `{ id, login, role }`), `accessControl` (refuse tout sans jeton sauf la liste **`PUBLIC_ROUTES`**, à compléter pour toute nouvelle API publique), `requireAdmin` (routes d'administration).
+- API : `POST /api/auth/signup`, `login`, `logout`, `GET /api/auth/me`, `POST /api/auth/resend-verification`, `verify-email/<jeton>`, `forgot-password`, `reset-password/<jeton>`. Les liens des e-mails pointent vers le front (`APP_URL/#verify-email=<jeton>`, `#reset-password=<jeton>` : le fragment n'est jamais envoyé au serveur), qui appelle ensuite l'API en `POST`.
+- L'administrateur est un document `users` de rôle `admin`, synchronisé au démarrage (`server/auth/admin.js`) : créé, renommé si `ADMIN_LOGIN` change, mot de passe remplacé (et ses connexions révoquées) si `ADMIN_PASSWORD` change. Si `ADMIN_LOGIN` est déjà le pseudo d'un utilisateur, le serveur refuse de démarrer.
+- Front : le jeton est gardé dans le `localStorage` du navigateur.
 
 ## Services externes
 
