@@ -9,7 +9,7 @@
 #   docker compose -f docker-compose.prod.yml logs traceo
 #
 # Hypothèses de ce brouillon (à confirmer par Gregory) :
-#   - MongoDB tourne dans ce compose, sans port ouvert vers l'extérieur ;
+#   - MongoDB est l'instance existante de Gregory (MONGODB_URI dans le .env) — validé 13/12/2026 ;
 #   - un proxy inverse HTTPS (nginx, Caddy…) installé sur la machine relaie vers 127.0.0.1:3000 ;
 #   - BRouter n'est pas inclus : l'application ne s'en sert qu'à partir du lot 5.
 
@@ -22,31 +22,11 @@ services:
     env_file:
       - .env
     environment:
-      # Base du service mongodb ci-dessous : remplace une éventuelle valeur du .env.
-      MONGODB_URI: mongodb://mongodb:27017/traceo
       # Port interne du container, fixe : le port exposé se règle dans « ports ».
       PORT: "3000"
     ports:
       # Ouvert uniquement sur la machine : le proxy inverse HTTPS s'y connecte.
       - "127.0.0.1:3000:3000"
-    depends_on:
-      mongodb:
-        condition: service_healthy
     # Sonde de santé : celle de l'image (GET /api/health).
+    # Si MongoDB est injoignable au démarrage, le serveur s'arrête et Docker le relance.
 
-  mongodb:
-    image: mongo:8.0
-    restart: unless-stopped
-    # Aucun port publié : seule l'application la joint, par le réseau interne du compose.
-    volumes:
-      - mongodb-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-
-volumes:
-  # Données MongoDB (comptes, journal, et plus tard randonnées et photos) : à sauvegarder.
-  mongodb-data:
