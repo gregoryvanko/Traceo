@@ -58,7 +58,7 @@ Le serveur refuse de démarrer si une variable obligatoire manque ou est mal for
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 ```
 
-Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variable `DOCKERHUB_IMAGE` (ex. `identifiant/traceo`).
+Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variable `DOCKERHUB_IMAGE` (ex. `gregoryvanko/traceo-test` ; mis en minuscules par le workflow, Docker Hub les exige).
 
 ## Documentation
 

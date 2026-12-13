@@ -3,7 +3,8 @@
 # À configurer une fois dans GitHub (Settings > Secrets and variables > Actions) :
 #   - secret   DOCKERHUB_USERNAME : identifiant Docker Hub
 #   - secret   DOCKERHUB_TOKEN    : jeton d'accès Docker Hub (Read & Write), pas le mot de passe
-#   - variable DOCKERHUB_IMAGE    : nom complet de l'image, ex. monidentifiant/traceo
+#   - variable DOCKERHUB_IMAGE    : nom complet de l'image, ex. gregoryvanko/traceo-test
+#     (Docker Hub n'accepte que des minuscules : le workflow les force.)
 #
 # Tags publiés : latest et sha-<7 premiers caractères du commit>.
 # Architecture : linux/amd64.
@@ -27,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Vérifier la configuration
+        id: config
         env:
           DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
           HAS_USERNAME: ${{ secrets.DOCKERHUB_USERNAME != '' }}
@@ -40,6 +42,8 @@ jobs:
             echo "::error::Configuration manquante :$missing"
             exit 1
           fi
+          # Docker Hub refuse les majuscules dans le nom d'une image.
+          echo "image=${DOCKERHUB_IMAGE,,}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
 
@@ -54,7 +58,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ vars.DOCKERHUB_IMAGE }}
+          images: ${{ steps.config.outputs.image }}
           tags: |
             type=raw,value=latest
             type=sha,prefix=sha-
