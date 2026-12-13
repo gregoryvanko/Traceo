@@ -40,6 +40,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - `public/` : front servi tel quel. `css/traceo.css` (charte T-13, couleurs en variables CSS), `js/i18n.js` + `i18n/fr.json`, `i18n/en.json` (toute clé ajoutée l'est dans les deux fichiers, vérifié par les tests).
 - `test/` : tests `node:test` (`npm test`).
 - `docker-compose.yml` : services de dev locaux (MongoDB, BRouter, Mailpit), pas la production.
+- `Dockerfile` + `.github/workflows/docker-publish.yml` : image de production publiée sur Docker Hub à chaque push sur `main` (demande de Gregory, 13/12/2026). L'image ne contient ni `.env` ni secret (`.dockerignore`).
 - Erreurs d'API : toujours `{ "error": { "code", "message" } }`, avec un `code` stable pour les clients (web, future app iOS).
 
 ## API
