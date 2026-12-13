@@ -31,6 +31,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
 - Envoi des e-mails (vérification, réinitialisation du mot de passe) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (validé). Le lien de réinitialisation est un jeton à usage unique, stocké haché, valable 1 heure.
 - Variables **obligatoires** (le serveur refuse de démarrer sans elles) : `APP_URL`, `MONGODB_URI`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`. Les autres deviennent obligatoires dans le lot qui s'en sert : SMTP et `MAIL_FROM` au lot 2, `ORS_API_KEY` au lot 3, `BROUTER_URL` au lot 5 (décision de Gregory, 13/12/2026).
+- `TRUST_PROXY` : réglage « trust proxy » d'Express, pour journaliser l'adresse IP réelle du client derrière un proxy inverse. Défaut `loopback, linklocal, uniquelocal` (proxys sur la machine ou un réseau privé, dont Docker) (demande de Gregory, 13/12/2026).
 - La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
 

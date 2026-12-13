@@ -24,6 +24,9 @@ const SCHEMA = {
   SMTP_USER: { type: 'string' },
   SMTP_PASSWORD: { type: 'string', secret: true },
   MAIL_FROM: { type: 'string' },
+  // Proxys inverses dont Express croit l'en-tête X-Forwarded-For (adresse IP réelle du client).
+  // Par défaut : réseaux privés et local (proxy dans le même hôte ou réseau Docker).
+  TRUST_PROXY: { type: 'trustProxy', default: Object.freeze(['loopback', 'linklocal', 'uniquelocal']) },
 };
 
 export class ConfigError extends Error {
@@ -79,6 +82,20 @@ function parseValue(name, raw, rule) {
       // Pas de « / » final, pour construire les liens simplement.
       return { value: raw.replace(/\/+$/, '') };
     }
+    case 'trustProxy': {
+      // Valeurs acceptées par le réglage « trust proxy » d'Express.
+      if (raw === 'true') return { value: true };
+      if (raw === 'false') return { value: false };
+      if (/^\d+$/.test(raw)) return { value: Number(raw) };
+      const entries = raw.split(',').map((e) => e.trim()).filter(Boolean);
+      const valid = entries.every(
+        (e) => ['loopback', 'linklocal', 'uniquelocal'].includes(e) || /^[0-9a-fA-F:.]+(\/\d{1,3})?$/.test(e),
+      );
+      if (entries.length === 0 || !valid) {
+        return { error: `${name} doit valoir true, false, un nombre de proxys, ou une liste d'adresses (IP, sous-réseau, loopback, linklocal, uniquelocal)` };
+      }
+      return { value: Object.freeze(entries) };
+    }
     case 'mongodbUri': {
       if (!/^mongodb(\+srv)?:\/\/.+/.test(raw)) {
         return { error: `${name} doit commencer par mongodb:// ou mongodb+srv://` };
@@ -125,6 +142,7 @@ export function buildConfig(env = process.env) {
     tokenTtlDays: values.TOKEN_TTL_DAYS,
     logRetentionDays: values.LOG_RETENTION_DAYS,
     maxPhotos: values.MAX_PHOTOS,
+    trustProxy: values.TRUST_PROXY,
     smtp: Object.freeze({
       host: values.SMTP_HOST,
       port: values.SMTP_PORT,

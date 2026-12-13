@@ -64,7 +64,7 @@ async function main() {
     fatal(`Erreur inattendue (${err?.name ?? 'Error'}) : arrêt du serveur, détail dans les logs.`);
   });
 
-  const app = createApp({ isDatabaseConnected, logger });
+  const app = createApp({ isDatabaseConnected, logger, trustProxy: config.trustProxy });
   const server = app.listen(config.port, () => {
     logger.activity(ACTIVITIES.SERVER_START);
   });

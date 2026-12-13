@@ -87,3 +87,24 @@ test('ni la sonde de santé ni les fichiers du front ne sont journalisés', asyn
   const urls = entries.filter((e) => e.type === 'request').map((e) => e.url);
   assert.equal(urls.some((u) => u.startsWith('/api/health') || u.startsWith('/js/')), false);
 });
+
+test('derrière un proxy de confiance, l\'IP réelle du client est journalisée', async () => {
+  const logs = [];
+  const logger = createLogger({ store: { insert: async (e) => { logs.push(e); } } });
+  const app = createApp({ isDatabaseConnected: () => true, logger, trustProxy: ['loopback'] });
+  const s = await new Promise((resolve) => { const x = app.listen(0, '127.0.0.1', () => resolve(x)); });
+  try {
+    await fetch(`http://127.0.0.1:${s.address().port}/api/derriere-proxy`, { headers: { 'X-Forwarded-For': '203.0.113.7' } });
+    for (let i = 0; i < 50 && logs.length === 0; i += 1) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(logs[0].ip, '203.0.113.7');
+  } finally {
+    await new Promise((resolve) => s.close(resolve));
+  }
+});
+
+test('sans proxy de confiance, l\'en-tête X-Forwarded-For est ignoré', async () => {
+  entries.length = 0;
+  await fetch(`${baseUrl}/api/sans-proxy`, { headers: { 'X-Forwarded-For': '203.0.113.7' } });
+  const entry = await waitFor((e) => e.type === 'request' && e.url === '/api/sans-proxy');
+  assert.match(entry.ip, /127\.0\.0\.1/);
+});

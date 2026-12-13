@@ -13,10 +13,13 @@ const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..',
 
 // logger : journal de l'application (voir server/logging/logger.js).
 // onError : remplace la journalisation des erreurs serveur (utile aux tests).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError } = {}) {
+// trustProxy : réglage « trust proxy » d'Express (variable TRUST_PROXY), pour que req.ip soit
+// l'adresse réelle du client derrière un proxy inverse. false : on ne croit aucun en-tête.
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+  app.set('trust proxy', Array.isArray(trustProxy) ? [...trustProxy] : trustProxy);
 
   // API (JSON uniquement).
   const api = express.Router();

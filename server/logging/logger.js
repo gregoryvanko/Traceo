@@ -34,8 +34,8 @@ function userIdOf(req) {
 }
 
 // Adresse IP et navigateur du client (décision de Gregory, 13/12/2026 ; à mentionner dans la
-// politique de confidentialité, docs/confidentialite.md). Derrière un proxy inverse, req.ip donne l'adresse du proxy
-// tant que le réglage « trust proxy » d'Express n'est pas activé (à prévoir au déploiement).
+// politique de confidentialité, docs/confidentialite.md). Derrière un proxy inverse, req.ip est
+// l'adresse réelle grâce au réglage « trust proxy » (variable TRUST_PROXY).
 const MAX_USER_AGENT_LENGTH = 300;
 function clientOf(req) {
   const userAgent = req?.get?.('user-agent') ?? req?.headers?.['user-agent'];

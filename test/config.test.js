@@ -29,6 +29,14 @@ test('une configuration minimale valide applique les valeurs par défaut', () =>
   assert.equal(config.smtp.port, 587);
   assert.equal(config.orsApiKey, null);
   assert.equal(config.brouterUrl, null);
+  assert.deepEqual(config.trustProxy, ['loopback', 'linklocal', 'uniquelocal']);
+});
+
+test('TRUST_PROXY accepte booléen, nombre de proxys ou liste d\'adresses, et refuse le reste', () => {
+  assert.equal(buildConfig({ ...VALID_ENV, TRUST_PROXY: 'false' }).trustProxy, false);
+  assert.equal(buildConfig({ ...VALID_ENV, TRUST_PROXY: '1' }).trustProxy, 1);
+  assert.deepEqual(buildConfig({ ...VALID_ENV, TRUST_PROXY: '10.0.0.0/8, loopback' }).trustProxy, ['10.0.0.0/8', 'loopback']);
+  assert.ok(problemsOf({ ...VALID_ENV, TRUST_PROXY: 'n importe quoi' }).some((p) => p.startsWith('TRUST_PROXY')));
 });
 
 test('les valeurs fournies sont converties dans le bon type', () => {
