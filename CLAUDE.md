@@ -83,6 +83,8 @@ On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env
 
 Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). Une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) n'est **pas enregistrée** : sa perte est acceptée (décision de Gregory, 12/12/2026).
 
+**Seule exception** : quand le serveur ne peut pas démarrer (configuration invalide, MongoDB injoignable, port occupé), il écrit **une seule ligne** sur la sortie d'erreur puis s'arrête. Cette ligne cite le nom des variables en cause, jamais leur valeur (décision de Gregory, 13/12/2026).
+
 ## Interface
 
 - **Minimaliste et simple**, dans des tons **bleu, noir et blanc**. Détails et questions : `T-13` dans `docs/README.md`.

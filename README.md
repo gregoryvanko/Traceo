@@ -48,7 +48,7 @@ npm test                        # tests node:test
 
 Le test d'intégration MongoDB est ignoré par défaut ; pour le lancer : `TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test`.
 
-Le serveur refuse de démarrer si une variable obligatoire manque ou est mal formée : il affiche alors la liste des variables en cause (jamais leurs valeurs) et s'arrête.
+Le serveur refuse de démarrer si une variable obligatoire manque ou est mal formée : il écrit alors une seule ligne sur la sortie d'erreur, avec les variables en cause (jamais leurs valeurs), et s'arrête.
 
 ## Documentation
 

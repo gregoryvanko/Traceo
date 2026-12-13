@@ -28,7 +28,7 @@ const SCHEMA = {
 
 export class ConfigError extends Error {
   constructor(problems) {
-    super(`Configuration invalide :\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    super(`Configuration invalide : ${problems.join(' ; ')}.`);
     this.name = 'ConfigError';
     this.problems = problems;
   }

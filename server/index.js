@@ -4,10 +4,9 @@ import { buildConfig, loadEnvFile, ConfigError } from './config.js';
 import { connectDatabase, disconnectDatabase, isDatabaseConnected } from './db.js';
 import { createApp } from './app.js';
 
-// Message de démarrage fatal. Les logs applicatifs vont uniquement dans MongoDB (lot 1),
-// mais quand le serveur ne peut pas démarrer (configuration invalide, base injoignable),
-// il n'y a pas encore de base : on écrit alors une seule ligne sur la sortie d'erreur,
-// sans aucune valeur de variable.
+// Message de démarrage fatal. Les logs applicatifs vont uniquement dans MongoDB (lot 1).
+// Exception validée par Gregory (13/12/2026, voir CLAUDE.md) : quand le serveur ne peut pas
+// démarrer, il écrit une seule ligne sur la sortie d'erreur, sans aucune valeur de variable.
 function fatal(message) {
   process.stderr.write(`[traceo] ${message}\n`);
   process.exit(1);
