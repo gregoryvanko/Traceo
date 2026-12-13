@@ -26,7 +26,7 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
     (format par défaut et archive ZIP validés par Gregory, 12/12/2026) ;
   - ou une étape seule ;
   - les bivouacs et POI en waypoints (`wpt`), avec nom et description.
-- **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants (critère : ouverture testée dans au moins deux applications tierces à choisir).
+- **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants. Critère : ouverture testée dans **Komoot** et **Wikiloc** (décision de Gregory, 13/12/2026).
 - **A-66** Tout GPX exporté contient la mention « © contributeurs OpenStreetMap (ODbL) » dans ses métadonnées.
 - **B-22** Exporter le GPX d'une randonnée publique sans la reprendre. Réservé aux utilisateurs connectés : un visiteur sans compte ne peut pas exporter.
 - **C-14** Exporter le GPX depuis le téléphone, y compris hors ligne.

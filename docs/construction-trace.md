@@ -12,7 +12,7 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 - **A-15** Déplacer un point de passage par glisser-déposer ; les segments adjacents sont recalculés.
 - **A-16** Insérer un point de passage au milieu d'un segment (en tirant sur la trace).
 - **A-17** Supprimer un point de passage ; les segments adjacents sont fusionnés et recalculés.
-- **A-18** Annuler / rétablir les dernières modifications.
+- **A-18** Annuler / rétablir les dernières modifications. L'historique ne dure que **le temps de la session d'édition** : il est perdu à la fermeture (décision de Gregory, 13/12/2026).
 - **A-19** Inverser le sens de la randonnée.
 - **A-20** Boucler la randonnée (relier l'arrivée au départ).
 - **A-21** Si BRouter ne trouve **aucun chemin** pour un segment, l'utilisateur en est informé et le segment bascule en mode libre, avec une indication visuelle distincte. Le cas où BRouter ne répond pas est traité par `T-09`.

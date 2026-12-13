@@ -4,17 +4,21 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ## Spécifications techniques
 
-> Préférences exprimées par Gregory le 12/12/2026.
+> Préférences exprimées par Gregory le 12/12/2026, complétées le 13/12/2026. Plan de développement de la phase A : `docs/plan-phase-a.md`.
 
 | Domaine | Règle |
 |---|---|
-| **Serveur** | Node.js. Un framework serveur Node (ex. Express, Fastify) est **autorisé**. |
+| **Serveur** | Node.js avec **Express** (décision de Gregory, 13/12/2026). |
 | **Front (navigateur)** | **Vanilla JavaScript, sans framework** (pas de React, Vue, Angular, Svelte…). La règle « pas de framework » ne vaut **que pour le front**. |
 | **Carte (front)** | **Leaflet** ; les **plugins Leaflet** sont autorisés (décisions de Gregory, 12/12/2026). |
-| **Profil altimétrique (front)** | Une **petite bibliothèque de graphiques** est acceptée (sans choix de bibliothèque à ce stade). |
+| **Profil altimétrique (front)** | **Chart.js** (décision de Gregory, 13/12/2026). |
+| **Édition de trace (front)** | Un **plugin Leaflet** d'édition (choix du plugin au début du lot 5 du plan) (décision de Gregory, 13/12/2026). |
 | **Langage** | **JavaScript uniquement**, front et serveur (pas de TypeScript, nulle part). |
 | **Outillage front** | **Aucune étape de build** côté front : le JS est servi tel quel au navigateur. |
-| **Base de données** | **MongoDB**, auto-hébergée sur le serveur de Gregory. Accès via **Mongoose**. |
+| **Base de données** | **MongoDB**, auto-hébergée sur le serveur de Gregory. Accès via **Mongoose**. Les **photos** sont aussi stockées dans MongoDB (décision de Gregory, 13/12/2026). |
+| **Photos** | Validation et retrait des métadonnées faits **côté serveur** (ex. `sharp`, `exifr`) (décision de Gregory, 13/12/2026). |
+| **Tests** | **`node:test`** (intégré à Node) pour le backend ; front testé manuellement (décision de Gregory, 13/12/2026). |
+| **Développement** | Un **`docker-compose` local** fournit MongoDB, BRouter (petite région) et une capture d'e-mails (décision de Gregory, 13/12/2026). |
 | **Configuration** | Le chemin (URI) de la base est paramétré dans un fichier **`.env`**, jamais en dur dans le code. |
 | **Déploiement** | Le projet sera placé dans un **container Docker** : toute la configuration doit passer par l'environnement. |
 
@@ -55,7 +59,8 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - **Géocodage** (recherche de lieux) : **OpenRouteService Geocoding** (décision de Gregory, 12/12/2026), avec la clé **`ORS_API_KEY`** dans `.env` (validé). ORS ne sert plus qu'au géocodage.
 
 - **Fond vectoriel** : **tuiles vectorielles auto-hébergées** sur le serveur de Gregory (ex. fichier PMTiles généré avec Protomaps), avec **courbes de niveau tous les 10 m** générées à partir de modèles de terrain (nationaux pour France, Belgique, Espagne, Luxembourg ; mondial ailleurs ; ajout d'autres pays prévu pays par pays), affichées dans Leaflet par un plugin (ex. `protomaps-leaflet`). Il arrive en **phase C1** : il sert au **hors ligne** et peut aussi être **choisi en ligne** comme troisième fond, par les utilisateurs connectés uniquement (décisions de Gregory, 12/12/2026). Détails : `docs/hors-ligne.md`.
-- Les appels à ORS et à BRouter passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ces services. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
+- **Altitudes** : **API Elevation d'Open-Meteo** (modèle Copernicus GLO-90, 90 m, jusqu'à 100 points par requête, gratuit en usage non commercial sous 10 000 appels par jour), pour les segments libres, les GPX importés sans altitude et les bivouacs ; les segments routés gardent les altitudes de BRouter. Attribution Copernicus et Open-Meteo (CC-BY 4.0) (décision de Gregory, 13/12/2026). Voir `docs/profil-et-statistiques.md`, A-35.
+- Les appels à ORS, à BRouter et à Open-Meteo passent **par le backend** (validé) : le front appelle l'API Traceo, qui appelle ces services. La clé n'est jamais exposée au navigateur et les appels sont journalisés.
 
 ## Journalisation (logs)
 
