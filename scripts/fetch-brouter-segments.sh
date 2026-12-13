@@ -4,17 +4,17 @@
 # Une tuile couvre 5° x 5° et se nomme d'après son coin sud-ouest, par exemple :
 #   E0_N50  : longitude 0 à 5° E, latitude 50 à 55° N : ouest et centre de la Belgique  ← par défaut
 #   E5_N50  : longitude 5 à 10° E, latitude 50 à 55° N : est de la Belgique (Ardennes du nord), Eifel  ← par défaut
-#   E5_N45  : latitude 45 à 50° N : Luxembourg, Ardennes du sud (Bouillon, Arlon), Alpes du Nord
+#   E0_N45  : longitude 0 à 5° E, latitude 45 à 50° N : sud-ouest des Ardennes, nord-est de la France  ← par défaut
+#   E5_N45  : longitude 5 à 10° E, latitude 45 à 50° N : Luxembourg, Ardennes du sud (Bouillon, Arlon), Alpes du Nord  ← par défaut
 #   E0_N40  : Pyrénées centrales et orientales
-# Par défaut : la Belgique au nord du 50e parallèle (décision de Gregory, 13/12/2026).
-# Le sud des Ardennes et le Luxembourg sont sous 50° N : ajouter E0_N45 et E5_N45 si besoin.
+# Par défaut : Belgique, Ardennes et Luxembourg, soit 4 tuiles (décision de Gregory, 13/12/2026).
 # Liste complète : https://brouter.de/brouter/segments4/
 set -euo pipefail
 
 BASE_URL="https://brouter.de/brouter/segments4"
 DEST="$(cd "$(dirname "$0")/.." && pwd)/dev/brouter/segments4"
 TILES=("$@")
-[ ${#TILES[@]} -eq 0 ] && TILES=(E0_N50 E5_N50)
+[ ${#TILES[@]} -eq 0 ] && TILES=(E0_N50 E5_N50 E0_N45 E5_N45)
 
 mkdir -p "$DEST"
 for tile in "${TILES[@]}"; do

@@ -32,7 +32,7 @@ Prérequis : **Node.js 22** ou plus récent, **Docker** avec Docker Compose.
 ```bash
 npm install
 cp .env.example .env            # puis renseigner les variables [obligatoire] (valeurs « dev : » indiquées)
-scripts/fetch-brouter-segments.sh   # données de routage, tuiles 5° x 5° (Belgique par défaut)
+scripts/fetch-brouter-segments.sh   # données de routage, tuiles 5° x 5° (Belgique, Ardennes, Luxembourg par défaut)
 npm run dev:services            # MongoDB, BRouter et Mailpit en local
 npm run dev                     # serveur sur http://localhost:3000, redémarre à chaque modification
 npm test                        # tests node:test
