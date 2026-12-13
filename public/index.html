@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traceo</title>
+  <link rel="stylesheet" href="/css/traceo.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <span class="app-name">Traceo</span>
+    <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
+      <button type="button" class="lang-button" data-lang="fr" lang="fr">FR</button>
+      <button type="button" class="lang-button" data-lang="en" lang="en">EN</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <h1 data-i18n="home.title">Planifier des randonnées et des bivouacs</h1>
+    <p data-i18n="home.intro">Traceo est en construction : cette page vérifie le socle technique.</p>
+
+    <section class="card">
+      <h2 data-i18n="health.title">État du serveur</h2>
+      <p id="health-status" class="status" data-i18n="health.checking" aria-live="polite">Vérification…</p>
+      <button type="button" id="health-refresh" class="button" data-i18n="health.refresh">Vérifier à nouveau</button>
+    </section>
+  </main>
+</body>
+</html>

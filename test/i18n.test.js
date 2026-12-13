@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+
+const I18N_DIR = new URL('../public/i18n/', import.meta.url);
+const HTML = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+
+function load(lang) {
+  return JSON.parse(readFileSync(new URL(`${lang}.json`, I18N_DIR), 'utf8'));
+}
+
+test('les fichiers de langue disponibles sont exactement fr et en', () => {
+  assert.deepEqual(readdirSync(I18N_DIR).sort(), ['en.json', 'fr.json']);
+});
+
+test('fr et en ont exactement les mêmes clés', () => {
+  assert.deepEqual(Object.keys(load('en')).sort(), Object.keys(load('fr')).sort());
+});
+
+test('aucun texte traduit n\'est vide', () => {
+  for (const lang of ['fr', 'en']) {
+    for (const [key, value] of Object.entries(load(lang))) {
+      assert.ok(typeof value === 'string' && value.trim() !== '', `${lang}:${key}`);
+    }
+  }
+});
+
+test('chaque clé utilisée dans index.html existe en français', () => {
+  const fr = load('fr');
+  const keys = [
+    ...[...HTML.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]),
+    ...[...HTML.matchAll(/data-i18n-attr="([^"]+)"/g)].flatMap((m) => m[1].split(';').map((p) => p.split(':')[1].trim())),
+  ];
+  assert.ok(keys.length > 0);
+  for (const key of keys) assert.ok(key in fr, key);
+});

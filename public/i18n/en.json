@@ -1,0 +1,11 @@
+{
+  "lang.label": "Language",
+  "home.title": "Plan hikes and bivouacs",
+  "home.intro": "Traceo is under construction: this page checks the technical foundation.",
+  "health.title": "Server status",
+  "health.checking": "Checking…",
+  "health.ok": "The server and the database are responding.",
+  "health.databaseDown": "The server is responding, but the database is unreachable.",
+  "health.unreachable": "The server is not responding.",
+  "health.refresh": "Check again"
+}

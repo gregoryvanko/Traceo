@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildConfig, ConfigError, SECRET_VARIABLES } from '../server/config.js';
+
+const VALID_ENV = {
+  APP_URL: 'http://localhost:3000/',
+  MONGODB_URI: 'mongodb://localhost:27017/traceo',
+  ADMIN_LOGIN: 'admin',
+  ADMIN_PASSWORD: 'motdepasse-solide',
+};
+
+function problemsOf(env) {
+  try {
+    buildConfig(env);
+  } catch (err) {
+    assert.ok(err instanceof ConfigError);
+    return err.problems;
+  }
+  assert.fail('une ConfigError était attendue');
+}
+
+test('une configuration minimale valide applique les valeurs par défaut', () => {
+  const config = buildConfig(VALID_ENV);
+  assert.equal(config.port, 3000);
+  assert.equal(config.appUrl, 'http://localhost:3000'); // « / » final retiré
+  assert.equal(config.tokenTtlDays, 30);
+  assert.equal(config.logRetentionDays, 90);
+  assert.equal(config.maxPhotos, 3);
+  assert.equal(config.smtp.port, 587);
+  assert.equal(config.orsApiKey, null);
+  assert.equal(config.brouterUrl, null);
+});
+
+test('les valeurs fournies sont converties dans le bon type', () => {
+  const config = buildConfig({ ...VALID_ENV, PORT: '8080', TOKEN_TTL_DAYS: '7', MAX_PHOTOS: '5' });
+  assert.equal(config.port, 8080);
+  assert.equal(config.tokenTtlDays, 7);
+  assert.equal(config.maxPhotos, 5);
+});
+
+test('refuse de démarrer si une variable obligatoire manque, et les liste toutes', () => {
+  const problems = problemsOf({});
+  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD']) {
+    assert.ok(problems.some((p) => p.startsWith(name)), `${name} devrait être signalée`);
+  }
+});
+
+test('une variable vide ou faite d\'espaces compte comme absente', () => {
+  const problems = problemsOf({ ...VALID_ENV, MONGODB_URI: '   ' });
+  assert.deepEqual(problems, ['MONGODB_URI est obligatoire']);
+});
+
+test('refuse les valeurs mal formées', () => {
+  const problems = problemsOf({
+    ...VALID_ENV,
+    PORT: '70000',
+    APP_URL: 'pas-une-url',
+    MONGODB_URI: 'postgres://x',
+    TOKEN_TTL_DAYS: '0',
+    LOG_RETENTION_DAYS: 'quatre-vingt-dix',
+    BROUTER_URL: 'ftp://brouter',
+  });
+  assert.equal(problems.length, 6);
+});
+
+test('applique les règles de pseudo et de mot de passe à l\'administrateur', () => {
+  assert.equal(problemsOf({ ...VALID_ENV, ADMIN_LOGIN: 'ab' }).length, 1);
+  assert.equal(problemsOf({ ...VALID_ENV, ADMIN_LOGIN: 'a'.repeat(31) }).length, 1);
+  assert.equal(problemsOf({ ...VALID_ENV, ADMIN_PASSWORD: 'court' }).length, 1);
+});
+
+test('les messages d\'erreur ne contiennent jamais la valeur des variables', () => {
+  const secretUri = 'postgres://utilisateur:SECRET-123@hote/base';
+  const secretPassword = 'SECRET';
+  const err = (() => {
+    try {
+      buildConfig({ ...VALID_ENV, MONGODB_URI: secretUri, ADMIN_PASSWORD: secretPassword });
+    } catch (e) {
+      return e;
+    }
+  })();
+  assert.ok(err instanceof ConfigError);
+  assert.ok(!err.message.includes('SECRET'));
+});
+
+test('les variables secrètes sont identifiées pour le masquage', () => {
+  for (const name of ['MONGODB_URI', 'ADMIN_PASSWORD', 'ORS_API_KEY', 'SMTP_PASSWORD']) {
+    assert.ok(SECRET_VARIABLES.includes(name), name);
+  }
+});

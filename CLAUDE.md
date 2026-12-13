@@ -30,8 +30,17 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - `TOKEN_TTL_DAYS` : durée de vie d'un jeton de connexion, en jours depuis sa dernière utilisation (défaut 30, décision de Gregory, 12/12/2026).
 - `MAX_PHOTOS` : nombre maximal de photos, même limite pour un bivouac et une randonnée (défaut 3, validé).
 - Envoi des e-mails (vérification, réinitialisation du mot de passe) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (validé). Le lien de réinitialisation est un jeton à usage unique, stocké haché, valable 1 heure.
+- Variables **obligatoires** (le serveur refuse de démarrer sans elles) : `APP_URL`, `MONGODB_URI`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`. Les autres deviennent obligatoires dans le lot qui s'en sert : SMTP et `MAIL_FROM` au lot 2, `ORS_API_KEY` au lot 3, `BROUTER_URL` au lot 5 (décision de Gregory, 13/12/2026).
 - La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
+
+## Structure du code
+
+- `server/` : backend Express. `index.js` (démarrage), `config.js` (lecture et validation de **toutes** les variables d'environnement : toute nouvelle variable y est déclarée **et** dans `.env.example`), `app.js` (assemblage, sans connexion, pour les tests), `db.js` (Mongoose), `routes/`, `middleware/`.
+- `public/` : front servi tel quel. `css/traceo.css` (charte T-13, couleurs en variables CSS), `js/i18n.js` + `i18n/fr.json`, `i18n/en.json` (toute clé ajoutée l'est dans les deux fichiers, vérifié par les tests).
+- `test/` : tests `node:test` (`npm test`).
+- `docker-compose.yml` : services de dev locaux (MongoDB, BRouter, Mailpit), pas la production.
+- Erreurs d'API : toujours `{ "error": { "code", "message" } }`, avec un `code` stable pour les clients (web, future app iOS).
 
 ## API
 
@@ -46,6 +55,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
   1. l'authentification (connexion) ;
   2. l'inscription, la **vérification de l'e-mail** et la **réinitialisation du mot de passe** (demande et validation du lien) (décision de Gregory, 12/12/2026) ;
   3. la **lecture et la recherche sur tout le contenu public** : randonnées, bivouacs, avis, profils publics. Un visiteur sans compte peut tout voir et tout rechercher, mais ne peut **ni créer, ni copier, ni exporter**. Le contenu privé et l'administration restent hors de sa portée. Il ne peut pas non plus utiliser la **recherche de lieux** (géocodage) ni le **fond vectoriel** (décision de Gregory, 12/12/2026).
+  4. l'**état de santé** du serveur (`GET /api/health`), qui sert de sonde au container Docker : il ne renvoie que l'état du serveur et de la base, sans aucun détail interne (décision de Gregory, 13/12/2026).
 - Tout autre appel non authentifié est refusé.
 - Les routes d'administration sont réservées à l'administrateur, contrôlé côté serveur (pas seulement masqué dans l'interface).
 - L'identifiant et le mot de passe de l'**administrateur** sont dans le fichier `.env` et pris en compte au démarrage de l'application.
@@ -73,6 +83,8 @@ Les logs sont consultables par l'administrateur (voir `docs/administration.md`).
 On ne journalise **jamais** les mots de passe, les jetons ni le contenu du `.env`, y compris dans les requêtes enregistrées (validé par Gregory, 12/12/2026).
 
 Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (décision de Gregory, 12/12/2026). Une erreur qui survient quand MongoDB est injoignable (au démarrage notamment) n'est **pas enregistrée** : sa perte est acceptée (décision de Gregory, 12/12/2026).
+
+**Seule exception** : quand le serveur ne peut pas démarrer (configuration invalide, MongoDB injoignable, port occupé), il écrit **une seule ligne** sur la sortie d'erreur puis s'arrête. Cette ligne cite le nom des variables en cause, jamais leur valeur (décision de Gregory, 13/12/2026).
 
 ## Interface
 
