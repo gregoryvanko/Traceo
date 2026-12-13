@@ -135,7 +135,7 @@ export function buildConfig(env = process.env) {
   });
 }
 
-// Noms des variables secrètes : à masquer dans les logs (lot 1).
+// Noms des variables secrètes : leurs valeurs sont masquées dans les logs (voir server/logging/).
 export const SECRET_VARIABLES = Object.freeze(
   Object.entries(SCHEMA)
     .filter(([, rule]) => rule.secret)

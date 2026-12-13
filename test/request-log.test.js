@@ -1,0 +1,83 @@
+// Journalisation des appels de bout en bout, avec un journal en mémoire (sans MongoDB).
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../server/app.js';
+import { createLogger } from '../server/logging/logger.js';
+import { MASK } from '../server/logging/mask.js';
+
+const entries = [];
+let failHealth = false;
+let server;
+let baseUrl;
+
+// Attend que l'entrée de l'appel soit écrite (elle l'est à la fin de la réponse).
+async function waitFor(predicate) {
+  for (let i = 0; i < 50; i += 1) {
+    const found = entries.find(predicate);
+    if (found) return found;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.fail('entrée de log attendue non trouvée');
+}
+
+before(async () => {
+  const logger = createLogger({
+    store: { insert: async (e) => { entries.push(e); } },
+    secretValues: ['AdminPass-tres-secret'],
+  });
+  const app = createApp({
+    isDatabaseConnected: () => {
+      if (failHealth) throw new Error('panne simulée avec AdminPass-tres-secret');
+      return true;
+    },
+    logger,
+  });
+  server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(() => new Promise((resolve) => server.close(resolve)));
+
+test('un appel d\'API produit un log', async () => {
+  await fetch(`${baseUrl}/api/health?page=1`);
+  const entry = await waitFor((e) => e.type === 'request' && e.url === '/api/health?page=1');
+  assert.equal(entry.method, 'GET');
+  assert.equal(entry.status, 200);
+  assert.equal(typeof entry.durationMs, 'number');
+  assert.equal(entry.userId, null);
+  assert.ok(entry.requestId);
+});
+
+test('un corps de requête contenant password est enregistré masqué', async () => {
+  await fetch(`${baseUrl}/api/connexion?token=jeton-en-clair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jeton-en-clair' },
+    body: JSON.stringify({ login: 'alice', password: 'mot-de-passe-en-clair' }),
+  });
+  const entry = await waitFor((e) => e.type === 'request' && e.url.startsWith('/api/connexion'));
+  assert.equal(entry.status, 404);
+  assert.equal(entry.url, `/api/connexion?token=${MASK}`);
+  assert.deepEqual(JSON.parse(entry.body), { login: 'alice', password: MASK });
+  assert.doesNotMatch(JSON.stringify(entries), /mot-de-passe-en-clair|jeton-en-clair/);
+});
+
+test('une erreur serveur est journalisée, reliée à son appel, sans secret', async () => {
+  failHealth = true;
+  const response = await fetch(`${baseUrl}/api/health`);
+  failHealth = false;
+  assert.equal(response.status, 500);
+  const error = await waitFor((e) => e.type === 'error');
+  const call = await waitFor((e) => e.type === 'request' && e.status === 500);
+  assert.equal(error.requestId, call.requestId);
+  assert.equal(error.message, `panne simulée avec ${MASK}`);
+  assert.doesNotMatch(JSON.stringify(entries), /AdminPass-tres-secret/);
+});
+
+test('les fichiers du front sont aussi journalisés', async () => {
+  await fetch(`${baseUrl}/js/i18n.js`);
+  const entry = await waitFor((e) => e.type === 'request' && e.url === '/js/i18n.js');
+  assert.equal(entry.status, 200);
+});

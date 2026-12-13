@@ -36,10 +36,11 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ## Structure du code
 
-- `server/` : backend Express. `index.js` (démarrage), `config.js` (lecture et validation de **toutes** les variables d'environnement : toute nouvelle variable y est déclarée **et** dans `.env.example`), `app.js` (assemblage, sans connexion, pour les tests), `db.js` (Mongoose), `routes/`, `middleware/`.
+- `server/` : backend Express. `index.js` (démarrage), `config.js` (lecture et validation de **toutes** les variables d'environnement : toute nouvelle variable y est déclarée **et** dans `.env.example`), `app.js` (assemblage, sans connexion, pour les tests), `db.js` (Mongoose), `models/` (schémas Mongoose), `logging/` (journal et masquage des secrets), `routes/`, `middleware/`.
 - `public/` : front servi tel quel. `css/traceo.css` (charte T-13, couleurs en variables CSS), `js/i18n.js` + `i18n/fr.json`, `i18n/en.json` (toute clé ajoutée l'est dans les deux fichiers, vérifié par les tests).
 - `test/` : tests `node:test` (`npm test`).
 - `docker-compose.yml` : services de dev locaux (MongoDB, BRouter, Mailpit), pas la production.
+- Journal : collection `logs` (types `request`, `activity`, `error`), écrite via `logger.request/activity/error` (`server/logging/logger.js`). Le middleware d'authentification doit renseigner **`req.user.id`** pour que les logs soient rattachés à l'utilisateur. Les champs nommés `password`, `token`, `secret`, `authorization`, `apiKey`… sont masqués automatiquement ; ne jamais placer un jeton dans le **chemin** d'une URL (seule la query string et le corps sont masqués par nom).
 - Erreurs d'API : toujours `{ "error": { "code", "message" } }`, avec un `code` stable pour les clients (web, future app iOS).
 
 ## API

@@ -6,13 +6,20 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { healthRouter } from './routes/health.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
+import { requestLog } from './middleware/request-log.js';
+import { silentLogger } from './logging/logger.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-export function createApp({ isDatabaseConnected, onError } = {}) {
+// logger : journal de l'application (voir server/logging/logger.js).
+// onError : remplace la journalisation des erreurs serveur (utile aux tests).
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+
+  // Chaque appel au serveur (API et fichiers du front) est journalisé.
+  app.use(requestLog({ logger }));
 
   // API (JSON uniquement).
   const api = express.Router();
@@ -24,7 +31,7 @@ export function createApp({ isDatabaseConnected, onError } = {}) {
   // Front : fichiers statiques servis tels quels (aucune étape de build).
   app.use(express.static(PUBLIC_DIR));
 
-  app.use(errorHandler({ onError }));
+  app.use(errorHandler({ onError: onError ?? ((err, req) => logger.error(err, { req })) }));
 
   return app;
 }
