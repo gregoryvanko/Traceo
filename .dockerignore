@@ -10,6 +10,7 @@ docs
 scripts
 test
 docker-compose.yml
+docker-compose.prod.yml
 Dockerfile
 .dockerignore
 *.md

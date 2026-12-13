@@ -1,0 +1,59 @@
+# Production de Traceo : lance l'image publiée sur Docker Hub (pas le compose de dev).
+#
+# Sur le serveur, dans un dossier contenant ce fichier :
+#   1. copier .env.prod.example en .env et le remplir (ce .env n'est jamais versionné) ;
+#   2. docker compose -f docker-compose.prod.yml up -d
+# Mettre à jour après un push sur main (nouvelle image latest) :
+#   docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
+# Journal de démarrage (une seule ligne en cas d'échec) :
+#   docker compose -f docker-compose.prod.yml logs traceo
+#
+# Choix de déploiement (validés par Gregory, 13/12/2026) :
+#   - MongoDB est l'instance existante de Gregory, dans un autre container : Traceo rejoint son réseau
+#     Docker (MONGODB_NETWORK) et l'URI utilise le nom de ce container (validé 13/12/2026) ;
+#   - le proxy inverse HTTPS est Traefik, dans un autre container : Traceo rejoint son réseau Docker
+#     (PROXY_NETWORK) et se déclare par des labels ; aucun port publié sur l'hôte (validé 13/12/2026) ;
+#   - BRouter n'est pas inclus : il sera ajouté au lot 5, quand l'application s'en servira ;
+#   - côté Traefik, le point d'entrée HTTPS s'appelle « websecure » et le résolveur de certificats
+#     « cloudflare » (validé 13/12/2026 ; réglables par TRAEFIK_ENTRYPOINT et TRAEFIK_CERTRESOLVER).
+
+name: traceo
+
+services:
+  traceo:
+    image: gregoryvanko/traceo-test:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Port interne du container, fixe : le port exposé se règle dans « ports ».
+      PORT: "3000"
+    # Aucun port publié : seul Traefik, sur le même réseau Docker, joint le port 3000.
+    expose:
+      - "3000"
+    labels:
+      traefik.enable: "true"
+      # Deux réseaux : Traefik doit passer par le sien, pas par celui de MongoDB.
+      traefik.docker.network: ${PROXY_NETWORK}
+      traefik.http.routers.traceo.rule: Host(`${TRAEFIK_HOST:?TRAEFIK_HOST doit être renseigné dans le .env}`)
+      traefik.http.routers.traceo.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.traceo.tls: "true"
+      traefik.http.routers.traceo.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-cloudflare}
+      traefik.http.services.traceo.loadbalancer.server.port: "3000"
+    networks:
+      - mongodb
+      - proxy
+    # Sonde de santé : celle de l'image (GET /api/health).
+    # Si MongoDB est injoignable au démarrage, le serveur s'arrête et Docker le relance.
+
+
+networks:
+  # Réseau Docker existant de la MongoDB (pas créé par ce compose). Son nom : `docker network ls`,
+  # souvent <projet>_default si MongoDB est lancée par un autre docker compose.
+  mongodb:
+    external: true
+    name: ${MONGODB_NETWORK:?MONGODB_NETWORK doit être renseigné dans le .env}
+  # Réseau Docker existant du proxy inverse HTTPS (pas créé par ce compose).
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK doit être renseigné dans le .env}
