@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { healthRouter } from './routes/health.js';
+import { authRouter } from './routes/auth.js';
+import { accessControl, authenticate } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
 import { silentLogger } from './logging/logger.js';
@@ -15,7 +17,9 @@ const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..',
 // onError : remplace la journalisation des erreurs serveur (utile aux tests).
 // trustProxy : réglage « trust proxy » d'Express (variable TRUST_PROXY), pour que req.ip soit
 // l'adresse réelle du client derrière un proxy inverse. false : on ne croit aucun en-tête.
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false } = {}) {
+// auth : { tokenTtlDays, appUrl, adminLogin, mailer } pour les comptes (lot 2). Sans auth, seules
+// les API publiques de base répondent (tests du socle).
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, routes } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -28,6 +32,14 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
   api.use('/health', healthRouter({ isDatabaseConnected }));
   api.use(requestLog({ logger }));
   api.use(express.json({ limit: '1mb' }));
+  if (auth) {
+    // Identifie l'utilisateur (req.user) puis refuse tout ce qui n'est pas public sans jeton.
+    api.use(authenticate({ tokenTtlDays: auth.tokenTtlDays }));
+    api.use(accessControl());
+    api.use('/auth', authRouter({ ...auth, logger }));
+  }
+  // routes(api) : routes supplémentaires (tests).
+  routes?.(api);
   api.use(apiNotFound);
   app.use('/api', api);
 

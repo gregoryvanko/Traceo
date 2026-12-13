@@ -44,7 +44,7 @@ export function maskObject(value, secretValues = [], depth = 0) {
 
 // Chemins d'URL qui contiennent un jeton (liens de vérification d'e-mail et de réinitialisation
 // du mot de passe, autorisés dans l'URL par Gregory, 13/12/2026) : le segment du jeton est masqué.
-// Liste tenue à jour dans CLAUDE.md (« Structure du code », Journal) ; les routes arrivent au lot 2.
+// Liste tenue à jour dans CLAUDE.md (« Structure du code », Journal) ; routes dans server/routes/auth.js.
 export const TOKEN_PATHS = Object.freeze([
   '/api/auth/verify-email/',
   '/api/auth/reset-password/',

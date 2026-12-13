@@ -126,3 +126,80 @@ a:hover { color: var(--color-blue-dark); }
   background: var(--color-error-light);
   color: var(--color-error);
 }
+
+/* ---- Lot 2 : landing page et authentification ---- */
+[hidden] { display: none !important; }
+
+.header-tools { display: flex; align-items: center; gap: var(--space-3); }
+.user-area { display: flex; align-items: center; gap: var(--space-2); }
+.user-login { font-weight: 600; }
+.button--small { min-height: 2.25rem; padding: var(--space-1) var(--space-2); font-size: 0.9rem; }
+.button:disabled { opacity: 0.6; cursor: wait; }
+
+.lead { font-size: 1.1rem; }
+.feature-list { margin: 0 0 var(--space-4); padding-left: 1.2rem; color: var(--color-grey); }
+
+.auth-card { max-width: 28rem; }
+.tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.tab {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-grey);
+  font: inherit;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] { border-bottom-color: var(--color-blue); color: var(--color-black); font-weight: 600; }
+
+.form { display: flex; flex-direction: column; gap: var(--space-3); }
+.field { display: flex; flex-direction: column; gap: var(--space-1); }
+.field input {
+  min-height: 2.75rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 1rem;                /* 16 px : évite le zoom automatique sur iPhone */
+}
+.field input:focus { border-color: var(--color-blue); }
+.hint { color: var(--color-grey); font-size: 0.85rem; }
+.checkbox { display: flex; gap: var(--space-2); align-items: flex-start; }
+.checkbox input { width: 1.2rem; height: 1.2rem; margin-top: 0.15rem; }
+.link-button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-blue);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.error-box { margin: 0; }
+
+.notice {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius);
+  background: var(--color-blue-light);
+}
+.notice--error { border-color: var(--color-error); background: var(--color-error-light); color: var(--color-error); }
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius);
+  background: var(--color-blue-light);
+}
+.banner p { margin: 0; flex: 1 1 16rem; }
+
+@media (max-width: 30rem) {
+  .header-tools { gap: var(--space-2); }
+  .user-login { display: none; }  /* place limitée sur iPhone : le bouton suffit */
+}

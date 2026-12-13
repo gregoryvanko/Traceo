@@ -23,7 +23,7 @@ Les bivouacs sont des points proposés par la communauté, **sans validation off
 
 ## État du projet
 
-Les spécifications sont terminées ; le développement de la **phase A** a commencé (plan : [docs/plan-phase-a.md](docs/plan-phase-a.md)). Le **lot 0** (socle technique) pose le serveur, la base, la charte et les langues.
+Les spécifications sont terminées ; le développement de la **phase A** a commencé (plan : [docs/plan-phase-a.md](docs/plan-phase-a.md)). Le **lot 0** (socle technique) pose le serveur, la base, la charte et les langues ; le **lot 1** la journalisation ; le **lot 2** les comptes (inscription, connexion, vérification de l'e-mail, mot de passe oublié).
 
 ## Développer en local
 
@@ -46,7 +46,7 @@ npm test                        # tests node:test
 | BRouter | http://localhost:17777 |
 | E-mails capturés (Mailpit) | http://localhost:8025 (SMTP sur le port 1025) |
 
-Le test d'intégration MongoDB est ignoré par défaut ; pour le lancer : `TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test`.
+Les tests qui ont besoin de MongoDB (connexion, comptes et authentification) sont ignorés par défaut ; pour les lancer avec la base du docker-compose : `TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test`. **Cette base de test est vidée** par les tests : ne jamais y mettre la base de dev ou de production.
 
 Le serveur refuse de démarrer si une variable obligatoire manque ou est mal formée : il écrit alors une seule ligne sur la sortie d'erreur, avec les variables en cause (jamais leurs valeurs), et s'arrête.
 

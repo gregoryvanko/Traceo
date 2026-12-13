@@ -7,23 +7,25 @@ import { existsSync } from 'node:fs';
 // Description de chaque variable attendue.
 // required : le serveur refuse de démarrer si elle manque.
 // Les variables optionnelles du lot 0 deviendront obligatoires dans le lot qui les utilise
-// (ORS_API_KEY au lot 3, BROUTER_URL au lot 5, SMTP_* et MAIL_FROM au lot 2).
+// (ORS_API_KEY au lot 3, BROUTER_URL au lot 5). SMTP_HOST et MAIL_FROM le sont depuis le lot 2
+// (SMTP_USER et SMTP_PASSWORD restent facultatifs : un relais local n'en demande pas).
 const SCHEMA = {
   PORT: { type: 'port', default: 3000 },
   APP_URL: { type: 'url', required: true },
   MONGODB_URI: { type: 'mongodbUri', required: true, secret: true },
-  ADMIN_LOGIN: { type: 'string', required: true, minLength: 3, maxLength: 30 },
+  // Même forme qu'un pseudo (3 à 30 lettres, chiffres, _ ou -) : il est réservé à l'inscription.
+  ADMIN_LOGIN: { type: 'login', required: true },
   ADMIN_PASSWORD: { type: 'string', required: true, minLength: 8, secret: true },
   ORS_API_KEY: { type: 'string', secret: true },
   BROUTER_URL: { type: 'url' },
   TOKEN_TTL_DAYS: { type: 'integer', min: 1, default: 30 },
   LOG_RETENTION_DAYS: { type: 'integer', min: 1, default: 90 },
   MAX_PHOTOS: { type: 'integer', min: 1, default: 3 },
-  SMTP_HOST: { type: 'string' },
+  SMTP_HOST: { type: 'string', required: true },
   SMTP_PORT: { type: 'port', default: 587 },
   SMTP_USER: { type: 'string' },
   SMTP_PASSWORD: { type: 'string', secret: true },
-  MAIL_FROM: { type: 'string' },
+  MAIL_FROM: { type: 'string', required: true },
   // Proxys inverses dont Express croit l'en-tête X-Forwarded-For (adresse IP réelle du client).
   // Par défaut : réseaux privés et local (proxy dans le même hôte ou réseau Docker).
   TRUST_PROXY: { type: 'trustProxy', default: Object.freeze(['loopback', 'linklocal', 'uniquelocal']) },
@@ -53,6 +55,12 @@ function parseValue(name, raw, rule) {
       }
       if (rule.maxLength && raw.length > rule.maxLength) {
         return { error: `${name} doit contenir au plus ${rule.maxLength} caractères` };
+      }
+      return { value: raw };
+    }
+    case 'login': {
+      if (!/^[A-Za-z0-9_-]{3,30}$/.test(raw)) {
+        return { error: `${name} doit contenir 3 à 30 caractères : lettres, chiffres, _ ou -` };
       }
       return { value: raw };
     }

@@ -6,6 +6,8 @@ const VALID_ENV = {
   APP_URL: 'http://localhost:3000/',
   MONGODB_URI: 'mongodb://localhost:27017/traceo',
   ADMIN_LOGIN: 'admin',
+  SMTP_HOST: 'localhost',
+  MAIL_FROM: 'Traceo <traceo@example.com>',
   ADMIN_PASSWORD: 'motdepasse-solide',
 };
 
@@ -48,7 +50,7 @@ test('les valeurs fournies sont converties dans le bon type', () => {
 
 test('refuse de démarrer si une variable obligatoire manque, et les liste toutes', () => {
   const problems = problemsOf({});
-  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD']) {
+  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD', 'SMTP_HOST', 'MAIL_FROM']) {
     assert.ok(problems.some((p) => p.startsWith(name)), `${name} devrait être signalée`);
   }
 });
@@ -74,6 +76,7 @@ test('refuse les valeurs mal formées', () => {
 test('applique les règles de pseudo et de mot de passe à l\'administrateur', () => {
   assert.equal(problemsOf({ ...VALID_ENV, ADMIN_LOGIN: 'ab' }).length, 1);
   assert.equal(problemsOf({ ...VALID_ENV, ADMIN_LOGIN: 'a'.repeat(31) }).length, 1);
+  assert.equal(problemsOf({ ...VALID_ENV, ADMIN_LOGIN: 'admin traceo' }).length, 1, 'espace refusé');
   assert.equal(problemsOf({ ...VALID_ENV, ADMIN_PASSWORD: 'court' }).length, 1);
 });
 

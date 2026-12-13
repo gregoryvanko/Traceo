@@ -10,20 +10,119 @@
 <body>
   <header class="app-header">
     <span class="app-name">Traceo</span>
-    <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
-      <button type="button" class="lang-button" data-lang="fr" lang="fr">FR</button>
-      <button type="button" class="lang-button" data-lang="en" lang="en">EN</button>
+    <div class="header-tools">
+      <div id="user-area" class="user-area" hidden>
+        <span id="user-login" class="user-login"></span>
+        <button type="button" id="logout-button" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
+      </div>
+      <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang-button" data-lang="fr" lang="fr">FR</button>
+        <button type="button" class="lang-button" data-lang="en" lang="en">EN</button>
+      </div>
     </div>
   </header>
 
   <main class="page">
-    <h1 data-i18n="home.title">Planifier des randonnées et des bivouacs</h1>
-    <p data-i18n="home.intro">Traceo est en construction : cette page vérifie le socle technique.</p>
+    <!-- Message global (résultat d'un lien reçu par e-mail, etc.) -->
+    <p id="notice" class="notice" role="status" hidden></p>
 
-    <section class="card">
-      <h2 data-i18n="health.title">État du serveur</h2>
-      <p id="health-status" class="status" data-i18n="health.checking" aria-live="polite">Vérification…</p>
-      <button type="button" id="health-refresh" class="button" data-i18n="health.refresh">Vérifier à nouveau</button>
+    <!-- Chargement : le temps de savoir si l'utilisateur est déjà connecté (LP-15). -->
+    <section id="view-loading" class="view">
+      <p class="status" data-i18n="app.loading">Chargement…</p>
+    </section>
+
+    <!-- Landing page (LP) : textes et visuels définitifs au lot 13. -->
+    <section id="view-landing" class="view" hidden>
+      <h1 data-i18n="landing.title">Planifier des randonnées et des bivouacs</h1>
+      <p class="lead" data-i18n="landing.intro">Traceo vous aide à préparer des randonnées d'un ou plusieurs jours : tracer l'itinéraire sur la carte, le découper en étapes et placer vos bivouacs.</p>
+      <ul class="feature-list">
+        <li data-i18n="landing.feature.trace">Construire sa trace sur la carte, sur les sentiers ou en ligne droite.</li>
+        <li data-i18n="landing.feature.stages">Découper en étapes et placer ses bivouacs.</li>
+        <li data-i18n="landing.feature.gpx">Importer et exporter en GPX.</li>
+      </ul>
+
+      <div class="card auth-card">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab" role="tab" data-tab="login" data-i18n="auth.tab.login">Se connecter</button>
+          <button type="button" class="tab" role="tab" data-tab="signup" data-i18n="auth.tab.signup">Créer un compte</button>
+        </div>
+
+        <form id="login-form" class="form" data-panel="login" novalidate>
+          <label class="field">
+            <span data-i18n="auth.login">Pseudo</span>
+            <input name="login" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          </label>
+          <label class="field">
+            <span data-i18n="auth.password">Mot de passe</span>
+            <input name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <p class="error-box" data-role="error" role="alert" hidden></p>
+          <button type="submit" class="button" data-i18n="auth.submit.login">Se connecter</button>
+          <button type="button" class="link-button" data-tab="forgot" data-i18n="auth.forgot.link">Mot de passe oublié ?</button>
+        </form>
+
+        <form id="signup-form" class="form" data-panel="signup" novalidate hidden>
+          <label class="field">
+            <span data-i18n="auth.login">Pseudo</span>
+            <input name="login" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9_\-]{3,30}" required>
+            <small class="hint" data-i18n="auth.login.hint">3 à 30 caractères : lettres, chiffres, _ et -. Il sera affiché publiquement.</small>
+          </label>
+          <label class="field">
+            <span data-i18n="auth.email">Adresse e-mail</span>
+            <input name="email" type="email" autocomplete="email" required>
+            <small class="hint" data-i18n="auth.email.hint">Jamais affichée. Sert à réinitialiser le mot de passe.</small>
+          </label>
+          <label class="field">
+            <span data-i18n="auth.password">Mot de passe</span>
+            <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+            <small class="hint" data-i18n="auth.password.hint">Au moins 8 caractères.</small>
+          </label>
+          <label class="checkbox">
+            <input name="acceptCgu" type="checkbox" required>
+            <span data-i18n="auth.cgu">J'accepte les conditions générales d'utilisation et j'ai lu la politique de confidentialité.</span>
+          </label>
+          <p class="error-box" data-role="error" role="alert" hidden></p>
+          <button type="submit" class="button" data-i18n="auth.submit.signup">Créer mon compte</button>
+        </form>
+
+        <form id="forgot-form" class="form" data-panel="forgot" novalidate hidden>
+          <p data-i18n="auth.forgot.intro">Indiquez votre pseudo : si votre adresse e-mail a été vérifiée, vous recevrez un lien pour choisir un nouveau mot de passe, valable 1 heure.</p>
+          <label class="field">
+            <span data-i18n="auth.login">Pseudo</span>
+            <input name="login" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          </label>
+          <p class="error-box" data-role="error" role="alert" hidden></p>
+          <button type="submit" class="button" data-i18n="auth.forgot.submit">Envoyer le lien</button>
+          <button type="button" class="link-button" data-tab="login" data-i18n="auth.back">Retour à la connexion</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Nouveau mot de passe, depuis le lien reçu par e-mail. -->
+    <section id="view-reset" class="view" hidden>
+      <div class="card auth-card">
+        <h1 data-i18n="auth.reset.title">Nouveau mot de passe</h1>
+        <form id="reset-form" class="form" novalidate>
+          <label class="field">
+            <span data-i18n="auth.password">Mot de passe</span>
+            <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+            <small class="hint" data-i18n="auth.password.hint">Au moins 8 caractères.</small>
+          </label>
+          <p class="error-box" data-role="error" role="alert" hidden></p>
+          <button type="submit" class="button" data-i18n="auth.reset.submit">Enregistrer</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Application : « Mes randonnées » (LP-12), contenu au lot 4. -->
+    <section id="view-app" class="view" hidden>
+      <div id="verify-banner" class="banner" hidden>
+        <p data-i18n="verify.banner">Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail. Sans cela, vous ne pourrez pas réinitialiser votre mot de passe.</p>
+        <button type="button" id="resend-button" class="button button--secondary button--small" data-i18n="verify.resend">Renvoyer le lien</button>
+      </div>
+      <h1 data-i18n="app.myHikes">Mes randonnées</h1>
+      <p class="status" data-i18n="app.myHikes.empty">Les randonnées arriveront bientôt dans Traceo.</p>
+      <p id="admin-note" class="status" data-i18n="app.adminNote" hidden>Vous êtes connecté en tant qu'administrateur.</p>
     </section>
   </main>
 </body>

@@ -15,6 +15,12 @@ export const ACTIVITIES = Object.freeze({
   LOGIN_FAILED: 'user.login_failed',
   LOGOUT: 'user.logout',
   SIGNUP: 'user.signup',
+  LOCKED: 'user.locked',
+  EMAIL_VERIFICATION_SENT: 'user.email_verification_sent',
+  EMAIL_VERIFIED: 'user.email_verified',
+  PASSWORD_RESET_REQUESTED: 'user.password_reset_requested',
+  PASSWORD_RESET: 'user.password_reset',
+  ADMIN_SYNC: 'admin.sync',
   CREATE: 'create',
   UPDATE: 'update',
   DELETE: 'delete',
@@ -29,7 +35,7 @@ function truncate(text, max) {
 }
 
 function userIdOf(req) {
-  // Le middleware d'authentification (lot 2) renseignera req.user.id.
+  // Renseigné par le middleware d'authentification (server/middleware/auth.js).
   return req?.user?.id ?? req?.user?._id ?? null;
 }
 
