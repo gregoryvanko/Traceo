@@ -6,25 +6,35 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { healthRouter } from './routes/health.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
+import { requestLog } from './middleware/request-log.js';
+import { silentLogger } from './logging/logger.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-export function createApp({ isDatabaseConnected, onError } = {}) {
+// logger : journal de l'application (voir server/logging/logger.js).
+// onError : remplace la journalisation des erreurs serveur (utile aux tests).
+// trustProxy : réglage « trust proxy » d'Express (variable TRUST_PROXY), pour que req.ip soit
+// l'adresse réelle du client derrière un proxy inverse. false : on ne croit aucun en-tête.
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+  app.set('trust proxy', Array.isArray(trustProxy) ? [...trustProxy] : trustProxy);
 
   // API (JSON uniquement).
   const api = express.Router();
-  api.use(express.json({ limit: '1mb' }));
+  // Seuls les appels d'API sont journalisés, hors sonde de santé et hors fichiers du front
+  // (décision de Gregory, 13/12/2026).
   api.use('/health', healthRouter({ isDatabaseConnected }));
+  api.use(requestLog({ logger }));
+  api.use(express.json({ limit: '1mb' }));
   api.use(apiNotFound);
   app.use('/api', api);
 
   // Front : fichiers statiques servis tels quels (aucune étape de build).
   app.use(express.static(PUBLIC_DIR));
 
-  app.use(errorHandler({ onError }));
+  app.use(errorHandler({ onError: onError ?? ((err, req) => logger.error(err, { req })) }));
 
   return app;
 }
