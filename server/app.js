@@ -9,7 +9,7 @@ import { apiNotFound, errorHandler } from './middleware/errors.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-export function createApp({ isDatabaseConnected, version = '0.0.0', onError } = {}) {
+export function createApp({ isDatabaseConnected, onError } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -17,7 +17,7 @@ export function createApp({ isDatabaseConnected, version = '0.0.0', onError } = 
   // API (JSON uniquement).
   const api = express.Router();
   api.use(express.json({ limit: '1mb' }));
-  api.use('/health', healthRouter({ isDatabaseConnected, version }));
+  api.use('/health', healthRouter({ isDatabaseConnected }));
   api.use(apiNotFound);
   app.use('/api', api);
 

@@ -54,6 +54,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
   1. l'authentification (connexion) ;
   2. l'inscription, la **vérification de l'e-mail** et la **réinitialisation du mot de passe** (demande et validation du lien) (décision de Gregory, 12/12/2026) ;
   3. la **lecture et la recherche sur tout le contenu public** : randonnées, bivouacs, avis, profils publics. Un visiteur sans compte peut tout voir et tout rechercher, mais ne peut **ni créer, ni copier, ni exporter**. Le contenu privé et l'administration restent hors de sa portée. Il ne peut pas non plus utiliser la **recherche de lieux** (géocodage) ni le **fond vectoriel** (décision de Gregory, 12/12/2026).
+  4. l'**état de santé** du serveur (`GET /api/health`), qui sert de sonde au container Docker : il ne renvoie que l'état du serveur et de la base, sans aucun détail interne (décision de Gregory, 13/12/2026).
 - Tout autre appel non authentifié est refusé.
 - Les routes d'administration sont réservées à l'administrateur, contrôlé côté serveur (pas seulement masqué dans l'interface).
 - L'identifiant et le mot de passe de l'**administrateur** sont dans le fichier `.env` et pris en compte au démarrage de l'application.

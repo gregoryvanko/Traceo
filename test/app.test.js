@@ -11,7 +11,6 @@ let baseUrl;
 before(async () => {
   const app = createApp({
     isDatabaseConnected: () => databaseUp,
-    version: '9.9.9',
     onError: (err) => serverErrors.push(err),
   });
   server = await new Promise((resolve) => {
@@ -27,14 +26,14 @@ test('GET /api/health répond 200 quand la base est connectée', async () => {
   const response = await fetch(`${baseUrl}/api/health`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /application\/json/);
-  assert.deepEqual(await response.json(), { status: 'ok', database: 'connected', version: '9.9.9' });
+  assert.deepEqual(await response.json(), { status: 'ok', database: 'connected' });
 });
 
 test('GET /api/health répond 503 quand la base est déconnectée', async () => {
   databaseUp = false;
   const response = await fetch(`${baseUrl}/api/health`);
   assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { status: 'degraded', database: 'disconnected', version: '9.9.9' });
+  assert.deepEqual(await response.json(), { status: 'degraded', database: 'disconnected' });
   databaseUp = true;
 });
 

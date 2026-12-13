@@ -1,11 +1,8 @@
 // Point d'entrée : charge et valide la configuration, se connecte à MongoDB, démarre le serveur.
 
-import { readFileSync } from 'node:fs';
 import { buildConfig, loadEnvFile, ConfigError } from './config.js';
 import { connectDatabase, disconnectDatabase, isDatabaseConnected } from './db.js';
 import { createApp } from './app.js';
-
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 // Message de démarrage fatal. Les logs applicatifs vont uniquement dans MongoDB (lot 1),
 // mais quand le serveur ne peut pas démarrer (configuration invalide, base injoignable),
@@ -34,7 +31,7 @@ async function main() {
     fatal('MongoDB est injoignable (vérifier MONGODB_URI et que la base est démarrée).');
   }
 
-  const app = createApp({ isDatabaseConnected, version });
+  const app = createApp({ isDatabaseConnected });
   const server = app.listen(config.port);
 
   server.on('error', (err) => {
