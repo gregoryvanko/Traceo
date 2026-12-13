@@ -68,11 +68,11 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ### Mise en œuvre (lot 2)
 
-- Mots de passe : **scrypt** intégré à Node (`server/auth/passwords.js`). Jetons (connexion, liens d'e-mail) : 32 octets aléatoires, stockés en **SHA-256** (`server/auth/tokens.js`) ; collections `users`, `authtokens`, `emailtokens` (index TTL sur `expiresAt`).
+- Mots de passe : **scrypt** intégré à Node (`server/auth/passwords.js`, validé par Gregory, 13/12/2026). Jetons (connexion, liens d'e-mail) : 32 octets aléatoires, stockés en **SHA-256** (`server/auth/tokens.js`) ; collections `users`, `authtokens`, `emailtokens` (index TTL sur `expiresAt`).
 - `server/middleware/auth.js` : `authenticate` (lit `Authorization: Bearer`, repousse l'échéance, renseigne `req.user` = `{ id, login, role }`), `accessControl` (refuse tout sans jeton sauf la liste **`PUBLIC_ROUTES`**, à compléter pour toute nouvelle API publique), `requireAdmin` (routes d'administration).
 - API : `POST /api/auth/signup`, `login`, `logout`, `GET /api/auth/me`, `POST /api/auth/resend-verification`, `verify-email/<jeton>`, `forgot-password`, `reset-password/<jeton>`. Les liens des e-mails pointent vers le front (`APP_URL/#verify-email=<jeton>`, `#reset-password=<jeton>` : le fragment n'est jamais envoyé au serveur), qui appelle ensuite l'API en `POST`.
 - L'administrateur est un document `users` de rôle `admin`, synchronisé au démarrage (`server/auth/admin.js`) : créé, renommé si `ADMIN_LOGIN` change, mot de passe remplacé (et ses connexions révoquées) si `ADMIN_PASSWORD` change. Si `ADMIN_LOGIN` est déjà le pseudo d'un utilisateur, le serveur refuse de démarrer.
-- Front : le jeton est gardé dans le `localStorage` du navigateur.
+- Front : le jeton est gardé dans le `localStorage` du navigateur (validé par Gregory, 13/12/2026).
 
 ## Services externes
 

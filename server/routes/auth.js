@@ -237,7 +237,7 @@ export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger })
   });
 
   // POST /api/auth/reset-password/:token { password } → 200 { status: 'reset' }
-  // Le lien sert une fois ; toutes les connexions du compte sont révoquées (hypothèse du lot 2).
+  // Le lien sert une fois ; toutes les connexions du compte sont révoquées (validé par Gregory, 13/12/2026).
   router.post('/reset-password/:token', async (req, res) => {
     const { password } = bodyOf(req);
     if (!isValidPassword(password)) {

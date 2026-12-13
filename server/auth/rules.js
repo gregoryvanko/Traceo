@@ -14,7 +14,7 @@ export const LOCK_MINUTES = 15;
 
 // Durée de validité des liens envoyés par e-mail.
 export const RESET_LINK_HOURS = 1; // T-16
-export const VERIFY_LINK_HOURS = 24; // hypothèse (non précisé dans les specs)
+export const VERIFY_LINK_HOURS = 24; // validé par Gregory (13/12/2026)
 // Délai minimal entre deux e-mails du même type pour un même compte (anti-spam).
 export const EMAIL_RESEND_SECONDS = 60;
 
