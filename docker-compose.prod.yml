@@ -9,7 +9,8 @@
 #   docker compose -f docker-compose.prod.yml logs traceo
 #
 # Hypothèses de ce brouillon (à confirmer par Gregory) :
-#   - MongoDB est l'instance existante de Gregory (MONGODB_URI dans le .env) — validé 13/12/2026 ;
+#   - MongoDB est l'instance existante de Gregory, dans un autre container : Traceo rejoint son réseau
+#     Docker (MONGODB_NETWORK) et l'URI utilise le nom de ce container (validé 13/12/2026) ;
 #   - un proxy inverse HTTPS (nginx, Caddy…) installé sur la machine relaie vers 127.0.0.1:3000 ;
 #   - BRouter n'est pas inclus : l'application ne s'en sert qu'à partir du lot 5.
 
@@ -27,6 +28,15 @@ services:
     ports:
       # Ouvert uniquement sur la machine : le proxy inverse HTTPS s'y connecte.
       - "127.0.0.1:3000:3000"
+    networks:
+      - mongodb
     # Sonde de santé : celle de l'image (GET /api/health).
     # Si MongoDB est injoignable au démarrage, le serveur s'arrête et Docker le relance.
 
+
+networks:
+  # Réseau Docker existant de la MongoDB (pas créé par ce compose). Son nom : `docker network ls`,
+  # souvent <projet>_default si MongoDB est lancée par un autre docker compose.
+  mongodb:
+    external: true
+    name: ${MONGODB_NETWORK:?MONGODB_NETWORK doit être renseigné dans le .env}

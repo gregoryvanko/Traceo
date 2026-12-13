@@ -60,10 +60,10 @@ docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 
 ### Lancer l'image sur le serveur (docker compose)
 
-[`docker-compose.prod.yml`](docker-compose.prod.yml) lance l'image `gregoryvanko/traceo-test:latest`, reliée à une base MongoDB existante (`MONGODB_URI` dans le `.env`). L'application écoute sur `127.0.0.1:3000`, derrière un proxy inverse HTTPS.
+[`docker-compose.prod.yml`](docker-compose.prod.yml) lance l'image `gregoryvanko/traceo-test:latest`, reliée à une base MongoDB existante qui tourne dans un autre container : Traceo rejoint son réseau Docker (`MONGODB_NETWORK`) et s'y connecte par `MONGODB_URI`. L'application écoute sur `127.0.0.1:3000`, derrière un proxy inverse HTTPS.
 
 ```bash
-cp .env.prod.example .env      # puis le remplir (APP_URL, MONGODB_URI, ADMIN_*, SMTP_*, MAIL_FROM)
+cp .env.prod.example .env      # puis le remplir (APP_URL, MONGODB_NETWORK, MONGODB_URI, ADMIN_*, SMTP_*, MAIL_FROM)
 docker compose -f docker-compose.prod.yml up -d
 # mise à jour après un push sur main :
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
