@@ -23,7 +23,32 @@ Les bivouacs sont des points proposés par la communauté, **sans validation off
 
 ## État du projet
 
-Le projet en est à la **phase de spécification** : aucun code n'est encore écrit.
+Les spécifications sont terminées ; le développement de la **phase A** a commencé (plan : [docs/plan-phase-a.md](docs/plan-phase-a.md)). Le **lot 0** (socle technique) pose le serveur, la base, la charte et les langues.
+
+## Développer en local
+
+Prérequis : **Node.js 22** ou plus récent, **Docker** avec Docker Compose.
+
+```bash
+npm install
+cp .env.example .env            # puis renseigner les variables [obligatoire] (valeurs « dev : » indiquées)
+scripts/fetch-brouter-segments.sh   # données de routage, une tuile 5° x 5° (E5_N45 par défaut)
+npm run dev:services            # MongoDB, BRouter et Mailpit en local
+npm run dev                     # serveur sur http://localhost:3000, redémarre à chaque modification
+npm test                        # tests node:test
+```
+
+| Service local | Adresse |
+|---|---|
+| Application | http://localhost:3000 |
+| API de santé | http://localhost:3000/api/health |
+| MongoDB | mongodb://localhost:27017/traceo |
+| BRouter | http://localhost:17777 |
+| E-mails capturés (Mailpit) | http://localhost:8025 (SMTP sur le port 1025) |
+
+Le test d'intégration MongoDB est ignoré par défaut ; pour le lancer : `TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test`.
+
+Le serveur refuse de démarrer si une variable obligatoire manque ou est mal formée : il affiche alors la liste des variables en cause (jamais leurs valeurs) et s'arrête.
 
 ## Documentation
 

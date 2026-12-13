@@ -1,1 +1,5 @@
 .env
+node_modules/
+# Données de routage BRouter téléchargées pour le dev (volumineuses)
+dev/brouter/segments4/*.rd5
+dev/brouter/segments4/*.part

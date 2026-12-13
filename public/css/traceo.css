@@ -1,0 +1,128 @@
+/* Traceo : charte visuelle (T-13).
+   Minimaliste, tons bleu, noir et blanc : le bleu pour les actions, le noir pour le texte,
+   le blanc pour le fond. Hors carte, seul le rouge des messages d'erreur fait exception.
+   Cette palette ne s'applique PAS aux éléments sur la carte (trace, étapes, bivouacs, POI). */
+
+:root {
+  --color-blue: #1a56db;         /* actions : boutons, liens, focus */
+  --color-blue-dark: #1240a8;    /* survol / appui */
+  --color-blue-light: #e8effc;   /* fonds légers, sélection */
+  --color-black: #111111;        /* texte */
+  --color-grey: #5c5c5c;         /* texte secondaire (nuance de noir) */
+  --color-border: #d9d9d9;       /* bordures (nuance de noir) */
+  --color-white: #ffffff;        /* fond */
+  --color-error: #c62828;        /* uniquement les messages d'erreur */
+  --color-error-light: #fdecea;
+
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 6px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --header-height: 3.25rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-black);
+  background: var(--color-white);
+}
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 var(--space-3); }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.2rem; }
+p { margin: 0 0 var(--space-3); }
+
+a { color: var(--color-blue); }
+a:hover { color: var(--color-blue-dark); }
+
+:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* En-tête */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header-height);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.app-name {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--color-blue);
+}
+
+/* Contenu */
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+}
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+/* Boutons */
+.button {
+  display: inline-block;
+  min-height: 2.75rem;            /* cible tactile confortable (iPhone, iPad) */
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius);
+  background: var(--color-blue);
+  color: var(--color-white);
+  font: inherit;
+  cursor: pointer;
+}
+.button:hover { background: var(--color-blue-dark); border-color: var(--color-blue-dark); }
+.button--secondary { background: var(--color-white); color: var(--color-blue); }
+.button--secondary:hover { background: var(--color-blue-light); }
+
+/* Bascule de langue */
+.lang-switch { display: flex; gap: var(--space-1); }
+.lang-button {
+  min-width: 2.75rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+  color: var(--color-black);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.lang-button[aria-pressed="true"] {
+  border-color: var(--color-blue);
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+/* Messages d'état */
+.status { color: var(--color-grey); }
+.status--ok { color: var(--color-black); }
+.error,
+.status--error {
+  color: var(--color-error);
+}
+.error-box {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+  background: var(--color-error-light);
+  color: var(--color-error);
+}

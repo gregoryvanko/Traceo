@@ -1,0 +1,11 @@
+{
+  "lang.label": "Langue",
+  "home.title": "Planifier des randonnées et des bivouacs",
+  "home.intro": "Traceo est en construction : cette page vérifie le socle technique.",
+  "health.title": "État du serveur",
+  "health.checking": "Vérification…",
+  "health.ok": "Le serveur et la base de données répondent.",
+  "health.databaseDown": "Le serveur répond, mais la base de données est injoignable.",
+  "health.unreachable": "Le serveur ne répond pas.",
+  "health.refresh": "Vérifier à nouveau"
+}

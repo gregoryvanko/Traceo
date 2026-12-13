@@ -1,0 +1,143 @@
+// Chargement et validation de la configuration.
+// Toute la configuration vient de l'environnement (fichier .env ou variables du container).
+// Les messages d'erreur citent uniquement le NOM des variables, jamais leur valeur.
+
+import { existsSync } from 'node:fs';
+
+// Description de chaque variable attendue.
+// required : le serveur refuse de démarrer si elle manque.
+// Les variables optionnelles du lot 0 deviendront obligatoires dans le lot qui les utilise
+// (ORS_API_KEY au lot 3, BROUTER_URL au lot 5, SMTP_* et MAIL_FROM au lot 2).
+const SCHEMA = {
+  PORT: { type: 'port', default: 3000 },
+  APP_URL: { type: 'url', required: true },
+  MONGODB_URI: { type: 'mongodbUri', required: true, secret: true },
+  ADMIN_LOGIN: { type: 'string', required: true, minLength: 3, maxLength: 30 },
+  ADMIN_PASSWORD: { type: 'string', required: true, minLength: 8, secret: true },
+  ORS_API_KEY: { type: 'string', secret: true },
+  BROUTER_URL: { type: 'url' },
+  TOKEN_TTL_DAYS: { type: 'integer', min: 1, default: 30 },
+  LOG_RETENTION_DAYS: { type: 'integer', min: 1, default: 90 },
+  MAX_PHOTOS: { type: 'integer', min: 1, default: 3 },
+  SMTP_HOST: { type: 'string' },
+  SMTP_PORT: { type: 'port', default: 587 },
+  SMTP_USER: { type: 'string' },
+  SMTP_PASSWORD: { type: 'string', secret: true },
+  MAIL_FROM: { type: 'string' },
+};
+
+export class ConfigError extends Error {
+  constructor(problems) {
+    super(`Configuration invalide :\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    this.name = 'ConfigError';
+    this.problems = problems;
+  }
+}
+
+// Charge le fichier .env s'il existe. Les variables déjà définies dans
+// l'environnement (par exemple celles du container Docker) ne sont pas écrasées.
+export function loadEnvFile(path = '.env') {
+  if (existsSync(path)) {
+    process.loadEnvFile(path);
+  }
+}
+
+function parseValue(name, raw, rule) {
+  switch (rule.type) {
+    case 'string': {
+      if (rule.minLength && raw.length < rule.minLength) {
+        return { error: `${name} doit contenir au moins ${rule.minLength} caractères` };
+      }
+      if (rule.maxLength && raw.length > rule.maxLength) {
+        return { error: `${name} doit contenir au plus ${rule.maxLength} caractères` };
+      }
+      return { value: raw };
+    }
+    case 'integer':
+    case 'port': {
+      if (!/^\d+$/.test(raw)) {
+        return { error: `${name} doit être un nombre entier` };
+      }
+      const n = Number(raw);
+      const min = rule.type === 'port' ? 1 : rule.min ?? 0;
+      const max = rule.type === 'port' ? 65535 : Number.MAX_SAFE_INTEGER;
+      if (n < min || n > max) {
+        return { error: `${name} doit être compris entre ${min} et ${max}` };
+      }
+      return { value: n };
+    }
+    case 'url': {
+      let url;
+      try {
+        url = new URL(raw);
+      } catch {
+        return { error: `${name} doit être une adresse valide (http:// ou https://)` };
+      }
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        return { error: `${name} doit commencer par http:// ou https://` };
+      }
+      // Pas de « / » final, pour construire les liens simplement.
+      return { value: raw.replace(/\/+$/, '') };
+    }
+    case 'mongodbUri': {
+      if (!/^mongodb(\+srv)?:\/\/.+/.test(raw)) {
+        return { error: `${name} doit commencer par mongodb:// ou mongodb+srv://` };
+      }
+      return { value: raw };
+    }
+    default:
+      throw new Error(`Type inconnu pour ${name}`);
+  }
+}
+
+// Valide un objet d'environnement et renvoie la configuration typée.
+// Lève une ConfigError listant tous les problèmes d'un coup.
+export function buildConfig(env = process.env) {
+  const problems = [];
+  const values = {};
+
+  for (const [name, rule] of Object.entries(SCHEMA)) {
+    const raw = env[name]?.trim();
+    if (raw === undefined || raw === '') {
+      if (rule.required) {
+        problems.push(`${name} est obligatoire`);
+      } else {
+        values[name] = rule.default ?? null;
+      }
+      continue;
+    }
+    const { value, error } = parseValue(name, raw, rule);
+    if (error) problems.push(error);
+    else values[name] = value;
+  }
+
+  if (problems.length > 0) {
+    throw new ConfigError(problems);
+  }
+
+  return Object.freeze({
+    port: values.PORT,
+    appUrl: values.APP_URL,
+    mongodbUri: values.MONGODB_URI,
+    admin: Object.freeze({ login: values.ADMIN_LOGIN, password: values.ADMIN_PASSWORD }),
+    orsApiKey: values.ORS_API_KEY,
+    brouterUrl: values.BROUTER_URL,
+    tokenTtlDays: values.TOKEN_TTL_DAYS,
+    logRetentionDays: values.LOG_RETENTION_DAYS,
+    maxPhotos: values.MAX_PHOTOS,
+    smtp: Object.freeze({
+      host: values.SMTP_HOST,
+      port: values.SMTP_PORT,
+      user: values.SMTP_USER,
+      password: values.SMTP_PASSWORD,
+      from: values.MAIL_FROM,
+    }),
+  });
+}
+
+// Noms des variables secrètes : à masquer dans les logs (lot 1).
+export const SECRET_VARIABLES = Object.freeze(
+  Object.entries(SCHEMA)
+    .filter(([, rule]) => rule.secret)
+    .map(([name]) => name),
+);

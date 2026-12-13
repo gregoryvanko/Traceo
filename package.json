@@ -1,0 +1,23 @@
+{
+  "name": "traceo",
+  "version": "0.1.0",
+  "description": "Planifier des randonnées multi-jours avec bivouacs.",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test",
+    "dev:services": "docker compose up -d",
+    "dev:services:stop": "docker compose down"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongoose": "^9.13.4"
+  }
+}

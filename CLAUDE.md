@@ -33,6 +33,14 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - La liste complète des variables est dans **`.env.example`** à la racine ; le garder à jour à chaque nouvelle variable.
 - Dans Docker, les mêmes variables peuvent être fournies par le fichier `.env` ou directement par l'environnement du container.
 
+## Structure du code
+
+- `server/` : backend Express. `index.js` (démarrage), `config.js` (lecture et validation de **toutes** les variables d'environnement : toute nouvelle variable y est déclarée **et** dans `.env.example`), `app.js` (assemblage, sans connexion, pour les tests), `db.js` (Mongoose), `routes/`, `middleware/`.
+- `public/` : front servi tel quel. `css/traceo.css` (charte T-13, couleurs en variables CSS), `js/i18n.js` + `i18n/fr.json`, `i18n/en.json` (toute clé ajoutée l'est dans les deux fichiers, vérifié par les tests).
+- `test/` : tests `node:test` (`npm test`).
+- `docker-compose.yml` : services de dev locaux (MongoDB, BRouter, Mailpit), pas la production.
+- Erreurs d'API : toujours `{ "error": { "code", "message" } }`, avec un `code` stable pour les clients (web, future app iOS).
+
 ## API
 
 - Le front communique avec le backend **uniquement via des API** (HTTP, échanges JSON). Le but est de réutiliser ces mêmes API pour une **future application iOS native**.

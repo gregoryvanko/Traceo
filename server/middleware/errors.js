@@ -1,0 +1,56 @@
+// Gestion centralisée des erreurs de l'API.
+// Toutes les réponses d'erreur ont la même forme JSON :
+//   { "error": { "code": "CODE_STABLE", "message": "Texte lisible" } }
+// Le code est stable (utilisable par le front et la future app iOS) ; le message est indicatif.
+
+export class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+// Route d'API inconnue.
+export function apiNotFound(req, res, next) {
+  next(new ApiError(404, 'NOT_FOUND', 'Ressource introuvable'));
+}
+
+// onError(err, req) : point d'accroche pour journaliser les erreurs serveur (lot 1).
+export function errorHandler({ onError = () => {} } = {}) {
+  // Express reconnaît un gestionnaire d'erreurs à ses 4 paramètres.
+  // eslint-disable-next-line no-unused-vars
+  return (err, req, res, next) => {
+    let status = 500;
+    let code = 'INTERNAL_ERROR';
+    let message = 'Erreur interne du serveur';
+
+    if (err instanceof ApiError) {
+      ({ status, code, message } = err);
+    } else if (err.type === 'entity.parse.failed') {
+      status = 400;
+      code = 'INVALID_JSON';
+      message = 'Corps de requête JSON invalide';
+    } else if (err.type === 'entity.too.large') {
+      status = 413;
+      code = 'PAYLOAD_TOO_LARGE';
+      message = 'Corps de requête trop volumineux';
+    }
+
+    // Seules les erreurs inattendues (5xx) sont des erreurs serveur à journaliser.
+    if (status >= 500) {
+      try {
+        onError(err, req);
+      } catch {
+        // La journalisation ne doit jamais empêcher de répondre.
+      }
+    }
+
+    if (res.headersSent) {
+      return next(err);
+    }
+    // Jamais de pile d'appels ni de détail interne dans la réponse.
+    res.status(status).json({ error: { code, message } });
+  };
+}
