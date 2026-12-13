@@ -42,10 +42,10 @@ before(async () => {
 after(() => new Promise((resolve) => server.close(resolve)));
 
 test('un appel d\'API produit un log', async () => {
-  await fetch(`${baseUrl}/api/health?page=1`);
-  const entry = await waitFor((e) => e.type === 'request' && e.url === '/api/health?page=1');
+  await fetch(`${baseUrl}/api/randonnees?page=1`);
+  const entry = await waitFor((e) => e.type === 'request' && e.url === '/api/randonnees?page=1');
   assert.equal(entry.method, 'GET');
-  assert.equal(entry.status, 200);
+  assert.equal(entry.status, 404);
   assert.equal(typeof entry.durationMs, 'number');
   assert.equal(entry.userId, null);
   assert.ok(entry.requestId);
@@ -66,20 +66,24 @@ test('un corps de requête contenant password n\'est pas enregistré', async () 
   assert.doesNotMatch(JSON.stringify(entries), /mot-de-passe-en-clair|jeton-en-clair/);
 });
 
-test('une erreur serveur est journalisée, reliée à son appel, sans secret', async () => {
+test('une erreur serveur est journalisée sans secret, même sur la sonde de santé', async () => {
   failHealth = true;
   const response = await fetch(`${baseUrl}/api/health`);
   failHealth = false;
   assert.equal(response.status, 500);
   const error = await waitFor((e) => e.type === 'error');
-  const call = await waitFor((e) => e.type === 'request' && e.status === 500);
-  assert.equal(error.requestId, call.requestId);
+  assert.equal(error.method, 'GET');
+  assert.equal(error.url, '/api/health');
   assert.equal(error.message, `panne simulée avec ${MASK}`);
   assert.doesNotMatch(JSON.stringify(entries), /AdminPass-tres-secret/);
 });
 
-test('les fichiers du front sont aussi journalisés', async () => {
+test('ni la sonde de santé ni les fichiers du front ne sont journalisés', async () => {
+  await fetch(`${baseUrl}/api/health`);
   await fetch(`${baseUrl}/js/i18n.js`);
-  const entry = await waitFor((e) => e.type === 'request' && e.url === '/js/i18n.js');
-  assert.equal(entry.status, 200);
+  await fetch(`${baseUrl}/api/apres-sonde`);
+  // Les entrées sont écrites dans l'ordre des réponses : quand celle-ci est là, les autres le seraient.
+  await waitFor((e) => e.type === 'request' && e.url === '/api/apres-sonde');
+  const urls = entries.filter((e) => e.type === 'request').map((e) => e.url);
+  assert.equal(urls.some((u) => u.startsWith('/api/health') || u.startsWith('/js/')), false);
 });

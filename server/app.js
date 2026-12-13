@@ -18,13 +18,13 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError 
 
   app.disable('x-powered-by');
 
-  // Chaque appel au serveur (API et fichiers du front) est journalisé.
-  app.use(requestLog({ logger }));
-
   // API (JSON uniquement).
   const api = express.Router();
-  api.use(express.json({ limit: '1mb' }));
+  // Seuls les appels d'API sont journalisés, hors sonde de santé et hors fichiers du front
+  // (décision de Gregory, 13/12/2026).
   api.use('/health', healthRouter({ isDatabaseConnected }));
+  api.use(requestLog({ logger }));
+  api.use(express.json({ limit: '1mb' }));
   api.use(apiNotFound);
   app.use('/api', api);
 
