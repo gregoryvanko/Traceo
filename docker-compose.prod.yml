@@ -8,15 +8,14 @@
 # Journal de démarrage (une seule ligne en cas d'échec) :
 #   docker compose -f docker-compose.prod.yml logs traceo
 #
-# Choix de déploiement (validés par Gregory, 13/12/2026, sauf mention contraire) :
+# Choix de déploiement (validés par Gregory, 13/12/2026) :
 #   - MongoDB est l'instance existante de Gregory, dans un autre container : Traceo rejoint son réseau
 #     Docker (MONGODB_NETWORK) et l'URI utilise le nom de ce container (validé 13/12/2026) ;
 #   - le proxy inverse HTTPS est Traefik, dans un autre container : Traceo rejoint son réseau Docker
 #     (PROXY_NETWORK) et se déclare par des labels ; aucun port publié sur l'hôte (validé 13/12/2026) ;
 #   - BRouter n'est pas inclus : il sera ajouté au lot 5, quand l'application s'en servira ;
-#   - côté Traefik, le résolveur de certificats s'appelle « cloudflare » (validé 13/12/2026) ;
-#     hypothèse non confirmée : le point d'entrée HTTPS s'appelle « websecure »
-#     (réglables par TRAEFIK_CERTRESOLVER et TRAEFIK_ENTRYPOINT).
+#   - côté Traefik, le point d'entrée HTTPS s'appelle « websecure » et le résolveur de certificats
+#     « cloudflare » (validé 13/12/2026 ; réglables par TRAEFIK_ENTRYPOINT et TRAEFIK_CERTRESOLVER).
 
 name: traceo
 
