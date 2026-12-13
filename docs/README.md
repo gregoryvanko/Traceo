@@ -20,6 +20,8 @@ Le périmètre cible est **C**, construit progressivement :
 | **B** | Communauté | Publication, recherche, reprise d'une randonnée, bivouacs communautaires, avis. |
 | **C1** | Terrain hors ligne | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
 
+Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.md).
+
 ## 3. Specs par fonctionnalité
 
 | Fichier | Fonctionnalité | Phases |

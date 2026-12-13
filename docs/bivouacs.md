@@ -12,13 +12,13 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
   - abri ;
   - terrain plat ;
   - capacité en tentes ;
-  - altitude, **calculée automatiquement** à partir de la position.
+  - altitude, **calculée automatiquement** à partir de la position (via Open-Meteo, `A-35`).
   Eau, abri et terrain plat se renseignent par **oui / non / inconnu**, la capacité par un **nombre** (validé par Gregory, 12/12/2026).
   Les attributs de la liste servent aux filtres de recherche ; les remarques ne sont pas filtrables.
 - **A-52** Ajouter des photos à un bivouac (décisions de Gregory, 12/12/2026) :
   - **3 photos au maximum**, par bivouac comme par randonnée, avec **la même limite et le même réglage** (`MAX_PHOTOS` dans `.env`) ;
   - formats acceptés : **JPEG et PNG uniquement**, **5 Mo au maximum** par photo. Le HEIC des iPhone n'est pas accepté ; Safari sur iPhone convertit souvent la photo en JPEG à l'envoi (à vérifier) ;
-  - **toutes les métadonnées sont retirées sauf la localisation GPS**, qui n'est conservée **que si elle est à moins de 100 m du bivouac (photo de bivouac) ou de la trace (photo de randonnée)** ; sinon elle est retirée aussi. Une position conservée reste visible dans les photos publiées. C'est signalé dans les [CGU](cgu.md), sans avertissement à l'envoi (décisions de Gregory, 12/12/2026) ;
+  - le traitement est fait **côté serveur** (décision de Gregory, 13/12/2026) : **toutes les métadonnées sont retirées sauf la localisation GPS**, qui n'est conservée **que si elle est à moins de 100 m du bivouac (photo de bivouac) ou de la trace (photo de randonnée)** ; sinon elle est retirée aussi. Une position conservée reste visible dans les photos publiées. C'est signalé dans les [CGU](cgu.md), sans avertissement à l'envoi (décisions de Gregory, 12/12/2026) ;
   - l'utilisateur accorde à Traceo une **licence d'utilisation** non exclusive, gratuite et sans limite de durée sur ses photos, inscrite dans les [CGU](cgu.md) (décisions de Gregory, 12/12/2026).
 - **A-53** En phase A, les bivouacs sont **privés** : seul leur auteur les voit (et l'administrateur, `ADM-09`). Dans les specs, « bivouac personnel » = bivouac **privé**, « bivouac communautaire » = bivouac **publié**.
 - **A-54** Ajouter des POI facultatifs le long de la trace, choisis dans une **liste fermée** de trois types : **eau, point de vue, danger**, avec un champ libre « remarques ». D'autres types pourront être ajoutés plus tard (décisions de Gregory, 12/12/2026).

@@ -27,6 +27,7 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
 - **Droits de l'utilisateur** : accès et export de ses données, suppression du compte, et les autres droits prévus par le RGPD.
 - **Services tiers** :
   - recherche de lieux : le texte recherché est envoyé à OpenRouteService par le serveur de Traceo (pas directement par le navigateur) ;
+  - altitudes : les coordonnées des segments libres, des traces importées sans altitude et des bivouacs sont envoyées à **Open-Meteo** par le serveur de Traceo (pas directement par le navigateur), sans donnée d'identification de l'utilisateur (décision de Gregory, 13/12/2026) ;
   - envoi des e-mails : service SMTP configuré par l'éditeur ;
   - routage, base de données et fond vectoriel : hébergés sur le serveur de l'éditeur.
 
