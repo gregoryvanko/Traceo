@@ -50,6 +50,16 @@ Le test d'intégration MongoDB est ignoré par défaut ; pour le lancer : `TEST_
 
 Le serveur refuse de démarrer si une variable obligatoire manque ou est mal formée : il écrit alors une seule ligne sur la sortie d'erreur, avec les variables en cause (jamais leurs valeurs), et s'arrête.
 
+## Image Docker
+
+À chaque push sur `main`, le workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) construit l'image ([`Dockerfile`](Dockerfile)) et la publie sur Docker Hub avec le seul tag `latest` (chaque push remplace l'image précédente). L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
+
+```bash
+docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
+```
+
+Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variable `DOCKERHUB_IMAGE` (ex. `gregoryvanko/traceo-test` ; mis en minuscules par le workflow, Docker Hub les exige).
+
 ## Documentation
 
 - [Spécifications fonctionnelles](docs/README.md) : une spec par fonctionnalité, avec ses hypothèses.
