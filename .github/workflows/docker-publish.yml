@@ -6,7 +6,7 @@
 #   - variable DOCKERHUB_IMAGE    : nom complet de l'image, ex. gregoryvanko/traceo-test
 #     (Docker Hub n'accepte que des minuscules : le workflow les force.)
 #
-# Tags publiés : latest et sha-<7 premiers caractères du commit>.
+# Tag publié : latest seulement (choix de Gregory, 13/12/2026) ; chaque push remplace l'image précédente.
 # Architecture : linux/amd64.
 
 name: Image Docker
@@ -61,7 +61,6 @@ jobs:
           images: ${{ steps.config.outputs.image }}
           tags: |
             type=raw,value=latest
-            type=sha,prefix=sha-
 
       - uses: docker/build-push-action@v7
         with:

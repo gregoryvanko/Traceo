@@ -52,7 +52,7 @@ Le serveur refuse de démarrer si une variable obligatoire manque ou est mal for
 
 ## Image Docker
 
-À chaque push sur `main`, le workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) construit l'image ([`Dockerfile`](Dockerfile)) et la publie sur Docker Hub avec les tags `latest` et `sha-<commit>`. L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
+À chaque push sur `main`, le workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) construit l'image ([`Dockerfile`](Dockerfile)) et la publie sur Docker Hub avec le seul tag `latest` (chaque push remplace l'image précédente). L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
 
 ```bash
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
