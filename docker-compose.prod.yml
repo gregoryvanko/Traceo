@@ -14,8 +14,9 @@
 #   - le proxy inverse HTTPS est Traefik, dans un autre container : Traceo rejoint son réseau Docker
 #     (PROXY_NETWORK) et se déclare par des labels ; aucun port publié sur l'hôte (validé 13/12/2026) ;
 #   - BRouter n'est pas inclus : il sera ajouté au lot 5, quand l'application s'en servira ;
-#   - hypothèse non confirmée : côté Traefik, le point d'entrée HTTPS s'appelle « websecure » et le
-#     résolveur de certificats « letsencrypt » (réglables par TRAEFIK_ENTRYPOINT et TRAEFIK_CERTRESOLVER).
+#   - côté Traefik, le résolveur de certificats s'appelle « cloudflare » (validé 13/12/2026) ;
+#     hypothèse non confirmée : le point d'entrée HTTPS s'appelle « websecure »
+#     (réglables par TRAEFIK_CERTRESOLVER et TRAEFIK_ENTRYPOINT).
 
 name: traceo
 
@@ -38,7 +39,7 @@ services:
       traefik.http.routers.traceo.rule: Host(`${TRAEFIK_HOST:?TRAEFIK_HOST doit être renseigné dans le .env}`)
       traefik.http.routers.traceo.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
       traefik.http.routers.traceo.tls: "true"
-      traefik.http.routers.traceo.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.traceo.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-cloudflare}
       traefik.http.services.traceo.loadbalancer.server.port: "3000"
     networks:
       - mongodb
