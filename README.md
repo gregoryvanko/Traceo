@@ -58,6 +58,17 @@ Le serveur refuse de démarrer si une variable obligatoire manque ou est mal for
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 ```
 
+### Lancer l'image sur le serveur (docker compose)
+
+[`docker-compose.prod.yml`](docker-compose.prod.yml) lance l'image `gregoryvanko/traceo-test:latest` avec une base MongoDB (volume `mongodb-data`, aucun port ouvert vers l'extérieur). L'application écoute sur `127.0.0.1:3000`, derrière un proxy inverse HTTPS.
+
+```bash
+cp .env.prod.example .env      # puis le remplir (APP_URL, ADMIN_*, SMTP_*, MAIL_FROM)
+docker compose -f docker-compose.prod.yml up -d
+# mise à jour après un push sur main :
+docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
+```
+
 Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variable `DOCKERHUB_IMAGE` (ex. `gregoryvanko/traceo-test` ; mis en minuscules par le workflow, Docker Hub les exige).
 
 ## Documentation
