@@ -106,6 +106,8 @@
   "track.recompute": "Recalculate pending segments",
   "track.addCenter": "Add a point under the crosshair",
   "track.point.delete": "Delete this point",
+  "track.point.toRouted.one": "Route the straight segment touching this point along trails",
+  "track.point.toRouted.both": "Route both straight segments around this point along trails",
   "track.segment.insert": "Insert a point here",
   "track.segment.toRouted": "Route this segment along trails",
   "track.segment.toFree": "Make this segment a straight line",

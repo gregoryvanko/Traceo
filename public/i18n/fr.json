@@ -106,6 +106,8 @@
   "track.recompute": "Recalculer les segments en attente",
   "track.addCenter": "Ajouter un point sous le réticule",
   "track.point.delete": "Supprimer ce point",
+  "track.point.toRouted.one": "Passer en sentiers le segment en ligne droite qui part de ce point ou y arrive",
+  "track.point.toRouted.both": "Passer en sentiers les deux segments en ligne droite autour de ce point",
   "track.segment.insert": "Insérer un point ici",
   "track.segment.toRouted": "Passer ce segment sur les sentiers",
   "track.segment.toFree": "Passer ce segment en ligne droite",

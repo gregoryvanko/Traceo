@@ -85,6 +85,19 @@ export function setSegmentMode(track, segIndex, mode) {
   return { waypoints: track.waypoints, segments };
 }
 
+// A-14, depuis le menu d'un point : les segments en ligne droite qui touchent ce point (entrant et
+// sortant) passent sur les sentiers ; les segments déjà routés ne changent pas.
+export function freeSegmentsAround(track, index) {
+  return [index - 1, index].filter((i) => track.segments[i]?.mode === 'free');
+}
+
+export function routeAroundPoint(track, index) {
+  const targets = freeSegmentsAround(track, index);
+  if (!targets.length) return track;
+  const segments = track.segments.map((s, i) => (targets.includes(i) ? newSegment(track.waypoints[i], track.waypoints[i + 1], 'routed') : s));
+  return { waypoints: track.waypoints, segments };
+}
+
 // A-19 : inverser le sens. Les géométries sont retournées telles quelles, sans nouveau calcul
 // (hypothèse du lot 5 : BRouter pourrait proposer un autre chemin dans l'autre sens).
 export function reverse(track) {

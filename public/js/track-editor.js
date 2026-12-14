@@ -338,7 +338,16 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   }
 
   function openPointMenu(index, latlng) {
-    openMenu(latlng, [menuButton('trash', 'track.point.delete', () => commit(Track.removePoint(current(), index)), 'track-menu__button--danger')]);
+    const buttons = [];
+    // Passer en sentiers les segments en ligne droite qui touchent ce point (A-14, plus facile à
+    // trouver que le menu du segment).
+    const free = Track.freeSegmentsAround(current(), index);
+    if (free.length) {
+      const key = free.length === 2 ? 'track.point.toRouted.both' : 'track.point.toRouted.one';
+      buttons.push(menuButton('routed', key, () => commit(Track.routeAroundPoint(current(), index))));
+    }
+    buttons.push(menuButton('trash', 'track.point.delete', () => commit(Track.removePoint(current(), index)), 'track-menu__button--danger'));
+    openMenu(latlng, buttons);
   }
 
   function openSegmentMenu(index, latlng) {
