@@ -47,6 +47,14 @@ test('le géocodeur appelle ORS avec la clé en en-tête et renvoie des lieux si
   assert.equal(options.headers.Authorization, 'cle-secrete');
 });
 
+test('le géocodeur transmet le point de priorité (focus) à ORS', async () => {
+  const fetchImpl = fakeFetch(() => json(200, { features: [] }));
+  await createGeocoder({ apiKey: 'k', fetchImpl }).search('Chamonix', { focus: { lat: 50.5, lon: 4.6 } });
+  const { url } = fetchImpl.calls[0];
+  assert.equal(url.searchParams.get('focus.point.lat'), '50.5');
+  assert.equal(url.searchParams.get('focus.point.lon'), '4.6');
+});
+
 test('le géocodeur ignore une langue non prise en charge', async () => {
   const fetchImpl = fakeFetch(() => json(200, { features: [] }));
   await createGeocoder({ apiKey: 'k', fetchImpl }).search('Bruxelles', { lang: 'xx' });
@@ -114,15 +122,20 @@ test('GET /api/geocode renvoie les lieux trouvés', async () => {
     const res = await fetch(`${api}/geocode?q=${encodeURIComponent('  Chamonix ')}&lang=en`);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { places: [{ label: 'Chamonix', lat: 45.9, lon: 6.8, layer: 'locality' }] });
-    assert.deepEqual(geocoder.calls.at(-1), { text: 'Chamonix', options: { lang: 'en' } });
+    assert.deepEqual(geocoder.calls.at(-1), { text: 'Chamonix', options: { lang: 'en', focus: undefined } });
+
+    const withFocus = await fetch(`${api}/geocode?q=Chamonix&lat=50.5&lon=4.6`);
+    assert.equal(withFocus.status, 200);
+    assert.deepEqual(geocoder.calls.at(-1).options.focus, { lat: 50.5, lon: 4.6 });
   });
 });
 
 test('GET /api/geocode : texte vide ou trop long → 400 INVALID_QUERY', async () => {
   const geocoder = stubGeocoder([]);
   await withApp({ routes: (api) => { asUser(api); api.use('/geocode', geocodeRouter({ geocoder, logger: { error() {} } })); } }, async (api) => {
-    for (const q of ['', '%20%20', 'x'.repeat(201)]) {
-      const res = await fetch(`${api}/geocode?q=${q}`);
+    const bad = ['q=', 'q=%20%20', `q=${'x'.repeat(201)}`, 'q=a&lat=50', 'q=a&lat=91&lon=4', 'q=a&lat=abc&lon=4', 'q=a&lat=&lon=4'];
+    for (const query of bad) {
+      const res = await fetch(`${api}/geocode?${query}`);
       assert.equal(res.status, 400);
       assert.equal((await res.json()).error.code, 'INVALID_QUERY');
     }

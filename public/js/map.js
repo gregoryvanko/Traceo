@@ -206,6 +206,10 @@ export function createMap(container, { t, onMessage }) {
     map,
     relocalize,
     showPlace,
+    center() {
+      const { lat, lng } = map.getCenter().wrap();
+      return { lat, lon: lng };
+    },
     // À appeler quand le conteneur change de taille (affichage de la vue, panneau…).
     refresh: () => map.invalidateSize(),
     // Sortie du plein écran « maison » (déconnexion…).

@@ -5,8 +5,9 @@
 import { api } from './api.js';
 
 // form : formulaire de recherche (champ « q »). list : liste des résultats. message : zone de texte.
+// getFocus() : { lat, lon } (centre de la carte) ou null, pour favoriser les lieux proches.
 // onPlace(place) : lieu choisi. onUnauthorized() : session expirée. t, getLanguage : i18n.
-export function setupPlaceSearch({ form, list, message, onPlace, onUnauthorized, t, getLanguage }) {
+export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUnauthorized, t, getLanguage }) {
   let messageKey = null;
   let places = [];
 
@@ -53,7 +54,13 @@ export function setupPlaceSearch({ form, list, message, onPlace, onUnauthorized,
     clear();
     setMessage('search.searching');
     try {
-      const res = await api('GET', `/geocode?q=${encodeURIComponent(q)}&lang=${getLanguage()}`);
+      const params = new URLSearchParams({ q, lang: getLanguage() });
+      const focus = getFocus?.();
+      if (focus) {
+        params.set('lat', focus.lat.toFixed(4));
+        params.set('lon', focus.lon.toFixed(4));
+      }
+      const res = await api('GET', `/geocode?${params}`);
       if (res.status === 401) {
         setMessage(null);
         return onUnauthorized();

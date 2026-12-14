@@ -32,9 +32,15 @@ function toPlace(feature) {
 // fetchImpl : remplaçable dans les tests (ORS simulé).
 export function createGeocoder({ apiKey, fetchImpl = fetch, url = ORS_GEOCODE_URL }) {
   return {
-    async search(text, { lang } = {}) {
+    // focus : { lat, lon } facultatif ; ORS classe d'abord les lieux proches de ce point, sans
+    // exclure les autres (décision de Gregory, 14/12/2026 : le front envoie le centre de la carte).
+    async search(text, { lang, focus } = {}) {
       const params = new URLSearchParams({ text, size: String(MAX_RESULTS) });
       if (SUPPORTED_LANGS.includes(lang)) params.set('lang', lang);
+      if (focus) {
+        params.set('focus.point.lat', String(focus.lat));
+        params.set('focus.point.lon', String(focus.lon));
+      }
 
       let response;
       try {

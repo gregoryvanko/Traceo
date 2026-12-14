@@ -55,6 +55,7 @@ function ensureMap() {
     form: $('search-form'),
     list: $('search-results'),
     message: $('search-message'),
+    getFocus: () => mapView.center(),
     onPlace: (place) => {
       if (window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
       mapView.showPlace(place);
