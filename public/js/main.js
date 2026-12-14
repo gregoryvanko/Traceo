@@ -69,7 +69,7 @@ function renderUser() {
   $('user-area').hidden = !currentUser;
   if (!currentUser) return;
   $('user-login').textContent = currentUser.login;
-  $('panel-login').textContent = currentUser.login;
+  $('account-login').textContent = currentUser.login;
   $('verify-banner').hidden = currentUser.role === 'admin' || currentUser.emailVerified;
   $('admin-note').hidden = currentUser.role !== 'admin';
 }
@@ -145,6 +145,7 @@ function leaveApp() {
   currentUser = null;
   placeSearch?.reset();
   mapView?.exitFullscreen();
+  setAccountMenuOpen(false);
   renderUser();
   showTab('login');
   showView('view-landing');
@@ -226,7 +227,20 @@ async function logout() {
   leaveApp();
 }
 $('logout-button').addEventListener('click', logout);
-$('panel-logout').addEventListener('click', logout);
+$('account-logout').addEventListener('click', logout);
+
+// Menu « compte » (téléphone) : s'ouvre au toucher, se ferme au toucher ailleurs ou avec Échap.
+function setAccountMenuOpen(open) {
+  $('account-menu').hidden = !open;
+  $('account-button').setAttribute('aria-expanded', String(open));
+}
+$('account-button').addEventListener('click', () => setAccountMenuOpen($('account-menu').hidden));
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.account')) setAccountMenuOpen(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') setAccountMenuOpen(false);
+});
 
 $('resend-button').addEventListener('click', async () => {
   const res = await api('POST', '/auth/resend-verification', { lang: getLanguage() });

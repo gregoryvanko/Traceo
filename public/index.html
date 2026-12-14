@@ -18,6 +18,14 @@
         <button type="button" id="panel-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myHikes">Mes randonnées</button>
         <span id="user-login" class="user-login"></span>
         <button type="button" id="logout-button" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
+        <!-- Téléphone : pseudo et déconnexion regroupés dans un menu « compte » (en-tête trop étroit). -->
+        <div class="account">
+          <button type="button" id="account-button" class="account-button" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu" data-i18n-attr="aria-label:account.menu;title:account.menu"></button>
+          <div id="account-menu" class="account-menu" hidden>
+            <p id="account-login" class="user-login"></p>
+            <button type="button" id="account-logout" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
+          </div>
+        </div>
       </div>
       <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
         <button type="button" class="lang-button" data-lang="fr" lang="fr">FR</button>
@@ -150,11 +158,6 @@
         <!-- Liste et création des randonnées : lot 4. -->
         <p class="status" data-i18n="app.myHikes.empty">Les randonnées arriveront bientôt dans Traceo.</p>
         <p id="admin-note" class="status" data-i18n="app.adminNote" hidden>Vous êtes connecté en tant qu'administrateur.</p>
-        <!-- Téléphone : l'en-tête est trop étroit, la déconnexion passe dans le panneau. -->
-        <div class="app-panel__account">
-          <span id="panel-login" class="user-login"></span>
-          <button type="button" id="panel-logout" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
-        </div>
       </aside>
     </section>
   </main>

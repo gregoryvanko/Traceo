@@ -31,6 +31,6 @@ Le routage passe désormais par BRouter ; ORS ne sert qu'au géocodage. Les quot
 
 ## Mise en page (lot 3)
 
-La carte occupe tout l'écran sous l'en-tête. « Mes randonnées » s'affiche dans un **panneau par-dessus la carte** : à gauche sur ordinateur et iPad, en tiroir en bas de l'écran sur téléphone ; il s'ouvre à la connexion (LP-12) et se referme pour libérer la carte (décision de Gregory, 14/12/2026, `T-02`).
+La carte occupe tout l'écran sous l'en-tête. « Mes randonnées » s'affiche dans un **panneau par-dessus la carte** : à gauche sur ordinateur et iPad, en tiroir en bas de l'écran sur téléphone ; il s'ouvre à la connexion (LP-12) et se referme pour libérer la carte (décision de Gregory, 14/12/2026, `T-02`). Sur téléphone, l'en-tête étant étroit, le pseudo et « Se déconnecter » sont regroupés dans un menu « compte » (décision de Gregory, 14/12/2026).
 
 

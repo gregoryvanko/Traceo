@@ -64,5 +64,6 @@
   "search.noResult": "Aucun lieu trouvé.",
   "error.GEOCODING_QUOTA": "La recherche de lieux a atteint sa limite pour aujourd'hui. La carte reste utilisable.",
   "error.GEOCODING_UNAVAILABLE": "La recherche de lieux est momentanément indisponible. La carte reste utilisable.",
-  "error.MAP_UNAVAILABLE": "La carte n'a pas pu être chargée. Rechargez la page."
+  "error.MAP_UNAVAILABLE": "La carte n'a pas pu être chargée. Rechargez la page.",
+  "account.menu": "Mon compte"
 }
