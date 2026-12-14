@@ -120,7 +120,9 @@ function mapButton({ className, onClick }) {
 
 // container : élément de la carte. t : fonction de traduction.
 // onMessage(key, kind) : affiche un message à l'utilisateur (erreur de position…).
-export function createMap(container, { t, onMessage }) {
+// covered() : pixels de la carte cachés par le panneau flottant, { left, bottom } ; la carte reste
+// pleine largeur sous le panneau, et ce qu'elle centre doit tomber dans la partie visible.
+export function createMap(container, { t, onMessage, covered = () => ({ left: 0, bottom: 0 }) }) {
   const initialView = readView();
   const map = L.map(container, { zoomControl: false, attributionControl: false }).setView(initialView.center, initialView.zoom);
   map.on('moveend', () => storeView(map));
@@ -153,9 +155,10 @@ export function createMap(container, { t, onMessage }) {
 
   // A-03 : centrer sur ma position (demande d'autorisation par le navigateur au premier appui).
   let positionLayer = null;
-  const locate = mapButton({ className: 'map-button--locate', onClick: () => map.locate({ setView: true, maxZoom: POINT_ZOOM, enableHighAccuracy: true, timeout: 15000 }) });
+  const locate = mapButton({ className: 'map-button--locate', onClick: () => map.locate({ enableHighAccuracy: true, timeout: 15000 }) });
   locate.addTo(map);
   map.on('locationfound', (event) => {
+    centerOn(event.latlng, Math.min(POINT_ZOOM, map.getBoundsZoom(event.bounds)));
     positionLayer?.remove();
     positionLayer = L.layerGroup([
       L.circle(event.latlng, { radius: event.accuracy, className: 'map-position-accuracy', interactive: false }),
@@ -203,6 +206,13 @@ export function createMap(container, { t, onMessage }) {
   }
   relocalize();
 
+  // Centre un point dans la partie visible de la carte (hors panneau).
+  function centerOn(latlng, zoom) {
+    const { left, bottom } = covered();
+    map.setView(latlng, zoom, { animate: false });
+    if (left || bottom) map.panBy([-left / 2, bottom / 2], { animate: false });
+  }
+
   // Lieu trouvé par la recherche (A-02) : un repère, et la carte cadrée dessus.
   let placeMarker = null;
   function showPlace(place) {
@@ -210,9 +220,10 @@ export function createMap(container, { t, onMessage }) {
     placeMarker = L.circleMarker([place.lat, place.lon], { radius: 8, className: 'map-place', interactive: false }).addTo(map);
     if (place.bbox && place.bbox[0] !== place.bbox[2]) {
       const [west, south, east, north] = place.bbox;
-      map.fitBounds([[south, west], [north, east]], { maxZoom: POINT_ZOOM });
+      const { left, bottom } = covered();
+      map.fitBounds([[south, west], [north, east]], { maxZoom: POINT_ZOOM, paddingTopLeft: [left, 0], paddingBottomRight: [0, bottom] });
     } else {
-      map.setView([place.lat, place.lon], POINT_ZOOM);
+      centerOn([place.lat, place.lon], POINT_ZOOM);
     }
   }
 

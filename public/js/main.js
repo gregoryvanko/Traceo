@@ -56,10 +56,20 @@ function setPanelOpen(open) {
   mapView?.refresh();
 }
 
+// Partie de la carte cachée par le panneau flottant (option B) : à gauche sur grand écran,
+// en bas sur téléphone (même seuil que le CSS, 48rem).
+function panelCover() {
+  if (!$('view-app').classList.contains('panel-open')) return { left: 0, bottom: 0 };
+  const panel = $('app-panel').getBoundingClientRect();
+  const map = $('map').getBoundingClientRect();
+  if (window.matchMedia('(min-width: 48rem)').matches) return { left: Math.max(0, panel.right - map.left), bottom: 0 };
+  return { left: 0, bottom: Math.max(0, map.bottom - panel.top) };
+}
+
 function ensureMap() {
   if (mapView) return mapView.refresh();
   if (!window.L) return setNotice('error.MAP_UNAVAILABLE', 'error'); // script Leaflet non chargé
-  mapView = createMap($('map'), { t, onMessage: setNotice });
+  mapView = createMap($('map'), { t, onMessage: setNotice, covered: panelCover });
   placeSearch = setupPlaceSearch({
     form: $('search-form'),
     list: $('search-results'),
