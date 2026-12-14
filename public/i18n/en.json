@@ -116,7 +116,6 @@
   "track.segment.insert": "Insert a point here",
   "track.segment.toRouted": "Route this segment along trails",
   "track.segment.toFree": "Make this segment a straight line",
-  "track.save.saved": "Saved",
   "track.save.saving": "Saving…",
   "track.save.failed": "Not saved, retrying…",
   "track.routeNotFound": "No path found between these two points: the segment is drawn as a straight line (dotted red).",
