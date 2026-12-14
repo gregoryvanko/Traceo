@@ -26,7 +26,7 @@
   "auth.reset.submit": "Enregistrer",
   "auth.logout": "Se déconnecter",
   "app.myHikes": "Mes randonnées",
-  "app.adminNote": "Vous êtes connecté en tant qu'administrateur.",
+  "app.admin": "Administrateur",
   "signup.done": "Compte créé. Un lien de confirmation a été envoyé à votre adresse e-mail.",
   "verify.banner": "Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail. Sans cela, vous ne pourrez pas réinitialiser votre mot de passe.",
   "verify.resend": "Renvoyer le lien",

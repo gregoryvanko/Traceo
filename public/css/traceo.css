@@ -424,7 +424,9 @@ body.map-maximized .app-view .map-area { left: 0; }
   background: var(--color-white);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
-.app-menu__list .user-login { display: block; margin: 0; overflow-wrap: anywhere; }
+.app-menu__list .user-login { display: flex; align-items: center; gap: var(--space-1); margin: 0; overflow-wrap: anywhere; }
+.admin-badge { display: inline-flex; flex: none; color: var(--color-blue); }
+.admin-badge[hidden] { display: none; }
 .app-menu__list .lang-switch { justify-content: flex-start; }
 
 /* ---- Lot 4 : « Mes randonnées » ---- */

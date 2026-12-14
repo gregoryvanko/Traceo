@@ -78,7 +78,8 @@ function renderUser() {
   if (!currentUser) return setAppMenuOpen(false);
   $('user-login').textContent = currentUser.login;
   $('verify-banner').hidden = currentUser.role === 'admin' || currentUser.emailVerified;
-  $('admin-note').hidden = currentUser.role !== 'admin';
+  // Administrateur : icône à côté du pseudo (demande de Gregory, 14/12/2026).
+  $('admin-badge').hidden = currentUser.role !== 'admin';
 }
 
 // Bouton de langue : globe + code de la langue active ; un toucher passe à l'autre langue.

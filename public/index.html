@@ -30,7 +30,7 @@
           <span class="menu-button__bars" aria-hidden="true"></span>
         </button>
         <div id="app-menu" class="app-menu__list" hidden>
-          <p id="user-login" class="user-login"></p>
+          <p class="user-login"><span id="user-login"></span><span id="admin-badge" class="admin-badge" role="img" data-i18n-attr="aria-label:app.admin;title:app.admin" aria-label="Administrateur" title="Administrateur" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></p>
           <button type="button" id="panel-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myHikes">Mes randonnées</button>
           <div class="lang-switch">
             <button type="button" class="button--icon lang-toggle" data-i18n-attr="aria-label:lang.switch;title:lang.switch">
@@ -192,7 +192,6 @@
           <p data-i18n="verify.banner">Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail. Sans cela, vous ne pourrez pas réinitialiser votre mot de passe.</p>
           <button type="button" id="resend-button" class="button button--secondary button--small" data-i18n="verify.resend">Renvoyer le lien</button>
         </div>
-        <p id="admin-note" class="status" data-i18n="app.adminNote" hidden>Vous êtes connecté en tant qu'administrateur.</p>
 
         <!-- Lot 4 : liste « Mes randonnées » (A-70), création (A-10). -->
         <div id="hikes-list-view">
