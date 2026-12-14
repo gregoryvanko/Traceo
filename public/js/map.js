@@ -96,7 +96,7 @@ function storeBaseLayer(id) {
 // Bouton de carte simple (même aspect que les boutons de zoom de Leaflet).
 function mapButton({ className, onClick }) {
   const Control = L.Control.extend({
-    options: { position: 'topleft' },
+    options: { position: 'topright' },
     onAdd() {
       const bar = L.DomUtil.create('div', 'leaflet-bar');
       const button = L.DomUtil.create('a', `map-button ${className}`, bar);
@@ -130,7 +130,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
   // T-03 : attribution toujours visible ; le préfixe Leaflet reste, sans drapeau.
   L.control.attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' }).addTo(map);
 
-  const zoom = L.control.zoom({ position: 'topleft' }).addTo(map);
+  const zoom = L.control.zoom({ position: 'topright' }).addTo(map);
 
   // Fonds de carte.
   const layers = {};
@@ -143,7 +143,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     layersControl?.remove();
     const entries = {};
     for (const [id, def] of Object.entries(BASE_LAYERS)) entries[t(def.labelKey)] = layers[id];
-    layersControl = L.control.layers(entries, null, { position: 'topleft', collapsed: true }).addTo(map);
+    layersControl = L.control.layers(entries, null, { position: 'topright', collapsed: true }).addTo(map);
   }
   map.on('baselayerchange', (event) => {
     const id = Object.keys(layers).find((key) => layers[key] === event.layer);
