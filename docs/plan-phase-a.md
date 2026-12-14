@@ -13,7 +13,7 @@
 | Compte | T-10, T-11, T-06, T-15, T-16, T-12, T-07 (export des données + suppression) |
 | Administration | ADM-01 à ADM-13 |
 | Logs | Section « Journalisation » de CLAUDE.md |
-| Carte | A-01 à A-07, T-03 (fonds OSM + OpenTopoMap) |
+| Carte | A-01 à A-07, T-03 (fonds OSM + OpenTopoMap + satellite Esri) |
 | Construction de trace | A-10 à A-26, T-09, T-14 |
 | Profil et stats | A-30, A-31, A-32, A-34 |
 | Étapes | A-40 à A-45 |
@@ -85,7 +85,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 
 ### Lot 3 : coquille de l'application et carte
 - Mise en page responsive (carte plein écran, tiroirs sur téléphone, T-02), navigation entre écrans sans framework.
-- Leaflet : fonds OSM standard / OpenTopoMap, mémorisation du dernier fond (H-25), attributions (T-03), plein écran, centrer sur ma position (A-03).
+- Leaflet : fonds OSM standard / OpenTopoMap / satellite Esri (ajouté le 14/12/2026), mémorisation du dernier fond (H-25), attributions (T-03), plein écran, centrer sur ma position (A-03).
 - **Géocodage** via le backend (proxy ORS, clé côté serveur, journalisé), recherche à la validation, message si service indisponible ou quota atteint (A-05), réservé aux connectés.
 - Pas d'accès visiteur à la carte en phase A (LP-20 repoussé en B, décision 11) : sans jeton, l'application renvoie vers la landing page.
 - *Dépend de* : lot 2 (pour l'accès connecté au géocodage).

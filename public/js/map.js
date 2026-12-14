@@ -3,8 +3,8 @@
 //
 // - A-01 : carte navigable, zoom, plein écran (repli sans l'API Fullscreen, ex. iPhone).
 // - Vue reprise à l'ouverture (centre et zoom mémorisés dans le navigateur).
-// - A-04 / H-25 : deux fonds, OSM standard (défaut) et OpenTopoMap ; dernier fond mémorisé
-//   dans le navigateur.
+// - A-04 / H-25 : trois fonds, OSM standard (défaut), OpenTopoMap et satellite (Esri World
+//   Imagery) ; dernier fond mémorisé dans le navigateur.
 // - T-03 : attributions toujours visibles, propres à chaque fond.
 // - A-03 : centrer sur ma position, sur demande, après autorisation du navigateur.
 //
@@ -37,6 +37,20 @@ export const BASE_LAYERS = Object.freeze({
       subdomains: 'abc',
       maxZoom: 17,
       attribution: `${OSM_ATTRIBUTION} contributors, SRTM | &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>)`,
+    },
+  },
+  // Photo satellite seule, sans surcouche (décision de Gregory, 14/12/2026). Esri World Imagery,
+  // utilisé sans compte ArcGIS : risque de blocage accepté, comme pour OpenTopoMap. Attribution
+  // « Powered by Esri » + sources des images, exigée par Esri ; OSM reste cité (T-03 : les traces
+  // routées viennent des données OSM). Au-delà du zoom 18, les tuiles sont
+  // agrandies (certaines régions n'ont pas d'images plus fines).
+  satellite: {
+    labelKey: 'map.layer.satellite',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    options: {
+      maxZoom: 19,
+      maxNativeZoom: 18,
+      attribution: `Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Images : Esri, Maxar, Earthstar Geographics, and the GIS User Community | ${OSM_ATTRIBUTION} contributors`,
     },
   },
 });

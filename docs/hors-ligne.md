@@ -11,7 +11,7 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **C-05** Liste des randonnées hors ligne, avec espace occupé et possibilité de supprimer.
 - **C-06** Si la randonnée a été modifiée depuis sa mise hors ligne, l'utilisateur en est averti et peut mettre à jour.
 - **C-07** Photos des bivouacs incluses ou non, au choix de l'utilisateur (impact sur la taille).
-- **C-08** Le **fond vectoriel avec courbes de niveau** (voir la décision ci-dessous) arrive en **phase C1**. Il sert au hors ligne et peut aussi être **choisi en ligne** comme troisième fond, à côté d'OSM standard et d'OpenTopoMap (`A-04`) (décisions de Gregory, 12/12/2026).
+- **C-08** Le **fond vectoriel avec courbes de niveau** (voir la décision ci-dessous) arrive en **phase C1**. Il sert au hors ligne et peut aussi être **choisi en ligne** comme quatrième fond, à côté d'OSM standard, d'OpenTopoMap et du satellite (`A-04`) (décisions de Gregory, 12/12/2026).
 - **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026).
 
 ## Explicitement exclu
@@ -45,7 +45,7 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 ### Source des tuiles hors ligne : décision
 
-**Seul le fond vectoriel est disponible hors ligne** ; OSM standard et OpenTopoMap restent utilisables en ligne uniquement (décision de Gregory, 12/12/2026).
+**Seul le fond vectoriel est disponible hors ligne** ; OSM standard, OpenTopoMap et le satellite restent utilisables en ligne uniquement (décision de Gregory, 12/12/2026).
 
 **Tuiles vectorielles auto-hébergées** sur le serveur de Gregory (par ex. un fichier PMTiles de la région, généré par Protomaps), affichées avec un plugin Leaflet (décision de Gregory, 12/12/2026). Conséquences :
 
@@ -56,7 +56,7 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
   - **Source** : un **modèle national plus précis** pour la **France, la Belgique, l'Espagne et le Luxembourg** au départ, et un modèle mondial ouvert d'environ 30 m ailleurs (décisions de Gregory, 12/12/2026 ; `H-27`).
   - **Extensible** : d'autres pays doivent pouvoir être ajoutés par la suite, un par un, sans refaire les pays existants. Chaque ajout demande un téléchargement, une vérification de licence et d'attribution, une conversion, et un raccord aux frontières (les courbes de deux modèles différents ne se rejoignent pas exactement).
   - Candidats à vérifier (licence, résolution, accès) : France, RGE ALTI de l'IGN ; Belgique, deux modèles régionaux (Wallonie et Flandre) ; Espagne, MDT du CNIG ; Luxembourg, modèle national à identifier ; ailleurs, un modèle mondial type Copernicus GLO-30.
-- **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme troisième fond à côté d'OSM standard et d'OpenTopoMap (décision de Gregory, 12/12/2026).
+- **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme quatrième fond à côté d'OSM standard, d'OpenTopoMap et du satellite (décision de Gregory, 12/12/2026).
 
 ### Options étudiées (12/12/2026, historique de la décision)
 

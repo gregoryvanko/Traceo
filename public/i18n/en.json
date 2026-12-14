@@ -51,6 +51,7 @@
   "map.label": "Map",
   "map.layer.osm": "OpenStreetMap",
   "map.layer.topo": "Topographic (OpenTopoMap)",
+  "map.layer.satellite": "Satellite (Esri)",
   "map.zoomIn": "Zoom in",
   "map.zoomOut": "Zoom out",
   "map.locate": "Center on my location",
