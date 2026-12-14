@@ -9,7 +9,8 @@
 //   - autre statut, délai dépassé, réseau : BRouter ne répond pas (T-09).
 
 export const BROUTER_PROFILE = 'hiking-mountain';
-const TIMEOUT_MS = 20000;
+// Au-delà, BRouter est considéré comme muet : ligne droite (T-09) (décision de Gregory, 14/12/2026).
+const TIMEOUT_MS = 10000;
 
 // reason : 'not_found' (aucun chemin, A-21) ou 'unavailable' (BRouter ne répond pas, T-09).
 export class RoutingError extends Error {
