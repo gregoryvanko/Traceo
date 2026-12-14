@@ -14,22 +14,25 @@
   <header class="app-header">
     <span class="app-name">Traceo</span>
     <div class="header-tools">
-      <div id="user-area" class="user-area" hidden>
-        <button type="button" id="panel-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myHikes">Mes randonnées</button>
-        <span id="user-login" class="user-login"></span>
-        <button type="button" id="logout-button" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
-        <!-- Téléphone : pseudo et déconnexion regroupés dans un menu « compte » (en-tête trop étroit). -->
-        <div class="account">
-          <button type="button" id="account-button" class="account-button" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu" data-i18n-attr="aria-label:account.menu;title:account.menu"></button>
-          <div id="account-menu" class="account-menu" hidden>
-            <p id="account-login" class="user-login"></p>
-            <button type="button" id="account-logout" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
-          </div>
-        </div>
-      </div>
-      <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
+      <!-- Landing page (non connecté) : choix de langue visible directement. -->
+      <div id="header-lang" class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
         <button type="button" class="lang-button" data-lang="fr" lang="fr">FR</button>
         <button type="button" class="lang-button" data-lang="en" lang="en">EN</button>
+      </div>
+      <!-- Connecté : tout passe par le menu hamburger, à droite, sur toutes les tailles d'écran. -->
+      <div id="user-area" class="app-menu" hidden>
+        <button type="button" id="menu-button" class="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="app-menu" data-i18n-attr="aria-label:menu.label;title:menu.label">
+          <span class="menu-button__bars" aria-hidden="true"></span>
+        </button>
+        <div id="app-menu" class="app-menu__list" hidden>
+          <p id="user-login" class="user-login"></p>
+          <button type="button" id="panel-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myHikes">Mes randonnées</button>
+          <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
+            <button type="button" class="lang-button" data-lang="fr" lang="fr">FR</button>
+            <button type="button" class="lang-button" data-lang="en" lang="en">EN</button>
+          </div>
+          <button type="button" id="logout-button" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
+        </div>
       </div>
     </div>
   </header>
