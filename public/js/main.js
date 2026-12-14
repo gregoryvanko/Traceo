@@ -68,9 +68,9 @@ function ensureMap() {
 
 function renderUser() {
   $('user-area').hidden = !currentUser;
-  if (!currentUser) return;
+  $('header-lang').hidden = Boolean(currentUser);
+  if (!currentUser) return setAppMenuOpen(false);
   $('user-login').textContent = currentUser.login;
-  $('account-login').textContent = currentUser.login;
   $('verify-banner').hidden = currentUser.role === 'admin' || currentUser.emailVerified;
   $('admin-note').hidden = currentUser.role !== 'admin';
 }
@@ -227,20 +227,26 @@ async function logout() {
   setNotice(null);
   leaveApp();
 }
-$('logout-button').addEventListener('click', logout);
-$('account-logout').addEventListener('click', logout);
+$('logout-button').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  logout();
+});
 
-// Menu « compte » (téléphone) : s'ouvre au toucher, se ferme au toucher ailleurs ou avec Échap.
-function setAccountMenuOpen(open) {
-  $('account-menu').hidden = !open;
-  $('account-button').setAttribute('aria-expanded', String(open));
+// Menu hamburger (connecté, toutes tailles d'écran) : pseudo, « Mes randonnées », langue,
+// déconnexion. S'ouvre au clic, se ferme au clic ailleurs ou avec Échap.
+function setAppMenuOpen(open) {
+  $('app-menu').hidden = !open;
+  $('menu-button').setAttribute('aria-expanded', String(open));
 }
-$('account-button').addEventListener('click', () => setAccountMenuOpen($('account-menu').hidden));
+$('menu-button').addEventListener('click', () => setAppMenuOpen($('app-menu').hidden));
 document.addEventListener('click', (event) => {
-  if (!event.target.closest('.account')) setAccountMenuOpen(false);
+  if (!event.target.closest('.app-menu')) setAppMenuOpen(false);
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') setAccountMenuOpen(false);
+  if (event.key === 'Escape' && !$('app-menu').hidden) {
+    setAppMenuOpen(false);
+    $('menu-button').focus();
+  }
 });
 
 $('resend-button').addEventListener('click', async () => {
@@ -252,7 +258,10 @@ $('resend-button').addEventListener('click', async () => {
   } else setNotice(errorKey(res.code), 'error');
 });
 
-$('panel-toggle').addEventListener('click', () => setPanelOpen(!$('view-app').classList.contains('panel-open')));
+$('panel-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  setPanelOpen(!$('view-app').classList.contains('panel-open'));
+});
 $('panel-close').addEventListener('click', () => setPanelOpen(false));
 $('notice-close').addEventListener('click', () => setNotice(null));
 
