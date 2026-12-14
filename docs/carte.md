@@ -17,7 +17,7 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 
 La [politique d'usage des tuiles OSM](https://operations.osmfoundation.org/policies/tiles/) impose une attribution visible, une application identifiable, et interdit le hors ligne et le pré-téléchargement sur `tile.openstreetmap.org`. Conséquence pour la phase C1 : voir [hors-ligne.md](hors-ligne.md).
 
-Pour **OpenTopoMap**, le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopoMap) indique une licence CC-BY-SA, l'obligation de toujours citer opentopomap.org, et demande de contacter les mainteneurs pour les projets plus importants. OpenTopoMap n'est pas utilisé hors ligne : seul le fond vectoriel l'est (voir [hors-ligne.md](hors-ligne.md)).
+Pour **OpenTopoMap**, le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopoMap) indique une licence CC-BY-SA, l'obligation de toujours citer opentopomap.org, et demande de contacter les mainteneurs pour les projets plus importants. Traceo utilise OpenTopoMap **sans les contacter** pour l'instant, le risque d'un blocage si le trafic grossit étant accepté (décision de Gregory, 14/12/2026). OpenTopoMap n'est pas utilisé hors ligne : seul le fond vectoriel l'est (voir [hors-ligne.md](hors-ligne.md)).
 
 ## Contrainte de quota
 
