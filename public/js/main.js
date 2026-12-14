@@ -43,6 +43,11 @@ function setNotice(key, kind = 'ok') {
   renderNotice();
 }
 
+// Retire le message seulement s'il est encore celui affiché (un autre l'a peut-être remplacé).
+function clearNotice(key) {
+  if (notice?.key === key) setNotice(null);
+}
+
 // Panneau « Mes randonnées » : ouvert à l'entrée dans l'application (LP-12), refermable pour
 // libérer la carte (tiroir sur téléphone, T-02).
 function setPanelOpen(open) {
@@ -175,6 +180,7 @@ function openHike(hike) {
     onClose: () => setPanelOpen(true),
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
+    onClearMessage: clearNotice,
   });
   setPanelOpen(false);
   trackEditor.open(hike);

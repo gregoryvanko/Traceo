@@ -35,8 +35,11 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     return t('hikes.km', { value: km.toLocaleString(getLanguage(), { maximumFractionDigits: 1 }) });
   }
 
+  // JJ/MM/AAAA dans les deux langues (demande de Gregory, 14/12/2026).
   function formatDate(value) {
-    return new Date(value).toLocaleDateString(getLanguage(), { day: 'numeric', month: 'short', year: 'numeric' });
+    const d = new Date(value);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
   }
 
   function formatMeters(value) {

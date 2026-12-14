@@ -54,7 +54,8 @@ const toPoint = (latlng) => {
 
 // mapView : carte (map.js). onSaved(hike) : la randonnée enregistrée (pour la liste).
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
-export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized, onMessage }) {
+// onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
+export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized, onMessage, onClearMessage }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -91,6 +92,7 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   let saving = null; // promesse en cours
   let dirty = false;
   let saveState = 'saved'; // saved | saving | failed
+  let outageShown = false; // message de coupure affiché, à retirer quand l'enregistrement repasse
 
   const current = () => history.current;
 
@@ -288,18 +290,21 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     if (!res.ok) {
       // Nouvel essai plus tard ; la modification reste à enregistrer.
       dirty = true;
-      const firstFailure = saveState !== 'failed';
       saveState = 'failed';
       renderSaveState();
       if (res.code === 'HIKE_NOT_FOUND') return onMessage('error.HIKE_NOT_FOUND', 'error');
       // Trace refusée (trop grande, 400 ou 413) : réessayer ne servirait à rien ; la prochaine
       // modification (annuler, supprimer des points) relancera l'enregistrement.
       if (res.status === 400 || res.status === 413) return onMessage('track.tooLarge', 'error');
-      // Coupure : message une seule fois, pas à chaque nouvel essai.
-      if (firstFailure) onMessage('track.save.failed', 'error');
+      // Coupure : message une seule fois pendant toute la coupure, pas à chaque nouvel essai.
+      if (!outageShown) onMessage('track.save.failed', 'error');
+      outageShown = true;
       saveTimer = setTimeout(save, SAVE_RETRY_MS);
       return undefined;
     }
+    // Connexion revenue : le message de coupure disparaît tout seul (Gregory, 14/12/2026).
+    if (outageShown) onClearMessage?.('track.save.failed');
+    outageShown = false;
     onSaved?.(res.data.hike);
     if (hike?.id === hikeId && !dirty) {
       saveState = 'saved';
