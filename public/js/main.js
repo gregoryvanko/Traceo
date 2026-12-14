@@ -8,6 +8,7 @@ import { initI18n, setLanguage, getLanguage, onLanguageChange, t, SUPPORTED_LANG
 import { api, getToken, setToken } from './api.js';
 import { createMap } from './map.js';
 import { setupPlaceSearch } from './place-search.js';
+import { setupHikes } from './hikes.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -17,6 +18,7 @@ let resetToken = null;
 let notice = null; // { key, kind: 'ok' | 'error' }
 let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
+let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
 
 // ---- Affichage -------------------------------------------------------------
 
@@ -142,12 +144,15 @@ function enterApp(user, token) {
   showView('view-app');
   setPanelOpen(true); // LP-12 : après connexion ou inscription, « Mes randonnées »
   ensureMap();
+  hikesPanel ??= setupHikes({ t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice });
+  hikesPanel.show();
 }
 
 function leaveApp() {
   setToken(null);
   currentUser = null;
   placeSearch?.reset();
+  hikesPanel?.reset();
   mapView?.exitFullscreen();
   setAppMenuOpen(false);
   renderUser();
@@ -284,6 +289,7 @@ onLanguageChange(() => {
   retranslateErrors();
   mapView?.relocalize();
   placeSearch?.relocalize();
+  hikesPanel?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------

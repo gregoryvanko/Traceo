@@ -1,0 +1,220 @@
+// Tests de l'API des randonnées (lot 4) contre une vraie base MongoDB.
+// Ignorés sauf si TEST_MONGODB_URI est défini, par exemple avec le docker-compose de dev :
+//   TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test
+// La base indiquée est VIDÉE par ces tests : ne jamais pointer vers une base réelle.
+// Ces tests utilisent leur propre base (nom suffixé « -hikes ») : node --test lance les fichiers
+// en parallèle et auth.test.js vide la sienne de son côté.
+
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+import { createApp } from '../server/app.js';
+import { createLogger } from '../server/logging/logger.js';
+import { createMemoryMailer } from '../server/mail/mailer.js';
+import { ensureAdmin } from '../server/auth/admin.js';
+import { User } from '../server/models/user.js';
+import { AuthToken, EmailToken } from '../server/models/auth-token.js';
+import { Hike } from '../server/models/hike.js';
+import { Bivouac } from '../server/models/bivouac.js';
+
+const uri = process.env.TEST_MONGODB_URI;
+const skip = !uri && 'TEST_MONGODB_URI non défini';
+
+const ADMIN = { login: 'chef', password: 'mot-de-passe-admin' };
+
+let server;
+let baseUrl;
+const logs = [];
+
+async function call(method, path, { body, token } = {}) {
+  const response = await fetch(`${baseUrl}/api${path}`, {
+    method,
+    headers: {
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
+
+async function signup(login) {
+  const res = await call('POST', '/auth/signup', {
+    body: { login, email: `${login}@example.com`, password: 'sentier-des-cretes', acceptCgu: true },
+  });
+  assert.equal(res.status, 201);
+  return res.body.token;
+}
+
+async function adminToken() {
+  const res = await call('POST', '/auth/login', { body: ADMIN });
+  assert.equal(res.status, 200);
+  return res.body.token;
+}
+
+const create = (token, body) => call('POST', '/hikes', { token, body });
+
+before(async () => {
+  if (skip) return;
+  const dbName = `${new URL(uri).pathname.slice(1) || 'traceo-test'}-hikes`;
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000, dbName });
+  await mongoose.connection.dropDatabase();
+  await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init()]);
+  const logger = createLogger({ store: { insert: async (e) => logs.push(e) } });
+  const app = createApp({
+    isDatabaseConnected: () => true,
+    logger,
+    auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: ADMIN.login, mailer: createMemoryMailer() },
+  });
+  server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  if (skip) return;
+  await new Promise((resolve) => server.close(resolve));
+  await mongoose.connection.dropDatabase();
+  await mongoose.disconnect();
+});
+
+beforeEach(async () => {
+  if (skip) return;
+  await Promise.all([User.deleteMany({}), AuthToken.deleteMany({}), EmailToken.deleteMany({}), Hike.deleteMany({}), Bivouac.deleteMany({})]);
+  await ensureAdmin(ADMIN);
+  logs.length = 0;
+});
+
+test('visiteur sans jeton : toutes les API des randonnées sont refusées', { skip }, async () => {
+  for (const [method, path] of [['GET', '/hikes'], ['POST', '/hikes'], ['GET', `/hikes/${new mongoose.Types.ObjectId()}`]]) {
+    const res = await call(method, path, { body: method === 'POST' ? { title: 'x' } : undefined });
+    assert.equal(res.status, 401, `${method} ${path}`);
+  }
+});
+
+test('créer, lister, ouvrir, renommer, supprimer', { skip }, async () => {
+  const token = await signup('marcheur');
+
+  const created = await create(token, { title: '  Tour du Mont Blanc  ', description: 'En 7 jours' });
+  assert.equal(created.status, 201);
+  const hike = created.body.hike;
+  assert.equal(hike.title, 'Tour du Mont Blanc');
+  assert.equal(hike.description, 'En 7 jours');
+  assert.equal(hike.visibility, 'private');
+  assert.deepEqual([hike.distance, hike.ascent, hike.stageCount], [0, 0, 1]);
+  assert.deepEqual(hike.waypoints, []);
+
+  await create(token, { title: 'GR 20' });
+  const list = await call('GET', '/hikes', { token });
+  assert.equal(list.status, 200);
+  // Les plus récentes d'abord.
+  assert.deepEqual(list.body.hikes.map((h) => h.title), ['GR 20', 'Tour du Mont Blanc']);
+  assert.equal(list.body.hikes[0].description, undefined, 'forme courte dans la liste');
+
+  const opened = await call('GET', `/hikes/${hike.id}`, { token });
+  assert.equal(opened.status, 200);
+  assert.equal(opened.body.hike.title, 'Tour du Mont Blanc');
+
+  const renamed = await call('PATCH', `/hikes/${hike.id}`, { token, body: { title: 'TMB' } });
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.body.hike.title, 'TMB');
+  assert.equal(renamed.body.hike.description, 'En 7 jours');
+
+  const deleted = await call('DELETE', `/hikes/${hike.id}`, { token });
+  assert.equal(deleted.status, 204);
+  assert.equal((await call('GET', `/hikes/${hike.id}`, { token })).status, 404);
+  assert.equal((await call('GET', '/hikes', { token })).body.hikes.length, 1);
+
+  const actions = logs.filter((l) => l.type === 'activity' && l.details?.object === 'hike').map((l) => l.action);
+  assert.deepEqual(actions, ['create', 'create', 'update', 'delete']);
+});
+
+test('titre obligatoire et limité, description limitée', { skip }, async () => {
+  const token = await signup('marcheur');
+  assert.equal((await create(token, {})).body.error.code, 'INVALID_TITLE');
+  assert.equal((await create(token, { title: '   ' })).body.error.code, 'INVALID_TITLE');
+  assert.equal((await create(token, { title: 'x'.repeat(121) })).body.error.code, 'INVALID_TITLE');
+  assert.equal((await create(token, { title: 'ok', description: 'x'.repeat(5001) })).body.error.code, 'INVALID_DESCRIPTION');
+  assert.equal((await create(token, { title: 'ok', description: 42 })).status, 400);
+  const id = (await create(token, { title: 'ok' })).body.hike.id;
+  assert.equal((await call('PATCH', `/hikes/${id}`, { token, body: { title: '' } })).body.error.code, 'INVALID_TITLE');
+});
+
+test('un utilisateur ne voit ni ne modifie jamais la randonnée d\'un autre', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const id = (await create(alice, { title: 'Secrète' })).body.hike.id;
+
+  assert.deepEqual((await call('GET', '/hikes', { token: bob })).body.hikes, []);
+  for (const [method, path, body] of [
+    ['GET', `/hikes/${id}`],
+    ['PATCH', `/hikes/${id}`, { title: 'Volée' }],
+    ['POST', `/hikes/${id}/duplicate`, {}],
+    ['DELETE', `/hikes/${id}`],
+  ]) {
+    const res = await call(method, path, { token: bob, body });
+    assert.equal(res.status, 404, `${method} ${path}`);
+    assert.equal(res.body.error.code, 'HIKE_NOT_FOUND');
+  }
+  assert.equal((await Hike.findById(id)).title, 'Secrète');
+  // Identifiant mal formé : même réponse.
+  assert.equal((await call('GET', '/hikes/pas-un-id', { token: bob })).status, 404);
+});
+
+test('l\'administrateur peut ouvrir la randonnée d\'un autre, sans la voir dans sa propre liste', { skip }, async () => {
+  const alice = await signup('alice');
+  const id = (await create(alice, { title: 'Privée' })).body.hike.id;
+  const admin = await adminToken();
+  const opened = await call('GET', `/hikes/${id}`, { token: admin });
+  assert.equal(opened.status, 200);
+  assert.equal(opened.body.hike.title, 'Privée');
+  assert.deepEqual((await call('GET', '/hikes', { token: admin })).body.hikes, []);
+  // Lecture seule : il ne la modifie pas depuis cette API.
+  assert.equal((await call('PATCH', `/hikes/${id}`, { token: admin, body: { title: 'x' } })).status, 404);
+  assert.equal((await call('DELETE', `/hikes/${id}`, { token: admin })).status, 404);
+});
+
+test('dupliquer : nouvelle randonnée, bivouacs partagés ; supprimer garde les bivouacs', { skip }, async () => {
+  const token = await signup('marcheur');
+  const source = (await create(token, { title: 'Original', description: 'desc' })).body.hike;
+
+  // Trace et bivouac posés directement en base (l'édition arrive aux lots 5 à 8).
+  const hikeDoc = await Hike.findById(source.id);
+  const shared = await Bivouac.create({ owner: hikeDoc.owner, lat: 45.9, lon: 6.8, name: 'Lac' });
+  const own = await Bivouac.create({ owner: hikeDoc.owner, lat: 45.8, lon: 6.9, name: 'Col' });
+  hikeDoc.waypoints = [{ lat: 45.9, lon: 6.8 }, { lat: 46, lon: 6.9 }];
+  hikeDoc.segments = [{ mode: 'free', status: 'computed', coordinates: [[6.8, 45.9], [6.9, 46]] }];
+  hikeDoc.stages = [{ name: 'Jour 1', endType: 'bivouac', bivouac: shared._id }, { name: 'Jour 2', endType: 'point' }];
+  hikeDoc.bivouacs = [shared._id];
+  await hikeDoc.save();
+
+  const dup = await call('POST', `/hikes/${source.id}/duplicate`, { token, body: { title: 'Original (copie)' } });
+  assert.equal(dup.status, 201);
+  const copy = dup.body.hike;
+  assert.notEqual(copy.id, source.id);
+  assert.equal(copy.title, 'Original (copie)');
+  assert.equal(copy.description, 'desc');
+  assert.equal(copy.waypoints.length, 2);
+  assert.equal(copy.stageCount, 2);
+  // Bivouacs partagés : mêmes références (décision de Gregory, 14/12/2026).
+  assert.deepEqual(copy.bivouacs, [shared._id.toString()]);
+  assert.equal(copy.stages[0].bivouac.toString(), shared._id.toString());
+
+  // La copie est une randonnée à part : renommer l'une ne touche pas l'autre.
+  await call('PATCH', `/hikes/${copy.id}`, { token, body: { title: 'Variante' } });
+  assert.equal((await call('GET', `/hikes/${source.id}`, { token })).body.hike.title, 'Original');
+
+  // Sans titre fourni : celui de l'original.
+  const dup2 = await call('POST', `/hikes/${source.id}/duplicate`, { token });
+  assert.equal(dup2.body.hike.title, 'Original');
+  await call('DELETE', `/hikes/${dup2.body.hike.id}`, { token });
+
+  // Supprimer les randonnées garde les bivouacs (décision de Gregory, 14/12/2026).
+  await Hike.updateOne({ _id: source.id }, { $push: { bivouacs: own._id } });
+  await call('DELETE', `/hikes/${source.id}`, { token });
+  await call('DELETE', `/hikes/${copy.id}`, { token });
+  assert.equal(await Hike.countDocuments(), 0);
+  assert.equal(await Bivouac.countDocuments(), 2);
+});

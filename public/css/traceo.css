@@ -426,3 +426,56 @@ body.map-maximized .app-view .map-area { left: 0; }
 }
 .app-menu__list .user-login { display: block; margin: 0; overflow-wrap: anywhere; }
 .app-menu__list .lang-switch { justify-content: flex-start; }
+
+/* ---- Lot 4 : « Mes randonnées » ---- */
+.field textarea {
+  font: inherit;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: 1rem;
+  resize: vertical;
+}
+.field textarea:focus { border-color: var(--color-blue); outline: none; }
+.form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.button--danger { background: var(--color-error); border-color: var(--color-error); }
+.button--danger:hover { background: #a11f1f; border-color: #a11f1f; }
+
+.hikes-toolbar { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
+.hike-form { margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.hikes-list { list-style: none; margin: 0; padding: 0; }
+.hike-item { display: flex; align-items: center; gap: var(--space-1); border-bottom: 1px solid var(--color-border); }
+.hike-item__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hike-item__open:hover { background: var(--color-blue-light); }
+.hike-item__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hike-meta { color: var(--color-grey); font-size: 0.85rem; }
+.hike-actions { display: flex; gap: 0.1rem; color: var(--color-blue); }
+.hike-actions .icon-button { min-width: 2.5rem; min-height: 2.5rem; }
+
+.hike-detail__head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.hike-detail__title { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.hike-description { white-space: pre-line; }
+#hike-detail-view .hike-actions { margin-bottom: var(--space-3); }
+
+.dialog {
+  width: min(28rem, calc(100% - 2 * var(--space-3)));
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.dialog h2 { font-size: 1.15rem; margin: 0; }
+.form-actions .button--icon { font-size: 1.3rem; line-height: 1; }

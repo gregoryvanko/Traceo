@@ -22,6 +22,7 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
   - l'utilisateur accorde à Traceo une **licence d'utilisation** non exclusive, gratuite et sans limite de durée sur ses photos, inscrite dans les [CGU](cgu.md) (décisions de Gregory, 12/12/2026).
 - **A-53** En phase A, les bivouacs sont **privés** : seul leur auteur les voit (et l'administrateur, `ADM-09`). Dans les specs, « bivouac personnel » = bivouac **privé**, « bivouac communautaire » = bivouac **publié**.
 - **A-54** Ajouter des POI facultatifs le long de la trace, choisis dans une **liste fermée** de trois types : **eau, point de vue, danger**, avec un champ libre « remarques ». D'autres types pourront être ajoutés plus tard (décisions de Gregory, 12/12/2026).
+- **A-55 « Mes bivouacs »** : un écran liste les bivouacs de l'utilisateur, qui peut les **voir, modifier et supprimer**. Un bivouac est indépendant des randonnées : **dupliquer** une randonnée **partage** ses bivouacs avec la copie (modifier le bivouac le modifie dans les deux), et **supprimer** une randonnée **garde** ses bivouacs, même si plus aucune randonnée ne les utilise ; ils se suppriment depuis cet écran (décisions de Gregory, 14/12/2026). Construit au lot 8.
 
 ### Phase B : bivouacs communautaires
 

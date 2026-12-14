@@ -7,6 +7,7 @@ import express from 'express';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { geocodeRouter } from './routes/geocode.js';
+import { hikesRouter } from './routes/hikes.js';
 import { accessControl, authenticate } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
@@ -46,6 +47,8 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use(authenticate({ tokenTtlDays: auth.tokenTtlDays }));
     api.use(accessControl());
     api.use('/auth', authRouter({ ...auth, logger }));
+    // Randonnées (lot 4) : réservées aux connectés.
+    api.use('/hikes', hikesRouter({ logger }));
   }
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   // routes(api) : routes supplémentaires (tests).
