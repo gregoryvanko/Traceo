@@ -35,11 +35,10 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     return t('hikes.km', { value: km.toLocaleString(getLanguage(), { maximumFractionDigits: 1 }) });
   }
 
-  // JJ/MM/AAAA dans les deux langues (demande de Gregory, 14/12/2026).
+  // Date en chiffres, au format de la langue : JJ/MM/AAAA en français, MM/JJ/AAAA en anglais
+  // (demande de Gregory, 14/12/2026).
   function formatDate(value) {
-    const d = new Date(value);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+    return new Date(value).toLocaleDateString(getLanguage(), { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
   function formatMeters(value) {
