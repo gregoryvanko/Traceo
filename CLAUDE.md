@@ -115,3 +115,4 @@ Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (
 
 - Documentation et échanges en français.
 - Expliciter hypothèses, biais et ambiguïtés ; proposer 2 ou 3 options avec leurs compromis plutôt que trancher à la place de Gregory.
+- Branches (décision de Gregory, 14/12/2026) : les PR visent **`dev`** ; chaque push sur `dev` publie l'image Docker. `dev` est fusionnée dans **`main`** de temps en temps : `main` est la version stable et ne publie rien.
