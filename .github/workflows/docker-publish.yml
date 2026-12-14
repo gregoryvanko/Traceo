@@ -1,5 +1,5 @@
 # Construit l'image Docker de Traceo et la publie sur Docker Hub à chaque push sur dev
-# (demande de Gregory, 14/12/2026 : main ne déclenche plus la publication).
+# (demande de Gregory, 14/12/2026). Un push sur main publie une autre image : voir docker-publish-main.yml.
 #
 # À configurer une fois dans GitHub (Settings > Secrets and variables > Actions) :
 #   - secret   DOCKERHUB_USERNAME : identifiant Docker Hub
@@ -10,7 +10,7 @@
 # Tag publié : latest seulement (choix de Gregory, 13/12/2026) ; chaque push remplace l'image précédente.
 # Architecture : linux/amd64.
 
-name: Image Docker
+name: Image Docker (dev)
 
 on:
   push:
