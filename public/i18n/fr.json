@@ -108,6 +108,8 @@
   "track.point.delete": "Supprimer ce point",
   "track.point.toRouted.one": "Passer en sentiers le segment en ligne droite qui part de ce point ou y arrive",
   "track.point.toRouted.both": "Passer en sentiers les deux segments en ligne droite autour de ce point",
+  "track.point.toFree.one": "Passer en ligne droite le segment sur les sentiers qui part de ce point ou y arrive",
+  "track.point.toFree.both": "Passer en ligne droite les deux segments sur les sentiers autour de ce point",
   "track.segment.insert": "Insérer un point ici",
   "track.segment.toRouted": "Passer ce segment sur les sentiers",
   "track.segment.toFree": "Passer ce segment en ligne droite",

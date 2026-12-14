@@ -85,16 +85,16 @@ export function setSegmentMode(track, segIndex, mode) {
   return { waypoints: track.waypoints, segments };
 }
 
-// A-14, depuis le menu d'un point : les segments en ligne droite qui touchent ce point (entrant et
-// sortant) passent sur les sentiers ; les segments déjà routés ne changent pas.
-export function freeSegmentsAround(track, index) {
-  return [index - 1, index].filter((i) => track.segments[i]?.mode === 'free');
+// A-14, depuis le menu d'un point : les segments qui touchent ce point (entrant et sortant) et ne
+// sont pas encore dans le mode demandé passent dans ce mode ; les autres ne changent pas.
+export function segmentsAroundToChange(track, index, mode) {
+  return [index - 1, index].filter((i) => track.segments[i] && track.segments[i].mode !== mode);
 }
 
-export function routeAroundPoint(track, index) {
-  const targets = freeSegmentsAround(track, index);
+export function setModeAroundPoint(track, index, mode) {
+  const targets = segmentsAroundToChange(track, index, mode);
   if (!targets.length) return track;
-  const segments = track.segments.map((s, i) => (targets.includes(i) ? newSegment(track.waypoints[i], track.waypoints[i + 1], 'routed') : s));
+  const segments = track.segments.map((s, i) => (targets.includes(i) ? newSegment(track.waypoints[i], track.waypoints[i + 1], mode) : s));
   return { waypoints: track.waypoints, segments };
 }
 
