@@ -141,7 +141,7 @@ export function createMap(container, { t, onMessage }) {
     layersControl?.remove();
     const entries = {};
     for (const [id, def] of Object.entries(BASE_LAYERS)) entries[t(def.labelKey)] = layers[id];
-    layersControl = L.control.layers(entries, null, { position: 'topright', collapsed: true }).addTo(map);
+    layersControl = L.control.layers(entries, null, { position: 'bottomright', collapsed: true }).addTo(map);
   }
   map.on('baselayerchange', (event) => {
     const id = Object.keys(layers).find((key) => layers[key] === event.layer);

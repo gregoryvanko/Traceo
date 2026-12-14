@@ -262,8 +262,9 @@ body.is-app .notice {
 /* Boutons à icône (règle de Gregory, 14/12/2026 : icônes plutôt que texte ; libellé en aria-label + title). */
 .button--icon { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; padding-left: var(--space-2); padding-right: var(--space-2); }
 .button--icon svg { display: block; }
-/* Choix du fond déplié : passe au-dessus de la recherche (même niveau 1000, mais la recherche vient après). */
-.leaflet-top.leaflet-right { z-index: 1001; }
+/* Choix du fond, en bas à droite (demande de Gregory, 14/12/2026) : déplié, il passe au-dessus de
+   la barre de la randonnée ouverte (même niveau 1000, mais la barre vient après). */
+.leaflet-bottom.leaflet-right { z-index: 1001; }
 .search-message, .search-results {
   margin: var(--space-1) 0 0;
   border: 1px solid var(--color-border);
@@ -370,7 +371,7 @@ body.map-maximized .app-view .map-area { left: 0; }
     padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
     transform: translateY(100%);
   }
-  .map-search { left: 3.5rem; right: 3.9rem; }
+  .map-search { left: 3.5rem; right: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-panel { transition: none; }
@@ -553,6 +554,10 @@ body.map-maximized .app-view .map-area { left: 0; }
   border-radius: var(--radius);
   background: var(--color-white);
   box-shadow: 0 1px 6px rgb(0 0 0 / 0.2);
+}
+/* Téléphone : la barre se cale à gauche pour laisser la place au choix du fond, en bas à droite. */
+@media (max-width: 47.99rem) {
+  .track-toolbar { left: var(--space-2); right: 4.25rem; transform: none; width: auto; max-width: none; }
 }
 .track-toolbar__head, .track-toolbar__tools { display: flex; align-items: center; gap: var(--space-1); }
 .track-toolbar__tools { flex-wrap: wrap; justify-content: center; padding-top: var(--space-1); margin-top: var(--space-1); border-top: 1px solid var(--color-border); }
