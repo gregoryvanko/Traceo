@@ -87,5 +87,10 @@
   "hikes.duplicated": "Randonnée dupliquée.",
   "error.INVALID_TITLE": "Le titre est obligatoire (120 caractères au plus).",
   "error.INVALID_DESCRIPTION": "La description est trop longue (5 000 caractères au plus).",
-  "error.HIKE_NOT_FOUND": "Cette randonnée n'existe plus."
+  "error.HIKE_NOT_FOUND": "Cette randonnée n'existe plus.",
+  "hikes.sort": "Trier",
+  "hikes.sort.updated": "Modifiées récemment",
+  "hikes.sort.title": "Titre (A → Z)",
+  "hikes.sort.distance": "Distance (la plus longue)",
+  "error.INVALID_SORT": "Tri inconnu."
 }

@@ -131,6 +131,26 @@ test('créer, lister, ouvrir, renommer, supprimer', { skip }, async () => {
   assert.deepEqual(actions, ['create', 'create', 'update', 'delete']);
 });
 
+test('tri au choix : date de modification, titre, distance', { skip }, async () => {
+  const token = await signup('marcheur');
+  const ids = {};
+  for (const [title, distance] of [['été', 5000], ['Bravo', 20000], ['alpha', 12000]]) {
+    ids[title] = (await create(token, { title })).body.hike.id;
+    await Hike.updateOne({ _id: ids[title] }, { $set: { 'stats.distance': distance } }, { timestamps: false });
+  }
+  const titles = async (sort) => (await call('GET', `/hikes${sort ? `?sort=${sort}` : ''}`, { token })).body.hikes.map((h) => h.title);
+  assert.deepEqual(await titles(), ['alpha', 'Bravo', 'été']);
+  assert.deepEqual(await titles('updated'), ['alpha', 'Bravo', 'été']);
+  assert.deepEqual(await titles('title'), ['alpha', 'Bravo', 'été']);
+  assert.deepEqual(await titles('distance'), ['Bravo', 'alpha', 'été']);
+  // Modifier une randonnée la fait remonter dans le tri par date.
+  await call('PATCH', `/hikes/${ids['été']}`, { token, body: { description: 'x' } });
+  assert.deepEqual(await titles('updated'), ['été', 'alpha', 'Bravo']);
+  const bad = await call('GET', '/hikes?sort=hasard', { token });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.error.code, 'INVALID_SORT');
+});
+
 test('titre obligatoire et limité, description limitée', { skip }, async () => {
   const token = await signup('marcheur');
   assert.equal((await create(token, {})).body.error.code, 'INVALID_TITLE');

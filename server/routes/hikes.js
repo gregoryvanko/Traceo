@@ -1,7 +1,9 @@
 // API des randonnées (lot 4) : « Mes randonnées » (A-70, A-71) et création (A-10).
 // Réservée aux utilisateurs connectés (pas dans PUBLIC_ROUTES ; la lecture publique arrive en phase B).
 //
-//   GET    /api/hikes                 mes randonnées (forme courte), les plus récentes d'abord
+//   GET    /api/hikes?sort=           mes randonnées (forme courte). sort (tri au choix, décision de
+//                                     Gregory, 14/12/2026) : updated (défaut, modifiée le plus
+//                                     récemment d'abord), title (A → Z), distance (la plus longue d'abord)
 //   POST   /api/hikes                 créer { title, description? } → 201
 //   GET    /api/hikes/:id             ouvrir (forme complète)
 //   PATCH  /api/hikes/:id             renommer / modifier { title?, description? }
@@ -14,13 +16,20 @@
 // Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
 // pas révéler son existence.
-// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION ; 404 HIKE_NOT_FOUND.
+// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT ; 404 HIKE_NOT_FOUND.
 
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.js';
+
+// Tris de la liste. Le titre est comparé sans tenir compte de la casse ni des accents.
+export const SORTS = Object.freeze({
+  updated: { sort: { updatedAt: -1 } },
+  title: { sort: { title: 1, updatedAt: -1 }, collation: { locale: 'fr', strength: 1 } },
+  distance: { sort: { 'stats.distance': -1, updatedAt: -1 } },
+});
 
 const notFound = () => new ApiError(404, 'HIKE_NOT_FOUND', 'Randonnée introuvable');
 
@@ -57,9 +66,14 @@ export function hikesRouter({ logger }) {
     logger.activity(action, { req, details: { object: 'hike', hikeId: hike._id.toString(), ...extra } });
 
   router.get('/', async (req, res) => {
-    const hikes = await Hike.find({ owner: req.user.id })
+    const sortName = req.query.sort ?? 'updated';
+    const order = typeof sortName === 'string' && Object.hasOwn(SORTS, sortName) ? SORTS[sortName] : null;
+    if (!order) throw new ApiError(400, 'INVALID_SORT', `Tri inconnu (${Object.keys(SORTS).join(', ')})`);
+    let query = Hike.find({ owner: req.user.id })
       .select('title visibility stats stages createdAt updatedAt')
-      .sort({ updatedAt: -1 });
+      .sort(order.sort);
+    if (order.collation) query = query.collation(order.collation);
+    const hikes = await query;
     res.json({ hikes: hikes.map((h) => h.toSummaryJSON()) });
   });
 

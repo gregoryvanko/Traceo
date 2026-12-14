@@ -8,6 +8,18 @@ import { translatePage } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
+// Tri de la liste (décision de Gregory, 14/12/2026), mémorisé dans ce navigateur.
+const SORT_KEY = 'traceo.hikesSort';
+const SORTS = ['updated', 'title', 'distance'];
+function savedSort() {
+  try {
+    const value = localStorage.getItem(SORT_KEY);
+    return SORTS.includes(value) ? value : 'updated';
+  } catch {
+    return 'updated';
+  }
+}
+
 // onUnauthorized : jeton refusé (retour à la connexion) ; onMessage(key, kind) : message global.
 export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
   let hikes = [];
@@ -108,16 +120,18 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
   // ---- Actions ------------------------------------------------------------------
 
   async function load() {
-    const res = await api('GET', '/hikes');
+    const res = await api('GET', `/hikes?sort=${$('hikes-sort').value}`);
     if (failed(res)) return;
     hikes = res.data.hikes;
     loaded = true;
     renderList();
   }
 
-  // Met à jour la liste locale après une modification (la plus récente remonte en tête).
+  // Met à jour la liste locale après une modification, sans attendre le serveur ; le tri par
+  // date fait remonter la randonnée en tête, les autres tris rechargent la liste dans l'ordre.
   function upsert(hike) {
     hikes = [hike, ...hikes.filter((h) => h.id !== hike.id)];
+    if ($('hikes-sort').value !== 'updated') load();
   }
 
   function runAction(action, hike) {
@@ -160,6 +174,16 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
   }
 
   // ---- Formulaires --------------------------------------------------------------
+
+  $('hikes-sort').value = savedSort();
+  $('hikes-sort').addEventListener('change', () => {
+    try {
+      localStorage.setItem(SORT_KEY, $('hikes-sort').value);
+    } catch {
+      // Stockage indisponible : le tri vaut pour cette visite seulement.
+    }
+    load();
+  });
 
   const createForm = $('hike-create-form');
 
