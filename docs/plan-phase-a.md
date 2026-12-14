@@ -94,7 +94,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 ### Lot 4 : modèle « randonnée » et « Mes randonnées »
 - **Modèle de données** : randonnée (titre, description, auteur, visibilité préparée pour B), points de passage, segments (mode routé/libre, géométrie, état « calculé / non trouvé / en attente de recalcul »), étapes, bivouacs, POI, photos. Bivouacs dans une **collection séparée** (utile en B, où un bivouac se publie indépendamment, B-04), la randonnée y faisant référence (décision de Gregory, 14/12/2026).
 - API CRUD + liste (A-70), ouvrir, renommer, dupliquer, supprimer avec confirmation (A-71) ; contrôle « seul l'auteur ou l'admin ».
-- Front : écran « Mes randonnées », création (A-10).
+- Front : écran « Mes randonnées », création (A-10). Pas d'écran « randonnée ouverte » au lot 4 : l'ouverture arrive au lot 5 avec la carte d'édition (décision de Gregory, 14/12/2026).
 - *Dépend de* : lots 2, 3.
 - *Testable* : un utilisateur ne voit jamais la randonnée d'un autre (test API) ; l'admin la voit ; dupliquer crée une nouvelle randonnée qui **partage** les bivouacs de l'original ; supprimer une randonnée garde ses bivouacs (décisions de Gregory, 14/12/2026).
 

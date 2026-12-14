@@ -1,6 +1,7 @@
 // Panneau « Mes randonnées » (lot 4) : liste (A-70), création (A-10), ouvrir, renommer,
 // dupliquer, supprimer avec confirmation (A-71). Tout passe par l'API /api/hikes.
-// « Ouvrir » affiche la randonnée dans le panneau ; la trace s'y construira au lot 5.
+// Pas d'écran « randonnée ouverte » avant le lot 5, qui l'apportera avec la carte d'édition
+// (décision de Gregory, 14/12/2026).
 
 import { api } from './api.js';
 import { translatePage } from './i18n.js';
@@ -11,7 +12,6 @@ const $ = (id) => document.getElementById(id);
 export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
   let hikes = [];
   let loaded = false;
-  let current = null; // randonnée ouverte (forme complète)
   let pendingAction = null; // randonnée visée par le dialogue ouvert
 
   // ---- Formats ----------------------------------------------------------------
@@ -87,39 +87,22 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     for (const hike of hikes) {
       const item = document.createElement('li');
       item.className = 'hike-item';
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.className = 'hike-item__open';
-      open.title = t('hikes.open');
+      const info = document.createElement('div');
+      info.className = 'hike-item__info';
       const title = document.createElement('span');
       title.className = 'hike-item__title';
       title.textContent = hike.title;
       const meta = document.createElement('span');
       meta.className = 'hike-meta';
       meta.textContent = metaText(hike);
-      open.append(title, meta);
-      open.addEventListener('click', () => openHike(hike.id));
+      info.append(title, meta);
       const actions = document.createElement('div');
       actions.className = 'hike-actions';
       actions.append(actionButtons(hike));
-      item.append(open, actions);
+      item.append(info, actions);
       list.append(item);
     }
     translatePage(list);
-  }
-
-  function renderDetail() {
-    const detail = !!current;
-    $('hikes-list-view').hidden = detail;
-    $('hike-detail-view').hidden = !detail;
-    if (!detail) return;
-    $('hike-detail-title').textContent = current.title;
-    $('hike-detail-meta').textContent = metaText(current);
-    $('hike-detail-description').textContent = current.description;
-    $('hike-detail-description').hidden = !current.description;
-    const actions = $('hike-detail-view').querySelector('[data-role="hike-actions"]');
-    actions.replaceChildren(actionButtons(current));
-    translatePage(actions);
   }
 
   // ---- Actions ------------------------------------------------------------------
@@ -132,26 +115,9 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     renderList();
   }
 
-  async function openHike(id) {
-    const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
-    if (failed(res)) {
-      if (res.status === 404) await load(); // supprimée entre-temps (autre appareil)
-      return;
-    }
-    current = res.data.hike;
-    renderDetail();
-  }
-
-  function closeHike() {
-    current = null;
-    renderDetail();
-    renderList();
-  }
-
   // Met à jour la liste locale après une modification (la plus récente remonte en tête).
   function upsert(hike) {
     hikes = [hike, ...hikes.filter((h) => h.id !== hike.id)];
-    if (current?.id === hike.id) current = hike;
   }
 
   function runAction(action, hike) {
@@ -182,8 +148,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     });
     if (failed(res)) return;
     upsert(res.data.hike);
-    current = null;
-    renderDetail();
     renderList();
     onMessage('hikes.duplicated', 'ok');
   }
@@ -225,15 +189,12 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
       if (failed(res, box)) return undefined;
       setCreateOpen(false);
       upsert(res.data.hike);
-      current = res.data.hike; // la nouvelle randonnée s'ouvre directement
-      renderDetail();
+      renderList();
     } finally {
       button.disabled = false;
     }
     return undefined;
   });
-
-  $('hike-back').addEventListener('click', closeHike);
 
   // Dialogues : × ferme sans rien faire ; Échap aussi (comportement natif de <dialog>).
   for (const dialog of document.querySelectorAll('#hike-rename-dialog, #hike-delete-dialog')) {
@@ -253,7 +214,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     if (failed(res, box)) return undefined;
     $('hike-rename-dialog').close();
     upsert(res.data.hike);
-    renderDetail();
     renderList();
     return undefined;
   });
@@ -266,16 +226,12 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     if (res.status !== 404 && failed(res, deleteForm.querySelector('[data-role="error"]'))) return;
     $('hike-delete-dialog').close();
     hikes = hikes.filter((h) => h.id !== pendingAction.id);
-    if (current?.id === pendingAction.id) current = null;
-    renderDetail();
     renderList();
   });
 
   return {
     // À l'entrée dans l'application.
     async show() {
-      current = null;
-      renderDetail();
       renderList();
       await load();
     },
@@ -283,15 +239,12 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     reset() {
       hikes = [];
       loaded = false;
-      current = null;
       pendingAction = null;
       setCreateOpen(false);
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-      renderDetail();
     },
     relocalize() {
       renderList();
-      renderDetail();
     },
   };
 }
