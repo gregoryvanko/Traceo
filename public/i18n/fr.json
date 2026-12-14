@@ -105,6 +105,8 @@
   "track.loop": "Boucler : revenir au départ",
   "track.recompute": "Recalculer les segments en attente",
   "track.addCenter": "Ajouter un point sous le réticule",
+  "track.point.toRouted": "Passer sur les sentiers le segment qui arrive à ce point",
+  "track.point.toFree": "Passer en ligne droite le segment qui arrive à ce point",
   "track.point.delete": "Supprimer ce point",
   "track.segment.insert": "Insérer un point ici",
   "track.segment.toRouted": "Passer ce segment sur les sentiers",

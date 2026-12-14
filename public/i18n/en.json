@@ -105,6 +105,8 @@
   "track.loop": "Loop: return to the start",
   "track.recompute": "Recalculate pending segments",
   "track.addCenter": "Add a point under the crosshair",
+  "track.point.toRouted": "Route the segment leading to this point along trails",
+  "track.point.toFree": "Make the segment leading to this point a straight line",
   "track.point.delete": "Delete this point",
   "track.segment.insert": "Insert a point here",
   "track.segment.toRouted": "Route this segment along trails",

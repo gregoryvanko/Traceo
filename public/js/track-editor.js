@@ -338,7 +338,16 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   }
 
   function openPointMenu(index, latlng) {
-    openMenu(latlng, [menuButton('trash', 'track.point.delete', () => commit(Track.removePoint(current(), index)), 'track-menu__button--danger')]);
+    const buttons = [];
+    // Changer le mode du segment qui arrive à ce point (A-14, plus facile à trouver que le menu du
+    // segment, décision de Gregory). Le point de départ n'a pas de segment avant lui.
+    if (index > 0) {
+      const other = current().segments[index - 1].mode === 'routed' ? 'free' : 'routed';
+      const key = other === 'routed' ? 'track.point.toRouted' : 'track.point.toFree';
+      buttons.push(menuButton(other, key, () => commit(Track.setSegmentMode(current(), index - 1, other))));
+    }
+    buttons.push(menuButton('trash', 'track.point.delete', () => commit(Track.removePoint(current(), index)), 'track-menu__button--danger'));
+    openMenu(latlng, buttons);
   }
 
   function openSegmentMenu(index, latlng) {
