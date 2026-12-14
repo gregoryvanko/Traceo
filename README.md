@@ -52,7 +52,7 @@ Le serveur refuse de démarrer si une variable obligatoire manque ou est mal for
 
 ## Image Docker
 
-À chaque push sur `main`, le workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) construit l'image ([`Dockerfile`](Dockerfile)) et la publie sur Docker Hub avec le seul tag `latest` (chaque push remplace l'image précédente). L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
+À chaque push sur la branche `dev`, le workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) construit l'image ([`Dockerfile`](Dockerfile)) et la publie sur Docker Hub avec le seul tag `latest` (chaque push remplace l'image précédente). L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
 
 ```bash
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
@@ -65,7 +65,7 @@ docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 ```bash
 cp .env.prod.example .env      # puis le remplir (APP_URL, MONGODB_NETWORK, MONGODB_URI, PROXY_NETWORK, TRAEFIK_*, ADMIN_*, SMTP_*, MAIL_FROM)
 docker compose -f docker-compose.prod.yml up -d
-# mise à jour après un push sur main :
+# mise à jour après un push sur dev :
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 ```
 
