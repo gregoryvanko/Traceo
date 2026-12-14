@@ -6,6 +6,7 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 
 - **A-01** Afficher une carte OpenStreetMap navigable (zoom, déplacement, plein écran).
 - **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding**. La recherche se lance **à la validation**, sans suggestions pendant la frappe. **Réservé aux utilisateurs connectés** : un visiteur ne peut pas rechercher de lieu (décisions de Gregory, 12/12/2026).
+- **A-06** Plusieurs lieux trouvés : une liste d'au plus 5 lieux s'affiche sous le champ de recherche, l'utilisateur choisit ; un seul lieu trouvé : la carte s'y rend directement (décision de Gregory, 14/12/2026).
 - **A-05** Si le service de géocodage est indisponible ou si son quota est atteint, un message l'indique ; le reste de la carte reste utilisable.
 - **A-03** Centrer la carte sur la position de l'utilisateur, sur demande et après autorisation (voir aussi [position-gps.md](position-gps.md)).
 - **A-04** L'utilisateur peut **choisir entre deux fonds** : OSM standard et un fond topographique, **OpenTopoMap** (décisions de Gregory, 12/12/2026). Le fond par défaut est OSM standard (`H-25`). Le **fond vectoriel avec courbes de niveau** s'y ajoute comme troisième fond en **phase C1**, pas en phase A (`C-08`, [hors-ligne.md](hors-ligne.md) ; décision de Gregory, 12/12/2026).
@@ -25,6 +26,10 @@ Le routage passe désormais par BRouter ; ORS ne sert qu'au géocodage. Les quot
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
-| H-25 | Le fond OSM standard est affiché par défaut, et le dernier fond choisi est mémorisé. | Évite de surprendre un nouvel utilisateur ; le topo reste à un clic. |
+| H-25 | Le fond OSM standard est affiché par défaut, et le dernier fond choisi est mémorisé (dans le navigateur, comme la langue). | Évite de surprendre un nouvel utilisateur ; le topo reste à un clic. |
+
+## Mise en page (lot 3)
+
+La carte occupe tout l'écran sous l'en-tête. « Mes randonnées » s'affiche dans un **panneau par-dessus la carte** : à gauche sur ordinateur et iPad, en tiroir en bas de l'écran sur téléphone ; il s'ouvre à la connexion (LP-12) et se referme pour libérer la carte (décision de Gregory, 14/12/2026, `T-02`).
 
 

@@ -144,6 +144,7 @@ function leaveApp() {
   setToken(null);
   currentUser = null;
   placeSearch?.reset();
+  mapView?.exitFullscreen();
   renderUser();
   showTab('login');
   showView('view-landing');

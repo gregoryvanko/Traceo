@@ -319,6 +319,9 @@ body.is-app .notice {
 }
 .map-button.is-active { color: var(--color-blue); }
 .map-area:fullscreen { background: var(--color-white); }
+/* Plein écran « maison » (navigateurs sans API Fullscreen, ex. Safari sur iPhone). */
+body.map-maximized .app-header, body.map-maximized .app-panel { display: none; }
+body.map-maximized .app-view .map-area { left: 0; }
 
 /* Éléments sur la carte : couleurs propres, hors charte (T-13). */
 .map-position { fill: #1e88e5; fill-opacity: 1; stroke: #ffffff; stroke-width: 3; }

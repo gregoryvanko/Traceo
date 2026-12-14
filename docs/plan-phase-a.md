@@ -13,7 +13,7 @@
 | Compte | T-10, T-11, T-06, T-15, T-16, T-12, T-07 (export des données + suppression) |
 | Administration | ADM-01 à ADM-13 |
 | Logs | Section « Journalisation » de CLAUDE.md |
-| Carte | A-01 à A-05, T-03 (fonds OSM + OpenTopoMap) |
+| Carte | A-01 à A-06, T-03 (fonds OSM + OpenTopoMap) |
 | Construction de trace | A-10 à A-26, T-09, T-14 |
 | Profil et stats | A-30, A-31, A-32, A-34 |
 | Étapes | A-40 à A-45 |

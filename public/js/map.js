@@ -1,7 +1,7 @@
 // Carte de l'application (lot 3) : Leaflet, chargé en script classique (variable globale L)
 // depuis /vendor/leaflet, servi par Express à partir de node_modules (pas de build, pas de CDN).
 //
-// - A-01 : carte navigable, zoom, plein écran (si le navigateur le permet).
+// - A-01 : carte navigable, zoom, plein écran (repli sans l'API Fullscreen, ex. iPhone).
 // - A-04 / H-25 : deux fonds, OSM standard (défaut) et OpenTopoMap ; dernier fond mémorisé
 //   dans le navigateur.
 // - T-03 : attributions toujours visibles, propres à chaque fond.
@@ -128,21 +128,29 @@ export function createMap(container, { t, onMessage }) {
     onMessage(event.code === 1 ? 'map.locate.denied' : 'map.locate.unavailable', 'error');
   });
 
-  // A-01 : plein écran, seulement si le navigateur le permet (pas sur iPhone, par exemple).
-  let fullscreen = null;
+  // A-01 : plein écran. Vrai plein écran si le navigateur le permet ; sinon (Safari sur iPhone),
+  // repli « maison » : l'en-tête et le panneau sont masqués (les barres de Safari restent).
   const fullscreenTarget = container.parentElement ?? container;
-  if (document.fullscreenEnabled) {
-    fullscreen = mapButton({
-      className: 'map-button--fullscreen',
-      onClick: () => (document.fullscreenElement ? document.exitFullscreen() : fullscreenTarget.requestFullscreen()).catch(() => {}),
-    });
-    fullscreen.addTo(map);
-    document.addEventListener('fullscreenchange', () => {
-      fullscreen.button.classList.toggle('is-active', Boolean(document.fullscreenElement));
-      relocalize();
-      map.invalidateSize();
-    });
+  const nativeFullscreen = Boolean(document.fullscreenEnabled);
+  const isFullscreen = () => (nativeFullscreen ? Boolean(document.fullscreenElement) : document.body.classList.contains('map-maximized'));
+  function fullscreenChanged() {
+    fullscreen.button.classList.toggle('is-active', isFullscreen());
+    relocalize();
+    map.invalidateSize();
   }
+  const fullscreen = mapButton({
+    className: 'map-button--fullscreen',
+    onClick: () => {
+      if (nativeFullscreen) {
+        (document.fullscreenElement ? document.exitFullscreen() : fullscreenTarget.requestFullscreen()).catch(() => {});
+      } else {
+        document.body.classList.toggle('map-maximized');
+        fullscreenChanged();
+      }
+    },
+  });
+  fullscreen.addTo(map);
+  if (nativeFullscreen) document.addEventListener('fullscreenchange', fullscreenChanged);
 
   function relocalize() {
     buildLayersControl();
@@ -151,7 +159,7 @@ export function createMap(container, { t, onMessage }) {
       el.setAttribute('aria-label', t(key));
     }
     locate.setLabel(t('map.locate'));
-    fullscreen?.setLabel(t(document.fullscreenElement ? 'map.fullscreen.exit' : 'map.fullscreen'));
+    fullscreen.setLabel(t(isFullscreen() ? 'map.fullscreen.exit' : 'map.fullscreen'));
     container.setAttribute('aria-label', t('map.label'));
   }
   relocalize();
@@ -175,6 +183,13 @@ export function createMap(container, { t, onMessage }) {
     showPlace,
     // À appeler quand le conteneur change de taille (affichage de la vue, panneau…).
     refresh: () => map.invalidateSize(),
+    // Sortie du plein écran « maison » (déconnexion…).
+    exitFullscreen() {
+      if (!nativeFullscreen && isFullscreen()) {
+        document.body.classList.remove('map-maximized');
+        fullscreenChanged();
+      }
+    },
     get baseLayer() {
       return currentLayer;
     },
