@@ -91,6 +91,7 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   let saving = null; // promesse en cours
   let dirty = false;
   let saveState = 'saved'; // saved | saving | failed
+  let saveErrorKey = 'track.save.failed'; // message affiché quand saveState vaut 'failed'
 
   const current = () => history.current;
 
@@ -189,10 +190,12 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     renderSaveState();
   }
 
+  // Enregistré : rien. En attente : une icône. Erreur : un message au-dessus de la barre.
   function renderSaveState() {
-    const el = $('track-save');
-    el.dataset.state = saveState;
-    el.textContent = t(`track.save.${saveState}`);
+    $('track-save').hidden = saveState !== 'saving';
+    const error = $('track-save-error');
+    error.hidden = saveState !== 'failed';
+    error.textContent = saveState === 'failed' ? t(saveErrorKey) : '';
   }
 
   // ---- Modifications ------------------------------------------------------------------------
@@ -289,11 +292,14 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
       // Nouvel essai plus tard ; la modification reste à enregistrer.
       dirty = true;
       saveState = 'failed';
-      renderSaveState();
-      if (res.code === 'HIKE_NOT_FOUND') return onMessage('error.HIKE_NOT_FOUND', 'error');
       // Trace refusée (trop grande, 400 ou 413) : réessayer ne servirait à rien ; la prochaine
       // modification (annuler, supprimer des points) relancera l'enregistrement.
-      if (res.status === 400 || res.status === 413) return onMessage('track.tooLarge', 'error');
+      // Randonnée supprimée entre-temps : pas de nouvel essai non plus.
+      const tooLarge = res.status === 400 || res.status === 413;
+      const notFound = res.code === 'HIKE_NOT_FOUND';
+      saveErrorKey = notFound ? 'error.HIKE_NOT_FOUND' : tooLarge ? 'track.tooLarge' : 'track.save.failed';
+      renderSaveState();
+      if (notFound || tooLarge) return undefined;
       saveTimer = setTimeout(save, SAVE_RETRY_MS);
       return undefined;
     }

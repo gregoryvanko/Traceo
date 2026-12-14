@@ -557,8 +557,28 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-toolbar__head, .track-toolbar__tools { display: flex; align-items: center; gap: var(--space-1); }
 .track-toolbar__tools { flex-wrap: wrap; justify-content: center; padding-top: var(--space-1); margin-top: var(--space-1); border-top: 1px solid var(--color-border); }
 .track-toolbar__title { flex: 1; min-width: 0; max-width: 16rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.track-toolbar__save { color: var(--color-grey); font-size: 0.8rem; white-space: nowrap; }
-.track-toolbar__save[data-state="failed"] { color: var(--color-error); }
+/* Attente d'enregistrement : icône qui tourne. Enregistré : rien. */
+.track-toolbar__save { display: inline-flex; color: var(--color-grey); }
+.track-toolbar__save[hidden] { display: none; }
+.track-toolbar__save svg { animation: track-save-spin 0.9s linear infinite; }
+@keyframes track-save-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .track-toolbar__save svg { animation: none; } }
+/* Erreur d'enregistrement : au-dessus de la barre, centrée sur elle. */
+.track-toolbar__error {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--space-1));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 2 * var(--space-2)));
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+  background: var(--color-error-light);
+  color: var(--color-error);
+  font-size: 0.9rem;
+}
 .track-tool { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 .track-tool svg { display: block; }
 .track-tool:disabled { opacity: 0.35; cursor: default; background: none; }
@@ -566,10 +586,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-tool--edit { border: 1px solid var(--color-blue); color: var(--color-blue); }
 .track-tool--edit[aria-pressed="true"] { background: var(--color-blue); color: var(--color-white); }
 #track-crosshair-toggle[aria-pressed="true"] { background: var(--color-blue-light); color: var(--color-blue); }
-@media (max-width: 47.99rem) {
-  .track-toolbar__save { display: none; }
-  .track-toolbar__save[data-state="failed"] { display: inline; }
-}
 
 /* Trace : un trait par segment. */
 .track-seg { stroke: #1a56db; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
