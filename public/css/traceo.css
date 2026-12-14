@@ -334,45 +334,55 @@ body.map-maximized .app-view .map-area { left: 0; }
 .map-position-accuracy { fill: #1e88e5; fill-opacity: 0.12; stroke: #1e88e5; stroke-width: 1; stroke-opacity: 0.5; }
 .map-place { fill: #ffffff; fill-opacity: 1; stroke: #d81b60; stroke-width: 4; }
 
-/* Panneau « Mes randonnées » : à gauche sur tablette et ordinateur. */
+/* Panneau « Mes randonnées » : flottant au-dessus de la carte, en verre dépoli (option B choisie
+   par Gregory, 14/12/2026). La carte garde toute la largeur ; le panneau est à gauche sur
+   tablette et ordinateur, en tiroir en bas sur téléphone. */
+:root { --panel-width: 21rem; --panel-gap: 0.75rem; }
 .app-panel {
   position: absolute;
   z-index: 1050;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 22rem;
+  top: var(--panel-gap);
+  bottom: var(--panel-gap);
+  left: var(--panel-gap);
+  width: var(--panel-width);
   padding: var(--space-3);
   overflow-y: auto;
-  background: var(--color-white);
-  border-right: 1px solid var(--color-border);
-  box-shadow: 2px 0 8px rgb(0 0 0 / 0.1);
-  transform: translateX(-100%);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
+  transform: translateX(calc(-100% - 2 * var(--panel-gap)));
   visibility: hidden;
   transition: transform 0.2s ease, visibility 0.2s;
+}
+/* Sans flou (vieux navigateur) : fond presque opaque, pour rester lisible. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-panel { background: rgb(255 255 255 / 0.92); }
 }
 .app-view.panel-open .app-panel { transform: none; visibility: visible; }
 .app-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
 .app-panel .banner { margin-bottom: var(--space-3); }
-/* Panneau ouvert sur grand écran : la carte se décale au lieu d'être masquée. */
+/* Panneau ouvert sur grand écran : la carte reste pleine largeur, ses boutons de gauche et la
+   recherche se décalent à droite du panneau. */
 @media (min-width: 48rem) {
-  .app-view.panel-open .map-area { left: 22rem; }
+  .app-view.panel-open .leaflet-left { left: calc(var(--panel-width) + var(--panel-gap)); }
+  .app-view.panel-open .map-search { left: calc(var(--panel-width) + var(--panel-gap) + 3.5rem); }
 }
 
-/* Téléphone : tiroir en bas de l'écran (T-02). */
+/* Téléphone : tiroir flottant en bas de l'écran (T-02), au-dessus de l'attribution de la carte,
+   qui doit rester visible (T-03). */
 @media (max-width: 47.99rem) {
   .app-panel {
     top: auto;
-    right: 0;
+    right: 0.5rem;
+    left: 0.5rem;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
     width: auto;
     max-height: 60%;
-    border-right: 0;
-    border-top: 1px solid var(--color-border);
-    border-radius: 12px 12px 0 0;
-    box-shadow: 0 -2px 8px rgb(0 0 0 / 0.1);
-    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-    transform: translateY(100%);
+    transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom)));
   }
   .map-search { left: 3.5rem; right: var(--space-2); }
 }
@@ -457,6 +467,7 @@ body.map-maximized .app-view .map-area { left: 0; }
   padding: 0 var(--space-1) 0 var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: 999px;
+  background: rgb(255 255 255 / 0.55);
   color: var(--color-black);
 }
 .hikes-sort:focus-within { border-color: var(--color-blue); }
@@ -476,7 +487,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hikes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* Carte d'une randonnée (option A, Gregory, 14/12/2026). */
-.hike-card { display: flex; align-items: flex-start; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-white); }
+.hike-card { display: flex; align-items: flex-start; border: 1px solid var(--color-border); border-radius: 8px; background: rgb(255 255 255 / 0.55); }
 .hike-card:hover { border-color: var(--color-blue); }
 .hike-card__open {
   flex: 1;
