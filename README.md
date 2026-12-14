@@ -57,7 +57,7 @@ Deux workflows identiques construisent l'image ([`Dockerfile`](Dockerfile)) et l
 - à chaque push sur `dev` : [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml), image nommée par la variable `DOCKERHUB_IMAGE` ;
 - à chaque push sur `main` (version stable) : [`.github/workflows/docker-publish-main.yml`](.github/workflows/docker-publish-main.yml), image nommée par la variable `DOCKERHUB_IMAGE_MAIN`.
 
-Les PR visent `dev` ; `dev` est fusionnée dans `main` de temps en temps. L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
+Les PR visent `dev` ; `dev` est fusionnée dans `main` de temps en temps, par un push direct (`git checkout main && git merge dev && git push`), sans PR : GitHub supprimerait `dev` à la fusion d'une PR. L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
 
 ```bash
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
