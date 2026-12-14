@@ -141,7 +141,11 @@
             <input name="q" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" data-i18n-attr="placeholder:search.placeholder;aria-label:search.placeholder">
             <button type="submit" class="button button--small" data-i18n="search.submit">Chercher</button>
           </form>
-          <p id="search-message" class="search-message" role="status" hidden></p>
+          <!-- Le message s'efface quand on modifie le champ, touche ou déplace la carte, ou avec ×. -->
+          <p id="search-message" class="search-message" role="status" hidden>
+            <span id="search-message-text"></span>
+            <button type="button" id="search-message-close" class="icon-button" data-i18n-attr="aria-label:notice.close;title:notice.close">×</button>
+          </p>
           <ul id="search-results" class="search-results" hidden></ul>
         </div>
       </div>

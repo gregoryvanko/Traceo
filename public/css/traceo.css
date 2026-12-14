@@ -273,7 +273,9 @@ body.is-app .notice {
   background: var(--color-white);
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
 }
-.search-message { padding: var(--space-2); font-size: 0.9rem; color: var(--color-grey); }
+.search-message { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2); font-size: 0.9rem; color: var(--color-grey); }
+.search-message > span { flex: 1; align-self: center; }
+.search-message .icon-button { min-width: 2rem; min-height: 2rem; font-size: 1.2rem; }
 .search-message--error { border-color: var(--color-error); background: var(--color-error-light); color: var(--color-error); }
 .search-results { list-style: none; padding: 0; max-height: 50vh; overflow-y: auto; }
 .search-result {

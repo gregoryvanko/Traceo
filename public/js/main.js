@@ -64,6 +64,8 @@ function ensureMap() {
     t,
     getLanguage,
   });
+  // Toucher ou déplacer la carte efface le message de la recherche (décision de Gregory, 14/12/2026).
+  mapView.map.on('click movestart', () => placeSearch.dismissMessage());
 }
 
 function renderUser() {
