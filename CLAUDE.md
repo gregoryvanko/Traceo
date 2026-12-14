@@ -107,6 +107,7 @@ Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (
 ## Interface
 
 - **Minimaliste et simple**, dans des tons **bleu, noir et blanc**. Détails et questions : `T-13` dans `docs/README.md`.
+- **Icônes plutôt que texte dans les boutons**, pour gagner de la place (iPad, iPhone) ; le libellé reste en `aria-label` et `title` (accessibilité, info-bulle) (règle de Gregory, 14/12/2026). Icônes en SVG dans le HTML, classe `button--icon`.
 
 ## Façon de travailler
 

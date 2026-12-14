@@ -266,6 +266,11 @@ body.is-app .notice {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
 }
 .search-form input:focus { border-color: var(--color-blue); outline: none; }
+/* Boutons à icône (règle de Gregory, 14/12/2026 : icônes plutôt que texte ; libellé en aria-label + title). */
+.button--icon { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; padding-left: var(--space-2); padding-right: var(--space-2); }
+.button--icon svg { display: block; }
+/* Choix du fond déplié : passe au-dessus de la recherche (même niveau 1000, mais la recherche vient après). */
+.leaflet-top.leaflet-right { z-index: 1001; }
 .search-message, .search-results {
   margin: var(--space-1) 0 0;
   border: 1px solid var(--color-border);
