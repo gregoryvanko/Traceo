@@ -1,5 +1,5 @@
-// Panneau « Mes randonnées » (lot 4) : liste (A-70), création (A-10), ouvrir, renommer,
-// dupliquer, supprimer avec confirmation (A-71). Tout passe par l'API /api/hikes.
+// Panneau « Mes randonnées » (lot 4) : liste en cartes (A-70, option A), création (A-10), ouvrir, menu ⋯ (renommer,
+// dupliquer, supprimer avec confirmation, A-71). Tout passe par l'API /api/hikes.
 // Ouvrir une randonnée (lot 5) : toucher son titre l'affiche sur la carte, avec sa trace
 // (public/js/track-editor.js, appelé par main.js via onOpen).
 
@@ -39,14 +39,8 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     return new Date(value).toLocaleDateString(getLanguage(), { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  // Ligne de résumé (A-70) : distance, D+, nombre d'étapes, date de modification.
-  function metaText(hike) {
-    return [
-      formatDistance(hike.distance),
-      t('hikes.ascent', { value: Math.round(hike.ascent ?? 0) }),
-      t(hike.stageCount > 1 ? 'hikes.stages' : 'hikes.stage', { count: hike.stageCount }),
-      t('hikes.updated', { date: formatDate(hike.updatedAt) }),
-    ].join(' · ');
+  function formatMeters(value) {
+    return t('hikes.meters', { value: Math.round(value ?? 0).toLocaleString(getLanguage()) });
   }
 
   // ---- Erreurs ----------------------------------------------------------------
@@ -80,48 +74,99 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
 
   // ---- Rendu --------------------------------------------------------------------
 
-  function actionButtons(hike) {
-    const fragment = $('hike-actions-template').content.cloneNode(true);
-    for (const button of fragment.querySelectorAll('[data-action]')) {
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        runAction(button.dataset.action, hike);
-      });
-    }
-    return fragment;
+  // Carte d'une randonnée (option A, Gregory, 14/12/2026) : titre, chiffres clés (distance, D+,
+  // étapes), visibilité et date ; les actions sont dans le menu ⋯.
+  function card(hike) {
+    const item = $('hike-card-template').content.firstElementChild.cloneNode(true);
+    const field = (name) => item.querySelector(`[data-field="${name}"]`);
+    field('title').textContent = hike.title;
+    field('distance').textContent = formatDistance(hike.distance);
+    field('ascent').textContent = formatMeters(hike.ascent);
+    field('stages').textContent = String(hike.stageCount);
+    const isPublic = hike.visibility === 'public';
+    field('visibility').textContent = t(isPublic ? 'hikes.visibility.public' : 'hikes.visibility.private');
+    field('visibility').classList.toggle('hike-badge--public', isPublic);
+    field('updated').textContent = t('hikes.updated', { date: formatDate(hike.updatedAt) });
+    // Toucher la carte ouvre la randonnée sur la carte (lot 5).
+    item.querySelector('.hike-card__open').addEventListener('click', () => open(hike));
+    const more = item.querySelector('.hike-card__more');
+    more.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (menuHike?.id === hike.id) closeMenu();
+      else openMenu(hike, more);
+    });
+    return item;
   }
 
   function renderList() {
+    closeMenu();
     const list = $('hikes-list');
     list.replaceChildren();
     const status = $('hikes-status');
     status.textContent = !loaded ? t('app.loading') : hikes.length ? '' : t('hikes.empty');
     status.hidden = !status.textContent;
-
-    for (const hike of hikes) {
-      const item = document.createElement('li');
-      item.className = 'hike-item';
-      // Toucher le titre ouvre la randonnée sur la carte (lot 5).
-      const info = document.createElement('button');
-      info.type = 'button';
-      info.className = 'hike-item__info';
-      info.dataset.i18nAttr = 'title:hikes.open';
-      info.addEventListener('click', () => open(hike));
-      const title = document.createElement('span');
-      title.className = 'hike-item__title';
-      title.textContent = hike.title;
-      const meta = document.createElement('span');
-      meta.className = 'hike-meta';
-      meta.textContent = metaText(hike);
-      info.append(title, meta);
-      const actions = document.createElement('div');
-      actions.className = 'hike-actions';
-      actions.append(actionButtons(hike));
-      item.append(info, actions);
-      list.append(item);
-    }
+    for (const hike of hikes) list.append(card(hike));
     translatePage(list);
   }
+
+  // ---- Menu ⋯ -------------------------------------------------------------------
+  // Un seul menu, placé sous le bouton ⋯ de la carte visée ; il se ferme par un nouveau toucher
+  // sur ⋯, un toucher ailleurs, Échap, ou le défilement de la liste.
+
+  const menu = $('hike-menu');
+  let menuHike = null;
+  let menuButton = null;
+
+  function openMenu(hike, button) {
+    closeMenu();
+    menuHike = hike;
+    menuButton = button;
+    button.setAttribute('aria-expanded', 'true');
+    const panel = menu.parentElement; // le panneau « Mes randonnées », qui défile
+    menu.hidden = false;
+    const box = button.getBoundingClientRect();
+    const host = panel.getBoundingClientRect();
+    // Sous le bouton, aligné à droite ; au-dessus s'il n'y a pas la place en bas.
+    let top = box.bottom - host.top + panel.scrollTop + 4;
+    if (box.bottom + menu.offsetHeight + 8 > host.bottom) top = box.top - host.top + panel.scrollTop - menu.offsetHeight - 4;
+    menu.style.top = `${Math.max(0, top)}px`;
+    menu.style.left = `${box.right - host.left - menu.offsetWidth}px`;
+    menu.querySelector('[role="menuitem"]').focus();
+  }
+
+  function closeMenu({ restoreFocus = false } = {}) {
+    if (!menuHike) return;
+    menu.hidden = true;
+    menuButton?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) menuButton?.focus();
+    menuHike = null;
+    menuButton = null;
+  }
+
+  for (const item of menu.querySelectorAll('[data-action]')) {
+    item.addEventListener('click', () => {
+      const hike = menuHike;
+      closeMenu();
+      if (hike) runAction(item.dataset.action, hike);
+    });
+  }
+  menu.addEventListener('keydown', (event) => {
+    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu({ restoreFocus: true });
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      items[(index + step + items.length) % items.length].focus();
+    } else if (event.key === 'Tab') closeMenu();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (menuHike && !menu.contains(event.target) && !menuButton?.contains(event.target)) closeMenu();
+  });
+  menu.parentElement.addEventListener('scroll', () => closeMenu(), { passive: true });
 
   // ---- Actions ------------------------------------------------------------------
 
@@ -279,6 +324,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     },
     // À la déconnexion.
     reset() {
+      closeMenu();
       hikes = [];
       loaded = false;
       pendingAction = null;
