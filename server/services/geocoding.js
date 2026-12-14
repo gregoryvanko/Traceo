@@ -2,7 +2,10 @@
 // Appelé uniquement par le backend : la clé ORS_API_KEY n'est jamais envoyée au navigateur.
 // Réponse d'ORS : GeoJSON (moteur Pelias), un « feature » par lieu trouvé.
 
-export const ORS_GEOCODE_URL = 'https://api.openrouteservice.org/geocode/search';
+// Adresse HeiGIT : api.openrouteservice.org (ancienne adresse, /geocode/search) est fermée depuis
+// début novembre 2026 (https://ask.openrouteservice.org/t/7912) ; même moteur Pelias, mêmes
+// paramètres, clé toujours dans l'en-tête Authorization (client officiel openrouteservice-py).
+export const ORS_GEOCODE_URL = 'https://api.heigit.org/pelias/v1/search';
 export const MAX_RESULTS = 5;
 const TIMEOUT_MS = 8000;
 const SUPPORTED_LANGS = ['fr', 'en'];

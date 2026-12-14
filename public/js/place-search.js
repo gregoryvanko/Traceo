@@ -1,21 +1,35 @@
 // Recherche de lieux (A-02, A-05) : la recherche part à la validation du formulaire, sans
 // suggestions pendant la frappe. L'API Traceo appelle OpenRouteService (clé côté serveur).
 // Un seul résultat : la carte s'y rend directement ; plusieurs : liste à choisir.
+// Le message (erreur, « aucun lieu ») s'efface quand on modifie le champ, quand on touche ou
+// déplace la carte (dismissMessage, appelé par main.js) ou avec son bouton × (décision de
+// Gregory, 14/12/2026). « Recherche… » n'a pas de × et ne s'efface pas avant la réponse.
 
 import { api } from './api.js';
 
-// form : formulaire de recherche (champ « q »). list : liste des résultats. message : zone de texte.
+// form : formulaire de recherche (champ « q »). list : liste des résultats.
+// message : zone du message, avec un <span> pour le texte et un bouton × de fermeture.
 // getFocus() : { lat, lon } (centre de la carte) ou null, pour favoriser les lieux proches.
 // onPlace(place) : lieu choisi. onUnauthorized() : session expirée. t, getLanguage : i18n.
 export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUnauthorized, t, getLanguage }) {
   let messageKey = null;
   let places = [];
 
+  const messageText = message.querySelector('span');
+  const closeButton = message.querySelector('button');
+  const SEARCHING = 'search.searching';
+
   function setMessage(key, kind = 'info') {
     messageKey = key;
     message.hidden = !key;
     message.className = `search-message search-message--${kind}`;
-    message.textContent = key ? t(key) : '';
+    messageText.textContent = key ? t(key) : '';
+    closeButton.hidden = key === SEARCHING;
+  }
+
+  // Efface le message, sauf « Recherche… » : la réponse attendue le remplacera.
+  function dismissMessage() {
+    if (messageKey && messageKey !== SEARCHING) setMessage(null);
   }
 
   function renderPlaces() {
@@ -52,7 +66,7 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUna
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     clear();
-    setMessage('search.searching');
+    setMessage(SEARCHING);
     try {
       const params = new URLSearchParams({ q, lang: getLanguage() });
       const focus = getFocus?.();
@@ -79,9 +93,14 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUna
     }
   });
 
-  // Effacer le champ efface aussi les résultats.
+  // Modifier le champ efface le message ; le vider efface aussi les résultats.
   form.q.addEventListener('input', () => {
     if (!form.q.value) clear();
+    else dismissMessage();
+  });
+  closeButton.addEventListener('click', () => {
+    dismissMessage();
+    form.q.focus();
   });
   form.q.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') clear();
@@ -89,8 +108,9 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUna
 
   return {
     relocalize() {
-      if (messageKey) message.textContent = t(messageKey);
+      if (messageKey) messageText.textContent = t(messageKey);
     },
+    dismissMessage,
     reset() {
       form.reset();
       clear();
