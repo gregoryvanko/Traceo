@@ -22,7 +22,7 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
   - déplacer un point : le faire glisser ;
   - supprimer un point : toucher le point pour ouvrir un petit menu ;
   - insérer un point ou changer le mode d'un segment : toucher la trace pour ouvrir un petit menu (« insérer un point ici », « changer le mode ») ; à la souris, tirer sur la trace insère directement un point (décision de Gregory, 14/12/2026).
-- **A-24** Sur téléphone, les points et poignées sont assez grands pour être touchés précisément, et une loupe ou un réticule aide à placer un point.
+- **A-24** Sur téléphone, les points et poignées sont assez grands pour être touchés précisément, et un réticule aide à placer un point : il s'affiche sur demande, par un bouton, sur tous les appareils (décision de Gregory, 14/12/2026).
 - **A-25** Le profil altimétrique interactif (`A-32`) fonctionne au toucher (glisser le doigt sur le profil) et non seulement au survol.
 - **T-09** Si BRouter ne répond pas, l'utilisateur en est informé et les nouveaux segments sont tracés **en ligne droite** (mode libre) ; ils sont signalés et pourront être recalculés plus tard (validé par Gregory, 12/12/2026).
 Phase B : l'ajout d'un bivouac communautaire à sa randonnée (`B-23`) est décrit dans [bivouacs.md](bivouacs.md).

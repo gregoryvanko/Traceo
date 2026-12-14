@@ -10,7 +10,7 @@
 // - A-11 ajouter (toucher la carte), A-15 déplacer (glisser une poignée), A-16 insérer (tirer sur
 //   la trace à la souris, ou la toucher puis « insérer »), A-17 supprimer et A-14 changer le mode
 //   (toucher le point ou le segment : petit menu, A-23), A-19 inverser, A-20 boucler,
-//   A-18 annuler / rétablir pendant la session, A-24 réticule au centre sur écran tactile.
+//   A-18 annuler / rétablir pendant la session, A-24 réticule au centre, affiché sur demande.
 // - Routage : POST /api/route ; aucun chemin → segment en ligne droite signalé (A-21) ; BRouter
 //   muet → lignes droites en attente, bouton « recalculer » (T-09).
 // - A-72 : sauvegarde automatique (PUT /api/hikes/:id/track), le dernier enregistrement gagne.
@@ -77,6 +77,9 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   let history = null;
   let editing = false;
   let defaultMode = readDefaultMode();
+  // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
+  // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
+  let crosshair = false;
 
   // Calcul des segments routés.
   const routeCache = new Map(); // clé → { coordinates } | { notFound: true }
@@ -167,14 +170,17 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     edit.setAttribute('aria-pressed', String(editing));
     setButton('track-edit', { label: t(editing ? 'track.edit.stop' : 'track.edit.start') });
     $('track-edit-tools').hidden = !editing;
-    $('track-crosshair').hidden = !(editing && isCoarsePointer());
+    $('track-crosshair').hidden = !(editing && crosshair);
+    const toggle = $('track-crosshair-toggle');
+    toggle.setAttribute('aria-pressed', String(crosshair));
+    setButton('track-crosshair-toggle', { label: t(crosshair ? 'track.crosshair.hide' : 'track.crosshair.show') });
     if (!history) return;
     const track = current();
     setButton('track-undo', { disabled: !history.canUndo() });
     setButton('track-redo', { disabled: !history.canRedo() });
     setButton('track-reverse', { disabled: track.waypoints.length < 2 });
     setButton('track-loop', { disabled: !Track.canLoop(track) });
-    setButton('track-add-center', { hidden: !isCoarsePointer() });
+    setButton('track-add-center', { hidden: !crosshair });
     const stuck = Track.pendingSegments(track).some((p) => !inFlight.has(p.key));
     setButton('track-recompute', { hidden: !(routingDown && stuck) });
     const mode = $('track-mode');
@@ -470,7 +476,11 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     routingDown = false;
     processRoutes();
   });
-  // A-24 : sur écran tactile, un réticule au centre ; ce bouton ajoute un point sous le réticule.
+  // A-24 : le réticule au centre aide à placer un point précisément ; ce bouton ajoute un point dessous.
+  $('track-crosshair-toggle').addEventListener('click', () => {
+    crosshair = !crosshair;
+    renderToolbar();
+  });
   $('track-add-center').addEventListener('click', () => commit(Track.addPoint(current(), toPoint(map.getCenter()), defaultMode)));
 
   // Raccourcis clavier (ordinateur) : Ctrl/Cmd+Z annuler, Ctrl/Cmd+Maj+Z ou Ctrl+Y rétablir.
@@ -513,6 +523,7 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     renderControl();
     $('track-toolbar').hidden = true;
     $('track-crosshair').hidden = true;
+    crosshair = false;
     if (!silent) onClose?.();
   }
 
