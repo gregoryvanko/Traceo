@@ -52,7 +52,12 @@ Le serveur refuse de démarrer si une variable obligatoire manque ou est mal for
 
 ## Image Docker
 
-À chaque push sur `main`, le workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) construit l'image ([`Dockerfile`](Dockerfile)) et la publie sur Docker Hub avec le seul tag `latest` (chaque push remplace l'image précédente). L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
+Deux workflows identiques construisent l'image ([`Dockerfile`](Dockerfile)) et la publient sur Docker Hub avec le seul tag `latest` (chaque push remplace l'image précédente) :
+
+- à chaque push sur `dev` : [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml), image nommée par la variable `DOCKERHUB_IMAGE` ;
+- à chaque push sur `main` (version stable) : [`.github/workflows/docker-publish-main.yml`](.github/workflows/docker-publish-main.yml), image nommée par la variable `DOCKERHUB_IMAGE_MAIN`.
+
+Les PR visent `dev` ; `dev` est fusionnée dans `main` de temps en temps. L'image ne contient ni `.env` ni secret : toute la configuration est passée au container.
 
 ```bash
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
@@ -65,11 +70,11 @@ docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 ```bash
 cp .env.prod.example .env      # puis le remplir (APP_URL, MONGODB_NETWORK, MONGODB_URI, PROXY_NETWORK, TRAEFIK_*, ADMIN_*, SMTP_*, MAIL_FROM)
 docker compose -f docker-compose.prod.yml up -d
-# mise à jour après un push sur main :
+# mise à jour après un push sur dev :
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 ```
 
-Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variable `DOCKERHUB_IMAGE` (ex. `gregoryvanko/traceo-test` ; mis en minuscules par le workflow, Docker Hub les exige).
+Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variables `DOCKERHUB_IMAGE` (image publiée depuis `dev`, ex. `gregoryvanko/traceo-test`) et `DOCKERHUB_IMAGE_MAIN` (image publiée depuis `main`) ; noms mis en minuscules par le workflow, Docker Hub les exige.
 
 ## Documentation
 
