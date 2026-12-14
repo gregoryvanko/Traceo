@@ -6,12 +6,20 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
+import { geocodeRouter } from './routes/geocode.js';
 import { accessControl, authenticate } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
 import { silentLogger } from './logging/logger.js';
 
-const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const ROOT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
+
+// Bibliothèques du front installées par npm (version figée par package-lock.json) et servies
+// telles quelles, sans build ni CDN : /vendor/<nom>/… → node_modules/<paquet>/<dossier>.
+const VENDOR = Object.freeze({
+  leaflet: path.join(ROOT_DIR, 'node_modules', 'leaflet', 'dist'),
+});
 
 // logger : journal de l'application (voir server/logging/logger.js).
 // onError : remplace la journalisation des erreurs serveur (utile aux tests).
@@ -19,7 +27,8 @@ const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..',
 // l'adresse réelle du client derrière un proxy inverse. false : on ne croit aucun en-tête.
 // auth : { tokenTtlDays, appUrl, adminLogin, mailer } pour les comptes (lot 2). Sans auth, seules
 // les API publiques de base répondent (tests du socle).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, routes } = {}) {
+// geocoder : recherche de lieux (lot 3, server/services/geocoding.js), réservée aux connectés.
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, routes } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -38,6 +47,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use(accessControl());
     api.use('/auth', authRouter({ ...auth, logger }));
   }
+  if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   // routes(api) : routes supplémentaires (tests).
   routes?.(api);
   api.use(apiNotFound);
@@ -45,6 +55,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
 
   // Front : fichiers statiques servis tels quels (aucune étape de build).
   app.use(express.static(PUBLIC_DIR));
+  for (const [name, dir] of Object.entries(VENDOR)) app.use(`/vendor/${name}`, express.static(dir));
 
   app.use(errorHandler({ onError: onError ?? ((err, req) => logger.error(err, { req })) }));
 

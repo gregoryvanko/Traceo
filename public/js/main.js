@@ -1,10 +1,13 @@
-// Landing page, authentification et coquille de l'application (lot 2).
+// Landing page, authentification (lot 2) et coquille de l'application (lot 3).
 // Vues : chargement, landing (connexion / inscription / mot de passe oublié), nouveau mot de passe,
-// application (« Mes randonnées »). Les liens reçus par e-mail arrivent avec le jeton dans le
+// application (carte plein écran + panneau « Mes randonnées »). Pas d'accès visiteur à la carte
+// en phase A (LP-20 en phase B) : sans jeton valide, retour à la landing page. Les liens reçus par e-mail arrivent avec le jeton dans le
 // fragment de l'URL (#verify-email=… ou #reset-password=…), jamais envoyé au serveur par le navigateur.
 
 import { initI18n, setLanguage, getLanguage, onLanguageChange, t } from './i18n.js';
 import { api, getToken, setToken } from './api.js';
+import { createMap } from './map.js';
+import { setupPlaceSearch } from './place-search.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -12,18 +15,22 @@ const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
 let currentUser = null;
 let resetToken = null;
 let notice = null; // { key, kind: 'ok' | 'error' }
+let mapView = null; // carte, créée à la première entrée dans l'application
+let placeSearch = null;
 
 // ---- Affichage -------------------------------------------------------------
 
 function showView(id) {
   for (const view of VIEWS) $(view).hidden = view !== id;
+  // La carte occupe tout l'écran sous l'en-tête : mise en page propre à l'application.
+  document.body.classList.toggle('is-app', id === 'view-app');
 }
 
 function renderNotice() {
   const el = $('notice');
   el.hidden = !notice;
   if (!notice) return;
-  el.textContent = t(notice.key);
+  $('notice-text').textContent = t(notice.key);
   el.className = `notice notice--${notice.kind}`;
 }
 
@@ -32,10 +39,38 @@ function setNotice(key, kind = 'ok') {
   renderNotice();
 }
 
+// Panneau « Mes randonnées » : ouvert à l'entrée dans l'application (LP-12), refermable pour
+// libérer la carte (tiroir sur téléphone, T-02).
+function setPanelOpen(open) {
+  $('view-app').classList.toggle('panel-open', open);
+  $('panel-toggle').setAttribute('aria-expanded', String(open));
+  mapView?.refresh();
+}
+
+function ensureMap() {
+  if (mapView) return mapView.refresh();
+  if (!window.L) return setNotice('error.MAP_UNAVAILABLE', 'error'); // script Leaflet non chargé
+  mapView = createMap($('map'), { t, onMessage: setNotice });
+  placeSearch = setupPlaceSearch({
+    form: $('search-form'),
+    list: $('search-results'),
+    message: $('search-message'),
+    getFocus: () => mapView.center(),
+    onPlace: (place) => {
+      if (window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
+      mapView.showPlace(place);
+    },
+    onUnauthorized: sessionExpired,
+    t,
+    getLanguage,
+  });
+}
+
 function renderUser() {
   $('user-area').hidden = !currentUser;
   if (!currentUser) return;
   $('user-login').textContent = currentUser.login;
+  $('account-login').textContent = currentUser.login;
   $('verify-banner').hidden = currentUser.role === 'admin' || currentUser.emailVerified;
   $('admin-note').hidden = currentUser.role !== 'admin';
 }
@@ -101,15 +136,26 @@ function enterApp(user, token) {
   if (token) setToken(token);
   currentUser = user;
   renderUser();
-  showView('view-app'); // LP-12 : après connexion ou inscription, « Mes randonnées »
+  showView('view-app');
+  setPanelOpen(true); // LP-12 : après connexion ou inscription, « Mes randonnées »
+  ensureMap();
 }
 
 function leaveApp() {
   setToken(null);
   currentUser = null;
+  placeSearch?.reset();
+  mapView?.exitFullscreen();
+  setAccountMenuOpen(false);
   renderUser();
   showTab('login');
   showView('view-landing');
+}
+
+// Jeton refusé en cours d'utilisation (expiré, révoqué) : retour à la connexion.
+function sessionExpired() {
+  setNotice('error.UNAUTHENTICATED', 'error');
+  leaveApp();
 }
 
 // ---- Formulaires -----------------------------------------------------------
@@ -176,10 +222,25 @@ $('reset-form').addEventListener('submit', (event) => {
   });
 });
 
-$('logout-button').addEventListener('click', async () => {
+async function logout() {
   await api('POST', '/auth/logout');
   setNotice(null);
   leaveApp();
+}
+$('logout-button').addEventListener('click', logout);
+$('account-logout').addEventListener('click', logout);
+
+// Menu « compte » (téléphone) : s'ouvre au toucher, se ferme au toucher ailleurs ou avec Échap.
+function setAccountMenuOpen(open) {
+  $('account-menu').hidden = !open;
+  $('account-button').setAttribute('aria-expanded', String(open));
+}
+$('account-button').addEventListener('click', () => setAccountMenuOpen($('account-menu').hidden));
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.account')) setAccountMenuOpen(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') setAccountMenuOpen(false);
 });
 
 $('resend-button').addEventListener('click', async () => {
@@ -190,6 +251,10 @@ $('resend-button').addEventListener('click', async () => {
     renderUser();
   } else setNotice(errorKey(res.code), 'error');
 });
+
+$('panel-toggle').addEventListener('click', () => setPanelOpen(!$('view-app').classList.contains('panel-open')));
+$('panel-close').addEventListener('click', () => setPanelOpen(false));
+$('notice-close').addEventListener('click', () => setNotice(null));
 
 for (const el of document.querySelectorAll('[data-tab]')) {
   el.addEventListener('click', () => showTab(el.dataset.tab));
@@ -202,6 +267,8 @@ onLanguageChange(() => {
   renderLanguageButtons();
   renderNotice();
   retranslateErrors();
+  mapView?.relocalize();
+  placeSearch?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------

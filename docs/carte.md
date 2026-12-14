@@ -4,8 +4,10 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 
 ## Exigences
 
-- **A-01** Afficher une carte OpenStreetMap navigable (zoom, déplacement, plein écran).
+- **A-01** Afficher une carte OpenStreetMap navigable (zoom, déplacement, plein écran). Là où le navigateur n'offre pas le vrai plein écran (Safari sur iPhone), le bouton masque l'en-tête et le panneau pour agrandir la carte ; les barres de Safari restent (décision de Gregory, 14/12/2026).
 - **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding**. La recherche se lance **à la validation**, sans suggestions pendant la frappe. **Réservé aux utilisateurs connectés** : un visiteur ne peut pas rechercher de lieu (décisions de Gregory, 12/12/2026).
+- **A-06** Plusieurs lieux trouvés : une liste d'au plus 5 lieux s'affiche sous le champ de recherche, l'utilisateur choisit ; un seul lieu trouvé : la carte s'y rend directement. Les lieux **proches du centre de la carte** sont classés en premier, sans que les autres soient exclus (décisions de Gregory, 14/12/2026).
+- **A-07** À l'ouverture, la carte reprend la **dernière vue** (centre et zoom, mémorisés dans le navigateur) ; au tout premier lancement, elle montre la **Belgique** (décision de Gregory, 14/12/2026).
 - **A-05** Si le service de géocodage est indisponible ou si son quota est atteint, un message l'indique ; le reste de la carte reste utilisable.
 - **A-03** Centrer la carte sur la position de l'utilisateur, sur demande et après autorisation (voir aussi [position-gps.md](position-gps.md)).
 - **A-04** L'utilisateur peut **choisir entre deux fonds** : OSM standard et un fond topographique, **OpenTopoMap** (décisions de Gregory, 12/12/2026). Le fond par défaut est OSM standard (`H-25`). Le **fond vectoriel avec courbes de niveau** s'y ajoute comme troisième fond en **phase C1**, pas en phase A (`C-08`, [hors-ligne.md](hors-ligne.md) ; décision de Gregory, 12/12/2026).
@@ -15,7 +17,7 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 
 La [politique d'usage des tuiles OSM](https://operations.osmfoundation.org/policies/tiles/) impose une attribution visible, une application identifiable, et interdit le hors ligne et le pré-téléchargement sur `tile.openstreetmap.org`. Conséquence pour la phase C1 : voir [hors-ligne.md](hors-ligne.md).
 
-Pour **OpenTopoMap**, le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopoMap) indique une licence CC-BY-SA, l'obligation de toujours citer opentopomap.org, et demande de contacter les mainteneurs pour les projets plus importants. OpenTopoMap n'est pas utilisé hors ligne : seul le fond vectoriel l'est (voir [hors-ligne.md](hors-ligne.md)).
+Pour **OpenTopoMap**, le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopoMap) indique une licence CC-BY-SA, l'obligation de toujours citer opentopomap.org, et demande de contacter les mainteneurs pour les projets plus importants. Traceo utilise OpenTopoMap **sans les contacter** pour l'instant, le risque d'un blocage si le trafic grossit étant accepté (décision de Gregory, 14/12/2026). OpenTopoMap n'est pas utilisé hors ligne : seul le fond vectoriel l'est (voir [hors-ligne.md](hors-ligne.md)).
 
 ## Contrainte de quota
 
@@ -25,6 +27,10 @@ Le routage passe désormais par BRouter ; ORS ne sert qu'au géocodage. Les quot
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
-| H-25 | Le fond OSM standard est affiché par défaut, et le dernier fond choisi est mémorisé. | Évite de surprendre un nouvel utilisateur ; le topo reste à un clic. |
+| H-25 | Le fond OSM standard est affiché par défaut, et le dernier fond choisi est mémorisé (dans le navigateur, comme la langue). | Évite de surprendre un nouvel utilisateur ; le topo reste à un clic. |
+
+## Mise en page (lot 3)
+
+La carte occupe tout l'écran sous l'en-tête. « Mes randonnées » s'affiche dans un **panneau par-dessus la carte** : à gauche sur ordinateur et iPad, en tiroir en bas de l'écran sur téléphone ; il s'ouvre à la connexion (LP-12) et se referme pour libérer la carte (décision de Gregory, 14/12/2026, `T-02`). Sur téléphone, l'en-tête étant étroit, le pseudo et « Se déconnecter » sont regroupés dans un menu « compte » (décision de Gregory, 14/12/2026).
 
 
