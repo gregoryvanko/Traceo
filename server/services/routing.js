@@ -2,7 +2,7 @@
 // le backend. Profil officiel « hiking-mountain » ; ses paramètres (ADM-13) sont passés à chaque
 // requête sous la forme profile:<nom>=<valeur>, ce que BRouter accepte sans modifier le profil.
 //
-// Réponses de BRouter (brouter-server, RouteServer.java, v1.7.8) :
+// Réponses de BRouter (brouter-server, RouteServer.java, v1.7.8 et branche master, identiques) :
 //   - 200 + GeoJSON : trace trouvée, coordonnées [lon, lat, altitude] ;
 //   - 400 + texte : le calcul a échoué (« no track found », « target island detected »,
 //     « position not mapped in existing datafile » hors des données…) → aucun chemin (A-21) ;

@@ -20,8 +20,13 @@ services:
 
   # Routage sur sentiers. Les données (fichiers .rd5, tuiles de 5° x 5°) ne sont pas versionnées :
   # les télécharger avec scripts/fetch-brouter-segments.sh avant le premier démarrage.
+  # Image : branche master de BRouter, figée par son empreinte (décision de Gregory, 14/12/2026).
+  # Les tuiles servies par brouter.de sont au format 11 (« lookupversion »), que la dernière version
+  # publiée (v1.7.8, = latest) ne lit pas : erreur « lookup version mismatch ». Revenir à une version
+  # publiée dès qu'il en existe une qui lit le format 11. Cette image tourne en utilisateur non root
+  # (uid 1000) : les fichiers .rd5 doivent être lisibles par tous.
   brouter:
-    image: ghcr.io/abrensch/brouter:v1.7.8
+    image: ghcr.io/abrensch/brouter@sha256:e48f8eb9b5daeb14af708b3bf49c3d741697b8178968033ff14f21f25ccd56f2
     ports:
       - "127.0.0.1:17777:17777"
     volumes:
