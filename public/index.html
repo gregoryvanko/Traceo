@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="/css/traceo.css">
   <!-- Leaflet : servi depuis node_modules par Express (version figée par package-lock.json). -->
   <script src="/vendor/leaflet/leaflet.js" defer></script>
+  <!-- Leaflet.Editable : édition de la trace (lot 5, décision de Gregory, 14/12/2026). -->
+  <script src="/vendor/leaflet-editable/Leaflet.Editable.js" defer></script>
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -157,6 +159,27 @@
             <button type="button" id="search-message-close" class="icon-button" data-i18n-attr="aria-label:notice.close;title:notice.close">×</button>
           </p>
           <ul id="search-results" class="search-results" hidden></ul>
+        </div>
+        <!-- Lot 5 : randonnée ouverte. Barre de la trace ; les outils d'édition n'apparaissent
+             qu'en mode « édition » (A-26). Textes et icônes mis à jour par track-editor.js. -->
+        <div id="track-crosshair" class="track-crosshair" aria-hidden="true" hidden></div>
+        <div id="track-toolbar" class="track-toolbar" role="toolbar" data-i18n-attr="aria-label:track.toolbar" hidden>
+          <div class="track-toolbar__head">
+            <span id="track-title" class="track-toolbar__title"></span>
+            <span id="track-save" class="track-toolbar__save" role="status"></span>
+            <button type="button" id="track-edit" class="icon-button track-tool track-tool--edit" data-i18n-attr="aria-label:track.edit.start;title:track.edit.start" aria-label="Modifier la trace" title="Modifier la trace"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="track-close" class="icon-button track-tool track-tool--close" data-i18n-attr="aria-label:track.close;title:track.close" aria-label="Fermer la randonnée" title="Fermer la randonnée"><span aria-hidden="true">×</span></button>
+          </div>
+          <div id="track-edit-tools" class="track-toolbar__tools" hidden>
+            <button type="button" id="track-mode" class="icon-button track-tool" data-i18n-attr="aria-label:track.mode.default.routed;title:track.mode.default.routed" aria-label="Nouveaux segments : sur les sentiers" title="Nouveaux segments : sur les sentiers"></button>
+            <button type="button" id="track-undo" class="icon-button track-tool" data-i18n-attr="aria-label:track.undo;title:track.undo" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="track-redo" class="icon-button track-tool" data-i18n-attr="aria-label:track.redo;title:track.redo" aria-label="Rétablir" title="Rétablir"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="track-reverse" class="icon-button track-tool" data-i18n-attr="aria-label:track.reverse;title:track.reverse" aria-label="Inverser le sens" title="Inverser le sens"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h14l-3-3M20 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="track-loop" class="icon-button track-tool" data-i18n-attr="aria-label:track.loop;title:track.loop" aria-label="Boucler : revenir au départ" title="Boucler : revenir au départ"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="track-recompute" class="icon-button track-tool" data-i18n-attr="aria-label:track.recompute;title:track.recompute" aria-label="Recalculer les segments en attente" title="Recalculer les segments en attente"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="track-crosshair-toggle" class="icon-button track-tool" aria-pressed="false" data-i18n-attr="aria-label:track.crosshair.show;title:track.crosshair.show" aria-label="Afficher le réticule" title="Afficher le réticule"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g></svg></button>
+            <button type="button" id="track-add-center" class="icon-button track-tool" data-i18n-attr="aria-label:track.addCenter;title:track.addCenter" aria-label="Ajouter un point sous le réticule" title="Ajouter un point sous le réticule"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M12 10v4M10 12h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
         </div>
       </div>
 

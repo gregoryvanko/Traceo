@@ -1,7 +1,7 @@
 // Panneau « Mes randonnées » (lot 4) : liste (A-70), création (A-10), ouvrir, renommer,
 // dupliquer, supprimer avec confirmation (A-71). Tout passe par l'API /api/hikes.
-// Pas d'écran « randonnée ouverte » avant le lot 5, qui l'apportera avec la carte d'édition
-// (décision de Gregory, 14/12/2026).
+// Ouvrir une randonnée (lot 5) : toucher son titre l'affiche sur la carte, avec sa trace
+// (public/js/track-editor.js, appelé par main.js via onOpen).
 
 import { api } from './api.js';
 import { translatePage } from './i18n.js';
@@ -21,7 +21,9 @@ function savedSort() {
 }
 
 // onUnauthorized : jeton refusé (retour à la connexion) ; onMessage(key, kind) : message global.
-export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
+// onOpen(hike) : ouvrir la randonnée (forme complète) sur la carte. onChanged(hike) : randonnée
+// renommée ; onDeleted(id) : randonnée supprimée (pour fermer celle qui est ouverte).
+export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted }) {
   let hikes = [];
   let loaded = false;
   let pendingAction = null; // randonnée visée par le dialogue ouvert
@@ -99,8 +101,12 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     for (const hike of hikes) {
       const item = document.createElement('li');
       item.className = 'hike-item';
-      const info = document.createElement('div');
+      // Toucher le titre ouvre la randonnée sur la carte (lot 5).
+      const info = document.createElement('button');
+      info.type = 'button';
       info.className = 'hike-item__info';
+      info.dataset.i18nAttr = 'title:hikes.open';
+      info.addEventListener('click', () => open(hike));
       const title = document.createElement('span');
       title.className = 'hike-item__title';
       title.textContent = hike.title;
@@ -132,6 +138,16 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
   function upsert(hike) {
     hikes = [hike, ...hikes.filter((h) => h.id !== hike.id)];
     if ($('hikes-sort').value !== 'updated') load();
+  }
+
+  async function open(hike) {
+    const res = await api('GET', `/hikes/${encodeURIComponent(hike.id)}`);
+    if (res.status === 404) {
+      hikes = hikes.filter((h) => h.id !== hike.id);
+      renderList();
+    }
+    if (failed(res)) return;
+    onOpen?.(res.data.hike);
   }
 
   function runAction(action, hike) {
@@ -238,6 +254,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     if (failed(res, box)) return undefined;
     $('hike-rename-dialog').close();
     upsert(res.data.hike);
+    onChanged?.(res.data.hike);
     renderList();
     return undefined;
   });
@@ -251,6 +268,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
     $('hike-delete-dialog').close();
     hikes = hikes.filter((h) => h.id !== pendingAction.id);
     renderList();
+    onDeleted?.(pendingAction.id);
   });
 
   return {
@@ -268,6 +286,15 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage }) {
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     },
     relocalize() {
+      renderList();
+    },
+    // Randonnée enregistrée ailleurs (trace modifiée) : distance à jour dans la liste.
+    // Sans rechargement (la sauvegarde automatique est fréquente) : en tête pour le tri par date,
+    // sur place pour les autres tris.
+    update(hike) {
+      if (!loaded) return;
+      if ($('hikes-sort').value === 'updated') hikes = [hike, ...hikes.filter((h) => h.id !== hike.id)];
+      else hikes = hikes.map((h) => (h.id === hike.id ? hike : h));
       renderList();
     },
   };

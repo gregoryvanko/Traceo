@@ -13,7 +13,8 @@
 #     Docker (MONGODB_NETWORK) et l'URI utilise le nom de ce container (validé 13/12/2026) ;
 #   - le proxy inverse HTTPS est Traefik, dans un autre container : Traceo rejoint son réseau Docker
 #     (PROXY_NETWORK) et se déclare par des labels ; aucun port publié sur l'hôte (validé 13/12/2026) ;
-#   - BRouter n'est pas inclus : il sera ajouté au lot 5, quand l'application s'en servira ;
+#   - BRouter est l'instance de Gregory, dans un autre container : Traceo rejoint son réseau Docker
+#     (BROUTER_NETWORK) et BROUTER_URL utilise le nom de ce container (décision de Gregory, 14/12/2026) ;
 #   - côté Traefik, le point d'entrée HTTPS s'appelle « websecure » et le résolveur de certificats
 #     « cloudflare » (validé 13/12/2026 ; réglables par TRAEFIK_ENTRYPOINT et TRAEFIK_CERTRESOLVER).
 
@@ -42,6 +43,7 @@ services:
       traefik.http.services.traceo.loadbalancer.server.port: "3000"
     networks:
       - mongodb
+      - brouter
       - proxy
     # Sonde de santé : celle de l'image (GET /api/health).
     # Si MongoDB est injoignable au démarrage, le serveur s'arrête et Docker le relance.
@@ -54,6 +56,9 @@ networks:
     external: true
     name: ${MONGODB_NETWORK:?MONGODB_NETWORK doit être renseigné dans le .env}
   # Réseau Docker existant du proxy inverse HTTPS (pas créé par ce compose).
+  brouter:
+    external: true
+    name: ${BROUTER_NETWORK:?BROUTER_NETWORK doit être renseigné dans le .env}
   proxy:
     external: true
     name: ${PROXY_NETWORK:?PROXY_NETWORK doit être renseigné dans le .env}

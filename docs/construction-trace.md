@@ -11,18 +11,18 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 - **A-14** Le mode est choisi **par segment** : un mode par défaut s'applique aux nouveaux points, et l'utilisateur peut changer le mode d'un segment existant (`H-04`).
 - **A-15** Déplacer un point de passage par glisser-déposer ; les segments adjacents sont recalculés.
 - **A-16** Insérer un point de passage au milieu d'un segment (en tirant sur la trace).
-- **A-17** Supprimer un point de passage ; les segments adjacents sont fusionnés et recalculés.
-- **A-18** Annuler / rétablir les dernières modifications. L'historique ne dure que **le temps de la session d'édition** : il est perdu à la fermeture (décision de Gregory, 13/12/2026).
-- **A-19** Inverser le sens de la randonnée.
+- **A-17** Supprimer un point de passage ; les segments adjacents sont fusionnés et recalculés. Le segment fusionné prend le mode du segment qui arrivait au point supprimé (décision de Gregory, 14/12/2026).
+- **A-18** Annuler / rétablir les dernières modifications. L'historique ne dure que **le temps de la session d'édition** : il est perdu à la fermeture (décision de Gregory, 13/12/2026). Il dure tant que la randonnée reste ouverte, même si l'on quitte puis reprend le mode « édition » (décision de Gregory, 14/12/2026).
+- **A-19** Inverser le sens de la randonnée. La trace est retournée telle quelle, sans nouveau calcul par BRouter (décision de Gregory, 14/12/2026).
 - **A-20** Boucler la randonnée (relier l'arrivée au départ).
 - **A-21** Si BRouter ne trouve **aucun chemin** pour un segment, l'utilisateur en est informé et le segment bascule en mode libre, avec une indication visuelle distincte. Le cas où BRouter ne répond pas est traité par `T-09`.
-- **A-26 Mode « édition »** : la trace ne se modifie que lorsque l'utilisateur a **activé le mode « édition »** par un bouton bien visible. Hors de ce mode, toucher ou cliquer la carte ne fait que la déplacer ou sélectionner un élément. Le mode « édition » existe sur **tous les appareils**, desktop compris, pour un même comportement partout (décisions de Gregory, 12/12/2026).
+- **A-26 Mode « édition »** : la trace ne se modifie que lorsque l'utilisateur a **activé le mode « édition »** par un bouton bien visible. Hors de ce mode, toucher ou cliquer la carte ne fait que la déplacer ou sélectionner un élément. Le mode « édition » existe sur **tous les appareils**, desktop compris, pour un même comportement partout (décisions de Gregory, 12/12/2026). Exception : une randonnée **sans aucun point** s'ouvre directement en mode « édition » (décision de Gregory, 14/12/2026).
 - **A-23 Édition tactile** (iPad, iPhone) : en mode « édition », chaque action a un équivalent au doigt (`T-14`) :
   - ajouter un point : toucher la carte ;
   - déplacer un point : le faire glisser ;
-  - supprimer un point ou changer le mode d'un segment : toucher le point ou le segment pour ouvrir un petit menu ;
-  - insérer un point : toucher la trace entre deux points.
-- **A-24** Sur téléphone, les points et poignées sont assez grands pour être touchés précisément, et une loupe ou un réticule aide à placer un point.
+  - supprimer un point : toucher le point pour ouvrir un petit menu ;
+  - insérer un point ou changer le mode d'un segment : toucher la trace pour ouvrir un petit menu (« insérer un point ici », « changer le mode ») ; à la souris, tirer sur la trace insère directement un point (décision de Gregory, 14/12/2026).
+- **A-24** Sur téléphone, les points et poignées sont assez grands pour être touchés précisément, et un réticule aide à placer un point : il s'affiche sur demande, par un bouton, sur tous les appareils (décision de Gregory, 14/12/2026).
 - **A-25** Le profil altimétrique interactif (`A-32`) fonctionne au toucher (glisser le doigt sur le profil) et non seulement au survol.
 - **T-09** Si BRouter ne répond pas, l'utilisateur en est informé et les nouveaux segments sont tracés **en ligne droite** (mode libre) ; ils sont signalés et pourront être recalculés plus tard (validé par Gregory, 12/12/2026).
 Phase B : l'ajout d'un bivouac communautaire à sa randonnée (`B-23`) est décrit dans [bivouacs.md](bivouacs.md).

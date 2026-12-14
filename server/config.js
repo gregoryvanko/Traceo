@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 // Description de chaque variable attendue.
 // required : le serveur refuse de démarrer si elle manque.
 // Les variables optionnelles du lot 0 deviennent obligatoires dans le lot qui les utilise
-// (ORS_API_KEY depuis le lot 3, BROUTER_URL au lot 5). SMTP_HOST et MAIL_FROM le sont depuis le lot 2
+// (ORS_API_KEY depuis le lot 3, BROUTER_URL depuis le lot 5). SMTP_HOST et MAIL_FROM le sont depuis le lot 2
 // (SMTP_USER et SMTP_PASSWORD restent facultatifs : un relais local n'en demande pas).
 const SCHEMA = {
   PORT: { type: 'port', default: 3000 },
@@ -17,7 +17,7 @@ const SCHEMA = {
   ADMIN_LOGIN: { type: 'login', required: true },
   ADMIN_PASSWORD: { type: 'string', required: true, minLength: 8, secret: true },
   ORS_API_KEY: { type: 'string', required: true, secret: true },
-  BROUTER_URL: { type: 'url' },
+  BROUTER_URL: { type: 'url', required: true },
   TOKEN_TTL_DAYS: { type: 'integer', min: 1, default: 30 },
   LOG_RETENTION_DAYS: { type: 'integer', min: 1, default: 90 },
   MAX_PHOTOS: { type: 'integer', min: 1, default: 3 },

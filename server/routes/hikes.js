@@ -9,6 +9,9 @@
 //   PATCH  /api/hikes/:id             renommer / modifier { title?, description? }
 //   POST   /api/hikes/:id/duplicate   dupliquer { title? } → 201 ; la copie PARTAGE les bivouacs de
 //                                     l'original (décision de Gregory, 14/12/2026)
+//   PUT    /api/hikes/:id/track       enregistrer la trace { waypoints, segments } (lot 5, sauvegarde
+//                                     automatique A-72 ; le dernier enregistrement gagne) ; recalcule
+//                                     la distance. Corps limité à TRACK_BODY_LIMIT (5 Mo).
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
 //
@@ -16,13 +19,14 @@
 // Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
 // pas révéler son existence.
-// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT ; 404 HIKE_NOT_FOUND.
+// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK ; 404 HIKE_NOT_FOUND.
 
-import { Router } from 'express';
+import express, { Router } from 'express';
 import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.js';
+import { readTrack, trackDistance, TRACK_BODY_LIMIT } from '../models/track.js';
 
 // Tris de la liste. Le titre est comparé sans tenir compte de la casse ni des accents.
 export const SORTS = Object.freeze({
@@ -113,6 +117,19 @@ export function hikesRouter({ logger }) {
     await copy.save();
     activity(req, ACTIVITIES.CREATE, copy, { duplicateOf: source._id.toString() });
     res.status(201).json({ hike: copy.toFullJSON() });
+  });
+
+  // Le corps de cette route n'est pas lu par le parseur global (1 Mo, voir app.js) : il l'est ici,
+  // après le contrôle d'accès, avec une limite plus haute.
+  router.put('/:id/track', express.json({ limit: TRACK_BODY_LIMIT }), async (req, res) => {
+    const hike = await loadHike(req);
+    const { waypoints, segments } = readTrack(req.body);
+    hike.waypoints = waypoints;
+    hike.segments = segments;
+    hike.stats.distance = trackDistance(segments);
+    await hike.save();
+    activity(req, ACTIVITIES.UPDATE, hike, { part: 'track' });
+    res.json({ hike: hike.toFullJSON() });
   });
 
   router.delete('/:id', async (req, res) => {
