@@ -236,7 +236,7 @@ body.is-app .notice {
 .map-area { position: absolute; inset: 0; }
 .map { position: absolute; inset: 0; background: #e5e3df; }
 
-/* Recherche de lieux, en haut de la carte, entre les boutons de gauche et le choix du fond. */
+/* Recherche de lieux, en haut de la carte, à gauche des boutons de la carte (en haut à droite). */
 .map-search {
   position: absolute;
   z-index: 1000;
@@ -262,9 +262,10 @@ body.is-app .notice {
 /* Boutons à icône (règle de Gregory, 14/12/2026 : icônes plutôt que texte ; libellé en aria-label + title). */
 .button--icon { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; padding-left: var(--space-2); padding-right: var(--space-2); }
 .button--icon svg { display: block; }
-/* Choix du fond, en haut à gauche sous les autres boutons (demande de Gregory, 14/12/2026) : déplié,
-   il passe au-dessus de la recherche et de ses résultats (même niveau 1000, mais la recherche vient après). */
-.leaflet-top.leaflet-left { z-index: 1001; }
+/* Boutons de la carte (zoom, position, plein écran, choix du fond) en haut à droite (demande de
+   Gregory, 14/12/2026). Le choix du fond déplié passe au-dessus de la recherche et de ses résultats
+   (même niveau 1000, mais la recherche vient après). */
+.leaflet-top.leaflet-right { z-index: 1001; }
 .search-message, .search-results {
   margin: var(--space-1) 0 0;
   border: 1px solid var(--color-border);
@@ -365,11 +366,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
 .app-panel .banner { margin-bottom: var(--space-3); }
-/* Panneau ouvert sur grand écran : la carte reste pleine largeur, ses boutons de gauche et la
-   recherche se décalent à droite du panneau. */
+/* Panneau ouvert sur grand écran : la carte reste pleine largeur, la recherche se décale à droite
+   du panneau (les boutons de la carte, en haut à droite, ne bougent pas). */
 @media (min-width: 48rem) {
-  .app-view.panel-open .leaflet-left { left: calc(var(--panel-width) + var(--panel-gap)); }
-  .app-view.panel-open .map-search { left: calc(var(--panel-width) + var(--panel-gap) + 3.5rem); }
+  .app-view.panel-open .map-search { left: calc(var(--panel-width) + var(--panel-gap) + var(--space-2)); }
 }
 
 /* Téléphone : tiroir flottant en bas de l'écran (T-02), au-dessus de l'attribution de la carte,
@@ -384,7 +384,7 @@ body.map-maximized .app-view .map-area { left: 0; }
     max-height: 60%;
     transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom)));
   }
-  .map-search { left: 3.5rem; right: var(--space-2); }
+  .map-search { left: var(--space-2); right: 3.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-panel { transition: none; }
@@ -595,7 +595,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-tool svg { display: block; }
 .track-tool:disabled { opacity: 0.35; cursor: default; background: none; }
 /* Bouton « édition » bien visible (A-26) : bleu plein quand le mode est actif. */
-.track-tool--edit { border: 1px solid var(--color-blue); color: var(--color-blue); }
+.track-tool--edit { color: var(--color-blue); }  /* sans cadre (Gregory, 14/12/2026) */
 .track-tool--edit[aria-pressed="true"] { background: var(--color-blue); color: var(--color-white); }
 /* Crayon pour entrer dans l'édition, ✓ pour en sortir. */
 .track-tool--edit .track-tool__on, .track-tool--edit[aria-pressed="true"] .track-tool__off { display: none; }
