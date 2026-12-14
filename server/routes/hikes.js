@@ -10,7 +10,8 @@
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
 //
-// Droits : l'auteur fait tout ; l'administrateur peut aussi ouvrir celles des autres (ADM-09).
+// Droits : l'auteur et l'administrateur font tout, sur toutes les randonnées (ADM-09 ; décision de
+// Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
 // pas révéler son existence.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION ; 404 HIKE_NOT_FOUND.
@@ -41,13 +42,12 @@ function readDescription(value) {
 
 const isOwner = (hike, user) => hike.owner.toString() === user.id;
 
-// Charge la randonnée si l'utilisateur y a droit : auteur, ou administrateur en lecture (forAdminRead).
-async function loadHike(req, { forAdminRead = false } = {}) {
+// Charge la randonnée si l'utilisateur y a droit : son auteur ou l'administrateur.
+async function loadHike(req) {
   if (!mongoose.isValidObjectId(req.params.id)) throw notFound();
   const hike = await Hike.findById(req.params.id);
   if (!hike) throw notFound();
-  if (isOwner(hike, req.user)) return hike;
-  if (forAdminRead && req.user.role === 'admin') return hike;
+  if (isOwner(hike, req.user) || req.user.role === 'admin') return hike;
   throw notFound();
 }
 
@@ -74,7 +74,7 @@ export function hikesRouter({ logger }) {
   });
 
   router.get('/:id', async (req, res) => {
-    const hike = await loadHike(req, { forAdminRead: true });
+    const hike = await loadHike(req);
     res.json({ hike: hike.toFullJSON() });
   });
 

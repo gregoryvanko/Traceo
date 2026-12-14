@@ -163,7 +163,7 @@ test('un utilisateur ne voit ni ne modifie jamais la randonnée d\'un autre', { 
   assert.equal((await call('GET', '/hikes/pas-un-id', { token: bob })).status, 404);
 });
 
-test('l\'administrateur peut ouvrir la randonnée d\'un autre, sans la voir dans sa propre liste', { skip }, async () => {
+test('l\'administrateur fait tout sur la randonnée d\'un autre, sans la voir dans sa propre liste', { skip }, async () => {
   const alice = await signup('alice');
   const id = (await create(alice, { title: 'Privée' })).body.hike.id;
   const admin = await adminToken();
@@ -171,9 +171,15 @@ test('l\'administrateur peut ouvrir la randonnée d\'un autre, sans la voir dans
   assert.equal(opened.status, 200);
   assert.equal(opened.body.hike.title, 'Privée');
   assert.deepEqual((await call('GET', '/hikes', { token: admin })).body.hikes, []);
-  // Lecture seule : il ne la modifie pas depuis cette API.
-  assert.equal((await call('PATCH', `/hikes/${id}`, { token: admin, body: { title: 'x' } })).status, 404);
-  assert.equal((await call('DELETE', `/hikes/${id}`, { token: admin })).status, 404);
+  // Décision de Gregory (14/12/2026) : l'admin modifie, duplique et supprime comme l'auteur.
+  const renamed = await call('PATCH', `/hikes/${id}`, { token: admin, body: { title: 'Renommée' } });
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.body.hike.owner, (await Hike.findById(id)).owner.toString(), 'l\'auteur ne change pas');
+  const copy = await call('POST', `/hikes/${id}/duplicate`, { token: admin });
+  assert.equal(copy.status, 201);
+  assert.deepEqual((await call('GET', '/hikes', { token: admin })).body.hikes.map((h) => h.id), [copy.body.hike.id], 'la copie appartient à l\'admin');
+  assert.equal((await call('DELETE', `/hikes/${id}`, { token: admin })).status, 204);
+  assert.deepEqual((await call('GET', '/hikes', { token: alice })).body.hikes, []);
 });
 
 test('dupliquer : nouvelle randonnée, bivouacs partagés ; supprimer garde les bivouacs', { skip }, async () => {
