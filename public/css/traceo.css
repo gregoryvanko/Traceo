@@ -95,8 +95,8 @@ a:hover { color: var(--color-blue-dark); }
 
 /* Bascule de langue */
 .lang-switch { display: flex; gap: var(--space-1); }
-.lang-button {
-  min-width: 2.75rem;
+.lang-toggle {
+  gap: 0.3rem;
   min-height: 2.25rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -106,11 +106,7 @@ a:hover { color: var(--color-blue-dark); }
   font-size: 0.9rem;
   cursor: pointer;
 }
-.lang-button[aria-pressed="true"] {
-  border-color: var(--color-blue);
-  background: var(--color-blue);
-  color: var(--color-white);
-}
+.lang-toggle:hover { border-color: var(--color-blue); color: var(--color-blue); }
 
 /* Messages d'état */
 .status { color: var(--color-grey); }
@@ -201,7 +197,6 @@ a:hover { color: var(--color-blue-dark); }
 @media (max-width: 30rem) {
   .app-header { padding: 0 var(--space-2); }
   .header-tools { gap: var(--space-1); }
-  .lang-button { min-width: 2.25rem; }
 }
 
 /* ---- Lot 3 : coquille de l'application et carte ---- */

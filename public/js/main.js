@@ -4,7 +4,7 @@
 // en phase A (LP-20 en phase B) : sans jeton valide, retour à la landing page. Les liens reçus par e-mail arrivent avec le jeton dans le
 // fragment de l'URL (#verify-email=… ou #reset-password=…), jamais envoyé au serveur par le navigateur.
 
-import { initI18n, setLanguage, getLanguage, onLanguageChange, t } from './i18n.js';
+import { initI18n, setLanguage, getLanguage, onLanguageChange, t, SUPPORTED_LANGUAGES } from './i18n.js';
 import { api, getToken, setToken } from './api.js';
 import { createMap } from './map.js';
 import { setupPlaceSearch } from './place-search.js';
@@ -77,9 +77,10 @@ function renderUser() {
   $('admin-note').hidden = currentUser.role !== 'admin';
 }
 
+// Bouton de langue : globe + code de la langue active ; un toucher passe à l'autre langue.
 function renderLanguageButtons() {
-  for (const button of document.querySelectorAll('.lang-button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.lang === getLanguage()));
+  for (const code of document.querySelectorAll('.lang-toggle__code')) {
+    code.textContent = getLanguage().toUpperCase();
   }
 }
 
@@ -148,7 +149,7 @@ function leaveApp() {
   currentUser = null;
   placeSearch?.reset();
   mapView?.exitFullscreen();
-  setAccountMenuOpen(false);
+  setAppMenuOpen(false);
   renderUser();
   showTab('login');
   showView('view-landing');
@@ -270,8 +271,11 @@ $('notice-close').addEventListener('click', () => setNotice(null));
 for (const el of document.querySelectorAll('[data-tab]')) {
   el.addEventListener('click', () => showTab(el.dataset.tab));
 }
-for (const button of document.querySelectorAll('.lang-button')) {
-  button.addEventListener('click', () => setLanguage(button.dataset.lang));
+for (const button of document.querySelectorAll('.lang-toggle')) {
+  button.addEventListener('click', () => {
+    const others = SUPPORTED_LANGUAGES.filter((lang) => lang !== getLanguage());
+    setLanguage(others[0]);
+  });
 }
 
 onLanguageChange(() => {
