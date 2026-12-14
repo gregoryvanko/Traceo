@@ -9,6 +9,7 @@ const VALID_ENV = {
   SMTP_HOST: 'localhost',
   MAIL_FROM: 'Traceo <traceo@example.com>',
   ADMIN_PASSWORD: 'motdepasse-solide',
+  ORS_API_KEY: 'cle-ors',
 };
 
 function problemsOf(env) {
@@ -29,7 +30,7 @@ test('une configuration minimale valide applique les valeurs par défaut', () =>
   assert.equal(config.logRetentionDays, 90);
   assert.equal(config.maxPhotos, 3);
   assert.equal(config.smtp.port, 587);
-  assert.equal(config.orsApiKey, null);
+  assert.equal(config.orsApiKey, 'cle-ors');
   assert.equal(config.brouterUrl, null);
   assert.deepEqual(config.trustProxy, ['loopback', 'linklocal', 'uniquelocal']);
 });
@@ -50,7 +51,7 @@ test('les valeurs fournies sont converties dans le bon type', () => {
 
 test('refuse de démarrer si une variable obligatoire manque, et les liste toutes', () => {
   const problems = problemsOf({});
-  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD', 'SMTP_HOST', 'MAIL_FROM']) {
+  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD', 'SMTP_HOST', 'MAIL_FROM', 'ORS_API_KEY']) {
     assert.ok(problems.some((p) => p.startsWith(name)), `${name} devrait être signalée`);
   }
 });

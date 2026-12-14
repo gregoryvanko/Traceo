@@ -1,0 +1,182 @@
+// Carte de l'application (lot 3) : Leaflet, chargé en script classique (variable globale L)
+// depuis /vendor/leaflet, servi par Express à partir de node_modules (pas de build, pas de CDN).
+//
+// - A-01 : carte navigable, zoom, plein écran (si le navigateur le permet).
+// - A-04 / H-25 : deux fonds, OSM standard (défaut) et OpenTopoMap ; dernier fond mémorisé
+//   dans le navigateur.
+// - T-03 : attributions toujours visibles, propres à chaque fond.
+// - A-03 : centrer sur ma position, sur demande, après autorisation du navigateur.
+//
+// Les textes des contrôles sont traduits ; la carte ne se reconstruit pas à chaque changement de
+// langue : seuls les libellés sont mis à jour (relocalize).
+
+const L = window.L;
+
+const BASE_LAYER_KEY = 'traceo.baseLayer';
+// Vue initiale : France, Belgique, Luxembourg et nord de l'Espagne.
+const DEFAULT_VIEW = { center: [46.6, 2.5], zoom: 6 };
+// Zoom après « ma position » ou un lieu ponctuel (sommet, refuge).
+const POINT_ZOOM = 15;
+
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+
+// Fonds de carte (A-04). Politique d'usage OSM : attribution visible, pas de pré-téléchargement.
+export const BASE_LAYERS = Object.freeze({
+  osm: {
+    labelKey: 'map.layer.osm',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: { maxZoom: 19, attribution: `${OSM_ATTRIBUTION} contributors` },
+  },
+  topo: {
+    labelKey: 'map.layer.topo',
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    options: {
+      subdomains: 'abc',
+      maxZoom: 17,
+      attribution: `${OSM_ATTRIBUTION} contributors, SRTM | &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA</a>)`,
+    },
+  },
+});
+const DEFAULT_BASE_LAYER = 'osm';
+
+function readBaseLayer() {
+  try {
+    const stored = localStorage.getItem(BASE_LAYER_KEY);
+    return stored in BASE_LAYERS ? stored : DEFAULT_BASE_LAYER;
+  } catch {
+    return DEFAULT_BASE_LAYER;
+  }
+}
+
+function storeBaseLayer(id) {
+  try {
+    localStorage.setItem(BASE_LAYER_KEY, id);
+  } catch {
+    // Pas de mémorisation possible : le choix vaut pour la page en cours.
+  }
+}
+
+// Bouton de carte simple (même aspect que les boutons de zoom de Leaflet).
+function mapButton({ className, onClick }) {
+  const Control = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd() {
+      const bar = L.DomUtil.create('div', 'leaflet-bar');
+      const button = L.DomUtil.create('a', `map-button ${className}`, bar);
+      button.href = '#';
+      button.setAttribute('role', 'button');
+      L.DomEvent.disableClickPropagation(bar);
+      L.DomEvent.on(button, 'click', (event) => {
+        L.DomEvent.preventDefault(event);
+        onClick();
+      });
+      this.button = button;
+      return bar;
+    },
+    setLabel(text) {
+      this.button.title = text;
+      this.button.setAttribute('aria-label', text);
+    },
+  });
+  return new Control();
+}
+
+// container : élément de la carte. t : fonction de traduction.
+// onMessage(key, kind) : affiche un message à l'utilisateur (erreur de position…).
+export function createMap(container, { t, onMessage }) {
+  const map = L.map(container, { zoomControl: false, attributionControl: false }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
+
+  // T-03 : attribution toujours visible ; le préfixe Leaflet reste, sans drapeau.
+  L.control.attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' }).addTo(map);
+
+  const zoom = L.control.zoom({ position: 'topleft' }).addTo(map);
+
+  // Fonds de carte.
+  const layers = {};
+  for (const [id, def] of Object.entries(BASE_LAYERS)) layers[id] = L.tileLayer(def.url, def.options);
+  let currentLayer = readBaseLayer();
+  layers[currentLayer].addTo(map);
+
+  let layersControl = null;
+  function buildLayersControl() {
+    layersControl?.remove();
+    const entries = {};
+    for (const [id, def] of Object.entries(BASE_LAYERS)) entries[t(def.labelKey)] = layers[id];
+    layersControl = L.control.layers(entries, null, { position: 'topright', collapsed: true }).addTo(map);
+  }
+  map.on('baselayerchange', (event) => {
+    const id = Object.keys(layers).find((key) => layers[key] === event.layer);
+    if (id) {
+      currentLayer = id;
+      storeBaseLayer(id);
+    }
+  });
+
+  // A-03 : centrer sur ma position (demande d'autorisation par le navigateur au premier appui).
+  let positionLayer = null;
+  const locate = mapButton({ className: 'map-button--locate', onClick: () => map.locate({ setView: true, maxZoom: POINT_ZOOM, enableHighAccuracy: true, timeout: 15000 }) });
+  locate.addTo(map);
+  map.on('locationfound', (event) => {
+    positionLayer?.remove();
+    positionLayer = L.layerGroup([
+      L.circle(event.latlng, { radius: event.accuracy, className: 'map-position-accuracy', interactive: false }),
+      L.circleMarker(event.latlng, { radius: 7, className: 'map-position', interactive: false }),
+    ]).addTo(map);
+  });
+  map.on('locationerror', (event) => {
+    // code 1 : autorisation refusée ; 2 : position indisponible ; 3 : délai dépassé.
+    onMessage(event.code === 1 ? 'map.locate.denied' : 'map.locate.unavailable', 'error');
+  });
+
+  // A-01 : plein écran, seulement si le navigateur le permet (pas sur iPhone, par exemple).
+  let fullscreen = null;
+  const fullscreenTarget = container.parentElement ?? container;
+  if (document.fullscreenEnabled) {
+    fullscreen = mapButton({
+      className: 'map-button--fullscreen',
+      onClick: () => (document.fullscreenElement ? document.exitFullscreen() : fullscreenTarget.requestFullscreen()).catch(() => {}),
+    });
+    fullscreen.addTo(map);
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.button.classList.toggle('is-active', Boolean(document.fullscreenElement));
+      relocalize();
+      map.invalidateSize();
+    });
+  }
+
+  function relocalize() {
+    buildLayersControl();
+    for (const [el, key] of [[zoom._zoomInButton, 'map.zoomIn'], [zoom._zoomOutButton, 'map.zoomOut']]) {
+      el.title = t(key);
+      el.setAttribute('aria-label', t(key));
+    }
+    locate.setLabel(t('map.locate'));
+    fullscreen?.setLabel(t(document.fullscreenElement ? 'map.fullscreen.exit' : 'map.fullscreen'));
+    container.setAttribute('aria-label', t('map.label'));
+  }
+  relocalize();
+
+  // Lieu trouvé par la recherche (A-02) : un repère, et la carte cadrée dessus.
+  let placeMarker = null;
+  function showPlace(place) {
+    placeMarker?.remove();
+    placeMarker = L.circleMarker([place.lat, place.lon], { radius: 8, className: 'map-place', interactive: false }).addTo(map);
+    if (place.bbox && place.bbox[0] !== place.bbox[2]) {
+      const [west, south, east, north] = place.bbox;
+      map.fitBounds([[south, west], [north, east]], { maxZoom: POINT_ZOOM });
+    } else {
+      map.setView([place.lat, place.lon], POINT_ZOOM);
+    }
+  }
+
+  return {
+    map,
+    relocalize,
+    showPlace,
+    // À appeler quand le conteneur change de taille (affichage de la vue, panneau…).
+    refresh: () => map.invalidateSize(),
+    get baseLayer() {
+      return currentLayer;
+    },
+  };
+}

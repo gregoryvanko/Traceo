@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Traceo</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/traceo.css">
+  <!-- Leaflet : servi depuis node_modules par Express (version figée par package-lock.json). -->
+  <script src="/vendor/leaflet/leaflet.js" defer></script>
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -12,6 +15,7 @@
     <span class="app-name">Traceo</span>
     <div class="header-tools">
       <div id="user-area" class="user-area" hidden>
+        <button type="button" id="panel-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myHikes">Mes randonnées</button>
         <span id="user-login" class="user-login"></span>
         <button type="button" id="logout-button" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
       </div>
@@ -24,7 +28,10 @@
 
   <main class="page">
     <!-- Message global (résultat d'un lien reçu par e-mail, etc.) -->
-    <p id="notice" class="notice" role="status" hidden></p>
+    <p id="notice" class="notice" role="status" hidden>
+      <span id="notice-text"></span>
+      <button type="button" id="notice-close" class="icon-button" data-i18n-attr="aria-label:notice.close;title:notice.close">×</button>
+    </p>
 
     <!-- Chargement : le temps de savoir si l'utilisateur est déjà connecté (LP-15). -->
     <section id="view-loading" class="view">
@@ -114,15 +121,41 @@
       </div>
     </section>
 
-    <!-- Application : « Mes randonnées » (LP-12), contenu au lot 4. -->
-    <section id="view-app" class="view" hidden>
-      <div id="verify-banner" class="banner" hidden>
-        <p data-i18n="verify.banner">Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail. Sans cela, vous ne pourrez pas réinitialiser votre mot de passe.</p>
-        <button type="button" id="resend-button" class="button button--secondary button--small" data-i18n="verify.resend">Renvoyer le lien</button>
+    <!-- Application (lot 3) : carte plein écran, panneau « Mes randonnées » (LP-12) par-dessus :
+         à gauche sur tablette et ordinateur, en tiroir en bas sur téléphone (T-02). -->
+    <section id="view-app" class="view app-view" hidden>
+      <div class="map-area">
+        <div id="map" class="map" role="region"></div>
+
+        <!-- A-02 : recherche de lieux, lancée à la validation (réservée aux connectés). -->
+        <div class="map-search">
+          <form id="search-form" class="search-form" role="search" novalidate>
+            <input name="q" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" data-i18n-attr="placeholder:search.placeholder;aria-label:search.placeholder">
+            <button type="submit" class="button button--small" data-i18n="search.submit">Chercher</button>
+          </form>
+          <p id="search-message" class="search-message" role="status" hidden></p>
+          <ul id="search-results" class="search-results" hidden></ul>
+        </div>
       </div>
-      <h1 data-i18n="app.myHikes">Mes randonnées</h1>
-      <p class="status" data-i18n="app.myHikes.empty">Les randonnées arriveront bientôt dans Traceo.</p>
-      <p id="admin-note" class="status" data-i18n="app.adminNote" hidden>Vous êtes connecté en tant qu'administrateur.</p>
+
+      <aside id="app-panel" class="app-panel" data-i18n-attr="aria-label:app.myHikes">
+        <div class="app-panel__head">
+          <h1 data-i18n="app.myHikes">Mes randonnées</h1>
+          <button type="button" id="panel-close" class="icon-button" data-i18n-attr="aria-label:panel.close;title:panel.close">×</button>
+        </div>
+        <div id="verify-banner" class="banner" hidden>
+          <p data-i18n="verify.banner">Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail. Sans cela, vous ne pourrez pas réinitialiser votre mot de passe.</p>
+          <button type="button" id="resend-button" class="button button--secondary button--small" data-i18n="verify.resend">Renvoyer le lien</button>
+        </div>
+        <!-- Liste et création des randonnées : lot 4. -->
+        <p class="status" data-i18n="app.myHikes.empty">Les randonnées arriveront bientôt dans Traceo.</p>
+        <p id="admin-note" class="status" data-i18n="app.adminNote" hidden>Vous êtes connecté en tant qu'administrateur.</p>
+        <!-- Téléphone : l'en-tête est trop étroit, la déconnexion passe dans le panneau. -->
+        <div class="app-panel__account">
+          <span id="panel-login" class="user-login"></span>
+          <button type="button" id="panel-logout" class="button button--secondary button--small" data-i18n="auth.logout">Se déconnecter</button>
+        </div>
+      </aside>
     </section>
   </main>
 </body>
