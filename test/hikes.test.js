@@ -286,6 +286,11 @@ test('enregistrer la trace : refus des données incohérentes et des autres util
     { ...TRACK, segments: [{ ...TRACK.segments[0], coordinates: [[5, 50]] }, TRACK.segments[1]] },
     { ...TRACK, segments: [{ ...TRACK.segments[0], coordinates: [[5, 95], [5, 50]] }, TRACK.segments[1]] },
     { ...TRACK, waypoints: [{ lat: 'x', lon: 5 }, ...TRACK.waypoints.slice(1)] },
+    // 501 points de passage : au-delà de la limite (décision de Gregory, 14/12/2026).
+    {
+      waypoints: Array.from({ length: 501 }, (_, i) => ({ lat: 50 + i * 1e-4, lon: 5 })),
+      segments: Array.from({ length: 500 }, (_, i) => ({ mode: 'free', status: 'computed', coordinates: [[5, 50 + i * 1e-4], [5, 50 + (i + 1) * 1e-4]] })),
+    },
   ];
   for (const body of bad) {
     const res = await call('PUT', `/hikes/${id}/track`, { token, body });

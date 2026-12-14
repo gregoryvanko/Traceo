@@ -11,7 +11,7 @@
 //                                     l'original (décision de Gregory, 14/12/2026)
 //   PUT    /api/hikes/:id/track       enregistrer la trace { waypoints, segments } (lot 5, sauvegarde
 //                                     automatique A-72 ; le dernier enregistrement gagne) ; recalcule
-//                                     la distance. Corps limité à TRACK_BODY_LIMIT (10 Mo).
+//                                     la distance. Corps limité à TRACK_BODY_LIMIT (5 Mo).
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
 //

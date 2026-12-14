@@ -114,5 +114,6 @@
   "track.save.failed": "Non enregistré, nouvel essai…",
   "track.routeNotFound": "Aucun chemin trouvé entre ces deux points : le segment est tracé en ligne droite (en pointillés rouges).",
   "track.routingDown": "Le calcul d'itinéraire ne répond pas : les nouveaux segments sont tracés en ligne droite, à recalculer plus tard avec le bouton prévu.",
-  "hikes.open": "Ouvrir sur la carte"
+  "hikes.open": "Ouvrir sur la carte",
+  "track.tooLarge": "Cette trace ne peut pas être enregistrée : elle dépasse la taille maximale (500 points de passage, environ 1 000 km). Annulez ou supprimez des points."
 }

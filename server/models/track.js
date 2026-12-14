@@ -6,11 +6,11 @@
 import { ApiError } from '../middleware/errors.js';
 import { SEGMENT_MODES, SEGMENT_STATUSES } from './hike.js';
 
-// Limites de taille (hypothèses du lot 5, à valider) : ~ 2 000 km de sentier à la densité de BRouter.
-export const MAX_WAYPOINTS = 1000;
-export const MAX_TRACK_POINTS = 200000;
+// Limites de taille (décision de Gregory, 14/12/2026) : ~ 1 000 km de sentier à la densité de BRouter.
+export const MAX_WAYPOINTS = 500;
+export const MAX_TRACK_POINTS = 100000;
 // Corps JSON accepté pour l'enregistrement d'une trace (le reste de l'API est limité à 1 Mo).
-export const TRACK_BODY_LIMIT = '10mb';
+export const TRACK_BODY_LIMIT = '5mb';
 
 const invalid = (message) => new ApiError(400, 'INVALID_TRACK', message);
 

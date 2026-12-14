@@ -285,6 +285,9 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
       saveState = 'failed';
       renderSaveState();
       if (res.code === 'HIKE_NOT_FOUND') return onMessage('error.HIKE_NOT_FOUND', 'error');
+      // Trace refusée (trop grande, 400 ou 413) : réessayer ne servirait à rien ; la prochaine
+      // modification (annuler, supprimer des points) relancera l'enregistrement.
+      if (res.status === 400 || res.status === 413) return onMessage('track.tooLarge', 'error');
       saveTimer = setTimeout(save, SAVE_RETRY_MS);
       return undefined;
     }

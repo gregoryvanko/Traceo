@@ -114,5 +114,6 @@
   "track.save.failed": "Not saved, retrying…",
   "track.routeNotFound": "No path found between these two points: the segment is drawn as a straight line (dotted red).",
   "track.routingDown": "Route calculation is not responding: new segments are drawn as straight lines, to be recalculated later with the dedicated button.",
-  "hikes.open": "Open on the map"
+  "hikes.open": "Open on the map",
+  "track.tooLarge": "This track cannot be saved: it exceeds the maximum size (500 waypoints, about 1,000 km). Undo or delete some points."
 }
