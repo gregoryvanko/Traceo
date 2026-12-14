@@ -2,6 +2,7 @@
 // depuis /vendor/leaflet, servi par Express à partir de node_modules (pas de build, pas de CDN).
 //
 // - A-01 : carte navigable, zoom, plein écran (repli sans l'API Fullscreen, ex. iPhone).
+// - Vue reprise à l'ouverture (centre et zoom mémorisés dans le navigateur).
 // - A-04 / H-25 : deux fonds, OSM standard (défaut) et OpenTopoMap ; dernier fond mémorisé
 //   dans le navigateur.
 // - T-03 : attributions toujours visibles, propres à chaque fond.
@@ -13,8 +14,10 @@
 const L = window.L;
 
 const BASE_LAYER_KEY = 'traceo.baseLayer';
-// Vue initiale : France, Belgique, Luxembourg et nord de l'Espagne.
-const DEFAULT_VIEW = { center: [46.6, 2.5], zoom: 6 };
+const VIEW_KEY = 'traceo.mapView';
+// Vue du tout premier lancement : la Belgique. Ensuite, la dernière vue (centre et zoom) est
+// reprise, mémorisée dans le navigateur (décision de Gregory, 14/12/2026).
+const DEFAULT_VIEW = { center: [50.5, 4.6], zoom: 8 };
 // Zoom après « ma position » ou un lieu ponctuel (sommet, refuge).
 const POINT_ZOOM = 15;
 
@@ -45,6 +48,26 @@ function readBaseLayer() {
     return stored in BASE_LAYERS ? stored : DEFAULT_BASE_LAYER;
   } catch {
     return DEFAULT_BASE_LAYER;
+  }
+}
+
+function readView() {
+  try {
+    const view = JSON.parse(localStorage.getItem(VIEW_KEY));
+    const [lat, lon] = view?.center ?? [];
+    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && Number.isInteger(view.zoom) && view.zoom >= 0 && view.zoom <= 19) return view;
+  } catch {
+    // Valeur absente ou illisible : vue par défaut.
+  }
+  return DEFAULT_VIEW;
+}
+
+function storeView(map) {
+  try {
+    const { lat, lng } = map.getCenter();
+    localStorage.setItem(VIEW_KEY, JSON.stringify({ center: [Number(lat.toFixed(5)), Number(lng.toFixed(5))], zoom: map.getZoom() }));
+  } catch {
+    // Pas de mémorisation possible.
   }
 }
 
@@ -84,7 +107,9 @@ function mapButton({ className, onClick }) {
 // container : élément de la carte. t : fonction de traduction.
 // onMessage(key, kind) : affiche un message à l'utilisateur (erreur de position…).
 export function createMap(container, { t, onMessage }) {
-  const map = L.map(container, { zoomControl: false, attributionControl: false }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
+  const initialView = readView();
+  const map = L.map(container, { zoomControl: false, attributionControl: false }).setView(initialView.center, initialView.zoom);
+  map.on('moveend', () => storeView(map));
 
   // T-03 : attribution toujours visible ; le préfixe Leaflet reste, sans drapeau.
   L.control.attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' }).addTo(map);
