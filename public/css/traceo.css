@@ -262,8 +262,9 @@ body.is-app .notice {
 /* Boutons à icône (règle de Gregory, 14/12/2026 : icônes plutôt que texte ; libellé en aria-label + title). */
 .button--icon { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; padding-left: var(--space-2); padding-right: var(--space-2); }
 .button--icon svg { display: block; }
-/* Choix du fond déplié : passe au-dessus de la recherche (même niveau 1000, mais la recherche vient après). */
-.leaflet-top.leaflet-right { z-index: 1001; }
+/* Choix du fond, en haut à gauche sous les autres boutons (demande de Gregory, 14/12/2026) : déplié,
+   il passe au-dessus de la recherche et de ses résultats (même niveau 1000, mais la recherche vient après). */
+.leaflet-top.leaflet-left { z-index: 1001; }
 .search-message, .search-results {
   margin: var(--space-1) 0 0;
   border: 1px solid var(--color-border);
@@ -294,6 +295,9 @@ body.is-app .notice {
 
 /* Contrôles Leaflet : boutons agrandis pour le doigt, icônes dessinées en CSS (pas d'image). */
 .leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 36px; height: 36px; line-height: 36px; }
+/* Choix du fond replié : même taille que les autres boutons de la colonne (36 px). */
+.leaflet-touch .leaflet-control-layers-toggle, .leaflet-control-layers-toggle { width: 36px; height: 36px; background-size: 22px; }
+.leaflet-touch .leaflet-control-layers, .leaflet-control-layers { border-width: 2px; }
 .leaflet-bar a { color: var(--color-black); }
 .map-button { position: relative; }
 .map-button--locate::before {     /* cible */
@@ -380,7 +384,7 @@ body.map-maximized .app-view .map-area { left: 0; }
     max-height: 60%;
     transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom)));
   }
-  .map-search { left: 3.5rem; right: 3.9rem; }
+  .map-search { left: 3.5rem; right: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-panel { transition: none; }
