@@ -4,7 +4,7 @@ Phase : **A** (utilisée par toutes les autres fonctionnalités). Retour à la [
 
 ## Exigences
 
-- **A-01** Afficher une carte OpenStreetMap navigable (zoom, déplacement, plein écran).
+- **A-01** Afficher une carte OpenStreetMap navigable (zoom, déplacement, plein écran). Là où le navigateur n'offre pas le vrai plein écran (Safari sur iPhone), le bouton masque l'en-tête et le panneau pour agrandir la carte ; les barres de Safari restent (décision de Gregory, 14/12/2026).
 - **A-02** Rechercher un lieu par nom (ville, sommet, refuge) pour centrer la carte. Le géocodage utilise **OpenRouteService Geocoding**. La recherche se lance **à la validation**, sans suggestions pendant la frappe. **Réservé aux utilisateurs connectés** : un visiteur ne peut pas rechercher de lieu (décisions de Gregory, 12/12/2026).
 - **A-06** Plusieurs lieux trouvés : une liste d'au plus 5 lieux s'affiche sous le champ de recherche, l'utilisateur choisit ; un seul lieu trouvé : la carte s'y rend directement (décision de Gregory, 14/12/2026).
 - **A-05** Si le service de géocodage est indisponible ou si son quota est atteint, un message l'indique ; le reste de la carte reste utilisable.
