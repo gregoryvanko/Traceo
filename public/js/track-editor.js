@@ -519,7 +519,8 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
       if (hike) await close({ silent: true });
       hike = { id: fullHike.id, title: fullHike.title };
       history = Track.createHistory(Track.fromHike(fullHike));
-      editing = false; // A-26 : l'édition s'active par le bouton, même pour une randonnée vide
+      // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
+      editing = fullHike.waypoints.length === 0;
       saveState = 'saved';
       dirty = false;
       $('track-toolbar').hidden = false;
