@@ -17,7 +17,7 @@
 | Construction de trace | A-10 à A-26, T-09, T-14 |
 | Profil et stats | A-30, A-31, A-32, A-34 |
 | Étapes | A-40 à A-45 |
-| Bivouacs et POI | A-50 à A-54 (bivouacs privés) |
+| Bivouacs et POI | A-50 à A-55 (bivouacs privés, « Mes bivouacs ») |
 | Photos | A-52 (bivouac), A-74 (randonnée) |
 | GPX | T-08, A-60 à A-66 |
 | Mes randonnées | A-70 à A-74 |
@@ -92,11 +92,11 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - *Testable* : changer de fond, chercher « Chamonix », couper l'accès ORS → message propre ; appel au géocodage sans jeton → refusé par l'API.
 
 ### Lot 4 : modèle « randonnée » et « Mes randonnées »
-- **Modèle de données** : randonnée (titre, description, auteur, visibilité préparée pour B), points de passage, segments (mode routé/libre, géométrie, état « calculé / non trouvé / en attente de recalcul »), étapes, bivouacs, POI, photos. Décision à prendre ici : bivouacs dans une **collection séparée** (utile en B, où un bivouac se publie indépendamment, B-04) ou imbriqués dans la randonnée (plus simple en A).
+- **Modèle de données** : randonnée (titre, description, auteur, visibilité préparée pour B), points de passage, segments (mode routé/libre, géométrie, état « calculé / non trouvé / en attente de recalcul »), étapes, bivouacs, POI, photos. Bivouacs dans une **collection séparée** (utile en B, où un bivouac se publie indépendamment, B-04), la randonnée y faisant référence (décision de Gregory, 14/12/2026).
 - API CRUD + liste (A-70), ouvrir, renommer, dupliquer, supprimer avec confirmation (A-71) ; contrôle « seul l'auteur ou l'admin ».
-- Front : écran « Mes randonnées », création (A-10).
+- Front : écran « Mes randonnées », création (A-10). Pas d'écran « randonnée ouverte » au lot 4 : l'ouverture arrive au lot 5 avec la carte d'édition (décision de Gregory, 14/12/2026).
 - *Dépend de* : lots 2, 3.
-- *Testable* : un utilisateur ne voit jamais la randonnée d'un autre (test API) ; l'admin la voit ; dupliquer crée une copie indépendante.
+- *Testable* : un utilisateur ne voit jamais la randonnée d'un autre (test API) ; l'admin la voit ; dupliquer crée une nouvelle randonnée qui **partage** les bivouacs de l'original ; supprimer une randonnée garde ses bivouacs (décisions de Gregory, 14/12/2026).
 
 ### Lot 5 : construction de la trace (le plus gros et le plus risqué)
 - 5a. **Routage** : proxy BRouter côté backend (profil `hiking-mountain`, paramètres lus en base avec les valeurs par défaut d'ADM-13), gestion « aucun chemin » (A-21) et « BRouter ne répond pas » → ligne droite signalée (T-09), recalcul ultérieur.
@@ -117,7 +117,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - *Testable* : déplacer une coupure met à jour les stats des deux étapes ; randonnée d'un jour = une étape sans bivouac.
 
 ### Lot 8 : bivouacs et POI
-- Placer un bivouac, avertissement non bloquant au-delà de 100 m de la trace (A-50), attributs fermés + remarques, altitude automatique via l'API d'altitude (A-51), POI eau / point de vue / danger (A-54). Couleurs propres sur la carte (T-13).
+- Placer un bivouac, avertissement non bloquant au-delà de 100 m de la trace (A-50), attributs fermés + remarques, altitude automatique via l'API d'altitude (A-51), POI eau / point de vue / danger (A-54). Couleurs propres sur la carte (T-13). Écran **« Mes bivouacs »** : voir, modifier et supprimer ses bivouacs, y compris ceux qu'aucune randonnée n'utilise plus (A-55, décision de Gregory, 14/12/2026).
 - *Dépend de* : lot 5 (et 7 pour le lien coupure ↔ bivouac).
 - *Testable* : calcul de distance à la trace (test unitaire) ; avertissement à 120 m, pas à 80 m.
 
