@@ -127,20 +127,3 @@ test('historique limité au nombre d\'états demandé', () => {
   }
   assert.equal(undos, 3);
 });
-
-test('menu d\'un point : changer le mode des segments qui le touchent', () => {
-  let t = build(A, B, C, D);
-  for (const p of M.pendingSegments(t)) t = M.applyRoute(t, p.key, { coordinates: ROUTE });
-  t = M.setSegmentMode(M.setSegmentMode(t, 0, 'free'), 1, 'free');
-  assert.deepEqual(M.segmentsAroundToChange(t, 1, 'routed'), [0, 1]);
-  assert.deepEqual(M.segmentsAroundToChange(t, 0, 'routed'), [0]);
-  assert.deepEqual(M.segmentsAroundToChange(t, 3, 'routed'), []);
-  assert.deepEqual(M.segmentsAroundToChange(t, 2, 'free'), [2]);
-  const out = M.setModeAroundPoint(t, 1, 'routed');
-  assert.deepEqual(out.segments.map((s) => [s.mode, s.status]), [['routed', 'pending'], ['routed', 'pending'], ['routed', 'computed']]);
-  assert.equal(out.segments[2], t.segments[2]);
-  assert.equal(M.setModeAroundPoint(t, 3, 'routed'), t);
-  const flat = M.setModeAroundPoint(t, 3, 'free');
-  assert.deepEqual(flat.segments.map((s) => [s.mode, s.status]), [['free', 'computed'], ['free', 'computed'], ['free', 'computed']]);
-  assert.equal(flat.segments[0], t.segments[0]);
-});

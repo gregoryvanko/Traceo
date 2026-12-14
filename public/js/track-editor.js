@@ -339,13 +339,12 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
 
   function openPointMenu(index, latlng) {
     const buttons = [];
-    // Changer le mode des segments qui touchent ce point (A-14, plus facile à trouver que le menu
-    // du segment) : un bouton par mode, affiché s'il y a au moins un segment voisin à changer.
-    for (const mode of ['routed', 'free']) {
-      const count = Track.segmentsAroundToChange(current(), index, mode).length;
-      if (!count) continue;
-      const key = `track.point.${mode === 'routed' ? 'toRouted' : 'toFree'}.${count === 2 ? 'both' : 'one'}`;
-      buttons.push(menuButton(mode, key, () => commit(Track.setModeAroundPoint(current(), index, mode))));
+    // Changer le mode du segment qui arrive à ce point (A-14, plus facile à trouver que le menu du
+    // segment, décision de Gregory). Le point de départ n'a pas de segment avant lui.
+    if (index > 0) {
+      const other = current().segments[index - 1].mode === 'routed' ? 'free' : 'routed';
+      const key = other === 'routed' ? 'track.point.toRouted' : 'track.point.toFree';
+      buttons.push(menuButton(other, key, () => commit(Track.setSegmentMode(current(), index - 1, other))));
     }
     buttons.push(menuButton('trash', 'track.point.delete', () => commit(Track.removePoint(current(), index)), 'track-menu__button--danger'));
     openMenu(latlng, buttons);

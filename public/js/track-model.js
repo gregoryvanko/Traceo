@@ -85,19 +85,6 @@ export function setSegmentMode(track, segIndex, mode) {
   return { waypoints: track.waypoints, segments };
 }
 
-// A-14, depuis le menu d'un point : les segments qui touchent ce point (entrant et sortant) et ne
-// sont pas encore dans le mode demandé passent dans ce mode ; les autres ne changent pas.
-export function segmentsAroundToChange(track, index, mode) {
-  return [index - 1, index].filter((i) => track.segments[i] && track.segments[i].mode !== mode);
-}
-
-export function setModeAroundPoint(track, index, mode) {
-  const targets = segmentsAroundToChange(track, index, mode);
-  if (!targets.length) return track;
-  const segments = track.segments.map((s, i) => (targets.includes(i) ? newSegment(track.waypoints[i], track.waypoints[i + 1], mode) : s));
-  return { waypoints: track.waypoints, segments };
-}
-
 // A-19 : inverser le sens. Les géométries sont retournées telles quelles, sans nouveau calcul
 // (hypothèse du lot 5 : BRouter pourrait proposer un autre chemin dans l'autre sens).
 export function reverse(track) {
