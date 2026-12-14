@@ -36,7 +36,7 @@
 | 3 | Tests | **`node:test`** pour le backend + **tests manuels** du front. |
 | 4 | Serveur | **Express**. |
 | 5 | Profil altimétrique | **Chart.js**. |
-| 6 | Édition de trace | **Un plugin Leaflet** (lequel : à choisir au début du lot 5, voir section 3). |
+| 6 | Édition de trace | **Un plugin Leaflet** : **Leaflet.Editable** (choisi le 14/12/2026, voir section 3). |
 | 7 | Métadonnées des photos | Traitement **côté serveur** (ex. `sharp` pour retirer les métadonnées, `exifr` pour lire la position GPS). |
 | 8 | Environnement de dev | **docker-compose local** (MongoDB, BRouter avec une petite région, capture d'e-mails). |
 | 9 | Source d'altitude | **API Open-Meteo Elevation** (Copernicus GLO-90, maille 90 m), appelée par le backend ; attribution Copernicus + Open-Meteo (CC-BY 4.0) ; à ajouter aux CGU, à la politique de confidentialité et aux services externes de CLAUDE.md. |
@@ -54,7 +54,7 @@
 
 ## 3. Point encore ouvert
 
-- **Plugin d'édition Leaflet** (décision 6), à choisir au début du lot 5 : **Leaflet-Geoman** (complet, maintenu, plus lourd) ou **Leaflet.Editable** (léger, plus bas niveau). Aucun ne gère seul les segments routés/libres : il faudra du code autour.
+- Aucun. Le plugin d'édition (décision 6) est **Leaflet.Editable**, choisi par Gregory le 14/12/2026 au début du lot 5 (plutôt que Leaflet-Geoman). Il ne fournit que les poignées des points de passage ; les segments routés/libres, l'insertion sur la trace et les menus sont du code Traceo.
 
 ## 4. Lots, dans l'ordre proposé (option C, auth d'abord)
 

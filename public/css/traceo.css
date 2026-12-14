@@ -456,7 +456,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hike-form { margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
 .hikes-list { list-style: none; margin: 0; padding: 0; }
 .hike-item { display: flex; align-items: center; gap: var(--space-1); border-bottom: 1px solid var(--color-border); }
-.hike-item__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; padding: var(--space-2) var(--space-1); }
+.hike-item__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hike-item__info:hover { background: var(--color-blue-light); }
 .hike-item__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hike-meta { color: var(--color-grey); font-size: 0.85rem; }
 .hike-actions { display: flex; gap: 0.1rem; color: var(--color-blue); }
@@ -471,3 +472,74 @@ body.map-maximized .app-view .map-area { left: 0; }
 .dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 .dialog h2 { font-size: 1.15rem; margin: 0; }
 .form-actions .button--icon { font-size: 1.3rem; line-height: 1; }
+
+/* ---- Lot 5 : randonnée ouverte et construction de la trace ----------------------------------
+   Les couleurs de la trace sont propres à la carte (T-13 ne s'applique pas sur la carte). */
+.track-toolbar {
+  position: absolute;
+  z-index: 1000;
+  left: 50%;
+  bottom: calc(1.75rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.2);
+}
+.track-toolbar__head, .track-toolbar__tools { display: flex; align-items: center; gap: var(--space-1); }
+.track-toolbar__tools { flex-wrap: wrap; justify-content: center; padding-top: var(--space-1); margin-top: var(--space-1); border-top: 1px solid var(--color-border); }
+.track-toolbar__title { flex: 1; min-width: 0; max-width: 16rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-toolbar__save { color: var(--color-grey); font-size: 0.8rem; white-space: nowrap; }
+.track-toolbar__save[data-state="failed"] { color: var(--color-error); }
+.track-tool { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.track-tool svg { display: block; }
+.track-tool:disabled { opacity: 0.35; cursor: default; background: none; }
+/* Bouton « édition » bien visible (A-26) : bleu plein quand le mode est actif. */
+.track-tool--edit { border: 1px solid var(--color-blue); color: var(--color-blue); }
+.track-tool--edit[aria-pressed="true"] { background: var(--color-blue); color: var(--color-white); }
+@media (max-width: 47.99rem) {
+  .track-toolbar__save { display: none; }
+  .track-toolbar__save[data-state="failed"] { display: inline; }
+}
+
+/* Trace : un trait par segment. */
+.track-seg { stroke: #1a56db; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.track-seg--free { stroke-dasharray: 2 9; stroke-width: 5; }                  /* ligne droite choisie */
+.track-seg--pending { stroke: #6b7280; stroke-dasharray: 8 8; stroke-width: 4; } /* en attente de calcul */
+.track-seg--not-found { stroke: #c62828; stroke-dasharray: 2 9; stroke-width: 5; } /* aucun chemin (A-21) */
+.track-hit { stroke: #000; cursor: copy; }
+.track-guide { stroke: #1a56db; stroke-width: 2; stroke-dasharray: 4 6; fill: none; }
+.track-end { stroke: #ffffff; stroke-width: 3; fill-opacity: 1; }
+.track-end--start { fill: #2e7d32; }
+.track-end--finish { fill: #111111; }
+
+/* Poignées des points de passage (Leaflet.Editable), plus grandes sur écran tactile (A-24). */
+.track-vertex { border: 3px solid #1a56db; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); cursor: move; }
+.track-vertex--start { border-color: #2e7d32; background: #2e7d32; }
+.track-vertex--finish { border-color: #111111; background: #111111; }
+
+/* Petit menu d'un point ou d'un segment (A-23). */
+.track-popup .leaflet-popup-content { margin: var(--space-1); }
+.track-popup .leaflet-popup-content-wrapper { border-radius: var(--radius); }
+.track-menu { display: flex; gap: var(--space-1); }
+.track-menu__button { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; color: var(--color-black); }
+.track-menu__button--danger { color: var(--color-error); }
+
+/* Réticule au centre de la carte, sur écran tactile en mode édition (A-24). */
+.track-crosshair {
+  position: absolute;
+  z-index: 999;
+  top: 50%;
+  left: 50%;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -1.25rem 0 0 -1.25rem;
+  pointer-events: none;
+  background:
+    linear-gradient(#111, #111) center / 2px 100% no-repeat,
+    linear-gradient(#111, #111) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}

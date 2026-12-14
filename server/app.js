@@ -23,6 +23,8 @@ const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 // telles quelles, sans build ni CDN : /vendor/<nom>/… → node_modules/<paquet>/<dossier>.
 const VENDOR = Object.freeze({
   leaflet: path.join(ROOT_DIR, 'node_modules', 'leaflet', 'dist'),
+  // Plugin d'édition de la trace (lot 5) : un seul fichier source, sans build.
+  'leaflet-editable': path.join(ROOT_DIR, 'node_modules', 'leaflet-editable', 'src'),
 });
 
 // logger : journal de l'application (voir server/logging/logger.js).

@@ -9,6 +9,7 @@ import { api, getToken, setToken } from './api.js';
 import { createMap } from './map.js';
 import { setupPlaceSearch } from './place-search.js';
 import { setupHikes } from './hikes.js';
+import { setupTrackEditor } from './track-editor.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -19,6 +20,7 @@ let notice = null; // { key, kind: 'ok' | 'error' }
 let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
 let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
+let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 
 // ---- Affichage -------------------------------------------------------------
 
@@ -144,14 +146,43 @@ function enterApp(user, token) {
   showView('view-app');
   setPanelOpen(true); // LP-12 : après connexion ou inscription, « Mes randonnées »
   ensureMap();
-  hikesPanel ??= setupHikes({ t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice });
+  hikesPanel ??= setupHikes({
+    t,
+    getLanguage,
+    onUnauthorized: sessionExpired,
+    onMessage: setNotice,
+    onOpen: openHike,
+    onChanged: (hike) => trackEditor?.rename(hike.id, hike.title),
+    onDeleted: (id) => {
+      if (trackEditor?.openHikeId === id) trackEditor.close({ silent: true, discard: true });
+    },
+  });
   hikesPanel.show();
+}
+
+// Lot 5 : la randonnée s'ouvre sur la carte, panneau refermé pour laisser la place à la trace
+// (hypothèse du lot 5) ; la fermer rouvre « Mes randonnées ».
+function openHike(hike) {
+  if (!mapView) return;
+  if (!window.L?.Editable) return setNotice('error.MAP_UNAVAILABLE', 'error'); // plugin non chargé
+  trackEditor ??= setupTrackEditor({
+    mapView,
+    t,
+    onSaved: (saved) => hikesPanel?.update(saved),
+    onClose: () => setPanelOpen(true),
+    onUnauthorized: sessionExpired,
+    onMessage: setNotice,
+  });
+  setPanelOpen(false);
+  trackEditor.open(hike);
+  return undefined;
 }
 
 function leaveApp() {
   setToken(null);
   currentUser = null;
   placeSearch?.reset();
+  trackEditor?.close({ silent: true, discard: true });
   hikesPanel?.reset();
   mapView?.exitFullscreen();
   setAppMenuOpen(false);
@@ -231,6 +262,8 @@ $('reset-form').addEventListener('submit', (event) => {
 });
 
 async function logout() {
+  // La trace en cours est enregistrée avant de rendre le jeton.
+  await trackEditor?.close({ silent: true });
   await api('POST', '/auth/logout');
   setNotice(null);
   leaveApp();
@@ -290,6 +323,7 @@ onLanguageChange(() => {
   mapView?.relocalize();
   placeSearch?.relocalize();
   hikesPanel?.relocalize();
+  trackEditor?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------
