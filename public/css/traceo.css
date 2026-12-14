@@ -443,27 +443,90 @@ body.map-maximized .app-view .map-area { left: 0; }
 .button--danger { background: var(--color-error); border-color: var(--color-error); }
 .button--danger:hover { background: #a11f1f; border-color: #a11f1f; }
 
-.hikes-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
-.hikes-sort { display: flex; align-items: center; gap: var(--space-1); color: var(--color-grey); }
+.hikes-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+/* Tri : pastille avec icône (option A). */
+.hikes-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-black);
+}
+.hikes-sort:focus-within { border-color: var(--color-blue); }
 .hikes-sort select {
+  min-width: 0;
   min-height: 2.25rem;
   padding: 0 var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-white);
+  border: 0;
+  background: transparent;
   font: inherit;
   font-size: 1rem;               /* 16 px : pas de zoom automatique sur iPhone */
   color: var(--color-black);
+  cursor: pointer;
 }
+.hikes-sort select:focus-visible { outline: none; }
 .hike-form { margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
-.hikes-list { list-style: none; margin: 0; padding: 0; }
-.hike-item { display: flex; align-items: center; gap: var(--space-1); border-bottom: 1px solid var(--color-border); }
-.hike-item__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.hike-item__info:hover { background: var(--color-blue-light); }
-.hike-item__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hike-meta { color: var(--color-grey); font-size: 0.85rem; }
-.hike-actions { display: flex; gap: 0.1rem; color: var(--color-blue); }
-.hike-actions .icon-button { min-width: 2.5rem; min-height: 2.5rem; }
+.hikes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* Carte d'une randonnée (option A, Gregory, 14/12/2026). */
+.hike-card { display: flex; align-items: flex-start; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-white); }
+.hike-card:hover { border-color: var(--color-blue); }
+.hike-card__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hike-card__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hike-stats { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hike-stat { display: inline-flex; align-items: center; gap: var(--space-1); }
+.hike-stat svg { color: var(--color-grey); }
+.hike-card__foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); color: var(--color-grey); font-size: 0.85rem; }
+.hike-badge { padding: 0 0.45rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.75rem; line-height: 1.4; }
+.hike-badge--public { border-color: var(--color-blue); color: var(--color-blue); }
+.hike-card__more { min-width: 2.5rem; min-height: 2.5rem; margin: var(--space-1); color: var(--color-black); }
+
+/* Menu ⋯ : flottant dans le panneau, au-dessus des cartes. */
+.hike-menu {
+  position: absolute;
+  z-index: 10;
+  min-width: 11rem;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+}
+.hike-menu[hidden] { display: none; }
+.hike-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-blue);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hike-menu button:hover, .hike-menu button:focus-visible { background: var(--color-blue-light); outline: none; }
+.hike-menu .hike-menu__danger { color: var(--color-error); }
+.hike-menu .hike-menu__danger:hover, .hike-menu .hike-menu__danger:focus-visible { background: var(--color-error-light); }
 
 .dialog {
   width: min(28rem, calc(100% - 2 * var(--space-3)));
