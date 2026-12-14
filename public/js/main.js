@@ -64,6 +64,8 @@ function ensureMap() {
       if (window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
       mapView.showPlace(place);
     },
+    // Champ vidé : le repère du lieu trouvé disparaît (demande de Gregory, 14/12/2026).
+    onEmpty: () => mapView.clearPlace(),
     onUnauthorized: sessionExpired,
     t,
     getLanguage,

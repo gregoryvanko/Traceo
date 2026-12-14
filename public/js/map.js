@@ -202,10 +202,17 @@ export function createMap(container, { t, onMessage }) {
     }
   }
 
+  // Retire le repère de la recherche (champ vidé, déconnexion).
+  function clearPlace() {
+    placeMarker?.remove();
+    placeMarker = null;
+  }
+
   return {
     map,
     relocalize,
     showPlace,
+    clearPlace,
     center() {
       const { lat, lng } = map.getCenter().wrap();
       return { lat, lon: lng };

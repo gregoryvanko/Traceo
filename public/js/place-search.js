@@ -4,14 +4,16 @@
 // Le message (erreur, « aucun lieu ») s'efface quand on modifie le champ, quand on touche ou
 // déplace la carte (dismissMessage, appelé par main.js) ou avec son bouton × (décision de
 // Gregory, 14/12/2026). « Recherche… » n'a pas de × et ne s'efface pas avant la réponse.
+// Vider le champ (effacement, × du champ, Échap, réinitialisation) retire aussi le repère
+// du lieu trouvé (onEmpty, demande de Gregory, 14/12/2026).
 
 import { api } from './api.js';
 
 // form : formulaire de recherche (champ « q »). list : liste des résultats.
 // message : zone du message, avec un <span> pour le texte et un bouton × de fermeture.
 // getFocus() : { lat, lon } (centre de la carte) ou null, pour favoriser les lieux proches.
-// onPlace(place) : lieu choisi. onUnauthorized() : session expirée. t, getLanguage : i18n.
-export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUnauthorized, t, getLanguage }) {
+// onPlace(place) : lieu choisi. onEmpty() : champ vidé. onUnauthorized() : session expirée. t, getLanguage : i18n.
+export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onEmpty, onUnauthorized, t, getLanguage }) {
   let messageKey = null;
   let places = [];
 
@@ -59,10 +61,16 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUna
     setMessage(null);
   }
 
+  // Champ vide : plus de résultats, plus de message, plus de repère sur la carte.
+  function emptied() {
+    clear();
+    onEmpty?.();
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const q = form.q.value.trim();
-    if (!q) return clear();
+    if (!q) return emptied();
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     clear();
@@ -95,7 +103,7 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUna
 
   // Modifier le champ efface le message ; le vider efface aussi les résultats.
   form.q.addEventListener('input', () => {
-    if (!form.q.value) clear();
+    if (!form.q.value) emptied();
     else dismissMessage();
   });
   closeButton.addEventListener('click', () => {
@@ -103,7 +111,10 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUna
     form.q.focus();
   });
   form.q.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') clear();
+    if (event.key !== 'Escape') return;
+    // Échap vide aussi le champ de type « search » dans la plupart des navigateurs.
+    if (form.q.value) clear();
+    else emptied();
   });
 
   return {
@@ -113,7 +124,7 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onUna
     dismissMessage,
     reset() {
       form.reset();
-      clear();
+      emptied();
     },
   };
 }
