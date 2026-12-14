@@ -16,6 +16,7 @@ import { User } from '../server/models/user.js';
 import { AuthToken, EmailToken } from '../server/models/auth-token.js';
 import { Hike } from '../server/models/hike.js';
 import { Bivouac } from '../server/models/bivouac.js';
+import { RoutingSettings, loadRoutingSettings, ROUTING_DEFAULTS } from '../server/models/routing-settings.js';
 
 const uri = process.env.TEST_MONGODB_URI;
 const skip = !uri && 'TEST_MONGODB_URI non défini';
@@ -243,4 +244,77 @@ test('dupliquer : nouvelle randonnée, bivouacs partagés ; supprimer garde les 
   await call('DELETE', `/hikes/${copy.id}`, { token });
   assert.equal(await Hike.countDocuments(), 0);
   assert.equal(await Bivouac.countDocuments(), 2);
+});
+
+// ---- Trace (lot 5) -------------------------------------------------------------------------
+
+const TRACK = {
+  waypoints: [{ lat: 50.0, lon: 5.0 }, { lat: 50.01, lon: 5.0 }, { lat: 50.01, lon: 5.01 }],
+  segments: [
+    { mode: 'routed', status: 'computed', coordinates: [[5.0, 50.0, 300], [5.0, 50.005, 310.5], [5.0, 50.01, 320]] },
+    { mode: 'free', status: 'not_found', coordinates: [[5.0, 50.01], [5.01, 50.01]] },
+  ],
+};
+
+test('enregistrer la trace : géométrie gardée, distance recalculée, dernier enregistrement gagne', { skip }, async () => {
+  const token = await signup('traceur');
+  const { id } = (await create(token, { title: 'Ardennes' })).body.hike;
+
+  const saved = await call('PUT', `/hikes/${id}/track`, { token, body: TRACK });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body.hike.waypoints.map(({ lat, lon }) => ({ lat, lon })), TRACK.waypoints);
+  assert.deepEqual(saved.body.hike.segments, TRACK.segments);
+  // 0,01° de latitude ≈ 1 112 m ; 0,01° de longitude à 50° N ≈ 715 m.
+  assert.ok(Math.abs(saved.body.hike.distance - 1827) <= 3, `distance ${saved.body.hike.distance}`);
+  assert.ok(logs.some((l) => l.type === 'activity' && l.action === 'update' && l.details?.part === 'track'));
+
+  // Dernier enregistrement gagne (décision 12) : pas de contrôle de version.
+  const emptied = await call('PUT', `/hikes/${id}/track`, { token, body: { waypoints: [], segments: [] } });
+  assert.equal(emptied.status, 200);
+  assert.equal(emptied.body.hike.distance, 0);
+});
+
+test('enregistrer la trace : refus des données incohérentes et des autres utilisateurs', { skip }, async () => {
+  const token = await signup('traceur');
+  const other = await signup('voisin');
+  const { id } = (await create(token, { title: 'Ardennes' })).body.hike;
+
+  const bad = [
+    {},
+    { waypoints: TRACK.waypoints, segments: TRACK.segments.slice(1) },
+    { ...TRACK, segments: [{ ...TRACK.segments[0], mode: 'teleport' }, TRACK.segments[1]] },
+    { ...TRACK, segments: [{ ...TRACK.segments[0], coordinates: [[5, 50]] }, TRACK.segments[1]] },
+    { ...TRACK, segments: [{ ...TRACK.segments[0], coordinates: [[5, 95], [5, 50]] }, TRACK.segments[1]] },
+    { ...TRACK, waypoints: [{ lat: 'x', lon: 5 }, ...TRACK.waypoints.slice(1)] },
+  ];
+  for (const body of bad) {
+    const res = await call('PUT', `/hikes/${id}/track`, { token, body });
+    assert.equal(res.status, 400, JSON.stringify(body).slice(0, 80));
+    assert.equal(res.body.error.code, 'INVALID_TRACK');
+  }
+  assert.equal((await call('PUT', `/hikes/${id}/track`, { token: other, body: TRACK })).status, 404);
+  assert.equal((await call('PUT', `/hikes/${id}/track`, { body: TRACK })).status, 401);
+  // L'administrateur peut modifier la trace d'un autre (décision de Gregory, 14/12/2026).
+  assert.equal((await call('PUT', `/hikes/${id}/track`, { token: await adminToken(), body: TRACK })).status, 200);
+});
+
+test('enregistrer la trace : une grande trace (plus de 1 Mo) est acceptée', { skip }, async () => {
+  const token = await signup('traceur');
+  const { id } = (await create(token, { title: 'GR 5' })).body.hike;
+  const coordinates = Array.from({ length: 60000 }, (_, i) => [5 + i * 6e-6, 50 + i * 6e-6, 300.5]);
+  const body = { waypoints: [{ lat: 50, lon: 5 }, { lat: 50.4, lon: 5.4 }], segments: [{ mode: 'routed', status: 'computed', coordinates }] };
+  assert.ok(JSON.stringify(body).length > 1024 * 1024);
+  const res = await call('PUT', `/hikes/${id}/track`, { token, body });
+  assert.equal(res.status, 200);
+  // Les autres routes restent limitées à 1 Mo.
+  const big = await call('PATCH', `/hikes/${id}`, { token, body: { title: 'x', pad: 'y'.repeat(1100000) } });
+  assert.equal(big.status, 413);
+});
+
+test('paramètres de routage : valeurs par défaut, puis celles de l\'administrateur sans redémarrage', { skip }, async () => {
+  await RoutingSettings.deleteMany({});
+  assert.deepEqual(await loadRoutingSettings(), ROUTING_DEFAULTS);
+  await RoutingSettings.create({ _id: 'global', SAC_scale_limit: 5, iswet: true });
+  assert.deepEqual(await loadRoutingSettings(), { ...ROUTING_DEFAULTS, SAC_scale_limit: 5, iswet: true });
+  await RoutingSettings.deleteMany({});
 });

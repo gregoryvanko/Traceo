@@ -8,10 +8,13 @@ import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { geocodeRouter } from './routes/geocode.js';
 import { hikesRouter } from './routes/hikes.js';
+import { routeRouter } from './routes/route.js';
 import { accessControl, authenticate } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
 import { silentLogger } from './logging/logger.js';
+
+const TRACK_PATH = /^\/hikes\/[^/]+\/track\/?$/;
 
 const ROOT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
@@ -28,8 +31,9 @@ const VENDOR = Object.freeze({
 // l'adresse réelle du client derrière un proxy inverse. false : on ne croit aucun en-tête.
 // auth : { tokenTtlDays, appUrl, adminLogin, mailer } pour les comptes (lot 2). Sans auth, seules
 // les API publiques de base répondent (tests du socle).
+// router : calcul d'itinéraire BRouter (lot 5, server/services/routing.js), réservé aux connectés.
 // geocoder : recherche de lieux (lot 3, server/services/geocoding.js), réservée aux connectés.
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, routes } = {}) {
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -41,7 +45,9 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
   // (décision de Gregory, 13/12/2026).
   api.use('/health', healthRouter({ isDatabaseConnected }));
   api.use(requestLog({ logger }));
-  api.use(express.json({ limit: '1mb' }));
+  // Corps JSON limité à 1 Mo, sauf l'enregistrement d'une trace, lu par sa route après le contrôle
+  // d'accès avec une limite plus haute (server/routes/hikes.js).
+  api.use(express.json({ limit: '1mb', type: (req) => !TRACK_PATH.test(req.path) && Boolean(req.is('json')) }));
   if (auth) {
     // Identifie l'utilisateur (req.user) puis refuse tout ce qui n'est pas public sans jeton.
     api.use(authenticate({ tokenTtlDays: auth.tokenTtlDays }));
@@ -51,6 +57,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use('/hikes', hikesRouter({ logger }));
   }
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
+  if (router) api.use('/route', routeRouter({ router, logger }));
   // routes(api) : routes supplémentaires (tests).
   routes?.(api);
   api.use(apiNotFound);

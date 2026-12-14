@@ -12,6 +12,7 @@ import { Bivouac } from './models/bivouac.js';
 import { ensureAdmin, AdminLoginConflictError } from './auth/admin.js';
 import { createMailer } from './mail/mailer.js';
 import { createGeocoder } from './services/geocoding.js';
+import { createRouter } from './services/routing.js';
 
 // Délai laissé à l'enregistrement d'une erreur fatale avant l'arrêt du processus.
 const FATAL_LOG_TIMEOUT_MS = 2000;
@@ -96,6 +97,7 @@ async function main() {
       mailer: createMailer(config.smtp),
     },
     geocoder: createGeocoder({ apiKey: config.orsApiKey }),
+    router: createRouter({ url: config.brouterUrl }),
   });
   const server = app.listen(config.port, () => {
     logger.activity(ACTIVITIES.SERVER_START);
