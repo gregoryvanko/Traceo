@@ -131,7 +131,6 @@ a:hover { color: var(--color-blue-dark); }
 [hidden] { display: none !important; }
 
 .header-tools { display: flex; align-items: center; gap: var(--space-3); }
-.user-area { display: flex; align-items: center; gap: var(--space-2); }
 .user-login { font-weight: 600; }
 .button--small { min-height: 2.25rem; padding: var(--space-1) var(--space-2); font-size: 0.9rem; }
 .button:disabled { opacity: 0.6; cursor: wait; }
@@ -201,9 +200,8 @@ a:hover { color: var(--color-blue-dark); }
 
 @media (max-width: 30rem) {
   .app-header { padding: 0 var(--space-2); }
-  .header-tools, .user-area { gap: var(--space-1); }
+  .header-tools { gap: var(--space-1); }
   .lang-button { min-width: 2.25rem; }
-  .user-login { display: none; }  /* place limitée sur iPhone : le bouton suffit */
 }
 
 /* ---- Lot 3 : coquille de l'application et carte ---- */
@@ -377,42 +375,52 @@ body.map-maximized .app-view .map-area { left: 0; }
 }
 .button--small { white-space: nowrap; }
 
-/* Menu « compte » : téléphone seulement (pseudo + déconnexion). */
-.account { display: none; position: relative; }
-.account-button {
-  position: relative;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid var(--color-blue);
-  border-radius: 50%;
+/* Menu hamburger (connecté, toutes tailles d'écran) : pseudo, « Mes randonnées », langue, déconnexion. */
+.app-menu { position: relative; }
+.menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;               /* cible tactile confortable */
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   background: var(--color-white);
-  color: var(--color-blue);
+  color: var(--color-black);
   cursor: pointer;
 }
-.account-button::before, .account-button::after {  /* silhouette : tête et épaules */
-  content: "";
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+.menu-button:hover { border-color: var(--color-blue); color: var(--color-blue); }
+.menu-button[aria-expanded="true"] { border-color: var(--color-blue); background: var(--color-blue); color: var(--color-white); }
+.menu-button__bars,
+.menu-button__bars::before,
+.menu-button__bars::after {      /* trois barres */
+  display: block;
+  position: relative;
+  width: 1.25rem;
+  height: 2px;
+  border-radius: 1px;
   background: currentColor;
 }
-.account-button::before { top: 0.45rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; }
-.account-button::after { bottom: 0.4rem; width: 1.1rem; height: 0.5rem; border-radius: 0.55rem 0.55rem 0 0; }
-.account-button[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
-.account-menu {
+.menu-button__bars::before,
+.menu-button__bars::after { content: ""; position: absolute; left: 0; }
+.menu-button__bars::before { top: -6px; }
+.menu-button__bars::after { top: 6px; }
+.app-menu__list {
   position: absolute;
-  z-index: 1200;
+  z-index: 1200;                 /* au-dessus de la carte et du panneau */
   top: calc(100% + var(--space-1));
   right: 0;
-  min-width: 12rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 13rem;
+  max-width: calc(100vw - 2 * var(--space-2));
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-white);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
-.account-menu .user-login { display: block; margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
-@media (max-width: 47.99rem) {
-  body.is-app #logout-button, body.is-app #user-login { display: none; }
-  body.is-app .account { display: block; }
-}
+.app-menu__list .user-login { display: block; margin: 0; overflow-wrap: anywhere; }
+.app-menu__list .lang-switch { justify-content: flex-start; }
