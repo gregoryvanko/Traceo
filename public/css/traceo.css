@@ -563,22 +563,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-toolbar__save svg { animation: track-save-spin 0.9s linear infinite; }
 @keyframes track-save-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .track-toolbar__save svg { animation: none; } }
-/* Erreur d'enregistrement : au-dessus de la barre, centrée sur elle. */
-.track-toolbar__error {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + var(--space-1));
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(32rem, calc(100vw - 2 * var(--space-2)));
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-error);
-  border-radius: var(--radius);
-  background: var(--color-error-light);
-  color: var(--color-error);
-  font-size: 0.9rem;
-}
 .track-tool { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 .track-tool svg { display: block; }
 .track-tool:disabled { opacity: 0.35; cursor: default; background: none; }

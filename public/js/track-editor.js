@@ -91,7 +91,6 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   let saving = null; // promesse en cours
   let dirty = false;
   let saveState = 'saved'; // saved | saving | failed
-  let saveErrorKey = 'track.save.failed'; // message affiché quand saveState vaut 'failed'
 
   const current = () => history.current;
 
@@ -190,12 +189,10 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     renderSaveState();
   }
 
-  // Enregistré : rien. En attente : une icône. Erreur : un message au-dessus de la barre.
+  // Enregistré : rien. En attente (y compris entre deux essais après un échec) : une icône.
+  // Les erreurs vont dans le bandeau du haut (onMessage), comme les autres (Gregory, 14/12/2026).
   function renderSaveState() {
-    $('track-save').hidden = saveState !== 'saving';
-    const error = $('track-save-error');
-    error.hidden = saveState !== 'failed';
-    error.textContent = saveState === 'failed' ? t(saveErrorKey) : '';
+    $('track-save').hidden = saveState === 'saved';
   }
 
   // ---- Modifications ------------------------------------------------------------------------
@@ -291,15 +288,15 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     if (!res.ok) {
       // Nouvel essai plus tard ; la modification reste à enregistrer.
       dirty = true;
+      const firstFailure = saveState !== 'failed';
       saveState = 'failed';
+      renderSaveState();
+      if (res.code === 'HIKE_NOT_FOUND') return onMessage('error.HIKE_NOT_FOUND', 'error');
       // Trace refusée (trop grande, 400 ou 413) : réessayer ne servirait à rien ; la prochaine
       // modification (annuler, supprimer des points) relancera l'enregistrement.
-      // Randonnée supprimée entre-temps : pas de nouvel essai non plus.
-      const tooLarge = res.status === 400 || res.status === 413;
-      const notFound = res.code === 'HIKE_NOT_FOUND';
-      saveErrorKey = notFound ? 'error.HIKE_NOT_FOUND' : tooLarge ? 'track.tooLarge' : 'track.save.failed';
-      renderSaveState();
-      if (notFound || tooLarge) return undefined;
+      if (res.status === 400 || res.status === 413) return onMessage('track.tooLarge', 'error');
+      // Coupure : message une seule fois, pas à chaque nouvel essai.
+      if (firstFailure) onMessage('track.save.failed', 'error');
       saveTimer = setTimeout(save, SAVE_RETRY_MS);
       return undefined;
     }
