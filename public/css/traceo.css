@@ -11,7 +11,7 @@
   --color-grey: #5c5c5c;         /* texte secondaire (nuance de noir) */
   --color-border: #d9d9d9;       /* bordures (nuance de noir) */
   --color-white: #ffffff;        /* fond */
-  --color-error: #c62828;        /* uniquement les messages d'erreur */
+  --color-error: #c62828;        /* messages d'erreur et confirmation d'une suppression (T-13) */
   --color-error-light: #fdecea;
 
   --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
