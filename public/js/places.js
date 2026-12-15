@@ -3,8 +3,8 @@
 // Décisions de Gregory (15/12/2026) :
 //   - bivouacs et POI (eau, point de vue, danger) sont indépendants des randonnées et privés en
 //     phase A : chacun ne voit que les siens (A-53) ;
-//   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition), avec
-//     un bouton de la carte pour les montrer ou les cacher (choix gardé dans le navigateur) ;
+//   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition) ; une
+//     entrée du menu hamburger les montre ou les cache (choix gardé dans le navigateur) ;
 //   - « Mes bivouacs » est une liste dans le panneau (tiroir sur téléphone), filtrable par type ;
 //     toucher un élément centre la carte et ouvre sa fiche dans le panneau ;
 //   - un bivouac isolé ou un POI se crée par le bouton « + » de la liste : choisir le type, puis
@@ -88,18 +88,14 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
   let truncatedShown = false;
   let placedAt = 0; // heure du dernier toucher pris pour placer (l'éditeur ne doit pas l'utiliser)
 
-  // ---- Bouton de la carte -------------------------------------------------------------------
+  // ---- Entrée du menu hamburger (décision de Gregory, 15/12/2026) -----------------------------
 
-  const toggle = mapView.addButton({
-    className: 'map-button--places',
-    html: kindIcon('bivouac', 18),
-    onClick: () => setVisible(!visible),
-  });
+  const toggle = $('places-layer-toggle');
+  toggle.addEventListener('click', () => setVisible(!visible));
 
   function renderToggle() {
-    toggle.button.classList.toggle('is-active', visible);
-    toggle.button.setAttribute('aria-pressed', String(visible));
-    toggle.setLabel(t(visible ? 'places.layer.hide' : 'places.layer.show'));
+    toggle.setAttribute('aria-pressed', String(visible));
+    $('places-layer-label').textContent = t(visible ? 'places.layer.hide' : 'places.layer.show');
   }
 
   function setVisible(on) {
@@ -504,18 +500,15 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
 
   renderToggle();
   relabelKinds();
-  toggle.getContainer().hidden = true;
 
   return {
     // Application affichée (connecté) ou quittée.
     start() {
       active = true;
-      toggle.getContainer().hidden = false;
       loadLayer();
     },
     reset() {
       active = false;
-      toggle.getContainer().hidden = true;
       clearTimeout(layerTimer);
       layerItems = [];
       listItems = null;

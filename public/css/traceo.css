@@ -689,9 +689,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-marker--water { --place-color: #0288d1; }
 .place-marker--viewpoint { --place-color: #111111; }
 .place-marker--danger { --place-color: #e65100; }
-.map-button--places { display: flex !important; align-items: center; justify-content: center; color: var(--color-grey); }
-.map-button--places.is-active { color: var(--color-blue); }
-.leaflet-control[hidden] { display: none; }
+.menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
+.menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
 .map.is-placing, .map.is-placing .leaflet-interactive { cursor: crosshair; }
 .place-hint {
   position: absolute;
