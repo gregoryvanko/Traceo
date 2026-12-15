@@ -154,6 +154,9 @@
   "stages.name": "Nom de l'étape",
   "stages.note": "Note (facultative)",
   "stages.bivouacName": "Nom du bivouac (partagé avec les randonnées qui l'utilisent)",
+  "stages.new": "Nouvelle étape",
+  "stages.new.pending": "Touchez la carte pour placer le premier point de la nouvelle étape.",
+  "stages.new.needTrack": "Tracez au moins deux points avant d'ajouter une étape.",
   "stages.highlight": "Mettre l'étape en évidence",
   "error.BIVOUAC_NOT_FOUND": "Ce bivouac n'existe plus."
 }

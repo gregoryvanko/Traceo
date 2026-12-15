@@ -154,6 +154,9 @@
   "stages.name": "Stage name",
   "stages.note": "Note (optional)",
   "stages.bivouacName": "Bivouac name (shared with the hikes that use it)",
+  "stages.new": "New stage",
+  "stages.new.pending": "Tap the map to place the first point of the new stage.",
+  "stages.new.needTrack": "Draw at least two points before adding a stage.",
   "stages.highlight": "Highlight this stage",
   "error.BIVOUAC_NOT_FOUND": "This bivouac no longer exists."
 }

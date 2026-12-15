@@ -205,6 +205,18 @@ export function setStageMeta(track, stageIndex, meta) {
   return setStageMetas(track, metas);
 }
 
+// Nouvelle étape (demande de Gregory, 15/12/2026) : le dernier point termine l'étape en cours (fin
+// d'étape sans bivouac s'il n'a pas déjà un arrêt), puis le point ajouté ouvre la nouvelle étape,
+// qui reçoit le nom et la note choisis. Une seule opération (une seule annulation).
+export function addPointNewStage(track, point, mode, meta) {
+  const n = track.waypoints.length;
+  let next = track;
+  if (n >= 2 && !track.waypoints[n - 1].stop) next = setStop(next, n - 1, 'end');
+  next = addPoint(next, point, mode);
+  if (next.waypoints.length < 2) return { ...next, finalStage: { name: meta.name ?? '', note: meta.note ?? '' } };
+  return setStageMeta(next, stageMetas(next).length - 1, meta);
+}
+
 // Clés de bivouac utilisées par la trace.
 export function bivouacKeys(track) {
   return [...new Set(track.waypoints.filter((w) => w.stop === 'bivouac' && w.bivouac).map((w) => w.bivouac))];

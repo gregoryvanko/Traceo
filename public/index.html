@@ -265,6 +265,7 @@
           <div class="stages-head">
             <button type="button" id="stages-back" class="icon-button" data-i18n-attr="aria-label:stages.back;title:stages.back" aria-label="Retour à mes randonnées" title="Retour à mes randonnées"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <span id="stages-hike" class="stages-head__hike"></span>
+            <button type="button" id="stages-new" class="icon-button stages-head__new" data-i18n-attr="aria-label:stages.new;title:stages.new" aria-label="Nouvelle étape" title="Nouvelle étape"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
           </div>
           <p id="stages-empty" class="status" data-i18n="stages.empty" hidden></p>
           <ol id="stages-list" class="stages-list"></ol>
@@ -317,7 +318,7 @@
   <!-- Lot 7 : nom et note d'une étape (A-43), nom de son bivouac. -->
   <dialog id="stage-edit-dialog" class="dialog">
     <form method="dialog" class="form" novalidate>
-      <h2 data-i18n="stages.edit">Modifier l'étape</h2>
+      <h2 data-role="title" data-i18n="stages.edit">Modifier l'étape</h2>
       <label class="field">
         <span data-i18n="stages.name">Nom de l'étape</span>
         <input name="name" type="text" maxlength="120">

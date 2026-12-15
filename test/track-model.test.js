@@ -204,3 +204,30 @@ test('statistiques par étape : leur somme fait la trace entière (A-42, A-44)',
   const moved = stagesWithStats(M.setStop(t, 2, null) && M.setStop(M.setStop(t, 2, null), 1, 'end'));
   assert.deepEqual(moved.map((s) => s.stats.ascent), [100, 150]);
 });
+
+test('nouvelle étape : le dernier point devient une fin d\'étape, le point ajouté ouvre l\'étape nommée', () => {
+  let t = M.setStageMeta(build(A, B), 0, { name: 'J1', note: 'n1' });
+  t = M.addPointNewStage(t, C, 'routed', { name: 'J2', note: 'n2' });
+  assert.deepEqual(pts(t), [A, B, C]);
+  assert.equal(t.waypoints[1].stop, 'end');
+  assert.equal(t.segments.length, 2);
+  assert.deepEqual(M.stageMetas(t), [{ name: 'J1', note: 'n1' }, { name: 'J2', note: 'n2' }]);
+  // Le point suivant prolonge la nouvelle étape sans la renommer.
+  t = M.addPoint(t, D, 'routed');
+  assert.deepEqual(M.stageMetas(t), [{ name: 'J1', note: 'n1' }, { name: 'J2', note: 'n2' }]);
+});
+
+test('nouvelle étape : un dernier point déjà bivouac le reste', () => {
+  let t = build(A, B);
+  t = M.setStop(t, 1, 'bivouac', 'tmp-1');
+  t = M.addPointNewStage(t, C, 'routed', { name: 'J2', note: '' });
+  assert.equal(t.waypoints[1].stop, 'bivouac');
+  assert.equal(t.waypoints[1].bivouac, 'tmp-1');
+  assert.deepEqual(M.stageMetas(t).map((m) => m.name), ['', 'J2']);
+});
+
+test('nouvelle étape : le point ajouté peut être un bivouac (il porte alors le nom de l\'étape)', () => {
+  const t = M.addPointNewStage(build(A, B), { ...C, stop: 'bivouac', bivouac: 'b1' }, 'routed', { name: 'J2', note: 'x' });
+  assert.equal(t.waypoints[2].stageName, 'J2');
+  assert.deepEqual(M.stageMetas(t)[1], { name: 'J2', note: 'x' });
+});

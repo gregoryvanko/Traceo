@@ -89,8 +89,9 @@ const toPoint = (latlng) => {
 // mapView : carte (map.js). onSaved(hike) : la randonnée enregistrée (pour la liste).
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
+// onAwaitMapPoint() : une nouvelle étape attend son premier point sur la carte.
 // getLanguage() : langue active (format des nombres du profil).
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage, onFocusStage }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage, onFocusStage, onAwaitMapPoint }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -115,6 +116,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   let hike = null; // { id, title }
   let history = null;
   let editing = false;
+  let pendingStage = null; // { name, note } : nouvelle étape qui attend son premier point
   let defaultMode = readDefaultMode();
   // Lot 6 : profil altimétrique et chiffres dans la barre (A-30 à A-34).
   const profile = createProfile({
@@ -138,6 +140,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     getLanguage,
     onSelect: (index) => highlightStage(index),
     onEdit: (index, values) => editStage(index, values),
+    onCreate: (meta) => startNewStage(meta),
   });
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
@@ -257,6 +260,31 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     onFocusStage?.(index);
   }
 
+  // Nouvelle étape (demande de Gregory, 15/12/2026) : nom et note choisis d'abord ; le prochain point
+  // ajouté à la fin (toucher la carte, réticule, un de mes bivouacs) ouvre l'étape. Le point qui
+  // termine la trace devient une fin d'étape sans bivouac s'il n'a pas déjà un arrêt.
+  function startNewStage(meta) {
+    if (!hike || current().waypoints.length < 2) return;
+    if (!editing) setEditing(true);
+    pendingStage = meta;
+    onMessage('stages.new.pending');
+    onAwaitMapPoint?.();
+  }
+
+  function cancelNewStage() {
+    if (!pendingStage) return;
+    pendingStage = null;
+    onClearMessage?.('stages.new.pending');
+  }
+
+  // Ajoute un point à la fin, en ouvrant la nouvelle étape s'il y en a une en attente.
+  function appendPoint(point) {
+    if (!pendingStage) return commit(Track.addPoint(current(), point, defaultMode));
+    const meta = pendingStage;
+    cancelNewStage();
+    return commit(Track.addPointNewStage(current(), point, defaultMode, meta));
+  }
+
   // A-43 : nom et note de l'étape (annulables) ; nom du bivouac enregistré à part (PATCH), car un
   // bivouac est partagé entre randonnées (décision de Gregory, 15/12/2026 : deux noms séparés).
   async function editStage(index, values) {
@@ -321,7 +349,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       marker.on('click', (e) => {
         L.DomEvent.stop(e);
         if (!bivouacInfo.has(b.id)) bivouacInfo.set(b.id, { name: b.name, canMove: true, otherHikes: 0 });
-        commit(Track.addPoint(current(), { lat: b.lat, lon: b.lon, stop: 'bivouac', bivouac: b.id }, defaultMode));
+        appendPoint({ lat: b.lat, lon: b.lon, stop: 'bivouac', bivouac: b.id });
       });
       marker.addTo(bivouacLayer);
     }
@@ -628,7 +656,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       menu = null;
       return;
     }
-    commit(Track.addPoint(current(), toPoint(e.latlng), defaultMode));
+    appendPoint(toPoint(e.latlng));
   });
 
   // A-16 à la souris : appuyer sur la trace puis tirer insère un point là où on relâche. Un appui
@@ -710,6 +738,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   function setEditing(on) {
     editing = on;
+    if (!on) cancelNewStage();
     closeMenu();
     renderTrack();
     if (editing) loadBivouacLayer();
@@ -769,7 +798,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     crosshair = !crosshair;
     renderToolbar();
   });
-  $('track-add-center').addEventListener('click', () => commit(Track.addPoint(current(), toPoint(map.getCenter()), defaultMode)));
+  $('track-add-center').addEventListener('click', () => appendPoint(toPoint(map.getCenter())));
 
   // Raccourcis clavier (ordinateur) : Ctrl/Cmd+Z annuler, Ctrl/Cmd+Maj+Z ou Ctrl+Y rétablir.
   document.addEventListener('keydown', (event) => {
@@ -802,6 +831,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     clearTimeout(saveTimer);
     if (discard) dirty = false;
     else await save();
+    cancelNewStage();
     hike = null;
     history = null;
     editing = false;
