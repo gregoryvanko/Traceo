@@ -162,8 +162,9 @@
 
         <!-- A-02 : recherche de lieux, lancée à la validation (réservée aux connectés). -->
         <div class="map-search">
-          <form id="search-form" class="search-form" role="search" novalidate>
-            <input name="q" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" data-i18n-attr="placeholder:search.placeholder;aria-label:search.placeholder">
+          <form id="search-form" class="search-form" role="search" autocomplete="off" novalidate>
+            <!-- Nom propre à Traceo et autocomplete="off" : le navigateur ne propose pas son historique de saisie (un champ nommé « q » reçoit celui des moteurs de recherche ; pas de tiret dans le nom, qui déclenche le remplissage des contacts dans Safari), qui couvrirait la liste des lieux. -->
+            <input name="searchQuery" type="search" maxlength="200" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-i18n-attr="placeholder:search.placeholder;aria-label:search.placeholder">
             <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:search.submit;title:search.submit" aria-label="Chercher" title="Chercher">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
             </button>
