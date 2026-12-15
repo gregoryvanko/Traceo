@@ -273,6 +273,23 @@
           <div class="stages-head">
             <button type="button" id="stages-back" class="icon-button" data-i18n-attr="aria-label:stages.back;title:stages.back" aria-label="Retour à mes randonnées" title="Retour à mes randonnées"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <span id="stages-hike" class="stages-head__hike"></span>
+            <!-- Aide « ? » : comment créer une étape (demande de Gregory, 15/12/2026). Bulle montrée au
+                 survol (souris) ou au toucher (iPad, iPhone : pas de survol), gérée par help-bubble.js. -->
+            <button type="button" id="stages-help-button" class="icon-button help-button" data-help="stages-help" aria-expanded="false" aria-controls="stages-help" data-i18n-attr="aria-label:stages.help" aria-label="Comment créer une étape ?"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
+          </div>
+          <div id="stages-help" class="help-bubble" role="tooltip" hidden>
+            <p class="help-bubble__title" data-i18n="stages.help.title">Créer une étape</p>
+            <ol class="help-bubble__steps">
+              <li data-i18n="stages.help.step1">Passez en mode édition avec le crayon de la barre de la randonnée.</li>
+              <li data-i18n="stages.help.step2">Touchez (ou cliquez) le point de la trace où l'étape doit se terminer.</li>
+              <li><span data-i18n="stages.help.step3">Dans son menu, changez-le en :</span>
+                <ul class="help-bubble__choices">
+                  <li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="stages.help.bivouac">bivouac (la tente) ;</span></li>
+                  <li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="stages.help.end">fin d'étape sans bivouac (le drapeau : refuge, gîte, véhicule…).</span></li>
+                </ul>
+              </li>
+            </ol>
+            <p class="help-bubble__note" data-i18n="stages.help.note">L'étape suivante commence à ce point. Refaites-le pour chaque étape ; le dernier point de la trace termine la dernière.</p>
           </div>
           <p id="stages-empty" class="status" data-i18n="stages.empty" hidden></p>
           <ol id="stages-list" class="stages-list"></ol>

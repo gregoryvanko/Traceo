@@ -214,5 +214,13 @@
   "error.INVALID_POI_TYPE": "Unknown point type.",
   "places.elevation.field": "Elevation (m)",
   "places.elevation.hint": "Computed by BRouter (nearest path); correct it if needed. Moving the point recomputes it.",
-  "error.INVALID_ELEVATION": "Invalid elevation: a number between -500 and 9,000 m."
+  "error.INVALID_ELEVATION": "Invalid elevation: a number between -500 and 9,000 m.",
+  "stages.help": "How do I create a stage?",
+  "stages.help.title": "Create a stage",
+  "stages.help.step1": "Switch to edit mode with the pencil in the hike bar.",
+  "stages.help.step2": "Tap (or click) the track point where the stage should end.",
+  "stages.help.step3": "In its menu, turn it into:",
+  "stages.help.bivouac": "a bivouac (the tent);",
+  "stages.help.end": "a stage end without bivouac (the flag: hut, guesthouse, vehicle…).",
+  "stages.help.note": "The next stage starts at this point. Repeat for each stage; the last point of the track ends the last one."
 }

@@ -214,5 +214,13 @@
   "error.INVALID_POI_TYPE": "Type de point inconnu.",
   "places.elevation.field": "Altitude (m)",
   "places.elevation.hint": "Calculée par BRouter (sentier le plus proche) ; corrigez-la si besoin. Un déplacement la recalcule.",
-  "error.INVALID_ELEVATION": "Altitude invalide : un nombre entre -500 et 9 000 m."
+  "error.INVALID_ELEVATION": "Altitude invalide : un nombre entre -500 et 9 000 m.",
+  "stages.help": "Comment créer une étape ?",
+  "stages.help.title": "Créer une étape",
+  "stages.help.step1": "Passez en mode édition avec le crayon de la barre de la randonnée.",
+  "stages.help.step2": "Touchez (ou cliquez) le point de la trace où l'étape doit se terminer.",
+  "stages.help.step3": "Dans son menu, changez-le en :",
+  "stages.help.bivouac": "bivouac (la tente) ;",
+  "stages.help.end": "fin d'étape sans bivouac (le drapeau : refuge, gîte, véhicule…).",
+  "stages.help.note": "L'étape suivante commence à ce point. Refaites-le pour chaque étape ; le dernier point de la trace termine la dernière."
 }
