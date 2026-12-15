@@ -17,8 +17,7 @@ export const DESCRIPTION_MAX_LENGTH = 5000;
 // Visibilité (A-53, publication en phase B) : tout est privé en phase A.
 export const VISIBILITIES = Object.freeze(['private', 'public']);
 // Mode d'un segment (A-12, A-13) et état de son calcul (A-21, T-09).
-// 'gap' : saut entre deux étapes qui ne se suivent pas (voir public/js/stages.js).
-export const SEGMENT_MODES = Object.freeze(['routed', 'free', 'gap']);
+export const SEGMENT_MODES = Object.freeze(['routed', 'free']);
 export const SEGMENT_STATUSES = Object.freeze(['computed', 'not_found', 'pending']);
 // Types de POI, liste fermée (A-54).
 export const POI_TYPES = Object.freeze(['water', 'viewpoint', 'danger']);
