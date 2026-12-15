@@ -12,6 +12,7 @@
 // Un segment relie le point de passage i au point i + 1 : segments.length = waypoints.length - 1.
 
 import mongoose from 'mongoose';
+import { hikeOutline } from '../services/hike-outline.js';
 
 export const TITLE_MAX_LENGTH = 120;
 export const DESCRIPTION_MAX_LENGTH = 5000;
@@ -87,12 +88,35 @@ const hikeSchema = new mongoose.Schema(
       // Nombre d'étapes (A-45 : au moins une), recalculé à chaque enregistrement (lot 7).
       stageCount: { type: Number, default: 1 },
     },
+
+    // Contour (emprise + trace simplifiée), recalculé dès que les segments changent : traces des
+    // randonnées de la zone visible sur la carte (demande de Gregory, 15/12/2026). null sans trace.
+    // Jamais renvoyé par toFullJSON ; GET /api/hikes?bbox= en donne la trace simplifiée.
+    outline: {
+      type: new mongoose.Schema(
+        {
+          west: Number,
+          south: Number,
+          east: Number,
+          north: Number,
+          line: { type: [[Number]], default: undefined },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { collection: 'hikes', timestamps: true },
 );
 
 // Liste « Mes randonnées » : les plus récemment modifiées d'abord.
 hikeSchema.index({ owner: 1, updatedAt: -1 });
+// Traces de la zone visible : recherche par emprise.
+hikeSchema.index({ 'outline.south': 1, 'outline.north': 1 });
+
+hikeSchema.pre('save', function updateOutline() {
+  if (this.isNew || this.isModified('segments')) this.outline = hikeOutline(this.segments);
+});
 
 // Nombre d'étapes affiché : une randonnée sans coupure a une étape (A-45).
 function stageCount(hike) {
@@ -138,6 +162,16 @@ hikeSchema.methods.toFullJSON = function toFullJSON() {
     finalStage: { name: this.finalStage?.name ?? '', note: this.finalStage?.note ?? '' },
     bivouacs: (this.bivouacs ?? []).map((id) => id.toString()),
   };
+};
+
+// Randonnées enregistrées avant le contour : calculé au démarrage, sans toucher à updatedAt.
+hikeSchema.statics.backfillOutlines = async function backfillOutlines() {
+  let count = 0;
+  for await (const hike of this.find({ outline: { $exists: false } }).select('segments').cursor()) {
+    await this.updateOne({ _id: hike._id }, { $set: { outline: hikeOutline(hike.segments) } }, { timestamps: false });
+    count += 1;
+  }
+  return count;
 };
 
 export const Hike = mongoose.models.Hike ?? mongoose.model('Hike', hikeSchema);

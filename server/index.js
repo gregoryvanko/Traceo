@@ -64,6 +64,13 @@ async function main() {
   } catch {
     fatal('Impossible de créer les index des comptes et des randonnées dans MongoDB (vérifier les droits de MONGODB_URI).');
   }
+  // Contour des randonnées enregistrées avant son ajout (traces de la zone visible).
+  try {
+    const count = await Hike.backfillOutlines();
+    if (count > 0) logger.activity(ACTIVITIES.UPDATE, { details: { object: 'hike', part: 'outline', count } });
+  } catch (err) {
+    logger.error(err);
+  }
   try {
     const result = await ensureAdmin(config.admin);
     if (result !== 'unchanged') logger.activity(ACTIVITIES.ADMIN_SYNC, { details: { result } });

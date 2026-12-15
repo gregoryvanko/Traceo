@@ -4,6 +4,11 @@
 //   GET    /api/hikes?sort=           mes randonnées (forme courte). sort (tri au choix, décision de
 //                                     Gregory, 14/12/2026) : updated (défaut, modifiée le plus
 //                                     récemment d'abord), title (A → Z), distance (la plus longue d'abord)
+//   GET    /api/hikes?bbox=ouest,sud,est,nord  traces de la zone visible (demande de Gregory,
+//                                     15/12/2026) : mes randonnées, celles de TOUS pour l'admin, dont
+//                                     une partie passe dans la zone → { hikes: [{ id, title, owner,
+//                                     createdAt, line }], truncated }. line : trace simplifiée
+//                                     [[lon, lat]…]. Les plus anciennes d'abord ; au plus BBOX_LIMIT.
 //   POST   /api/hikes                 créer { title, description? } → 201
 //   GET    /api/hikes/:id             ouvrir (forme complète)
 //   PATCH  /api/hikes/:id             renommer / modifier { title?, description? }
@@ -24,7 +29,7 @@
 // Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
 // pas révéler son existence.
-// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK ; 404 HIKE_NOT_FOUND.
+// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK, INVALID_BBOX ; 404 HIKE_NOT_FOUND.
 // Forme complète : bivouacs = [{ id, name, lat, lon, owner, canMove, otherHikes }] (lot 7).
 
 import express, { Router } from 'express';
@@ -36,6 +41,11 @@ import { Bivouac } from '../models/bivouac.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
 import { moveInHikes } from '../services/bivouac-hikes.js';
+import { lineCrossesBbox } from '../services/hike-outline.js';
+import { readBbox } from './place-fields.js';
+
+// Au-delà, la réponse de la zone visible est tronquée (truncated: true).
+export const HIKES_BBOX_LIMIT = 200;
 
 // Tris de la liste. Le titre est comparé sans tenir compte de la casse ni des accents.
 export const SORTS = Object.freeze({
@@ -178,6 +188,7 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
     logger.activity(action, { req, details: { object: 'hike', hikeId: hike._id.toString(), ...extra } });
 
   router.get('/', async (req, res) => {
+    if (req.query.bbox !== undefined) return visibleHikes(req, res);
     const sortName = req.query.sort ?? 'updated';
     const order = typeof sortName === 'string' && Object.hasOwn(SORTS, sortName) ? SORTS[sortName] : null;
     if (!order) throw new ApiError(400, 'INVALID_SORT', `Tri inconnu (${Object.keys(SORTS).join(', ')})`);
@@ -188,6 +199,38 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
     const hikes = await query;
     res.json({ hikes: hikes.map((h) => h.toSummaryJSON()) });
   });
+
+  // Traces de la zone visible. L'emprise enregistrée trie grossièrement ; la trace simplifiée
+  // confirme qu'une partie passe vraiment dans la zone.
+  async function visibleHikes(req, res) {
+    const bbox = readBbox(req.query.bbox);
+    const filter = {
+      'outline.south': { $lte: bbox.north },
+      'outline.north': { $gte: bbox.south },
+      'outline.west': { $lte: bbox.east },
+      'outline.east': { $gte: bbox.west },
+    };
+    if (req.user.role !== 'admin') filter.owner = req.user.id;
+    const hikes = [];
+    let truncated = false;
+    const cursor = Hike.find(filter).select('title owner createdAt outline').sort({ createdAt: 1, _id: 1 }).cursor();
+    for await (const hike of cursor) {
+      if (!lineCrossesBbox(hike.outline?.line, bbox)) continue;
+      if (hikes.length === HIKES_BBOX_LIMIT) {
+        truncated = true;
+        break;
+      }
+      hikes.push({
+        id: hike._id.toString(),
+        title: hike.title,
+        owner: hike.owner.toString(),
+        createdAt: hike.createdAt,
+        line: hike.outline.line,
+      });
+    }
+    await cursor.close();
+    res.json({ hikes, truncated });
+  }
 
   router.post('/', async (req, res) => {
     const hike = await Hike.create({

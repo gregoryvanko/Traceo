@@ -81,7 +81,7 @@ const toPoint = (latlng) => {
 // getLanguage() : langue active (format des nombres du profil).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage, onFocusStage, places }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -693,6 +693,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     editing = on;
     closeMenu();
     renderTrack();
+    notifyState();
+  }
+
+  // Randonnée ouverte et mode édition, pour les traces de la zone visible (hike-traces.js).
+  function notifyState() {
+    onStateChange?.({ openId: hike?.id ?? null, editing });
   }
 
   $('track-edit').addEventListener('click', () => setEditing(!editing));
@@ -790,12 +796,14 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     $('track-toolbar').hidden = true;
     $('track-crosshair').hidden = true;
     crosshair = false;
+    notifyState();
     if (!silent) onClose?.();
   }
 
   return {
-    // fullHike : forme complète renvoyée par GET /api/hikes/:id.
-    async open(fullHike) {
+    // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: false : la carte ne bouge pas
+    // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
+    async open(fullHike, { fit: fitMap = true } = {}) {
       if (hike) await close({ silent: true });
       hike = { id: fullHike.id, title: fullHike.title };
       storeBivouacs(fullHike.bivouacs);
@@ -824,7 +832,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       dirty = false;
       $('track-toolbar').hidden = false;
       renderTrack();
-      fit();
+      if (fitMap) fit();
+      notifyState();
       processRoutes();
       if (snapped) scheduleSave();
     },

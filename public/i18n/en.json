@@ -158,6 +158,7 @@
   "places.layer.show": "Show my bivouacs and POIs",
   "places.layer.hide": "Hide my bivouacs and POIs",
   "places.truncated": "Too many bivouacs and POIs in this area: zoom in to see them all.",
+  "traces.truncated": "Too many hikes in this area: zoom in to see all their tracks.",
   "places.unnamed.bivouac": "Unnamed bivouac",
   "places.unnamed.water": "Water point",
   "places.unnamed.viewpoint": "Viewpoint",
