@@ -151,7 +151,18 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
         html: kindIcon(item.kind, 18),
         iconSize: size,
       });
-      const marker = L.marker([item.lat, item.lon], { icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0 });
+      // Fiche ouverte : son marqueur se glisse aussi (en plus du bouton « déplacer », choix de Gregory, 15/12/2026).
+      const marker = L.marker([item.lat, item.lon], {
+        icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
+        draggable: selected && !placing,
+      });
+      if (selected) {
+        marker.on('dragend', () => {
+          if (current?.data.id !== item.id) return;
+          const point = toPoint(marker.getLatLng());
+          savePlace({ lat: point.lat, lon: point.lon }, { moved: true });
+        });
+      }
       marker.on('click', (e) => {
         L.DomEvent.stop(e);
         if (placing) return;
@@ -265,6 +276,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
     $('place-hint').hidden = false;
     map.getContainer().classList.add('is-placing');
     onPlacing?.(true);
+    renderLayer();
   }
 
   function stopPlacing() {
@@ -272,6 +284,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
     $('place-hint').hidden = true;
     map.getContainer().classList.remove('is-placing');
     onPlacing?.(false);
+    renderLayer();
   }
 
   $('place-hint-close').addEventListener('click', () => stopPlacing());
@@ -405,7 +418,10 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
     const { kind, data } = current;
     const res = await api('PATCH', `/${pathOf(kind)}/${encodeURIComponent(data.id)}`, body);
     if (res.status === 401) return onUnauthorized();
-    if (!res.ok) return showError(errorKey(res.code));
+    if (!res.ok) {
+      if (moved) renderLayer(); // le marqueur glissé revient à sa place
+      return showError(errorKey(res.code));
+    }
     const next = res.data.bivouac ?? res.data.poi;
     if (current?.data.id === data.id) {
       current = { kind, data: next };

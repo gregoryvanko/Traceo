@@ -684,6 +684,7 @@ body.map-maximized .app-view .map-area { left: 0; }
    point de vue noir, danger orange (le rouge reste aux erreurs). */
 .place-marker { display: flex; align-items: center; justify-content: center; border: 2px solid var(--place-color); border-radius: 50%; background: rgb(255 255 255 / 0.92); color: var(--place-color); cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
 .place-marker svg { width: 62%; height: 62%; }
+.place-marker.is-selected.leaflet-marker-draggable { cursor: move; }
 .place-marker.is-selected { background: var(--place-color); color: #ffffff; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.9), 0 1px 4px rgb(0 0 0 / 0.4); }
 .place-marker--bivouac { --place-color: #1a56db; }
 .place-marker--water { --place-color: #0288d1; }
