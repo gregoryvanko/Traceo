@@ -153,7 +153,7 @@
   "stages.highlight": "Mettre l'étape en évidence",
   "error.BIVOUAC_NOT_FOUND": "Ce bivouac n'existe plus.",
   "error.INVALID_NAME": "Nom trop long (120 caractères au plus).",
-  "app.myPlaces": "Mes bivouacs",
+  "app.myPlaces": "Mes bivouacs et POI",
   "places.layer.show": "Afficher mes bivouacs et POI",
   "places.layer.hide": "Masquer mes bivouacs et POI",
   "places.truncated": "Trop de bivouacs et de POI dans cette zone : zoomez pour les voir tous.",
