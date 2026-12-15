@@ -215,7 +215,6 @@
   "error.INVALID_ATTRIBUTES": "Attributs invalides : la capacité doit être un nombre entier.",
   "error.INVALID_POI_TYPE": "Type de point inconnu.",
   "places.elevation.field": "Altitude (m)",
-  "places.elevation.hint": "Calculée par BRouter (sentier le plus proche) ; corrigez-la si besoin. Un déplacement la recalcule.",
   "error.INVALID_ELEVATION": "Altitude invalide : un nombre entre -500 et 9 000 m.",
   "stages.help": "Comment créer une étape ?",
   "stages.help.title": "Créer une étape",
