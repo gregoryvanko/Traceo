@@ -215,7 +215,6 @@
   "error.INVALID_ATTRIBUTES": "Invalid attributes: the capacity must be a whole number.",
   "error.INVALID_POI_TYPE": "Unknown point type.",
   "places.elevation.field": "Elevation (m)",
-  "places.elevation.hint": "Computed by BRouter (nearest path); correct it if needed. Moving the point recomputes it.",
   "error.INVALID_ELEVATION": "Invalid elevation: a number between -500 and 9,000 m.",
   "stages.help": "How do I create a stage?",
   "stages.help.title": "Create a stage",
