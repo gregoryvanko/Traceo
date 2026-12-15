@@ -10,7 +10,7 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **C-04** Avant le téléchargement, l'utilisateur voit la taille estimée. Pendant, une progression ; à la fin, une confirmation explicite « prête hors ligne ».
 - **C-05** Liste des randonnées hors ligne, avec espace occupé et possibilité de supprimer.
 - **C-06** Si la randonnée a été modifiée depuis sa mise hors ligne, l'utilisateur en est averti et peut mettre à jour.
-- **C-07** Photos des bivouacs incluses ou non, au choix de l'utilisateur (impact sur la taille).
+- **C-07** Photos des bivouacs et des POI incluses ou non, au choix de l'utilisateur (impact sur la taille).
 - **C-08** Le **fond vectoriel avec courbes de niveau** (voir la décision ci-dessous) arrive en **phase C1**. Il sert au hors ligne et peut aussi être **choisi en ligne** comme quatrième fond, à côté d'OSM standard, d'OpenTopoMap et du satellite (`A-04`) (décisions de Gregory, 12/12/2026).
 - **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026).
 
