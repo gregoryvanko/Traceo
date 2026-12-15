@@ -237,7 +237,7 @@ body.is-app .notice {
 .map-area { position: absolute; inset: 0; }
 .map { position: absolute; inset: 0; background: #e5e3df; }
 
-/* Recherche de lieux, en haut de la carte, à gauche des boutons de la carte (en haut à droite). */
+/* Recherche de lieux, en haut et au centre de la carte (les boutons de la carte sont en bas à droite). */
 .map-search {
   position: absolute;
   z-index: 1000;
@@ -263,10 +263,18 @@ body.is-app .notice {
 /* Boutons à icône (règle de Gregory, 14/12/2026 : icônes plutôt que texte ; libellé en aria-label + title). */
 .button--icon { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; padding-left: var(--space-2); padding-right: var(--space-2); }
 .button--icon svg { display: block; }
-/* Boutons de la carte (zoom, position, plein écran, choix du fond) en haut à droite (demande de
-   Gregory, 14/12/2026). Le choix du fond déplié passe au-dessus de la recherche et de ses résultats
-   (même niveau 1000, mais la recherche vient après). */
-.leaflet-top.leaflet-right { z-index: 1001; }
+/* Boutons de la carte (zoom, position, plein écran, choix du fond) en bas à droite, au-dessus de
+   l'attribution (demande de Gregory, 15/12/2026). Ordre fixe, de haut en bas : zoom, position,
+   plein écran, fonds, attribution. Sur téléphone, la barre de la randonnée et le tiroir peuvent
+   les recouvrir (accepté par Gregory) ; sur iPad et ordinateur, la barre leur laisse la place
+   (--map-controls-space). */
+:root { --map-controls-space: 3.5rem; }
+.leaflet-bottom.leaflet-right { display: flex; flex-direction: column; align-items: flex-end; }
+.leaflet-bottom.leaflet-right .leaflet-control-zoom { order: 1; }
+.leaflet-bottom.leaflet-right .map-control--locate { order: 2; }
+.leaflet-bottom.leaflet-right .map-control--fullscreen { order: 3; }
+.leaflet-bottom.leaflet-right .leaflet-control-layers { order: 4; }
+.leaflet-bottom.leaflet-right .leaflet-control-attribution { order: 5; }
 .search-message, .search-results {
   margin: var(--space-1) 0 0;
   border: 1px solid var(--color-border);
@@ -368,7 +376,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
 .app-panel .banner { margin-bottom: var(--space-3); }
 /* Panneau ouvert sur grand écran : la carte reste pleine largeur, la recherche se décale à droite
-   du panneau (les boutons de la carte, en haut à droite, ne bougent pas). */
+   du panneau (les boutons de la carte, en bas à droite, ne bougent pas). */
 @media (min-width: 48rem) {
   .app-view.panel-open .map-search { left: calc(var(--panel-width) + var(--panel-gap) + var(--space-2)); }
 }
@@ -385,7 +393,7 @@ body.map-maximized .app-view .map-area { left: 0; }
     max-height: 60%;
     transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom)));
   }
-  .map-search { left: var(--space-2); right: 3.5rem; }
+  .map-search { left: var(--space-2); right: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-panel { transition: none; }
@@ -816,11 +824,15 @@ body.map-maximized .app-view .map-area { left: 0; }
    la carte qu'il ne couvre pas. */
 .track-toolbar.has-profile { width: min(48rem, calc(100% - 2 * var(--space-2))); }
 @media (min-width: 48rem) {
+  /* iPad et ordinateur : la barre, centrée, laisse libre la colonne des boutons de la carte (en bas
+     à droite), autant à gauche qu'à droite pour rester centrée. */
+  .track-toolbar { max-width: calc(100% - 2 * var(--map-controls-space)); }
+  .track-toolbar.has-profile { width: min(48rem, calc(100% - 2 * var(--map-controls-space))); }
   .app-view.panel-open .track-toolbar {
     left: calc(50% + (var(--panel-width) + var(--panel-gap)) / 2);
-    max-width: calc(100% - var(--panel-width) - var(--panel-gap) - 2 * var(--space-2));
+    max-width: calc(100% - var(--panel-width) - var(--panel-gap) - 2 * var(--map-controls-space));
   }
-  .app-view.panel-open .track-toolbar.has-profile { width: min(48rem, calc(100% - var(--panel-width) - var(--panel-gap) - 2 * var(--space-2))); }
+  .app-view.panel-open .track-toolbar.has-profile { width: min(48rem, calc(100% - var(--panel-width) - var(--panel-gap) - 2 * var(--map-controls-space))); }
 }
 /* Téléphone : le titre cède la place pour que × titre étapes profil ✓ tiennent sur une ligne. */
 @media (max-width: 47.99rem) {
