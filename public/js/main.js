@@ -221,6 +221,10 @@ function openHike(hike) {
     onFocusStage: (index) => {
       if (index !== null && window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
     },
+    // Nouvelle étape : sur téléphone, le tiroir se referme pour laisser toucher la carte.
+    onAwaitMapPoint: () => {
+      if (window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
+    },
   });
   showPanelView('hikes');
   setPanelOpen(false);

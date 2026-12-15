@@ -133,6 +133,7 @@ test('historique limité au nombre d\'états demandé', () => {
 // ---- Étapes (lot 7) ---------------------------------------------------------------------------
 
 import { listStages, stagesWithStats, stageCount } from '../public/js/stages.js';
+import { buildProfile, haversine, profileStats } from '../public/js/track-stats.js';
 
 test('arrêts : seuls ceux des points du milieu coupent la randonnée (A-41, A-45)', () => {
   let t = build(A, B, C, D);
@@ -203,4 +204,77 @@ test('statistiques par étape : leur somme fait la trace entière (A-42, A-44)',
   // Déplacer la coupure (le point) change les deux étapes.
   const moved = stagesWithStats(M.setStop(t, 2, null) && M.setStop(M.setStop(t, 2, null), 1, 'end'));
   assert.deepEqual(moved.map((s) => s.stats.ascent), [100, 150]);
+});
+
+test('nouvelle étape : le dernier point devient une fin d\'étape, le point ajouté est le départ, après un saut', () => {
+  let t = M.setStageMeta(build(A, B), 0, { name: 'J1', note: 'n1' });
+  t = M.addPointNewStage(t, C, { name: 'J2', note: 'n2' });
+  assert.deepEqual(pts(t), [A, B, C]);
+  assert.equal(t.waypoints[1].stop, 'end');
+  assert.equal(t.segments[1].mode, 'gap');
+  assert.equal(M.pendingSegments(t).length, 1); // seul A-B attend BRouter, pas le saut
+  assert.deepEqual(M.stageMetas(t), [{ name: 'J1', note: 'n1' }, { name: 'J2', note: 'n2' }]);
+  // Le point suivant prolonge la nouvelle étape sans la renommer.
+  t = M.addPoint(t, D, 'free');
+  assert.deepEqual(M.stageMetas(t), [{ name: 'J1', note: 'n1' }, { name: 'J2', note: 'n2' }]);
+  assert.deepEqual(listStages(t).map((s) => [s.startWaypoint, s.endWaypoint]), [[0, 1], [2, 3]]);
+  assert.equal(stageCount(t.waypoints, t.segments), 2);
+});
+
+test('saut : aucune distance, marche d\'altitude hors D+ / D-', () => {
+  const t = {
+    waypoints: [A, B, C, D].map((p) => ({ ...p, stop: null })),
+    segments: [
+      { mode: 'free', status: 'computed', coordinates: [[5, 50, 100], [5, 50.1, 200]] },
+      { mode: 'gap', status: 'computed', coordinates: [[5, 50.1], [5.1, 50.1]] },
+      { mode: 'free', status: 'computed', coordinates: [[5.1, 50.1, 1000], [5.1, 50.2, 1100]] },
+    ],
+  };
+  const prof = buildProfile(t.segments);
+  const one = haversine([5, 50], [5, 50.1]);
+  const two = haversine([5.1, 50.1], [5.1, 50.2]);
+  assert.equal(prof.points.length, 4);
+  assert.equal(prof.points[2].distance, prof.points[1].distance);
+  assert.equal(prof.points[2].jump, true);
+  const all = profileStats(prof);
+  assert.equal(all.distance, Math.round(one + two));
+  assert.equal(all.ascent, 200); // 100 + 100, pas la marche de 800 m
+  assert.equal(all.descent, 0);
+  const stages = stagesWithStats(t);
+  assert.deepEqual(stages.map((s) => s.stats.distance), [Math.round(one), Math.round(two)]);
+  assert.deepEqual(stages.map((s) => s.stats.ascent), [100, 100]);
+});
+
+test('saut : supprimer un voisin garde la coupure, relier la rejoint, inverser garde le nombre d\'étapes', () => {
+  let t = M.addPoint(M.addPointNewStage(build(A, B), C, { name: 'J2', note: '' }), D, 'free');
+  assert.equal(M.insertPoint(t, 1, { lat: 50.1, lon: 5.05 }), t);
+  const removed = M.removePoint(t, 2);
+  assert.equal(removed.segments[1].mode, 'gap');
+  assert.equal(stageCount(removed.waypoints, removed.segments), 2);
+  const reversed = M.reverse(t);
+  assert.equal(stageCount(reversed.waypoints, reversed.segments), 2);
+  assert.deepEqual(M.stageMetas(reversed).map((m) => m.name), ['J2', '']);
+  // Relier : la fin d'étape reste (coupure), mais il y a un chemin.
+  const joined = M.setSegmentMode(t, 1, 'routed');
+  assert.equal(joined.segments[1].mode, 'routed');
+  assert.equal(stageCount(joined.waypoints, joined.segments), 2);
+  // Le point avant le saut redevenu simple : la coupure (et le nom de l'étape) restent.
+  t = M.setStageMeta(t, 0, { name: 'J1', note: '' });
+  const plain = M.setStop(t, 1, null);
+  assert.deepEqual(M.stageMetas(plain).map((m) => m.name), ['J1', 'J2']);
+});
+
+test('nouvelle étape : un dernier point déjà bivouac le reste', () => {
+  let t = build(A, B);
+  t = M.setStop(t, 1, 'bivouac', 'tmp-1');
+  t = M.addPointNewStage(t, C, { name: 'J2', note: '' });
+  assert.equal(t.waypoints[1].stop, 'bivouac');
+  assert.equal(t.waypoints[1].bivouac, 'tmp-1');
+  assert.deepEqual(M.stageMetas(t).map((m) => m.name), ['', 'J2']);
+});
+
+test('nouvelle étape : le départ peut être un bivouac (il ne coupe pas, l\'étape garde son nom)', () => {
+  const t = M.addPointNewStage(build(A, B), { ...C, stop: 'bivouac', bivouac: 'b1' }, { name: 'J2', note: 'x' });
+  assert.equal(stageCount(t.waypoints, t.segments), 2);
+  assert.deepEqual(M.stageMetas(t)[1], { name: 'J2', note: 'x' });
 });

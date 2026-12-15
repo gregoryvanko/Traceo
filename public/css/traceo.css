@@ -627,6 +627,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Trace : un trait par segment. */
 .track-seg { stroke: #1a56db; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .track-seg--free { stroke-dasharray: 2 9; stroke-width: 5; }                  /* ligne droite choisie */
+.track-seg--gap { stroke: #6b7280; stroke-width: 2; stroke-dasharray: 1 7; opacity: 0.8; } /* saut entre deux étapes : pas de chemin */
 .track-seg--pending { stroke: #6b7280; stroke-dasharray: 8 8; stroke-width: 4; } /* en attente de calcul */
 .track-seg--not-found { stroke: #c62828; stroke-dasharray: 2 9; stroke-width: 5; } /* aucun chemin (A-21) */
 .track-hit { stroke: #000; cursor: copy; }
@@ -689,6 +690,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Liste des étapes dans le panneau. */
 .stages-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
 .stages-head__hike { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stages-head__new { margin-left: auto; flex: none; }
 .stages-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .stage-card { display: flex; align-items: flex-start; border: 1px solid var(--color-border); border-radius: var(--radius); background: rgb(255 255 255 / 0.85); }
 .stage-card.is-selected { border-color: var(--color-blue); box-shadow: 0 0 0 1px var(--color-blue); }
