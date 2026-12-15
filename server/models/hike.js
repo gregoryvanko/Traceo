@@ -2,7 +2,7 @@
 //
 // Le lot 4 pose la structure complète ; les lots suivants la remplissent :
 //   - points de passage et segments : lot 5 (construction de la trace) ;
-//   - statistiques (distance, D+, D-) : lot 6 ;
+//   - statistiques (distance, D+, D-, altitudes min et max) : lot 6 ;
 //   - étapes : lot 7 ; POI : lot 8 ; photos : lot 9.
 // Les bivouacs sont dans une collection séparée (server/models/bivouac.js, décision de Gregory,
 // 14/12/2026) : la randonnée liste ceux qu'elle utilise (bivouacs) et une étape désigne le sien.
@@ -71,11 +71,15 @@ const hikeSchema = new mongoose.Schema(
     // Bivouacs utilisés par la randonnée (collection « bivouacs »), partagés avec ses copies.
     bivouacs: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Bivouac' }], default: [], index: true },
 
-    // Statistiques gardées avec la randonnée pour la liste (A-70), recalculées au lot 6.
+    // Statistiques gardées avec la randonnée pour la liste (A-70), recalculées à chaque enregistrement
+    // de la trace (lot 6, public/js/track-stats.js).
     stats: {
       distance: { type: Number, default: 0 }, // mètres
       ascent: { type: Number, default: 0 }, // mètres
       descent: { type: Number, default: 0 }, // mètres
+      // Altitudes extrêmes (A-34), null tant que la trace n'a aucune altitude.
+      minElevation: { type: Number, default: null },
+      maxElevation: { type: Number, default: null },
     },
   },
   { collection: 'hikes', timestamps: true },
@@ -113,6 +117,8 @@ hikeSchema.methods.toFullJSON = function toFullJSON() {
   return {
     ...this.toSummaryJSON(),
     owner: this.owner.toString(),
+    minElevation: this.stats?.minElevation ?? null,
+    maxElevation: this.stats?.maxElevation ?? null,
     description: this.description,
     waypoints: plain(this.waypoints),
     segments: plain(this.segments),

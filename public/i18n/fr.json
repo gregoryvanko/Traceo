@@ -123,5 +123,14 @@
   "hikes.open": "Ouvrir sur la carte",
   "track.tooLarge": "Cette trace ne peut pas être enregistrée : elle dépasse la taille maximale (500 points de passage, environ 1 000 km). Annulez ou supprimez des points.",
   "track.crosshair.show": "Afficher le réticule pour placer un point précisément",
-  "track.crosshair.hide": "Masquer le réticule"
+  "track.crosshair.hide": "Masquer le réticule",
+  "profile.label": "Profil altimétrique",
+  "profile.show": "Afficher le profil",
+  "profile.hide": "Masquer le profil",
+  "profile.distance": "Distance",
+  "profile.ascent": "Dénivelé positif",
+  "profile.descent": "Dénivelé négatif",
+  "profile.range": "Altitudes minimale et maximale",
+  "profile.rangeValue": "{min} – {max} m",
+  "profile.noElevation": "Pas d'altitude : la trace ne contient que des lignes droites."
 }

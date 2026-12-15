@@ -39,7 +39,7 @@
 | 6 | Édition de trace | **Un plugin Leaflet** : **Leaflet.Editable** (choisi le 14/12/2026, voir section 3). |
 | 7 | Métadonnées des photos | Traitement **côté serveur** (ex. `sharp` pour retirer les métadonnées, `exifr` pour lire la position GPS). |
 | 8 | Environnement de dev | **docker-compose local** (MongoDB, BRouter avec une petite région, capture d'e-mails). |
-| 9 | Source d'altitude | **API Open-Meteo Elevation** (Copernicus GLO-90, maille 90 m), appelée par le backend ; attribution Copernicus + Open-Meteo (CC-BY 4.0) ; à ajouter aux CGU, à la politique de confidentialité et aux services externes de CLAUDE.md. |
+| 9 | Source d'altitude | ~~API Open-Meteo Elevation~~ Remplacée le 15/12/2026 (décision de Gregory) : **BRouter seul**, points sans altitude interpolés (A-35), D+ avec seuil de 5 m (A-36). |
 | 10 | Stockage des photos | **Dans MongoDB**. |
 | 11 | Bouton « carte sans compte » (LP-20) | **Repoussé en phase B** (avec le bouton recherche LP-22). |
 | 12 | Même randonnée sur deux appareils | **Le dernier enregistrement gagne.** |
@@ -107,7 +107,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 
 ### Lot 6 : profil altimétrique et statistiques
 - Distance, D+/D-, altitudes min/max, totales (A-30, A-31, A-34) ; profil interactif lié à la carte, au survol et au doigt (A-32, A-25).
-- Profil avec **Chart.js**. Altitudes : celles de BRouter sur les segments routés ; **API externe d'altitude** via le backend pour les segments libres et les GPX sans altitude (décision 9 : Open-Meteo, par lots de 100 points ; limite gratuite 10 000 appels/jour à surveiller ; profil lissé en montagne à cause de la maille de 90 m, accepté). Prévoir le cas « service d'altitude indisponible » (profil incomplet signalé).
+- Profil avec **Chart.js**. Altitudes : celles de BRouter seulement ; les points sans altitude sont interpolés (A-35, décision de Gregory, 15/12/2026, qui remplace Open-Meteo). D+ / D- avec un seuil de 5 m (A-36). La position de l'utilisateur sur le profil (C-13) reste en phase C1 (décision de Gregory, 15/12/2026).
 - *Dépend de* : lot 5.
 - *Testable* : calculs unitaires sur des traces connues (distance et D+ comparés à une référence) ; synchronisation profil ↔ carte à la main.
 
@@ -117,7 +117,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - *Testable* : déplacer une coupure met à jour les stats des deux étapes ; randonnée d'un jour = une étape sans bivouac.
 
 ### Lot 8 : bivouacs et POI
-- Placer un bivouac, avertissement non bloquant au-delà de 100 m de la trace (A-50), attributs fermés + remarques, altitude automatique via l'API d'altitude (A-51), POI eau / point de vue / danger (A-54). Couleurs propres sur la carte (T-13). Écran **« Mes bivouacs »** : voir, modifier et supprimer ses bivouacs, y compris ceux qu'aucune randonnée n'utilise plus (A-55, décision de Gregory, 14/12/2026).
+- Placer un bivouac, avertissement non bloquant au-delà de 100 m de la trace (A-50), attributs fermés + remarques, altitude automatique (A-51, source à trancher : Open-Meteo abandonné), POI eau / point de vue / danger (A-54). Couleurs propres sur la carte (T-13). Écran **« Mes bivouacs »** : voir, modifier et supprimer ses bivouacs, y compris ceux qu'aucune randonnée n'utilise plus (A-55, décision de Gregory, 14/12/2026).
 - *Dépend de* : lot 5 (et 7 pour le lien coupure ↔ bivouac).
 - *Testable* : calcul de distance à la trace (test unitaire) ; avertissement à 120 m, pas à 80 m.
 

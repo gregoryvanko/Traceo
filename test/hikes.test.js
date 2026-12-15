@@ -256,7 +256,7 @@ const TRACK = {
   ],
 };
 
-test('enregistrer la trace : géométrie gardée, distance recalculée, dernier enregistrement gagne', { skip }, async () => {
+test('enregistrer la trace : géométrie gardée, statistiques recalculées, dernier enregistrement gagne', { skip }, async () => {
   const token = await signup('traceur');
   const { id } = (await create(token, { title: 'Ardennes' })).body.hike;
 
@@ -267,11 +267,17 @@ test('enregistrer la trace : géométrie gardée, distance recalculée, dernier 
   // 0,01° de latitude ≈ 1 112 m ; 0,01° de longitude à 50° N ≈ 715 m.
   assert.ok(Math.abs(saved.body.hike.distance - 1827) <= 3, `distance ${saved.body.hike.distance}`);
   assert.ok(logs.some((l) => l.type === 'activity' && l.action === 'update' && l.details?.part === 'track'));
+  // Lot 6 : D+ (seuil de 5 m), D- et altitudes extrêmes ; la ligne droite reprend la dernière altitude.
+  assert.deepEqual(
+    [saved.body.hike.ascent, saved.body.hike.descent, saved.body.hike.minElevation, saved.body.hike.maxElevation],
+    [20, 0, 300, 320],
+  );
 
   // Dernier enregistrement gagne (décision 12) : pas de contrôle de version.
   const emptied = await call('PUT', `/hikes/${id}/track`, { token, body: { waypoints: [], segments: [] } });
   assert.equal(emptied.status, 200);
   assert.equal(emptied.body.hike.distance, 0);
+  assert.deepEqual([emptied.body.hike.ascent, emptied.body.hike.minElevation], [0, null]);
 });
 
 test('enregistrer la trace : refus des données incohérentes et des autres utilisateurs', { skip }, async () => {
