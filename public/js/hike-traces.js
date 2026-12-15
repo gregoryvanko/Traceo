@@ -8,9 +8,11 @@
 //     la plus ancienne créée), une seule fois : après ×, rien ne se rouvre avant de repasser sous
 //     le zoom 12 ; rien ne s'ouvre pendant l'édition ;
 //   - les autres traces restent visibles et touchables quand une randonnée est ouverte.
-// Choix de Claude (à valider) : traces en noir translucide sous la trace ouverte (bleue), bleues
-// au survol, titre en info-bulle ; en édition, elles restent visibles mais ne se touchent plus
-// (le toucher ajoute un point, comme ailleurs sur la carte).
+// Validé par Gregory (15/12/2026) : traces en noir translucide sous la trace ouverte (bleue),
+// bleues au survol, titre en info-bulle ; en édition, elles restent visibles mais ne se touchent
+// plus (le toucher ajoute un point, comme ailleurs sur la carte). L'ouverture automatique referme
+// le panneau comme une ouverture depuis la liste, sauf qu'elle attend tant que « Mes bivouacs et
+// POI » est affiché.
 // Au lancement de l'application, rien ne s'ouvre tout seul, même si la carte reprend une vue au
 // zoom 12 ou plus : l'ouverture automatique attend le passage du zoom 12 (décision de Gregory,
 // 15/12/2026 ; « Mes randonnées » reste l'écran d'arrivée, LP-12).
@@ -28,7 +30,8 @@ const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 // mapView : carte (map.js). onOpen(id) : ouvrir la randonnée sans recadrer. onUnauthorized() :
 // jeton refusé. onMessage(key) : message global. isBusy() : vrai si un toucher de la carte sert à
 // autre chose (placer un bivouac ou un POI).
-export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, isBusy = () => false }) {
+// holdAutoOpen() : vrai si l'ouverture automatique doit attendre (« Mes bivouacs et POI » affiché).
+export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, isBusy = () => false, holdAutoOpen = () => false }) {
   const { map } = mapView;
   // Sous la trace ouverte (overlayPane, 400) et les marqueurs, au-dessus des fonds.
   map.createPane(PANE).style.zIndex = 390;
@@ -91,7 +94,8 @@ export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, is
   }
 
   function autoOpen() {
-    if (!armed || openId || editing || isBusy() || items.length === 0) return;
+    // Retenue (Mes bivouacs et POI affiché) : reste armée, et partira au prochain déplacement.
+    if (!armed || openId || editing || isBusy() || holdAutoOpen() || items.length === 0) return;
     armed = false;
     const first = items.reduce((a, b) => (seen.get(b.id) < seen.get(a.id) ? b : a));
     onOpen(first.id);

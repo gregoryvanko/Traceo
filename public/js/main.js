@@ -144,6 +144,9 @@ function ensureMap() {
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     isBusy: () => places?.takesMapClick() ?? false,
+    // Pas d'ouverture automatique pendant qu'on consulte « Mes bivouacs et POI » (décision de
+    // Gregory, 15/12/2026) : elle refermerait le panneau.
+    holdAutoOpen: () => panelView === 'places' && $('view-app').classList.contains('panel-open'),
   });
   return undefined;
 }
