@@ -114,6 +114,8 @@
   "track.point.toFree": "Make the segment leading to this point a straight line",
   "track.point.delete": "Delete this point",
   "track.segment.insert": "Insert a point here",
+  "track.segment.gapToRouted": "Join the two stages along trails",
+  "track.segment.gapToFree": "Join the two stages with a straight line",
   "track.segment.toRouted": "Route this segment along trails",
   "track.segment.toFree": "Make this segment a straight line",
   "track.save.saving": "Saving…",
@@ -155,7 +157,7 @@
   "stages.note": "Note (optional)",
   "stages.bivouacName": "Bivouac name (shared with the hikes that use it)",
   "stages.new": "New stage",
-  "stages.new.pending": "Tap the map to place the first point of the new stage.",
+  "stages.new.pending": "Tap the map to place the start of the new stage.",
   "stages.new.needTrack": "Draw at least two points before adding a stage.",
   "stages.highlight": "Highlight this stage",
   "error.BIVOUAC_NOT_FOUND": "This bivouac no longer exists."

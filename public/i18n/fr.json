@@ -114,6 +114,8 @@
   "track.point.toFree": "Passer en ligne droite le segment qui arrive à ce point",
   "track.point.delete": "Supprimer ce point",
   "track.segment.insert": "Insérer un point ici",
+  "track.segment.gapToRouted": "Relier les deux étapes par les sentiers",
+  "track.segment.gapToFree": "Relier les deux étapes en ligne droite",
   "track.segment.toRouted": "Passer ce segment sur les sentiers",
   "track.segment.toFree": "Passer ce segment en ligne droite",
   "track.save.saving": "Enregistrement…",
@@ -155,7 +157,7 @@
   "stages.note": "Note (facultative)",
   "stages.bivouacName": "Nom du bivouac (partagé avec les randonnées qui l'utilisent)",
   "stages.new": "Nouvelle étape",
-  "stages.new.pending": "Touchez la carte pour placer le premier point de la nouvelle étape.",
+  "stages.new.pending": "Touchez la carte pour placer le départ de la nouvelle étape.",
   "stages.new.needTrack": "Tracez au moins deux points avant d'ajouter une étape.",
   "stages.highlight": "Mettre l'étape en évidence",
   "error.BIVOUAC_NOT_FOUND": "Ce bivouac n'existe plus."

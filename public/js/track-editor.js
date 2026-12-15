@@ -178,6 +178,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   // ---- Rendu --------------------------------------------------------------------------------
 
   function segmentClass(seg) {
+    if (seg.mode === Track.GAP) return 'track-seg track-seg--gap';
     if (seg.status === 'not_found') return 'track-seg track-seg--not-found';
     if (seg.status === 'pending') return 'track-seg track-seg--pending';
     return seg.mode === 'free' ? 'track-seg track-seg--free' : 'track-seg';
@@ -193,7 +194,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       // Trait large et transparent pour toucher la trace facilement (A-24), en mode édition.
       if (editing) {
         const hit = L.polyline(latlngs, { className: 'track-hit', weight: isCoarsePointer() ? 28 : 16, opacity: 0, bubblingMouseEvents: false });
-        hit.on('mousedown', (e) => onSegmentPress(e, index));
+        // Un saut n'a pas de chemin : pas d'insertion de point en tirant dessus.
+        if (seg.mode !== Track.GAP) hit.on('mousedown', (e) => onSegmentPress(e, index));
         hit.on('click', (e) => onSegmentClick(e, index));
         hit.addTo(trackLayer);
       }
@@ -204,6 +206,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       const end = waypoints[waypoints.length - 1];
       L.circleMarker([start.lat, start.lon], { radius: 7, className: 'track-end track-end--start', interactive: false }).addTo(endsLayer);
       if (waypoints.length > 1) L.circleMarker([end.lat, end.lon], { radius: 7, className: 'track-end track-end--finish', interactive: false }).addTo(endsLayer);
+      // Départ d'une étape après un saut : marqué comme le départ de la randonnée.
+      segments.forEach((seg, i) => {
+        const w = waypoints[i + 1];
+        if (seg.mode === Track.GAP && w && !w.stop) L.circleMarker([w.lat, w.lon], { radius: 7, className: 'track-end track-end--start', interactive: false }).addTo(endsLayer);
+      });
       waypoints.forEach((w) => {
         if (!w.stop) return;
         const icon = L.divIcon({ className: `track-stop track-stop--${w.stop}`, html: ICONS[w.stop], iconSize: [28, 28] });
@@ -261,8 +268,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   }
 
   // Nouvelle étape (demande de Gregory, 15/12/2026) : nom et note choisis d'abord ; le prochain point
-  // ajouté à la fin (toucher la carte, réticule, un de mes bivouacs) ouvre l'étape. Le point qui
-  // termine la trace devient une fin d'étape sans bivouac s'il n'a pas déjà un arrêt.
+  // ajouté à la fin (toucher la carte, réticule, un de mes bivouacs) est le DÉPART de l'étape, sans
+  // chemin depuis la précédente (saut : la trace n'est pas continue). Le point qui termine la trace
+  // devient une fin d'étape sans bivouac s'il n'a pas déjà un arrêt.
   function startNewStage(meta) {
     if (!hike || current().waypoints.length < 2) return;
     if (!editing) setEditing(true);
@@ -282,7 +290,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     if (!pendingStage) return commit(Track.addPoint(current(), point, defaultMode));
     const meta = pendingStage;
     cancelNewStage();
-    return commit(Track.addPointNewStage(current(), point, defaultMode, meta));
+    return commit(Track.addPointNewStage(current(), point, meta));
   }
 
   // A-43 : nom et note de l'étape (annulables) ; nom du bivouac enregistré à part (PATCH), car un
@@ -636,6 +644,15 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   function openSegmentMenu(index, latlng) {
     const seg = current().segments[index];
+    if (seg.mode === Track.GAP) {
+      // Saut entre deux étapes : on peut le remplacer par un chemin (les étapes restent coupées si
+      // le point d'avant porte un arrêt).
+      openMenu(latlng, [
+        menuButton('routed', 'track.segment.gapToRouted', () => commit(Track.setSegmentMode(current(), index, 'routed'))),
+        menuButton('free', 'track.segment.gapToFree', () => commit(Track.setSegmentMode(current(), index, 'free'))),
+      ]);
+      return;
+    }
     const other = seg.mode === 'routed' ? 'free' : 'routed';
     const buttons = [
       menuButton('insert', 'track.segment.insert', () => commit(Track.insertPoint(current(), index, toPoint(latlng)))),

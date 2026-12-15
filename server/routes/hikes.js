@@ -221,7 +221,7 @@ export function hikesRouter({ logger }) {
     hike.waypoints = waypoints;
     hike.segments = segments;
     hike.finalStage = finalStage;
-    hike.stats = { ...trackStats(segments), stageCount: stageCount(waypoints) };
+    hike.stats = { ...trackStats(segments), stageCount: stageCount(waypoints, segments) };
     await hike.save();
     await cleanBivouacs(removed, req.user);
     activity(req, ACTIVITIES.UPDATE, hike, { part: 'track' });
