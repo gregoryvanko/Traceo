@@ -93,8 +93,9 @@ function storeBaseLayer(id) {
   }
 }
 
-// Bouton de carte simple (même aspect que les boutons de zoom de Leaflet).
-function mapButton({ className, onClick }) {
+// Bouton de carte simple (même aspect que les boutons de zoom de Leaflet). html : icône SVG
+// (facultative ; sinon l'icône vient du CSS).
+function mapButton({ className, onClick, html }) {
   const Control = L.Control.extend({
     options: { position: 'topright' },
     onAdd() {
@@ -102,6 +103,7 @@ function mapButton({ className, onClick }) {
       const button = L.DomUtil.create('a', `map-button ${className}`, bar);
       button.href = '#';
       button.setAttribute('role', 'button');
+      if (html) button.innerHTML = html;
       L.DomEvent.disableClickPropagation(bar);
       L.DomEvent.on(button, 'click', (event) => {
         L.DomEvent.preventDefault(event);
@@ -139,11 +141,17 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
   layers[currentLayer].addTo(map);
 
   let layersControl = null;
+  const extraButtons = []; // boutons ajoutés par addButton, toujours sous le sélecteur de fonds
   function buildLayersControl() {
     layersControl?.remove();
     const entries = {};
     for (const [id, def] of Object.entries(BASE_LAYERS)) entries[t(def.labelKey)] = layers[id];
     layersControl = L.control.layers(entries, null, { position: 'topright', collapsed: true }).addTo(map);
+    for (const button of extraButtons) {
+      const wasHidden = button.getContainer()?.hidden;
+      button.remove().addTo(map);
+      button.getContainer().hidden = Boolean(wasHidden);
+    }
   }
   map.on('baselayerchange', (event) => {
     const id = Object.keys(layers).find((key) => layers[key] === event.layer);
@@ -238,6 +246,13 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     relocalize,
     showPlace,
     clearPlace,
+    centerOn,
+    // Bouton supplémentaire, sous les autres (lot 8 : afficher / cacher mes bivouacs et POI).
+    addButton(options) {
+      const button = mapButton(options).addTo(map);
+      extraButtons.push(button);
+      return button;
+    },
     center() {
       const { lat, lng } = map.getCenter().wrap();
       return { lat, lon: lng };

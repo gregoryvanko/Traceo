@@ -118,9 +118,9 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - *Testable* : déplacer une coupure met à jour les stats des deux étapes ; randonnée d'un jour = une étape sans bivouac.
 
 ### Lot 8 : bivouacs et POI
-- Bivouac isolé (A-57), placer un bivouac, avertissement non bloquant au-delà de 100 m de la trace (A-50), attributs fermés + remarques, altitude automatique (A-51, source à trancher : Open-Meteo abandonné), POI eau / point de vue / danger (A-54). Couleurs propres sur la carte (T-13). Écran **« Mes bivouacs »** : voir, modifier et supprimer ses bivouacs, y compris ceux qu'aucune randonnée n'utilise plus (A-55, décision de Gregory, 14/12/2026).
+- Bivouac isolé (A-57), attributs fermés + remarques, altitude automatique par **BRouter** (A-51), POI eau / point de vue / danger **indépendants des randonnées et privés** (A-54). Couleurs propres sur la carte (T-13). Bivouacs et POI **toujours** affichés sur la zone visible, bouton pour les cacher (A-56). Écran **« Mes bivouacs »** : liste dans le panneau, bivouacs et POI filtrables par type, fiche pour voir, modifier, déplacer et supprimer, y compris ceux qu'aucune randonnée n'utilise plus (A-55) ; création par « + », type, toucher la carte (décisions de Gregory, 14/12 et 15/12/2026). Règle des 100 m **retirée** (A-50, décision de Gregory, 15/12/2026).
 - *Dépend de* : lot 5 (et 7 pour le lien coupure ↔ bivouac).
-- *Testable* : calcul de distance à la trace (test unitaire) ; avertissement à 120 m, pas à 80 m.
+- *Testable* : altitude demandée à BRouter (simulé) et bivouac enregistré quand BRouter est coupé ; bivouac supprimé → fin d'étape dans ses randonnées ; bivouac déplacé → suivi par toutes ses randonnées.
 
 ### Lot 9 : photos
 - Envoi pour **bivouac et POI** seulement, pas pour une randonnée (décision de Gregory, 15/12/2026) : JPEG/PNG, 5 Mo, `MAX_PHOTOS`, retrait de toutes les métadonnées sauf GPS conservé s'il est à moins de 100 m du bivouac ou du POI, stockage **dans MongoDB** (GridFS, ou champ binaire puisque 5 Mo < 16 Mo, limite d'un document), traitement côté serveur (décision 7), suppression avec leur contenu.

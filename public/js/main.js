@@ -10,6 +10,7 @@ import { createMap } from './map.js';
 import { setupPlaceSearch } from './place-search.js';
 import { setupHikes } from './hikes.js';
 import { setupTrackEditor } from './track-editor.js';
+import { setupPlaces } from './places.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -21,6 +22,7 @@ let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
 let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
+let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 
 // ---- Affichage -------------------------------------------------------------
 
@@ -59,15 +61,26 @@ function setPanelOpen(open) {
 
 // Lot 7 : le panneau montre « Mes randonnées » ou les étapes de la randonnée ouverte (option
 // choisie par Gregory, 15/12/2026), ouvertes par le bouton tente de la barre de la randonnée.
+// Lot 8 : ou « Mes bivouacs » (liste dans le panneau, option choisie par Gregory, 15/12/2026).
+const PANEL_TITLES = { hikes: 'app.myHikes', stages: 'stages.title', places: 'app.myPlaces' };
 let panelView = 'hikes';
 function showPanelView(view) {
   panelView = view;
   $('hikes-list-view').hidden = view !== 'hikes';
   $('stages-view').hidden = view !== 'stages';
+  $('places-view').hidden = view !== 'places';
   const title = $('panel-title');
-  title.dataset.i18n = view === 'stages' ? 'stages.title' : 'app.myHikes';
+  title.dataset.i18n = PANEL_TITLES[view];
   title.textContent = t(title.dataset.i18n);
   renderStagesToggle();
+}
+
+const isPhone = () => window.matchMedia('(max-width: 47.99rem)').matches;
+
+// Lot 8 : ouvre « Mes bivouacs » dans le panneau.
+function showPlacesPanel() {
+  showPanelView('places');
+  setPanelOpen(true);
 }
 
 function renderStagesToggle() {
@@ -106,6 +119,23 @@ function ensureMap() {
   });
   // Toucher ou déplacer la carte efface le message de la recherche (décision de Gregory, 14/12/2026).
   mapView.map.on('click movestart', () => placeSearch.dismissMessage());
+  places = setupPlaces({
+    mapView,
+    t,
+    getLanguage,
+    onUnauthorized: sessionExpired,
+    onMessage: setNotice,
+    onShowPanel: () => {
+      if (panelView !== 'places') showPanelView('places');
+      setPanelOpen(true);
+    },
+    // Sur téléphone, le tiroir cache la carte : il se referme le temps de toucher la carte.
+    onPlacing: (on) => {
+      if (on && isPhone()) setPanelOpen(false);
+    },
+    onBivouacChanged: (change) => trackEditor?.bivouacChanged(change),
+  });
+  return undefined;
 }
 
 function renderUser() {
@@ -183,6 +213,7 @@ function enterApp(user, token) {
   showView('view-app');
   setPanelOpen(true); // LP-12 : après connexion ou inscription, « Mes randonnées »
   ensureMap();
+  places?.start();
   hikesPanel ??= setupHikes({
     t,
     getLanguage,
@@ -217,6 +248,7 @@ function openHike(hike) {
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onClearMessage: clearNotice,
+    places,
     // Sur téléphone, le tiroir cache la carte : il se referme pour montrer l'étape choisie.
     onFocusStage: (index) => {
       if (index !== null && window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
@@ -235,6 +267,7 @@ function leaveApp() {
   trackEditor?.close({ silent: true, discard: true });
   showPanelView('hikes');
   hikesPanel?.reset();
+  places?.reset();
   mapView?.exitFullscreen();
   setAppMenuOpen(false);
   renderUser();
@@ -358,6 +391,13 @@ $('panel-toggle').addEventListener('click', () => {
     setPanelOpen(true);
   } else setPanelOpen(!open);
 });
+$('places-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  if (panelView === 'places' && $('view-app').classList.contains('panel-open')) return setPanelOpen(false);
+  showPlacesPanel();
+  places?.showList();
+  return undefined;
+});
 $('track-stages-toggle').addEventListener('click', () => {
   const shown = panelView === 'stages' && $('view-app').classList.contains('panel-open');
   if (shown) return setPanelOpen(false);
@@ -386,6 +426,7 @@ onLanguageChange(() => {
   placeSearch?.relocalize();
   hikesPanel?.relocalize();
   trackEditor?.relocalize();
+  places?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------
