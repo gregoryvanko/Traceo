@@ -7,7 +7,7 @@
 // une randonnée qui le traverserait aurait une emprise faisant le tour du monde (sans gravité).
 
 // Tolérance de la simplification, en mètres : au zoom 12, un pixel vaut 25 à 40 m en Europe ;
-// 10 m garde la forme jusqu'au zoom 15 environ (choix de Claude, à valider).
+// 10 m garde la forme jusqu'au zoom 15 environ (validé par Gregory, 15/12/2026, avec 200 traces au plus).
 export const OUTLINE_TOLERANCE_M = 10;
 
 const EARTH_RADIUS = 6371000;
