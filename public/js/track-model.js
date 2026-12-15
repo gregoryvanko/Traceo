@@ -14,6 +14,17 @@
 
 export const MODES = Object.freeze(['routed', 'free']);
 
+// Lot 7 : un point de passage peut porter un arrêt (voir stages.js) :
+//   { lat, lon, stop: null | 'bivouac' | 'end', bivouac: clé du bivouac (id, ou clé temporaire tant
+//     qu'il n'est pas créé), copyFrom?: bivouac à copier, stageName, stageNote }
+// Le nom et la note de la dernière étape, quand le dernier point n'a pas d'arrêt : track.finalStage.
+export const STOPS = Object.freeze(['bivouac', 'end']);
+const EMPTY_STAGE = Object.freeze({ name: '', note: '' });
+
+const plainPoint = ({ lat, lon }) => ({ lat, lon, stop: null, bivouac: null, stageName: '', stageNote: '' });
+const withPoint = (w) => ({ stop: null, bivouac: null, stageName: '', stageNote: '', ...w });
+const keep = (track, waypoints, segments) => ({ ...track, waypoints, segments });
+
 const samePoint = (a, b) => a.lat === b.lat && a.lon === b.lon;
 const straight = (from, to) => [[from.lon, from.lat], [to.lon, to.lat]];
 
@@ -23,41 +34,65 @@ export function newSegment(from, to, mode) {
 }
 
 export function emptyTrack() {
-  return { waypoints: [], segments: [] };
+  return { waypoints: [], segments: [], finalStage: EMPTY_STAGE };
 }
 
 // État reçu de l'API (forme complète d'une randonnée).
 export function fromHike(hike) {
   return {
-    waypoints: (hike.waypoints ?? []).map(({ lat, lon }) => ({ lat, lon })),
+    waypoints: (hike.waypoints ?? []).map((w) => withPoint({
+      lat: w.lat,
+      lon: w.lon,
+      stop: w.stop ?? null,
+      bivouac: w.bivouac ?? null,
+      stageName: w.stageName ?? '',
+      stageNote: w.stageNote ?? '',
+    })),
     segments: (hike.segments ?? []).map(({ mode, status, coordinates }) => ({ mode, status, coordinates })),
+    finalStage: { name: hike.finalStage?.name ?? '', note: hike.finalStage?.note ?? '' },
   };
 }
 
-// Corps de PUT /api/hikes/:id/track.
-export function toPayload(track) {
-  return { waypoints: track.waypoints, segments: track.segments };
+// Corps de PUT /api/hikes/:id/track. resolve(clé) : identifiant connu d'un bivouac créé entre-temps
+// (une clé temporaire devient un id après l'enregistrement qui l'a créé).
+export function toPayload(track, resolve = (key) => key) {
+  return {
+    waypoints: track.waypoints.map((w) => {
+      const out = { lat: w.lat, lon: w.lon, stop: w.stop ?? null, stageName: w.stageName ?? '', stageNote: w.stageNote ?? '' };
+      if (w.stop === 'bivouac') {
+        out.bivouac = resolve(w.bivouac);
+        if (w.copyFrom) out.copyFrom = resolve(w.copyFrom);
+      }
+      return out;
+    }),
+    segments: track.segments,
+    finalStage: track.finalStage ?? EMPTY_STAGE,
+  };
 }
 
-// A-11 : ajouter un point à la fin (le premier est le départ).
+// A-11 : ajouter un point à la fin (le premier est le départ). point peut porter un arrêt (bivouac
+// existant choisi sur la carte, lot 7).
 export function addPoint(track, point, mode) {
-  const waypoints = [...track.waypoints, point];
-  if (track.waypoints.length === 0) return { waypoints, segments: [] };
+  const p = withPoint(point);
+  const waypoints = [...track.waypoints, p];
+  if (track.waypoints.length === 0) return keep(track, waypoints, []);
   const last = track.waypoints[track.waypoints.length - 1];
-  return { waypoints, segments: [...track.segments, newSegment(last, point, mode)] };
+  return keep(track, waypoints, [...track.segments, newSegment(last, p, mode)]);
 }
 
-// A-15 : déplacer un point ; les segments adjacents gardent leur mode et sont recalculés.
-export function movePoint(track, index, point) {
-  const waypoints = track.waypoints.map((w, i) => (i === index ? point : w));
+// A-15 : déplacer un point ; les segments adjacents gardent leur mode et sont recalculés. Le point
+// garde son arrêt ; extra remplace des champs (lot 7 : nouveau bivouac pour cette randonnée).
+export function movePoint(track, index, point, extra = {}) {
+  const waypoints = track.waypoints.map((w, i) => (i === index ? { ...w, lat: point.lat, lon: point.lon, ...extra } : w));
   const segments = track.segments.map((s, i) => (i === index - 1 || i === index ? newSegment(waypoints[i], waypoints[i + 1], s.mode) : s));
-  return { waypoints, segments };
+  return keep(track, waypoints, segments);
 }
 
 // A-16 : insérer un point au milieu du segment segIndex ; les deux moitiés gardent son mode.
 export function insertPoint(track, segIndex, point) {
   const { waypoints: wps, segments: segs } = track;
   const mode = segs[segIndex].mode;
+  point = plainPoint(point);
   const waypoints = [...wps.slice(0, segIndex + 1), point, ...wps.slice(segIndex + 1)];
   const segments = [
     ...segs.slice(0, segIndex),
@@ -65,7 +100,7 @@ export function insertPoint(track, segIndex, point) {
     newSegment(point, wps[segIndex + 1], mode),
     ...segs.slice(segIndex + 1),
   ];
-  return { waypoints, segments };
+  return keep(track, waypoints, segments);
 }
 
 // A-17 : supprimer un point. Au milieu, les deux segments fusionnent en un seul, qui prend le mode
@@ -73,25 +108,27 @@ export function insertPoint(track, segIndex, point) {
 export function removePoint(track, index) {
   const { waypoints: wps, segments: segs } = track;
   const waypoints = wps.filter((_, i) => i !== index);
-  if (index === 0) return { waypoints, segments: segs.slice(1) };
-  if (index === wps.length - 1) return { waypoints, segments: segs.slice(0, -1) };
+  if (index === 0) return keep(track, waypoints, segs.slice(1));
+  if (index === wps.length - 1) return keep(track, waypoints, segs.slice(0, -1));
   const merged = newSegment(wps[index - 1], wps[index + 1], segs[index - 1].mode);
-  return { waypoints, segments: [...segs.slice(0, index - 1), merged, ...segs.slice(index + 1)] };
+  return keep(track, waypoints, [...segs.slice(0, index - 1), merged, ...segs.slice(index + 1)]);
 }
 
 // A-14 : changer le mode d'un segment existant.
 export function setSegmentMode(track, segIndex, mode) {
   const segments = track.segments.map((s, i) => (i === segIndex ? newSegment(track.waypoints[i], track.waypoints[i + 1], mode) : s));
-  return { waypoints: track.waypoints, segments };
+  return keep(track, track.waypoints, segments);
 }
 
 // A-19 : inverser le sens. Les géométries sont retournées telles quelles, sans nouveau calcul
 // (hypothèse du lot 5 : BRouter pourrait proposer un autre chemin dans l'autre sens).
+// Lot 7 : les arrêts restent sur leurs points ; les étapes sont parcourues dans l'autre sens, chacune
+// garde son nom et sa note (déplacés vers son nouveau point de fin).
 export function reverse(track) {
-  return {
-    waypoints: [...track.waypoints].reverse(),
-    segments: [...track.segments].reverse().map((s) => ({ ...s, coordinates: [...s.coordinates].reverse() })),
-  };
+  const metas = stageMetas(track).reverse();
+  const waypoints = [...track.waypoints].reverse().map((w) => ({ ...w, stageName: '', stageNote: '' }));
+  const segments = [...track.segments].reverse().map((s) => ({ ...s, coordinates: [...s.coordinates].reverse() }));
+  return setStageMetas({ ...track, waypoints, segments, finalStage: EMPTY_STAGE }, metas);
 }
 
 // A-20 : boucler = ajouter le départ comme nouveau point d'arrivée. Sans effet si la trace a moins
@@ -99,7 +136,82 @@ export function reverse(track) {
 export function closeLoop(track, mode) {
   const { waypoints: wps } = track;
   if (wps.length < 2 || samePoint(wps[0], wps[wps.length - 1])) return track;
-  return addPoint(track, { ...wps[0] }, mode);
+  return addPoint(track, { lat: wps[0].lat, lon: wps[0].lon }, mode);
+}
+
+// ---- Étapes (lot 7) ---------------------------------------------------------------------------
+
+const isLast = (track, index) => index === track.waypoints.length - 1;
+const isCut = (track, i) => i > 0 && i < track.waypoints.length - 1 && Boolean(track.waypoints[i].stop);
+
+// Points qui terminent chaque étape (voir stages.js).
+function stageEndIndexes(track) {
+  const ends = [];
+  track.waypoints.forEach((_, i) => {
+    if (isCut(track, i)) ends.push(i);
+  });
+  if (track.waypoints.length) ends.push(track.waypoints.length - 1);
+  return ends;
+}
+
+// Nom et note de chaque étape, dans l'ordre.
+export function stageMetas(track) {
+  return stageEndIndexes(track).map((i) => {
+    const w = track.waypoints[i];
+    if (isLast(track, i) && !w.stop) return { name: track.finalStage?.name ?? '', note: track.finalStage?.note ?? '' };
+    return { name: w.stageName ?? '', note: w.stageNote ?? '' };
+  });
+}
+
+// Pose les noms et notes des étapes (même ordre que stageMetas).
+function setStageMetas(track, metas) {
+  const ends = stageEndIndexes(track);
+  const waypoints = [...track.waypoints];
+  let finalStage = track.finalStage ?? EMPTY_STAGE;
+  ends.forEach((i, k) => {
+    const meta = metas[k] ?? EMPTY_STAGE;
+    if (i === waypoints.length - 1 && !waypoints[i].stop) finalStage = { name: meta.name, note: meta.note };
+    else waypoints[i] = { ...waypoints[i], stageName: meta.name, stageNote: meta.note };
+  });
+  return { ...track, waypoints, finalStage };
+}
+
+// A-41 : le point devient un bivouac (stop 'bivouac', bivouacKey : bivouac existant ou clé
+// temporaire), une fin d'étape sans attribut ('end') ou un point simple (null). Sur le dernier
+// point, le nom et la note de la dernière étape suivent (finalStage ↔ point).
+export function setStop(track, index, stop, bivouacKey = null) {
+  const w = track.waypoints[index];
+  if (!w) return track;
+  const next = { ...w, stop, bivouac: stop === 'bivouac' ? bivouacKey : null };
+  delete next.copyFrom;
+  let { finalStage = EMPTY_STAGE } = track;
+  if (isLast(track, index)) {
+    if (!w.stop && stop) {
+      Object.assign(next, { stageName: finalStage.name, stageNote: finalStage.note });
+      finalStage = EMPTY_STAGE;
+    } else if (w.stop && !stop) {
+      finalStage = { name: w.stageName ?? '', note: w.stageNote ?? '' };
+      Object.assign(next, { stageName: '', stageNote: '' });
+    }
+  } else if (!stop) {
+    // Point du milieu redevenu simple : son étape fusionne avec la suivante (qui garde son nom).
+    Object.assign(next, { stageName: '', stageNote: '' });
+  }
+  const waypoints = track.waypoints.map((p, i) => (i === index ? next : p));
+  return { ...track, waypoints, finalStage };
+}
+
+// A-43 : nommer une étape et lui ajouter une note.
+export function setStageMeta(track, stageIndex, meta) {
+  const metas = stageMetas(track);
+  if (!metas[stageIndex]) return track;
+  metas[stageIndex] = { name: meta.name ?? '', note: meta.note ?? '' };
+  return setStageMetas(track, metas);
+}
+
+// Clés de bivouac utilisées par la trace.
+export function bivouacKeys(track) {
+  return [...new Set(track.waypoints.filter((w) => w.stop === 'bivouac' && w.bivouac).map((w) => w.bivouac))];
 }
 
 export function canLoop(track) {
@@ -139,7 +251,7 @@ export function applyRoute(track, key, result) {
     if (result.notFound) return { mode: 'free', status: 'not_found', coordinates: straight(track.waypoints[i], track.waypoints[i + 1]) };
     return { mode: 'routed', status: 'computed', coordinates: result.coordinates };
   });
-  return changed ? { waypoints: track.waypoints, segments } : track;
+  return changed ? keep(track, track.waypoints, segments) : track;
 }
 
 // ---- Historique (A-18) ------------------------------------------------------------------------

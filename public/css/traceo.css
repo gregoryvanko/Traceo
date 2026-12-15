@@ -661,3 +661,57 @@ body.map-maximized .app-view .map-area { left: 0; }
     linear-gradient(#111, #111) center / 100% 2px no-repeat;
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
 }
+
+/* ---- Lot 7 : étapes et bivouacs ----------------------------------------------------------- */
+/* Boutons à bascule de la barre (couche des bivouacs, liste des étapes). */
+.track-tool--toggle[aria-pressed="true"] { background: var(--color-blue-light); color: var(--color-blue); }
+
+/* Arrêts portés par les points : poignées en édition… */
+.track-vertex--bivouac, .track-vertex--end {
+  border-color: #111111;
+  background: #ffffff center / 70% no-repeat;
+}
+.track-vertex--bivouac { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7' fill='none' stroke='%23111111' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.track-vertex--end { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 21V4M6 4h11l-2.5 4L17 12H6' fill='none' stroke='%23111111' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.track-vertex--locked { cursor: not-allowed; border-style: dashed; }
+/* … et repères hors édition. */
+.track-stop { display: flex; align-items: center; justify-content: center; border: 2px solid #111111; border-radius: 50%; background: #ffffff; color: #111111; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
+.track-stop svg { width: 18px; height: 18px; }
+
+/* Couche « mes bivouacs » : bivouacs qui ne sont pas (encore) dans la trace. */
+.bivouac-marker { display: flex; align-items: center; justify-content: center; border: 2px solid var(--color-blue); border-radius: 50%; background: rgb(255 255 255 / 0.9); color: var(--color-blue); cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.bivouac-marker svg { width: 60%; height: 60%; }
+
+/* Étape mise en évidence sur la carte (A-44). */
+.track-stage-highlight { stroke: #111111; stroke-width: 9; stroke-opacity: 0.35; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+
+/* Liste des étapes dans le panneau. */
+.stages-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.stages-head__hike { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stages-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.stage-card { display: flex; align-items: flex-start; border: 1px solid var(--color-border); border-radius: var(--radius); background: rgb(255 255 255 / 0.85); }
+.stage-card.is-selected { border-color: var(--color-blue); box-shadow: 0 0 0 1px var(--color-blue); }
+.stage-card__open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; padding: var(--space-2); border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.stage-card__head { display: flex; align-items: center; gap: var(--space-1); font-weight: 600; }
+.stage-card__end { display: inline-flex; }
+.stage-card__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-card__bivouac { color: var(--color-grey); font-size: 0.9rem; }
+.stage-card__note { color: var(--color-grey); font-size: 0.9rem; white-space: pre-line; }
+.stage-card__edit { margin: var(--space-1); color: var(--color-blue); }
+
+/* Dialogue « déplacer un bivouac partagé » : trois choix empilés. */
+.dialog-choices { display: flex; flex-direction: column; gap: var(--space-2); }
+/* Panneau des étapes ouvert sur grand écran : la barre de la randonnée se centre dans la partie de
+   la carte qu'il ne couvre pas. */
+.track-toolbar.has-profile { width: min(48rem, calc(100% - 2 * var(--space-2))); }
+@media (min-width: 48rem) {
+  .app-view.panel-open .track-toolbar {
+    left: calc(50% + (var(--panel-width) + var(--panel-gap)) / 2);
+    max-width: calc(100% - var(--panel-width) - var(--panel-gap) - 2 * var(--space-2));
+  }
+  .app-view.panel-open .track-toolbar.has-profile { width: min(48rem, calc(100% - var(--panel-width) - var(--panel-gap) - 2 * var(--space-2))); }
+}
+/* Téléphone : le titre cède la place pour que × titre étapes profil ✓ tiennent sur une ligne. */
+@media (max-width: 47.99rem) {
+  .track-toolbar__title { flex: 1 1 0; }
+}

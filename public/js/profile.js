@@ -42,6 +42,35 @@ export function createProfile({ map, elements, t, getLanguage }) {
     set('range', hasElevation ? t('profile.rangeValue', { min: number(stats.minElevation), max: number(stats.maxElevation) }) : '–');
   }
 
+  // Lot 7 : coupures d'étape (traits verticaux) et étape mise en évidence (bande), en km.
+  let stageCuts = [];
+  let stageBand = null;
+  const stagesPlugin = {
+    id: 'traceoStages',
+    beforeDatasetsDraw(c) {
+      const { top, bottom } = c.chartArea;
+      const x = c.scales.x;
+      const ctx = c.ctx;
+      ctx.save();
+      if (stageBand && Number.isFinite(stageBand.from) && Number.isFinite(stageBand.to)) {
+        ctx.fillStyle = 'rgba(26, 86, 219, 0.18)';
+        const left = x.getPixelForValue(stageBand.from);
+        ctx.fillRect(left, top, x.getPixelForValue(stageBand.to) - left, bottom - top);
+      }
+      ctx.strokeStyle = '#111111';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1;
+      for (const km of stageCuts) {
+        const px = x.getPixelForValue(km);
+        ctx.beginPath();
+        ctx.moveTo(px, top);
+        ctx.lineTo(px, bottom);
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+  };
+
   // Curseur vertical à l'endroit survolé.
   const cursorPlugin = {
     id: 'traceoCursor',
@@ -124,7 +153,7 @@ export function createProfile({ map, elements, t, getLanguage }) {
           },
         },
       },
-      plugins: [cursorPlugin],
+      plugins: [stagesPlugin, cursorPlugin],
     });
     // Le doigt ou la souris quitte le profil : le rond disparaît de la carte.
     canvas.addEventListener('mouseleave', hideMarker);
@@ -201,6 +230,13 @@ export function createProfile({ map, elements, t, getLanguage }) {
     setInteractive(value) {
       interactive = value;
       renderHitLine(samples);
+    },
+    // Lot 7 : cuts = kilomètres des coupures d'étape ; band = { from, to } (km) de l'étape mise en
+    // évidence, ou null.
+    setStages(cuts, band) {
+      stageCuts = cuts;
+      stageBand = band;
+      chart?.update('none');
     },
     // Langue changée : graduations et bulles retraduites.
     refresh() {

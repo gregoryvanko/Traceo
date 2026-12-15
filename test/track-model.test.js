@@ -11,13 +11,15 @@ const C = { lat: 50.1, lon: 5.1 };
 const D = { lat: 50.2, lon: 5.1 };
 const ROUTE = [[5, 50, 300], [5.01, 50.05, 320], [5, 50.1, 310]];
 
+const pts = (t) => t.waypoints.map(({ lat, lon }) => ({ lat, lon }));
+
 function build(...points) {
   return points.reduce((t, p) => M.addPoint(t, p, 'routed'), M.emptyTrack());
 }
 
 test('ajouter des points : le premier est le départ, puis un segment par point', () => {
   const t = build(A, B);
-  assert.deepEqual(t.waypoints, [A, B]);
+  assert.deepEqual(pts(t), [A, B]);
   assert.deepEqual(t.segments, [{ mode: 'routed', status: 'pending', coordinates: [[5, 50], [5, 50.1]] }]);
   const free = M.addPoint(t, C, 'free');
   assert.deepEqual(free.segments[1], { mode: 'free', status: 'computed', coordinates: [[5, 50.1], [5.1, 50.1]] });
@@ -54,18 +56,18 @@ test('déplacer un point recalcule seulement les segments adjacents', () => {
 test('insérer un point coupe le segment en deux, avec le même mode', () => {
   const t = M.setSegmentMode(build(A, B, C), 1, 'free');
   const out = M.insertPoint(t, 1, D);
-  assert.deepEqual(out.waypoints, [A, B, D, C]);
+  assert.deepEqual(pts(out), [A, B, D, C]);
   assert.deepEqual(out.segments.map((s) => s.mode), ['routed', 'free', 'free']);
   assert.equal(out.segments.length, out.waypoints.length - 1);
 });
 
 test('supprimer un point : début, fin, milieu (fusion avec le mode du segment entrant)', () => {
   const t = M.setSegmentMode(build(A, B, C, D), 0, 'free');
-  assert.deepEqual(M.removePoint(t, 0).waypoints, [B, C, D]);
+  assert.deepEqual(pts(M.removePoint(t, 0)), [B, C, D]);
   assert.equal(M.removePoint(t, 0).segments.length, 2);
-  assert.deepEqual(M.removePoint(t, 3).waypoints, [A, B, C]);
+  assert.deepEqual(pts(M.removePoint(t, 3)), [A, B, C]);
   const mid = M.removePoint(t, 1);
-  assert.deepEqual(mid.waypoints, [A, C, D]);
+  assert.deepEqual(pts(mid), [A, C, D]);
   assert.deepEqual(mid.segments[0], { mode: 'free', status: 'computed', coordinates: [[5, 50], [5.1, 50.1]] });
   assert.deepEqual(M.removePoint(build(A), 0), M.emptyTrack());
 });
@@ -74,7 +76,7 @@ test('inverser retourne les points et les géométries, sans recalcul', () => {
   let t = build(A, B, C);
   t = M.applyRoute(t, M.segmentKey(t, 0), { coordinates: ROUTE });
   const r = M.reverse(t);
-  assert.deepEqual(r.waypoints, [C, B, A]);
+  assert.deepEqual(pts(r), [C, B, A]);
   assert.deepEqual(r.segments[1], { mode: 'routed', status: 'computed', coordinates: [...ROUTE].reverse() });
   assert.deepEqual(ROUTE[0], [5, 50, 300], 'la géométrie d\'origine n\'est pas modifiée');
   assert.deepEqual(M.reverse(r), t);
@@ -84,7 +86,7 @@ test('boucler ajoute le départ comme arrivée, une seule fois', () => {
   const t = build(A, B, C);
   assert.ok(M.canLoop(t));
   const loop = M.closeLoop(t, 'free');
-  assert.deepEqual(loop.waypoints, [A, B, C, A]);
+  assert.deepEqual(pts(loop), [A, B, C, A]);
   assert.equal(loop.segments[2].mode, 'free');
   assert.equal(M.canLoop(loop), false);
   assert.equal(M.closeLoop(loop, 'free'), loop);
@@ -126,4 +128,80 @@ test('historique limité au nombre d\'états demandé', () => {
     undos += 1;
   }
   assert.equal(undos, 3);
+});
+
+// ---- Étapes (lot 7) ---------------------------------------------------------------------------
+
+import { listStages, stagesWithStats, stageCount } from '../public/js/stages.js';
+
+test('arrêts : seuls ceux des points du milieu coupent la randonnée (A-41, A-45)', () => {
+  let t = build(A, B, C, D);
+  assert.equal(stageCount(t.waypoints), 1);
+  t = M.setStop(t, 1, 'bivouac', 'new:1');
+  t = M.setStop(t, 2, 'end');
+  assert.equal(stageCount(t.waypoints), 3);
+  assert.deepEqual(listStages(t).map((s) => [s.startWaypoint, s.endWaypoint, s.stop, s.bivouac]), [[0, 1, 'bivouac', 'new:1'], [1, 2, 'end', null], [2, 3, null, null]]);
+  // Départ et arrivée avec arrêt : pas de coupure de plus.
+  t = M.setStop(M.setStop(t, 0, 'bivouac', 'x'), 3, 'bivouac', 'y');
+  assert.equal(stageCount(t.waypoints), 3);
+  // Redevenir simple : les deux étapes fusionnent.
+  assert.equal(stageCount(M.setStop(t, 1, null).waypoints), 2);
+  assert.equal(M.setStop(t, 1, null).waypoints[1].bivouac, null);
+});
+
+test('nom et note : portés par le point de fin, suivent le dernier point converti puis rétabli', () => {
+  let t = build(A, B, C);
+  t = M.setStageMeta(t, 0, { name: 'Unique', note: 'n' });
+  assert.deepEqual(t.finalStage, { name: 'Unique', note: 'n' });
+  // Dernier point converti en bivouac : le nom passe sur le point.
+  t = M.setStop(t, 2, 'bivouac', 'k');
+  assert.deepEqual([t.waypoints[2].stageName, t.finalStage.name], ['Unique', '']);
+  // On continue : l'étape 1 garde son nom, la nouvelle est sans nom.
+  t = M.addPoint(t, D, 'free');
+  assert.deepEqual(M.stageMetas(t).map((m) => m.name), ['Unique', '']);
+  // Rétablir en point final (sur une trace de 3 points) : le nom revient dans finalStage.
+  let u = M.setStop(build(A, B, C), 2, 'end');
+  u = M.setStageMeta(u, 0, { name: 'Fin', note: '' });
+  u = M.setStop(u, 2, null);
+  assert.deepEqual(u.finalStage, { name: 'Fin', note: '' });
+});
+
+test('déplacer garde l\'arrêt ; insérer ajoute un point simple ; inverser garde les noms des étapes', () => {
+  let t = M.setStop(build(A, B, C), 1, 'bivouac', 'k');
+  t = M.setStageMeta(M.setStageMeta(t, 0, { name: 'J1', note: '' }), 1, { name: 'J2', note: '' });
+  const moved = M.movePoint(t, 1, D);
+  assert.deepEqual([moved.waypoints[1].stop, moved.waypoints[1].bivouac, moved.waypoints[1].stageName], ['bivouac', 'k', 'J1']);
+  assert.equal(M.movePoint(t, 1, D, { bivouac: 'n', copyFrom: 'k' }).waypoints[1].copyFrom, 'k');
+  assert.equal(M.insertPoint(t, 0, D).waypoints[1].stop, null);
+  const r = M.reverse(t);
+  assert.deepEqual(M.stageMetas(r).map((m) => m.name), ['J2', 'J1']);
+  assert.equal(r.waypoints[1].stop, 'bivouac');
+  // Boucler n'ajoute pas l'arrêt du départ.
+  assert.equal(M.closeLoop(M.setStop(t, 0, 'bivouac', 'z'), 'free').waypoints[3].stop, null);
+});
+
+test('enregistrement : clés des bivouacs résolues, champs envoyés', () => {
+  const t = M.setStop(build(A, B), 1, 'bivouac', 'new:1');
+  const payload = M.toPayload(t, (k) => (k === 'new:1' ? 'abc' : k));
+  assert.deepEqual(payload.waypoints[1], { lat: 50.1, lon: 5, stop: 'bivouac', stageName: '', stageNote: '', bivouac: 'abc' });
+  assert.deepEqual(payload.waypoints[0], { lat: 50, lon: 5, stop: null, stageName: '', stageNote: '' });
+  assert.deepEqual(payload.finalStage, { name: '', note: '' });
+  assert.deepEqual(M.bivouacKeys(t), ['new:1']);
+});
+
+test('statistiques par étape : leur somme fait la trace entière (A-42, A-44)', () => {
+  let t = build(A, B, C, D);
+  const routes = [[[5, 50, 300], [5, 50.1, 400]], [[5, 50.1, 400], [5.1, 50.1, 350]], [[5.1, 50.1, 350], [5.1, 50.2, 500]]];
+  t.segments.forEach((_, i) => {
+    t = M.applyRoute(t, M.segmentKey(t, i), { coordinates: routes[i] });
+  });
+  t = M.setStop(t, 2, 'bivouac', 'k');
+  const stages = stagesWithStats(t);
+  assert.equal(stages.length, 2);
+  assert.deepEqual(stages.map((s) => [s.stats.ascent, s.stats.descent]), [[100, 50], [150, 0]]);
+  const total = stagesWithStats(M.setStop(t, 2, null))[0].stats.distance;
+  assert.ok(Math.abs(stages[0].stats.distance + stages[1].stats.distance - total) <= 1);
+  // Déplacer la coupure (le point) change les deux étapes.
+  const moved = stagesWithStats(M.setStop(t, 2, null) && M.setStop(M.setStop(t, 2, null), 1, 'end'));
+  assert.deepEqual(moved.map((s) => s.stats.ascent), [100, 150]);
 });
