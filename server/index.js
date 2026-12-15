@@ -96,7 +96,7 @@ async function main() {
       adminLogin: config.admin.login,
       mailer: createMailer(config.smtp),
     },
-    geocoder: createGeocoder({ apiKey: config.orsApiKey }),
+    geocoder: createGeocoder({ apiKey: config.orsApiKey, endpoint: config.geocodingEndpoint }),
     router: createRouter({ url: config.brouterUrl }),
   });
   const server = app.listen(config.port, () => {

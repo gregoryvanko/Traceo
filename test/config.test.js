@@ -101,3 +101,9 @@ test('les variables secrètes sont identifiées pour le masquage', () => {
     assert.ok(SECRET_VARIABLES.includes(name), name);
   }
 });
+
+test('GEOCODING_ENDPOINT vaut search par défaut, accepte autocomplete et refuse le reste', () => {
+  assert.equal(buildConfig(VALID_ENV).geocodingEndpoint, 'search');
+  assert.equal(buildConfig({ ...VALID_ENV, GEOCODING_ENDPOINT: 'autocomplete' }).geocodingEndpoint, 'autocomplete');
+  assert.deepEqual(problemsOf({ ...VALID_ENV, GEOCODING_ENDPOINT: 'reverse' }), ['GEOCODING_ENDPOINT doit valoir search ou autocomplete']);
+});

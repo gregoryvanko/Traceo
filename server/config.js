@@ -17,6 +17,10 @@ const SCHEMA = {
   ADMIN_LOGIN: { type: 'login', required: true },
   ADMIN_PASSWORD: { type: 'string', required: true, minLength: 8, secret: true },
   ORS_API_KEY: { type: 'string', required: true, secret: true },
+  // Point d'accès Pelias de HeiGIT pour la recherche de lieux : « search » découpe le texte en nom +
+  // lieu administratif (« Ballon d'Alsace » → « Ballon » en « Alsace »), « autocomplete » ne le découpe
+  // pas. Réglage de test (demande de Gregory, 15/12/2026).
+  GEOCODING_ENDPOINT: { type: 'enum', values: Object.freeze(['search', 'autocomplete']), default: 'search' },
   BROUTER_URL: { type: 'url', required: true },
   TOKEN_TTL_DAYS: { type: 'integer', min: 1, default: 30 },
   LOG_RETENTION_DAYS: { type: 'integer', min: 1, default: 90 },
@@ -55,6 +59,12 @@ function parseValue(name, raw, rule) {
       }
       if (rule.maxLength && raw.length > rule.maxLength) {
         return { error: `${name} doit contenir au plus ${rule.maxLength} caractères` };
+      }
+      return { value: raw };
+    }
+    case 'enum': {
+      if (!rule.values.includes(raw)) {
+        return { error: `${name} doit valoir ${rule.values.join(' ou ')}` };
       }
       return { value: raw };
     }
@@ -146,6 +156,7 @@ export function buildConfig(env = process.env) {
     mongodbUri: values.MONGODB_URI,
     admin: Object.freeze({ login: values.ADMIN_LOGIN, password: values.ADMIN_PASSWORD }),
     orsApiKey: values.ORS_API_KEY,
+    geocodingEndpoint: values.GEOCODING_ENDPOINT,
     brouterUrl: values.BROUTER_URL,
     tokenTtlDays: values.TOKEN_TTL_DAYS,
     logRetentionDays: values.LOG_RETENTION_DAYS,
