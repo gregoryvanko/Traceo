@@ -182,10 +182,11 @@ function enterApp(user, token) {
 // (hypothèse du lot 5) ; la fermer rouvre « Mes randonnées ».
 function openHike(hike) {
   if (!mapView) return;
-  if (!window.L?.Editable) return setNotice('error.MAP_UNAVAILABLE', 'error'); // plugin non chargé
+  if (!window.L?.Editable || !window.Chart) return setNotice('error.MAP_UNAVAILABLE', 'error'); // plugin ou Chart.js non chargé
   trackEditor ??= setupTrackEditor({
     mapView,
     t,
+    getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
     onClose: () => setPanelOpen(true),
     onUnauthorized: sessionExpired,

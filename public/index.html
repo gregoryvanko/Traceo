@@ -10,6 +10,8 @@
   <script src="/vendor/leaflet/leaflet.js" defer></script>
   <!-- Leaflet.Editable : édition de la trace (lot 5, décision de Gregory, 14/12/2026). -->
   <script src="/vendor/leaflet-editable/Leaflet.Editable.js" defer></script>
+  <!-- Chart.js : profil altimétrique (lot 6, décision de Gregory, 13/12/2026). -->
+  <script src="/vendor/chart.js/chart.umd.min.js" defer></script>
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -166,6 +168,18 @@
         <div id="track-toolbar" class="track-toolbar" role="toolbar" data-i18n-attr="aria-label:track.toolbar" hidden>
           <!-- Une seule barre (option A, choisie par Gregory le 14/12/2026) : × | titre | outils | crayon.
                Sur téléphone, les outils passent sur une deuxième ligne. -->
+          <!-- Lot 6 : profil altimétrique et chiffres, dans la barre (option B, choisie par Gregory le
+               15/12/2026), montrés ou cachés par le bouton « profil ». Remplis par profile.js. -->
+          <div id="track-profile" class="track-profile" hidden>
+            <div id="track-profile-stats" class="track-profile__stats">
+              <span class="hike-stat" data-i18n-attr="title:profile.distance" title="Distance"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-field="distance"></span></span>
+              <span class="hike-stat" data-i18n-attr="title:profile.ascent" title="Dénivelé positif"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-field="ascent"></span></span>
+              <span class="hike-stat" data-i18n-attr="title:profile.descent" title="Dénivelé négatif"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-field="descent"></span></span>
+              <span class="hike-stat" data-i18n-attr="title:profile.range" title="Altitudes minimale et maximale"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 20l6-10 4 6 3-4 5 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-field="range"></span></span>
+            </div>
+            <div id="track-profile-chart" class="track-profile__chart" role="img" data-i18n-attr="aria-label:profile.label" aria-label="Profil altimétrique"></div>
+            <p id="track-profile-empty" class="track-profile__empty" data-i18n="profile.noElevation" hidden>Pas d'altitude : la trace ne contient que des lignes droites.</p>
+          </div>
           <button type="button" id="track-close" class="icon-button track-tool track-tool--close" data-i18n-attr="aria-label:track.close;title:track.close" aria-label="Fermer la randonnée" title="Fermer la randonnée"><span aria-hidden="true">×</span></button>
           <span id="track-title" class="track-toolbar__title"></span>
           <!-- Rien quand c'est enregistré ; une icône tant que c'est en attente (demande de Gregory, 14/12/2026).
@@ -181,6 +195,7 @@
             <button type="button" id="track-crosshair-toggle" class="icon-button track-tool" aria-pressed="false" data-i18n-attr="aria-label:track.crosshair.show;title:track.crosshair.show" aria-label="Afficher le réticule" title="Afficher le réticule"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g></svg></button>
             <button type="button" id="track-add-center" class="icon-button track-tool" data-i18n-attr="aria-label:track.addCenter;title:track.addCenter" aria-label="Ajouter un point sous le réticule" title="Ajouter un point sous le réticule"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M12 10v4M10 12h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
+          <button type="button" id="track-profile-toggle" class="icon-button track-tool track-tool--profile" aria-pressed="false" aria-controls="track-profile" data-i18n-attr="aria-label:profile.show;title:profile.show" aria-label="Afficher le profil" title="Afficher le profil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 19h18M3 16l5-7 4 4 3-5 6 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="track-edit" class="icon-button track-tool track-tool--edit" data-i18n-attr="aria-label:track.edit.start;title:track.edit.start" aria-label="Modifier la trace" title="Modifier la trace"><svg class="track-tool__off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="track-tool__on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>

@@ -123,5 +123,14 @@
   "hikes.open": "Open on the map",
   "track.tooLarge": "This track cannot be saved: it exceeds the maximum size (500 waypoints, about 1,000 km). Undo or delete some points.",
   "track.crosshair.show": "Show the crosshair to place a point precisely",
-  "track.crosshair.hide": "Hide the crosshair"
+  "track.crosshair.hide": "Hide the crosshair",
+  "profile.label": "Elevation profile",
+  "profile.show": "Show the profile",
+  "profile.hide": "Hide the profile",
+  "profile.distance": "Distance",
+  "profile.ascent": "Elevation gain",
+  "profile.descent": "Elevation loss",
+  "profile.range": "Minimum and maximum elevation",
+  "profile.rangeValue": "{min} – {max} m",
+  "profile.noElevation": "No elevation: the track only has straight lines."
 }

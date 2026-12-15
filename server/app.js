@@ -25,6 +25,8 @@ const VENDOR = Object.freeze({
   leaflet: path.join(ROOT_DIR, 'node_modules', 'leaflet', 'dist'),
   // Plugin d'édition de la trace (lot 5) : un seul fichier source, sans build.
   'leaflet-editable': path.join(ROOT_DIR, 'node_modules', 'leaflet-editable', 'src'),
+  // Profil altimétrique (lot 6) : version UMD, chargée par une balise <script> classique.
+  'chart.js': path.join(ROOT_DIR, 'node_modules', 'chart.js', 'dist'),
 });
 
 // logger : journal de l'application (voir server/logging/logger.js).

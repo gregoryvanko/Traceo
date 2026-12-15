@@ -26,7 +26,7 @@ import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.js';
-import { readTrack, trackDistance, TRACK_BODY_LIMIT } from '../models/track.js';
+import { readTrack, trackStats, TRACK_BODY_LIMIT } from '../models/track.js';
 
 // Tris de la liste. Le titre est comparé sans tenir compte de la casse ni des accents.
 export const SORTS = Object.freeze({
@@ -126,7 +126,7 @@ export function hikesRouter({ logger }) {
     const { waypoints, segments } = readTrack(req.body);
     hike.waypoints = waypoints;
     hike.segments = segments;
-    hike.stats.distance = trackDistance(segments);
+    hike.stats = trackStats(segments);
     await hike.save();
     activity(req, ACTIVITIES.UPDATE, hike, { part: 'track' });
     res.json({ hike: hike.toFullJSON() });

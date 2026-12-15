@@ -12,7 +12,7 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
   - abri ;
   - terrain plat ;
   - capacité en tentes ;
-  - altitude, **calculée automatiquement** à partir de la position (via Open-Meteo, `A-35`).
+  - altitude, **calculée automatiquement** à partir de la position. Open-Meteo étant abandonné (`A-35`, décision de Gregory, 15/12/2026), la source reste **à trancher au lot 8** (par exemple l'altitude du point de la trace le plus proche, ou une saisie manuelle).
   Eau, abri et terrain plat se renseignent par **oui / non / inconnu**, la capacité par un **nombre** (validé par Gregory, 12/12/2026).
   Les attributs de la liste servent aux filtres de recherche ; les remarques ne sont pas filtrables.
 - **A-52** Ajouter des photos à un bivouac (décisions de Gregory, 12/12/2026) :

@@ -47,19 +47,6 @@ export function readTrack(body) {
   return { waypoints: wps, segments: segs };
 }
 
-// Distance entre deux points [lon, lat] en mètres (formule de haversine, sphère de 6 371 km).
-const EARTH_RADIUS = 6371008.8;
-const rad = (d) => (d * Math.PI) / 180;
-export function haversine(a, b) {
-  const dLat = rad(b[1] - a[1]);
-  const dLon = rad(b[0] - a[0]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
-// Distance horizontale de la trace, en mètres (arrondie au mètre). D+ et D- : lot 6.
-export function trackDistance(segments) {
-  let d = 0;
-  for (const s of segments) for (let i = 1; i < s.coordinates.length; i += 1) d += haversine(s.coordinates[i - 1], s.coordinates[i]);
-  return Math.round(d);
-}
+// Statistiques (distance, D+, D-, altitudes min et max) : calcul partagé avec le navigateur,
+// public/js/track-stats.js (lot 6).
+export { haversine, trackStats } from '../../public/js/track-stats.js';

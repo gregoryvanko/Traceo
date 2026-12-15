@@ -17,6 +17,7 @@
 
 import { api } from './api.js';
 import * as Track from './track-model.js';
+import { createProfile } from './profile.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -25,6 +26,8 @@ const SAVE_DELAY_MS = 800;
 const SAVE_RETRY_MS = 5000;
 const MAX_PARALLEL_ROUTES = 3;
 const MODE_KEY = 'traceo.defaultSegmentMode';
+// Profil affiché ou caché (lot 6) : choix mémorisé dans le navigateur, affiché par défaut.
+const PROFILE_KEY = 'traceo.profileVisible';
 // Distance (pixels) au-delà de laquelle un appui sur la trace devient un glisser (insertion).
 const DRAG_THRESHOLD_PX = 6;
 
@@ -35,6 +38,14 @@ const ICONS = {
   free: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 19 19 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="4" r="1.8" fill="currentColor"/></svg>',
   recompute: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+
+function readProfileVisible() {
+  try {
+    return localStorage.getItem(PROFILE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
 
 function readDefaultMode() {
   try {
@@ -55,7 +66,8 @@ const toPoint = (latlng) => {
 // mapView : carte (map.js). onSaved(hike) : la randonnée enregistrée (pour la liste).
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
-export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized, onMessage, onClearMessage }) {
+// getLanguage() : langue active (format des nombres du profil).
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -78,6 +90,14 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   let history = null;
   let editing = false;
   let defaultMode = readDefaultMode();
+  // Lot 6 : profil altimétrique et chiffres dans la barre (A-30 à A-34).
+  const profile = createProfile({
+    map,
+    t,
+    getLanguage,
+    elements: { stats: $('track-profile-stats'), chart: $('track-profile-chart'), empty: $('track-profile-empty') },
+  });
+  let profileVisible = readProfileVisible();
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
   let crosshair = false;
@@ -128,6 +148,10 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     }
     renderControl();
     renderToolbar();
+    // Profil recalculé à chaque modification ; en édition, la trace sert à insérer des points
+    // (lot 5), pas à survoler le profil.
+    profile.setInteractive(!editing);
+    profile.update(segments);
   }
 
   function renderControl() {
@@ -168,6 +192,10 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   function renderToolbar() {
     $('track-title').textContent = hike?.title ?? '';
     $('track-toolbar').classList.toggle('is-editing', editing);
+    $('track-toolbar').classList.toggle('has-profile', profileVisible);
+    $('track-profile').hidden = !profileVisible;
+    $('track-profile-toggle').setAttribute('aria-pressed', String(profileVisible));
+    setButton('track-profile-toggle', { label: t(profileVisible ? 'profile.hide' : 'profile.show') });
     const edit = $('track-edit');
     edit.setAttribute('aria-pressed', String(editing));
     setButton('track-edit', { label: t(editing ? 'track.edit.stop' : 'track.edit.start') });
@@ -467,6 +495,17 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
   }
 
   $('track-edit').addEventListener('click', () => setEditing(!editing));
+  $('track-profile-toggle').addEventListener('click', () => {
+    profileVisible = !profileVisible;
+    try {
+      localStorage.setItem(PROFILE_KEY, String(profileVisible));
+    } catch {
+      // Choix valable pour cette visite seulement.
+    }
+    renderToolbar();
+    // Le graphique prend la largeur de la barre une fois visible.
+    if (profileVisible) renderTrack();
+  });
   $('track-close').addEventListener('click', () => close());
   $('track-undo').addEventListener('click', () => {
     closeMenu();
@@ -519,7 +558,9 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
 
   function fit() {
     const bounds = trackLayer.getBounds();
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+    // La barre (et le profil qu'elle contient) couvre le bas de la carte : la trace se place au-dessus.
+    const bar = $('track-toolbar').offsetHeight;
+    if (bounds.isValid()) map.fitBounds(bounds, { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + bar], maxZoom: 15 });
   }
 
   // Ferme la randonnée ouverte, après avoir enregistré ce qui restait à enregistrer.
@@ -538,6 +579,7 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
     trackLayer.clearLayers();
     endsLayer.clearLayers();
     renderControl();
+    profile.clear();
     $('track-toolbar').hidden = true;
     $('track-crosshair').hidden = true;
     crosshair = false;
@@ -571,7 +613,10 @@ export function setupTrackEditor({ mapView, t, onSaved, onClose, onUnauthorized,
       return hike?.id ?? null;
     },
     relocalize() {
-      if (hike) renderToolbar();
+      if (hike) {
+        renderToolbar();
+        profile.update(current().segments);
+      }
       if (menu) closeMenu();
     },
   };
