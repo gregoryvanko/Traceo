@@ -21,15 +21,31 @@ export const SEGMENT_MODES = Object.freeze(['routed', 'free']);
 export const SEGMENT_STATUSES = Object.freeze(['computed', 'not_found', 'pending']);
 // Types de POI, liste fermée (A-54).
 export const POI_TYPES = Object.freeze(['water', 'viewpoint', 'danger']);
-// Fin d'une étape : bivouac ou simple point de fin sans attribut (A-41).
-export const STAGE_END_TYPES = Object.freeze(['bivouac', 'point']);
+// Arrêt porté par un point de passage (lot 7, A-41) : une coupure d'étape EST un point de passage
+// (décision de Gregory, 15/12/2026). 'bivouac' : le point est un bivouac (collection « bivouacs ») ;
+// 'end' : simple fin d'étape sans attribut (refuge, gîte, retour au véhicule) ; null : point simple.
+export const STOP_TYPES = Object.freeze(['bivouac', 'end']);
+export const STAGE_NAME_MAX_LENGTH = 120;
+export const STAGE_NOTE_MAX_LENGTH = 5000;
 
 const pointSchema = {
   lat: { type: Number, required: true, min: -90, max: 90 },
   lon: { type: Number, required: true, min: -180, max: 180 },
 };
 
-const waypointSchema = new mongoose.Schema(pointSchema);
+// Un point de passage peut porter un arrêt. Le nom et la note d'une étape (A-43) sont portés par le
+// point qui la termine ; ceux de la dernière étape, si le dernier point est un point simple, par
+// finalStage de la randonnée.
+const waypointSchema = new mongoose.Schema(
+  {
+    ...pointSchema,
+    stop: { type: String, enum: [...STOP_TYPES, null], default: null },
+    bivouac: { type: mongoose.Schema.Types.ObjectId, ref: 'Bivouac', default: null },
+    stageName: { type: String, default: '', maxlength: STAGE_NAME_MAX_LENGTH },
+    stageNote: { type: String, default: '', maxlength: STAGE_NOTE_MAX_LENGTH },
+  },
+  { _id: false },
+);
 
 const segmentSchema = new mongoose.Schema(
   {
@@ -40,16 +56,6 @@ const segmentSchema = new mongoose.Schema(
   },
   { _id: false },
 );
-
-const stageSchema = new mongoose.Schema({
-  name: { type: String, default: '' },
-  note: { type: String, default: '' },
-  // Position de la coupure sur la trace (index dans la trace complète), précisée au lot 7.
-  endIndex: { type: Number, default: null },
-  endType: { type: String, enum: STAGE_END_TYPES, default: 'bivouac' },
-  // Bivouac de fin d'étape (collection « bivouacs »), si endType = 'bivouac'.
-  bivouac: { type: mongoose.Schema.Types.ObjectId, ref: 'Bivouac', default: null },
-});
 
 const poiSchema = new mongoose.Schema({
   ...pointSchema,
@@ -66,9 +72,14 @@ const hikeSchema = new mongoose.Schema(
 
     waypoints: { type: [waypointSchema], default: [] },
     segments: { type: [segmentSchema], default: [] },
-    stages: { type: [stageSchema], default: [] },
+    // Nom et note de la dernière étape quand le dernier point n'est pas un arrêt (lot 7).
+    finalStage: {
+      name: { type: String, default: '', maxlength: STAGE_NAME_MAX_LENGTH },
+      note: { type: String, default: '', maxlength: STAGE_NOTE_MAX_LENGTH },
+    },
     pois: { type: [poiSchema], default: [] },
-    // Bivouacs utilisés par la randonnée (collection « bivouacs »), partagés avec ses copies.
+    // Bivouacs utilisés par la randonnée (collection « bivouacs »), partagés avec ses copies :
+    // exactement ceux que désignent ses points de passage, tenu à jour à chaque enregistrement.
     bivouacs: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Bivouac' }], default: [], index: true },
 
     // Statistiques gardées avec la randonnée pour la liste (A-70), recalculées à chaque enregistrement
@@ -80,6 +91,8 @@ const hikeSchema = new mongoose.Schema(
       // Altitudes extrêmes (A-34), null tant que la trace n'a aucune altitude.
       minElevation: { type: Number, default: null },
       maxElevation: { type: Number, default: null },
+      // Nombre d'étapes (A-45 : au moins une), recalculé à chaque enregistrement (lot 7).
+      stageCount: { type: Number, default: 1 },
     },
   },
   { collection: 'hikes', timestamps: true },
@@ -90,7 +103,7 @@ hikeSchema.index({ owner: 1, updatedAt: -1 });
 
 // Nombre d'étapes affiché : une randonnée sans coupure a une étape (A-45).
 function stageCount(hike) {
-  return Math.max(1, hike.stages?.length ?? 0);
+  return Math.max(1, hike.stats?.stageCount ?? 1);
 }
 
 // Forme courte, pour la liste (A-70).
@@ -120,9 +133,16 @@ hikeSchema.methods.toFullJSON = function toFullJSON() {
     minElevation: this.stats?.minElevation ?? null,
     maxElevation: this.stats?.maxElevation ?? null,
     description: this.description,
-    waypoints: plain(this.waypoints),
+    waypoints: (this.waypoints ?? []).map((w) => ({
+      lat: w.lat,
+      lon: w.lon,
+      stop: w.stop ?? null,
+      bivouac: w.bivouac ? w.bivouac.toString() : null,
+      stageName: w.stageName ?? '',
+      stageNote: w.stageNote ?? '',
+    })),
     segments: plain(this.segments),
-    stages: plain(this.stages),
+    finalStage: { name: this.finalStage?.name ?? '', note: this.finalStage?.note ?? '' },
     pois: plain(this.pois),
     bivouacs: (this.bivouacs ?? []).map((id) => id.toString()),
   };

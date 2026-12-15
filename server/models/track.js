@@ -4,7 +4,7 @@
 // d'un bloc (PUT /api/hikes/:id/track). Le dernier enregistrement gagne (décision 12 du plan).
 
 import { ApiError } from '../middleware/errors.js';
-import { SEGMENT_MODES, SEGMENT_STATUSES } from './hike.js';
+import { SEGMENT_MODES, SEGMENT_STATUSES, STOP_TYPES, STAGE_NAME_MAX_LENGTH, STAGE_NOTE_MAX_LENGTH } from './hike.js';
 
 // Limites de taille (décision de Gregory, 14/12/2026) : ~ 1 000 km de sentier à la densité de BRouter.
 export const MAX_WAYPOINTS = 500;
@@ -16,9 +16,23 @@ const invalid = (message) => new ApiError(400, 'INVALID_TRACK', message);
 
 const validLatLon = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 
-// Renvoie { waypoints, segments } prêts à être enregistrés, ou lève 400 INVALID_TRACK.
+// Texte facultatif : '' si absent, sinon une chaîne d'au plus max caractères.
+function readText(value, max, what) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string' || value.length > max) throw invalid(`${what} : ${max} caractères au plus`);
+  return value.trim();
+}
+
+// Clé d'un bivouac (lot 7) : l'identifiant d'un bivouac existant, ou une clé temporaire choisie par le
+// client pour un bivouac à créer (point converti en bivouac) ; le serveur renvoie alors l'identifiant
+// créé pour cette clé (created).
+const KEY_PATTERN = /^[A-Za-z0-9_:-]{1,64}$/;
+
+// Renvoie { waypoints, segments, finalStage } prêts à être enregistrés, ou lève 400 INVALID_TRACK.
+// Un point bivouac garde sa clé dans bivouacKey (et copyFrom, bivouac à copier) : la route la remplace
+// par l'identifiant du bivouac.
 export function readTrack(body) {
-  const { waypoints, segments } = body ?? {};
+  const { waypoints, segments, finalStage } = body ?? {};
   if (!Array.isArray(waypoints) || !Array.isArray(segments)) throw invalid('waypoints et segments doivent être des listes');
   if (waypoints.length > MAX_WAYPOINTS) throw invalid(`${MAX_WAYPOINTS} points de passage au plus`);
   // Un segment relie le point i au point i + 1.
@@ -26,7 +40,24 @@ export function readTrack(body) {
 
   const wps = waypoints.map((w, i) => {
     if (!validLatLon(w?.lat, w?.lon)) throw invalid(`point de passage ${i} invalide`);
-    return { lat: w.lat, lon: w.lon };
+    const stop = w.stop ?? null;
+    if (stop !== null && !STOP_TYPES.includes(stop)) throw invalid(`arrêt du point de passage ${i} invalide`);
+    const point = {
+      lat: w.lat,
+      lon: w.lon,
+      stop,
+      stageName: readText(w.stageName, STAGE_NAME_MAX_LENGTH, `nom de l'étape ${i}`),
+      stageNote: readText(w.stageNote, STAGE_NOTE_MAX_LENGTH, `note de l'étape ${i}`),
+    };
+    if (stop === 'bivouac') {
+      if (typeof w.bivouac !== 'string' || !KEY_PATTERN.test(w.bivouac)) throw invalid(`bivouac du point de passage ${i} invalide`);
+      point.bivouacKey = w.bivouac;
+      if (w.copyFrom !== undefined && w.copyFrom !== null) {
+        if (typeof w.copyFrom !== 'string' || !KEY_PATTERN.test(w.copyFrom)) throw invalid(`bivouac à copier du point ${i} invalide`);
+        point.copyFrom = w.copyFrom;
+      }
+    }
+    return point;
   });
 
   let total = 0;
@@ -44,7 +75,12 @@ export function readTrack(body) {
     return { mode: s.mode, status: s.status, coordinates };
   });
 
-  return { waypoints: wps, segments: segs };
+  const final = {
+    name: readText(finalStage?.name, STAGE_NAME_MAX_LENGTH, 'nom de la dernière étape'),
+    note: readText(finalStage?.note, STAGE_NOTE_MAX_LENGTH, 'note de la dernière étape'),
+  };
+
+  return { waypoints: wps, segments: segs, finalStage: final };
 }
 
 // Statistiques (distance, D+, D-, altitudes min et max) : calcul partagé avec le navigateur,

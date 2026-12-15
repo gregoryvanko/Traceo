@@ -9,6 +9,7 @@ import { authRouter } from './routes/auth.js';
 import { geocodeRouter } from './routes/geocode.js';
 import { hikesRouter } from './routes/hikes.js';
 import { routeRouter } from './routes/route.js';
+import { bivouacsRouter } from './routes/bivouacs.js';
 import { accessControl, authenticate } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
@@ -59,6 +60,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use('/auth', authRouter({ ...auth, logger }));
     // Randonnées (lot 4) : réservées aux connectés.
     api.use('/hikes', hikesRouter({ logger }));
+    api.use('/bivouacs', bivouacsRouter({ logger }));
   }
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   if (router) api.use('/route', routeRouter({ router, logger }));
