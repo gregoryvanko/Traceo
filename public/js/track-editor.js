@@ -189,6 +189,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     endsLayer.clearLayers();
     const { waypoints, segments } = current();
     segments.forEach((seg, index) => {
+      // Saut entre deux étapes : pointillé en mode édition seulement (décision de Gregory, 15/12/2026).
+      if (seg.mode === Track.GAP && !editing) return;
       const latlngs = toLatLngs(seg.coordinates);
       L.polyline(latlngs, { className: segmentClass(seg), interactive: false }).addTo(trackLayer);
       // Trait large et transparent pour toucher la trace facilement (A-24), en mode édition.
