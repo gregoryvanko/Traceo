@@ -811,6 +811,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
           snapped = true;
         }
       });
+      // Arrêt hors sentier enregistré sans ligne droite (avant cette règle) : relié, puis réenregistré.
+      const linked = Track.linkStops(initial);
+      if (linked !== initial) {
+        initial = linked;
+        snapped = true;
+      }
       history = Track.createHistory(initial);
       // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
       editing = fullHike.waypoints.length === 0;

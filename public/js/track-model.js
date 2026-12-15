@@ -12,6 +12,8 @@
 // qui rend l'annulation simple (A-18). Les géométries routées sont des tableaux partagés entre
 // états, jamais modifiés non plus.
 
+import { haversine } from './track-stats.js';
+
 export const MODES = Object.freeze(['routed', 'free']);
 
 // Lot 7 : un point de passage peut porter un arrêt (voir stages.js) :
@@ -27,6 +29,35 @@ const keep = (track, waypoints, segments) => ({ ...track, waypoints, segments })
 
 const samePoint = (a, b) => a.lat === b.lat && a.lon === b.lon;
 const straight = (from, to) => [[from.lon, from.lat], [to.lon, to.lat]];
+
+// Arrêt hors sentier (demande de Gregory, 15/12/2026) : BRouter s'arrête au sentier le plus proche ;
+// un segment routé qui touche un arrêt est alors prolongé en ligne droite jusqu'au point, et repart
+// de lui (aller et retour, comptés dans la distance). LINKED_STOPS : arrêts concernés.
+export const LINKED_STOPS = Object.freeze(['bivouac', 'end']);
+export const LINK_MIN_METERS = 3;
+const pointCoord = (w) => [w.lon, w.lat];
+
+function linkEnds(coordinates, from, to) {
+  let out = coordinates;
+  if (LINKED_STOPS.includes(from.stop) && haversine(pointCoord(from), out[0]) > LINK_MIN_METERS) out = [pointCoord(from), ...out];
+  const last = out[out.length - 1];
+  if (LINKED_STOPS.includes(to.stop) && haversine(last, pointCoord(to)) > LINK_MIN_METERS) out = [...out, pointCoord(to)];
+  return out;
+}
+
+// Relie les arrêts hors sentier à leurs segments routés déjà calculés (ouverture d'une randonnée,
+// point devenu arrêt). Renvoie le même état si rien ne change.
+export function linkStops(track) {
+  let changed = false;
+  const segments = track.segments.map((s, i) => {
+    if (s.mode !== 'routed' || s.status !== 'computed') return s;
+    const coordinates = linkEnds(s.coordinates, track.waypoints[i], track.waypoints[i + 1]);
+    if (coordinates === s.coordinates) return s;
+    changed = true;
+    return { ...s, coordinates };
+  });
+  return changed ? keep(track, track.waypoints, segments) : track;
+}
 
 // Segment neuf entre deux points : ligne droite tout de suite ; s'il est routé, il attend son calcul.
 export function newSegment(from, to, mode) {
@@ -194,7 +225,7 @@ export function setStop(track, index, stop, bivouacKey = null) {
     Object.assign(next, { stageName: '', stageNote: '' });
   }
   const waypoints = track.waypoints.map((p, i) => (i === index ? next : p));
-  return { ...track, waypoints, finalStage };
+  return linkStops({ ...track, waypoints, finalStage });
 }
 
 // A-43 : nommer une étape et lui ajouter une note.
@@ -245,7 +276,7 @@ export function applyRoute(track, key, result) {
     if (s.mode !== 'routed' || s.status !== 'pending' || segmentKey(track, i) !== key) return s;
     changed = true;
     if (result.notFound) return { mode: 'free', status: 'not_found', coordinates: straight(track.waypoints[i], track.waypoints[i + 1]) };
-    return { mode: 'routed', status: 'computed', coordinates: result.coordinates };
+    return { mode: 'routed', status: 'computed', coordinates: linkEnds(result.coordinates, track.waypoints[i], track.waypoints[i + 1]) };
   });
   return changed ? keep(track, track.waypoints, segments) : track;
 }

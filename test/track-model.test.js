@@ -204,3 +204,35 @@ test('statistiques par étape : leur somme fait la trace entière (A-42, A-44)',
   const moved = stagesWithStats(M.setStop(t, 2, null) && M.setStop(M.setStop(t, 2, null), 1, 'end'));
   assert.deepEqual(moved.map((s) => s.stats.ascent), [100, 150]);
 });
+
+test('arrêt hors sentier : le segment routé est prolongé en ligne droite jusqu\'au point, aller et retour', () => {
+  const A = { lat: 50, lon: 4 };
+  const BIV = { lat: 50.01, lon: 4.01 };
+  const C = { lat: 50.02, lon: 4 };
+  let t = M.emptyTrack();
+  t = M.addPoint(t, A, 'routed');
+  t = M.addPoint(t, { ...BIV, stop: 'bivouac', bivouac: 'tmp-1' }, 'routed');
+  t = M.addPoint(t, C, 'routed');
+  // BRouter s'arrête au sentier, à ~140 m du bivouac.
+  const toPath = [[4, 50], [4.008, 50.009]];
+  const fromPath = [[4.008, 50.0105], [4, 50.02]];
+  t = M.applyRoute(t, M.segmentKey(t, 0), { coordinates: toPath });
+  t = M.applyRoute(t, M.segmentKey(t, 1), { coordinates: fromPath });
+  assert.deepEqual(t.segments[0].coordinates, [...toPath, [4.01, 50.01]], 'aller : sentier → bivouac');
+  assert.deepEqual(t.segments[1].coordinates, [[4.01, 50.01], ...fromPath], 'retour : bivouac → sentier');
+  // Point simple : rien n'est ajouté ; le devenir (fin d'étape) relie aussi.
+  let u = M.emptyTrack();
+  u = M.addPoint(u, A, 'routed');
+  u = M.addPoint(u, BIV, 'routed');
+  u = M.applyRoute(u, M.segmentKey(u, 0), { coordinates: toPath });
+  assert.deepEqual(u.segments[0].coordinates, toPath);
+  u = M.setStop(u, 1, 'end');
+  assert.deepEqual(u.segments[0].coordinates, [...toPath, [4.01, 50.01]]);
+  assert.equal(M.linkStops(u), u, 'déjà relié : même état');
+  // Point sur le sentier (moins de 3 m) : pas de ligne ajoutée.
+  let v = M.emptyTrack();
+  v = M.addPoint(v, A, 'routed');
+  v = M.addPoint(v, { lat: 50.009, lon: 4.008, stop: 'bivouac', bivouac: 'b' }, 'routed');
+  v = M.applyRoute(v, M.segmentKey(v, 0), { coordinates: toPath });
+  assert.deepEqual(v.segments[0].coordinates, toPath);
+});
