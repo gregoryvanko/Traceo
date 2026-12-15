@@ -93,12 +93,18 @@ function storeBaseLayer(id) {
   }
 }
 
+// Boutons de la carte (zoom, position, plein écran, choix du fond) en bas à droite (demande de
+// Gregory, 15/12/2026). Leaflet empile les contrôles d'un coin du bas dans l'ordre inverse de leur
+// ajout ; l'ordre affiché est fixé par le CSS (classes map-control--…), pour qu'il ne change pas quand
+// le choix du fond est reconstruit (changement de langue).
+const CONTROLS_POSITION = 'bottomright';
+
 // Bouton de carte simple (même aspect que les boutons de zoom de Leaflet).
 function mapButton({ className, onClick }) {
   const Control = L.Control.extend({
-    options: { position: 'topright' },
+    options: { position: CONTROLS_POSITION },
     onAdd() {
-      const bar = L.DomUtil.create('div', 'leaflet-bar');
+      const bar = L.DomUtil.create('div', `leaflet-bar map-control--${className.replace(/^map-button--/, '')}`);
       const button = L.DomUtil.create('a', `map-button ${className}`, bar);
       button.href = '#';
       button.setAttribute('role', 'button');
@@ -130,7 +136,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
   // T-03 : attribution toujours visible ; le préfixe Leaflet reste, sans drapeau.
   L.control.attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' }).addTo(map);
 
-  const zoom = L.control.zoom({ position: 'topright' }).addTo(map);
+  const zoom = L.control.zoom({ position: CONTROLS_POSITION }).addTo(map);
 
   // Fonds de carte.
   const layers = {};
@@ -143,7 +149,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     layersControl?.remove();
     const entries = {};
     for (const [id, def] of Object.entries(BASE_LAYERS)) entries[t(def.labelKey)] = layers[id];
-    layersControl = L.control.layers(entries, null, { position: 'topright', collapsed: true }).addTo(map);
+    layersControl = L.control.layers(entries, null, { position: CONTROLS_POSITION, collapsed: true }).addTo(map);
   }
   map.on('baselayerchange', (event) => {
     const id = Object.keys(layers).find((key) => layers[key] === event.layer);
