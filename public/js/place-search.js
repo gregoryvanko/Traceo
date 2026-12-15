@@ -9,13 +9,13 @@
 
 import { api } from './api.js';
 
-// form : formulaire de recherche (champ « traceo-place », nom propre à Traceo pour que le
+// form : formulaire de recherche (champ « searchQuery », nom propre à Traceo pour que le
 // navigateur ne propose pas l'historique d'un champ « q » d'autres sites). list : liste des résultats.
 // message : zone du message, avec un <span> pour le texte et un bouton × de fermeture.
 // getFocus() : { lat, lon } (centre de la carte) ou null, pour favoriser les lieux proches.
 // onPlace(place) : lieu choisi. onEmpty() : champ vidé. onUnauthorized() : session expirée. t, getLanguage : i18n.
 export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onEmpty, onUnauthorized, t, getLanguage }) {
-  const input = form.elements['traceo-place'];
+  const input = form.elements['searchQuery'];
   let messageKey = null;
   let places = [];
 
