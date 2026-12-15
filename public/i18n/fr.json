@@ -155,5 +155,13 @@
   "stages.note": "Note (facultative)",
   "stages.bivouacName": "Nom du bivouac (partagé avec les randonnées qui l'utilisent)",
   "stages.highlight": "Mettre l'étape en évidence",
+  "stages.help": "Comment créer une étape ?",
+  "stages.help.title": "Créer une étape",
+  "stages.help.step1": "Passez en mode édition avec le crayon de la barre de la randonnée.",
+  "stages.help.step2": "Touchez (ou cliquez) le point de la trace où l'étape doit se terminer.",
+  "stages.help.step3": "Dans son menu, changez-le en :",
+  "stages.help.bivouac": "bivouac (la tente) ;",
+  "stages.help.end": "fin d'étape sans bivouac (le drapeau : refuge, gîte, véhicule…).",
+  "stages.help.note": "L'étape suivante commence à ce point. Refaites-le pour chaque étape ; le dernier point de la trace termine la dernière.",
   "error.BIVOUAC_NOT_FOUND": "Ce bivouac n'existe plus."
 }

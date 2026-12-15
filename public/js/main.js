@@ -10,6 +10,7 @@ import { createMap } from './map.js';
 import { setupPlaceSearch } from './place-search.js';
 import { setupHikes } from './hikes.js';
 import { setupTrackEditor } from './track-editor.js';
+import { setupHelpBubbles } from './help-bubble.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -365,6 +366,7 @@ $('track-stages-toggle').addEventListener('click', () => {
   return setPanelOpen(true);
 });
 $('stages-back').addEventListener('click', () => showPanelView('hikes'));
+setupHelpBubbles();
 $('panel-close').addEventListener('click', () => setPanelOpen(false));
 $('notice-close').addEventListener('click', () => setNotice(null));
 
