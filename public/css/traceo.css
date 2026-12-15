@@ -553,11 +553,13 @@ body.map-maximized .app-view .map-area { left: 0; }
 .dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 .dialog h2 { font-size: 1.15rem; margin: 0; }
 .form-actions .button--icon { font-size: 1.3rem; line-height: 1; }
-/* Confirmation de suppression, option B (Gregory, 15/12/2026) : × de fermeture en haut à droite,
-   question en gras, un seul bouton rouge pleine largeur avec texte. À
-   l'ouverture la question prend le focus (autofocus), pour que le × ne paraisse pas présélectionné. */
-.dialog--confirm { position: relative; }
-.dialog--confirm p, .dialog--confirm ul { margin: 0; }  /* l'écart vient du gap du formulaire */
+/* Dialogues, option B (Gregory, 15/12/2026, d'abord pour les suppressions puis partout) : × de
+   fermeture en haut à droite, titre ou question en gras, un seul bouton pleine largeur avec texte
+   (rouge pour une suppression définitive, bleu sinon). À
+   l'ouverture le focus va à la question ou au premier champ (autofocus), pour que le × ne paraisse pas
+   présélectionné. */
+.dialog--action { position: relative; }
+.dialog--action p, .dialog--action ul, .dialog--action h2 { margin: 0; }  /* l'écart vient du gap du formulaire */
 .dialog__title:focus { outline: none; }
 .dialog__close {
   position: absolute;
@@ -577,8 +579,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .dialog__close:hover { background: var(--color-blue-light); color: var(--color-blue); }
 .dialog__close svg { display: block; }
 .dialog__title { font-weight: 600; font-size: 1.1rem; line-height: 1.3; padding-right: 2.5rem; }
-.dialog__confirm { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; font-weight: 600; }
-.dialog__confirm svg { display: block; flex: 0 0 auto; }
+.dialog__action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; font-weight: 600; }
+.dialog__action svg { display: block; flex: 0 0 auto; }
 
 /* ---- Lot 5 : randonnée ouverte et construction de la trace ----------------------------------
    Les couleurs de la trace sont propres à la carte (T-13 ne s'applique pas sur la carte). */

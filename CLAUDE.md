@@ -113,7 +113,7 @@ Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (
 
 - **Minimaliste et simple**, dans des tons **bleu, noir et blanc**. Détails et questions : `T-13` dans `docs/README.md`.
 - **Icônes plutôt que texte dans les boutons**, pour gagner de la place (iPad, iPhone) ; le libellé reste en `aria-label` et `title` (accessibilité, info-bulle) (règle de Gregory, 14/12/2026). Icônes en SVG dans le HTML, classe `button--icon`.
-- **Exception : confirmation d'une suppression définitive** (randonnée, bivouac, POI) : × de fermeture en haut à droite, question en gras, et un seul bouton rouge pleine largeur avec icône **et texte** « Supprimer définitivement » ; à l'ouverture, le focus va à la question, pas au × (option B, décision de Gregory, 15/12/2026).
+- **Exception : boutons des dialogues** (`<dialog>`, classe `dialog--action`) : × de fermeture en haut à droite, titre ou question en gras, et un seul bouton pleine largeur avec icône **et texte** (rouge « Supprimer définitivement » pour une suppression, bleu « Enregistrer » sinon) ; à l'ouverture, le focus va à la question ou au premier champ, jamais au × (option B, décisions de Gregory, 15/12/2026 : suppressions, puis tous les dialogues).
 
 ## Façon de travailler
 
