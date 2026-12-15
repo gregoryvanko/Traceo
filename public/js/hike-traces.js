@@ -10,8 +10,10 @@
 //   - les autres traces restent visibles et touchables quand une randonnée est ouverte.
 // Choix de Claude (à valider) : traces en noir translucide sous la trace ouverte (bleue), bleues
 // au survol, titre en info-bulle ; en édition, elles restent visibles mais ne se touchent plus
-// (le toucher ajoute un point, comme ailleurs sur la carte) ; à l'ouverture de l'application,
-// l'ouverture automatique est aussi armée (la carte reprend souvent la dernière vue).
+// (le toucher ajoute un point, comme ailleurs sur la carte).
+// Au lancement de l'application, rien ne s'ouvre tout seul, même si la carte reprend une vue au
+// zoom 12 ou plus : l'ouverture automatique attend le passage du zoom 12 (décision de Gregory,
+// 15/12/2026 ; « Mes randonnées » reste l'écran d'arrivée, LP-12).
 
 import { api } from './api.js';
 
@@ -123,7 +125,7 @@ export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, is
   return {
     start() {
       active = true;
-      armed = true;
+      armed = map.getZoom() < TRACES_MIN_ZOOM;
       schedule();
     },
     reset() {
