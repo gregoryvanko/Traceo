@@ -430,3 +430,44 @@ test('paramètres de routage : valeurs par défaut, puis celles de l\'administra
   assert.deepEqual(await loadRoutingSettings(), { ...ROUTING_DEFAULTS, SAC_scale_limit: 5, iswet: true });
   await RoutingSettings.deleteMany({});
 });
+
+test('traces de la zone visible : les miennes, toutes pour l\'admin, seulement celles qui y passent', { skip }, async () => {
+  const token = await signup('cartographe');
+  const other = await signup('voisin');
+  const admin = await adminToken();
+  // Une trace en L : son emprise couvre la zone [5.05..5.08, 50.05..50.08] mais la trace n'y passe pas.
+  const mine = (await create(token, { title: 'En L' })).body.hike.id;
+  await call('PUT', `/hikes/${mine}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { lat: 50, lon: 5.1 }, { lat: 50.1, lon: 5.1 }]) });
+  const later = (await create(token, { title: 'Droite' })).body.hike.id;
+  await call('PUT', `/hikes/${later}/track`, { token, body: trackOf([{ lat: 49.99, lon: 5.02 }, { lat: 50.01, lon: 5.02 }]) });
+  const theirs = (await create(other, { title: 'Voisine' })).body.hike.id;
+  await call('PUT', `/hikes/${theirs}/track`, { token: other, body: trackOf([{ lat: 50, lon: 5.01 }, { lat: 50.02, lon: 5.01 }]) });
+  await create(token, { title: 'Vide' });
+
+  const ids = (res) => res.body.hikes.map((h) => h.id);
+  const strip = await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005', { token });
+  assert.equal(strip.status, 200);
+  assert.deepEqual(ids(strip), [mine, later]); // les plus anciennes d'abord, jamais celles des autres
+  assert.equal(strip.body.truncated, false);
+  assert.equal(strip.body.hikes[0].title, 'En L');
+  assert.deepEqual(strip.body.hikes[0].line[0], [5, 50]);
+  assert.deepEqual((await call('GET', '/hikes?bbox=5.05,50.05,5.08,50.08', { token })).body.hikes, []);
+  assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005', { token: admin })), [mine, later, theirs]);
+
+  assert.equal((await call('GET', '/hikes?bbox=1,2,3', { token })).status, 400);
+  assert.equal((await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005')).status, 401);
+
+  // Contour recalculé quand la trace change, pas pour un simple renommage ; copie comprise.
+  await call('PUT', `/hikes/${later}/track`, { token, body: trackOf([{ lat: 51, lon: 6 }, { lat: 51.01, lon: 6 }]) });
+  assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005', { token })), [mine]);
+  const copy = (await call('POST', `/hikes/${mine}/duplicate`, { token })).body.hike.id;
+  assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005', { token })), [mine, copy]);
+
+  // Randonnée enregistrée avant le contour : calculé au démarrage, sans changer sa date de modification.
+  await Hike.collection.updateOne({ _id: new mongoose.Types.ObjectId(theirs) }, { $unset: { outline: '' } });
+  const before = (await Hike.findById(theirs)).updatedAt.getTime();
+  assert.ok((await Hike.backfillOutlines()) >= 1);
+  const filled = await Hike.findById(theirs);
+  assert.equal(filled.outline.west, 5.01);
+  assert.equal(filled.updatedAt.getTime(), before);
+});

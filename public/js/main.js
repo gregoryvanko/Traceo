@@ -11,6 +11,7 @@ import { setupPlaceSearch } from './place-search.js';
 import { setupHikes } from './hikes.js';
 import { setupTrackEditor } from './track-editor.js';
 import { setupPlaces } from './places.js';
+import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,6 +25,7 @@ let placeSearch = null;
 let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
+let hikeTraces = null; // traces des randonnées de la zone visible, à partir du zoom 12
 
 // ---- Affichage -------------------------------------------------------------
 
@@ -136,6 +138,13 @@ function ensureMap() {
     },
     onBivouacChanged: (change) => trackEditor?.bivouacChanged(change),
   });
+  hikeTraces = setupHikeTraces({
+    mapView,
+    onOpen: openHikeById,
+    onUnauthorized: sessionExpired,
+    onMessage: setNotice,
+    isBusy: () => places?.takesMapClick() ?? false,
+  });
   return undefined;
 }
 
@@ -215,14 +224,19 @@ function enterApp(user, token) {
   setPanelOpen(true); // LP-12 : après connexion ou inscription, « Mes randonnées »
   ensureMap();
   places?.start();
+  hikeTraces?.start();
   hikesPanel ??= setupHikes({
     t,
     getLanguage,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onOpen: openHike,
-    onChanged: (hike) => trackEditor?.rename(hike.id, hike.title),
+    onChanged: (hike) => {
+      trackEditor?.rename(hike.id, hike.title);
+      hikeTraces?.refresh();
+    },
     onDeleted: (id) => {
+      hikeTraces?.refresh();
       if (trackEditor?.openHikeId === id) {
         trackEditor.close({ silent: true, discard: true });
         showPanelView('hikes');
@@ -233,8 +247,9 @@ function enterApp(user, token) {
 }
 
 // Lot 5 : la randonnée s'ouvre sur la carte, panneau refermé pour laisser la place à la trace
-// (hypothèse du lot 5) ; la fermer rouvre « Mes randonnées ».
-function openHike(hike) {
+// (hypothèse du lot 5) ; la fermer rouvre « Mes randonnées ». options.fit : false pour ne pas
+// recadrer la carte (randonnée ouverte depuis sa trace sur la carte).
+function openHike(hike, options) {
   if (!mapView) return;
   if (!window.L?.Editable || !window.Chart) return setNotice('error.MAP_UNAVAILABLE', 'error'); // plugin ou Chart.js non chargé
   trackEditor ??= setupTrackEditor({
@@ -242,6 +257,7 @@ function openHike(hike) {
     t,
     getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
+    onStateChange: (state) => hikeTraces?.setState(state),
     onClose: () => {
       showPanelView('hikes');
       setPanelOpen(true);
@@ -257,8 +273,20 @@ function openHike(hike) {
   });
   showPanelView('hikes');
   setPanelOpen(false);
-  trackEditor.open(hike);
+  trackEditor.open(hike, options);
   return undefined;
+}
+
+// Randonnée touchée (ou ouverte d'office) sur la carte : chargée, puis ouverte sans recadrer.
+async function openHikeById(id) {
+  const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
+  if (res.status === 401) return sessionExpired();
+  if (!res.ok) {
+    hikeTraces?.refresh(); // supprimée entre-temps : la zone est rechargée
+    return setNotice(errorKey(res.code), 'error');
+  }
+  if (!currentUser) return undefined; // déconnecté pendant le chargement
+  return openHike(res.data.hike, { fit: false });
 }
 
 function leaveApp() {
@@ -269,6 +297,7 @@ function leaveApp() {
   showPanelView('hikes');
   hikesPanel?.reset();
   places?.reset();
+  hikeTraces?.reset();
   mapView?.exitFullscreen();
   setAppMenuOpen(false);
   renderUser();

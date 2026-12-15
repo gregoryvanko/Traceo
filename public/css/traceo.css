@@ -797,3 +797,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 @media (max-width: 47.99rem) {
   .track-toolbar__title { flex: 1 1 0; }
 }
+
+/* Traces des randonnées de la zone visible (zoom 12 et plus) : noir translucide sous la trace
+   ouverte, bleu au survol (choix de Claude, à valider). */
+.hike-trace { stroke: #111111; stroke-opacity: 0.55; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.hike-trace.is-hover { stroke: #1a56db; stroke-opacity: 0.85; }
+.hike-trace-hit { stroke: #000; cursor: pointer; }
+.hike-trace-tooltip { font-family: var(--font-family); }
