@@ -9,11 +9,13 @@
 
 import { api } from './api.js';
 
-// form : formulaire de recherche (champ « q »). list : liste des résultats.
+// form : formulaire de recherche (champ « traceo-place », nom propre à Traceo pour que le
+// navigateur ne propose pas l'historique d'un champ « q » d'autres sites). list : liste des résultats.
 // message : zone du message, avec un <span> pour le texte et un bouton × de fermeture.
 // getFocus() : { lat, lon } (centre de la carte) ou null, pour favoriser les lieux proches.
 // onPlace(place) : lieu choisi. onEmpty() : champ vidé. onUnauthorized() : session expirée. t, getLanguage : i18n.
 export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onEmpty, onUnauthorized, t, getLanguage }) {
+  const input = form.elements['traceo-place'];
   let messageKey = null;
   let places = [];
 
@@ -69,7 +71,7 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onEmp
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const q = form.q.value.trim();
+    const q = input.value.trim();
     if (!q) return emptied();
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -102,18 +104,18 @@ export function setupPlaceSearch({ form, list, message, getFocus, onPlace, onEmp
   });
 
   // Modifier le champ efface le message ; le vider efface aussi les résultats.
-  form.q.addEventListener('input', () => {
-    if (!form.q.value) emptied();
+  input.addEventListener('input', () => {
+    if (!input.value) emptied();
     else dismissMessage();
   });
   closeButton.addEventListener('click', () => {
     dismissMessage();
-    form.q.focus();
+    input.focus();
   });
-  form.q.addEventListener('keydown', (event) => {
+  input.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     // Échap vide aussi le champ de type « search » dans la plupart des navigateurs.
-    if (form.q.value) clear();
+    if (input.value) clear();
     else emptied();
   });
 
