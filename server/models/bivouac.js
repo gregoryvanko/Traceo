@@ -3,7 +3,9 @@
 // En phase A, un bivouac est privé. Une randonnée le désigne (champ bivouacs de la randonnée) ;
 // dupliquer une randonnée PARTAGE ses bivouacs entre l'original et la copie (décision de Gregory,
 // 14/12/2026) : un même bivouac peut donc servir à plusieurs randonnées de son auteur.
-// Le lot 4 pose le modèle ; la création et l'édition arrivent aux lots 7 et 8, les photos au lot 9.
+// Le lot 4 pose le modèle. Lot 7 : un point de passage converti en bivouac crée le bivouac (à
+// l'enregistrement de la trace), le déplacer déplace le bivouac, et un bivouac retiré qui ne sert plus
+// à aucune randonnée est supprimé (décision de Gregory, 15/12/2026). Attributs : lot 8 ; photos : lot 9.
 
 import mongoose from 'mongoose';
 import { VISIBILITIES } from './hike.js';
@@ -18,7 +20,7 @@ const bivouacSchema = new mongoose.Schema(
 
     lat: { type: Number, required: true, min: -90, max: 90 },
     lon: { type: Number, required: true, min: -180, max: 180 },
-    // Calculée automatiquement (Open-Meteo, A-35), au lot 8.
+    // Source à trancher au lot 8 (A-51).
     elevation: { type: Number, default: null },
 
     name: { type: String, default: '', trim: true, maxlength: 120 },
@@ -33,5 +35,18 @@ const bivouacSchema = new mongoose.Schema(
   },
   { collection: 'bivouacs', timestamps: true },
 );
+
+// Couche « mes bivouacs » de la zone visible (lot 7).
+bivouacSchema.index({ owner: 1, lat: 1, lon: 1 });
+
+// Seul le propriétaire déplace ou modifie un bivouac ; l'administrateur a tous les droits (décisions
+// de Gregory, 15/12/2026).
+bivouacSchema.methods.canEdit = function canEdit(user) {
+  return user?.role === 'admin' || this.owner.toString() === user?.id;
+};
+
+bivouacSchema.methods.toSummaryJSON = function toSummaryJSON() {
+  return { id: this._id.toString(), name: this.name, lat: this.lat, lon: this.lon, owner: this.owner.toString() };
+};
 
 export const Bivouac = mongoose.models.Bivouac ?? mongoose.model('Bivouac', bivouacSchema);

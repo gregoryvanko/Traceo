@@ -14,10 +14,19 @@
 // - Routage : POST /api/route ; aucun chemin → segment en ligne droite signalé (A-21) ; BRouter
 //   muet → lignes droites en attente, bouton « recalculer » (T-09).
 // - A-72 : sauvegarde automatique (PUT /api/hikes/:id/track), le dernier enregistrement gagne.
+// - Lot 7 (étapes, A-40 à A-45, décisions de Gregory du 15/12/2026) : une coupure d'étape est un
+//   point de passage qui porte un arrêt (bivouac ou fin d'étape sans bivouac), choisi dans le menu
+//   du point. Couche « mes bivouacs » de la zone visible (affichée par défaut, choix mémorisé) :
+//   toucher un bivouac l'ajoute à la fin de la trace. Déplacer un bivouac le déplace pour toutes les
+//   randonnées qui l'utilisent ; un bivouac d'autrui ne se déplace pas (sauf pour l'admin).
+//   Un bivouac créé ici a une clé temporaire jusqu'à l'enregistrement qui le crée (keyMap).
 
 import { api } from './api.js';
 import * as Track from './track-model.js';
 import { createProfile } from './profile.js';
+import { createStagesPanel } from './stages-panel.js';
+import { buildProfile } from './track-stats.js';
+import { stagesWithStats } from './stages.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -28,6 +37,9 @@ const MAX_PARALLEL_ROUTES = 3;
 const MODE_KEY = 'traceo.defaultSegmentMode';
 // Profil affiché ou caché (lot 6) : choix mémorisé dans le navigateur, affiché par défaut.
 const PROFILE_KEY = 'traceo.profileVisible';
+// Couche « mes bivouacs » affichée ou cachée en édition (lot 7) : mémorisé, affichée par défaut.
+const BIVOUAC_LAYER_KEY = 'traceo.bivouacLayerVisible';
+const BIVOUAC_LAYER_DELAY_MS = 300;
 // Distance (pixels) au-delà de laquelle un appui sur la trace devient un glisser (insertion).
 const DRAG_THRESHOLD_PX = 6;
 
@@ -36,12 +48,23 @@ const ICONS = {
   insert: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   routed: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20c5 0 2-7 8-7s3-7 8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="6" r="1.8" fill="currentColor"/></svg>',
   free: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 19 19 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="4" r="1.8" fill="currentColor"/></svg>',
+  bivouac: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  end: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plain: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
   recompute: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
 function readProfileVisible() {
   try {
     return localStorage.getItem(PROFILE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function readBivouacLayerVisible() {
+  try {
+    return localStorage.getItem(BIVOUAC_LAYER_KEY) !== 'false';
   } catch {
     return true;
   }
@@ -67,7 +90,7 @@ const toPoint = (latlng) => {
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage, onFocusStage }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -81,6 +104,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   const trackLayer = L.featureGroup().addTo(map);
   const endsLayer = L.layerGroup().addTo(map);
+  // Lot 7 : couche « mes bivouacs » (édition) et étape mise en évidence.
+  const bivouacLayer = L.layerGroup().addTo(map);
+  const stageLayer = L.layerGroup().addTo(map);
   // Ligne de contrôle : invisible, elle porte les poignées de Leaflet.Editable.
   let control = null;
   let menu = null;
@@ -98,6 +124,21 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     elements: { stats: $('track-profile-stats'), chart: $('track-profile-chart'), empty: $('track-profile-empty') },
   });
   let profileVisible = readProfileVisible();
+  // Lot 7 : étapes et bivouacs.
+  let bivouacLayerVisible = readBivouacLayerVisible();
+  let bivouacLayerTimer = null;
+  let bivouacLayerRequest = 0;
+  let layerBivouacs = []; // bivouacs de la zone visible (GET /api/bivouacs)
+  const keyMap = new Map(); // clé temporaire (ou id supprimé puis recréé) → id du bivouac
+  const bivouacInfo = new Map(); // id → { name, canMove, otherHikes }
+  let tempCounter = 0;
+  let stageList = [];
+  const stagesPanel = createStagesPanel({
+    t,
+    getLanguage,
+    onSelect: (index) => highlightStage(index),
+    onEdit: (index, values) => editStage(index, values),
+  });
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
   let crosshair = false;
@@ -115,6 +156,21 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   let outageShown = false; // message de coupure affiché, à retirer quand l'enregistrement repasse
 
   const current = () => history.current;
+
+  // ---- Bivouacs (lot 7) ---------------------------------------------------------------------
+
+  // Identifiant connu d'une clé de bivouac (clé temporaire remplacée après l'enregistrement).
+  function resolve(key) {
+    let k = key;
+    for (let i = 0; i < 10 && keyMap.has(k); i += 1) k = keyMap.get(k);
+    return k;
+  }
+  const newKey = () => `new:${Date.now().toString(36)}${(tempCounter += 1)}`;
+  const info = (key) => bivouacInfo.get(resolve(key)) ?? { name: '', canMove: true, otherHikes: 0 };
+
+  function storeBivouacs(list) {
+    for (const b of list ?? []) bivouacInfo.set(b.id, { name: b.name, canMove: b.canMove, otherHikes: b.otherHikes });
+  }
 
   // ---- Rendu --------------------------------------------------------------------------------
 
@@ -140,11 +196,17 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       }
     });
     if (!editing && waypoints.length) {
-      // Hors édition : seulement le départ et l'arrivée.
+      // Hors édition : le départ, l'arrivée et les arrêts (bivouacs, fins d'étape, lot 7).
       const start = waypoints[0];
       const end = waypoints[waypoints.length - 1];
       L.circleMarker([start.lat, start.lon], { radius: 7, className: 'track-end track-end--start', interactive: false }).addTo(endsLayer);
       if (waypoints.length > 1) L.circleMarker([end.lat, end.lon], { radius: 7, className: 'track-end track-end--finish', interactive: false }).addTo(endsLayer);
+      waypoints.forEach((w) => {
+        if (!w.stop) return;
+        const icon = L.divIcon({ className: `track-stop track-stop--${w.stop}`, html: ICONS[w.stop], iconSize: [28, 28] });
+        const title = w.stop === 'bivouac' ? info(w.bivouac).name || t('track.bivouacs.unnamed') : t('stages.end.end');
+        L.marker([w.lat, w.lon], { icon, interactive: false, title, keyboard: false }).addTo(endsLayer);
+      });
     }
     renderControl();
     renderToolbar();
@@ -152,7 +214,120 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // (lot 5), pas à survoler le profil.
     profile.setInteractive(!editing);
     profile.update(segments);
+    renderStages();
+    renderBivouacLayer();
   }
+
+  // ---- Étapes (lot 7) -----------------------------------------------------------------------
+
+  function renderStages() {
+    const track = current();
+    const prof = buildProfile(track.segments);
+    stageList = stagesWithStats(track, prof).map((stage) => ({
+      ...stage,
+      bivouacName: stage.stop === 'bivouac' ? info(stage.bivouac).name : '',
+      canRenameBivouac: stage.stop === 'bivouac' && info(stage.bivouac).canMove,
+      points: prof.points,
+    }));
+    $('stages-hike').textContent = hike?.title ?? '';
+    stagesPanel.update(stageList);
+    // Coupures sur le profil, et l'étape choisie mise en évidence.
+    const cuts = stageList.slice(0, -1).map((s) => prof.points[s.to]?.distance / 1000).filter(Number.isFinite);
+    const sel = stageList[stagesPanel.selected];
+    profile.setStages(cuts, sel ? { from: prof.points[sel.from]?.distance / 1000, to: prof.points[sel.to]?.distance / 1000 } : null);
+    drawStageHighlight(sel);
+  }
+
+  function drawStageHighlight(stage) {
+    stageLayer.clearLayers();
+    if (!stage || stage.to <= stage.from) return null;
+    const latlngs = stage.points.slice(stage.from, stage.to + 1).map((p) => [p.lat, p.lon]);
+    return L.polyline(latlngs, { className: 'track-stage-highlight', interactive: false }).addTo(stageLayer);
+  }
+
+  // A-44 : l'étape choisie est mise en évidence sur la carte et le profil, et la carte la montre.
+  function highlightStage(index) {
+    const stage = index === null ? null : stageList[index];
+    renderStages();
+    const line = drawStageHighlight(stage);
+    if (line) {
+      const bar = $('track-toolbar').offsetHeight;
+      map.fitBounds(line.getBounds(), { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + bar], maxZoom: 15 });
+    }
+    onFocusStage?.(index);
+  }
+
+  // A-43 : nom et note de l'étape (annulables) ; nom du bivouac enregistré à part (PATCH), car un
+  // bivouac est partagé entre randonnées (décision de Gregory, 15/12/2026 : deux noms séparés).
+  async function editStage(index, values) {
+    const stage = stageList[index];
+    if (!stage) return { ok: true };
+    const meta = { name: values.name, note: values.note };
+    if (meta.name !== stage.name || meta.note !== stage.note) commit(Track.setStageMeta(current(), index, meta));
+    if (values.bivouacName === undefined || values.bivouacName === stage.bivouacName) return { ok: true };
+    // Un bivouac pas encore créé l'est par l'enregistrement de la trace.
+    if (!bivouacInfo.has(resolve(stage.bivouac))) {
+      dirty = true;
+      await save();
+    }
+    const id = resolve(stage.bivouac);
+    const res = await api('PATCH', `/bivouacs/${encodeURIComponent(id)}`, { name: values.bivouacName });
+    if (res.status === 401) {
+      onUnauthorized();
+      return { ok: false };
+    }
+    if (!res.ok) return { ok: false, code: res.code };
+    const previous = bivouacInfo.get(id) ?? { canMove: true, otherHikes: 0 };
+    bivouacInfo.set(id, { ...previous, name: res.data.bivouac.name });
+    renderTrack();
+    return { ok: true };
+  }
+
+  // ---- Couche « mes bivouacs » (lot 7) ------------------------------------------------------
+
+  function scheduleBivouacLayer() {
+    clearTimeout(bivouacLayerTimer);
+    if (!editing || !bivouacLayerVisible || !hike) return;
+    bivouacLayerTimer = setTimeout(loadBivouacLayer, BIVOUAC_LAYER_DELAY_MS);
+  }
+
+  async function loadBivouacLayer() {
+    if (!editing || !bivouacLayerVisible || !hike) return;
+    const b = map.getBounds();
+    const clamp = (v, max) => Math.max(-max, Math.min(max, v));
+    const bbox = [clamp(b.getWest(), 180), clamp(b.getSouth(), 90), clamp(b.getEast(), 180), clamp(b.getNorth(), 90)].map((v) => v.toFixed(5)).join(',');
+    const request = (bivouacLayerRequest += 1);
+    const res = await api('GET', `/bivouacs?bbox=${bbox}`);
+    if (request !== bivouacLayerRequest) return; // une demande plus récente est partie
+    if (res.status === 401) return onUnauthorized();
+    if (!res.ok) return undefined; // couche d'aide : sans elle, l'édition continue
+    layerBivouacs = res.data.bivouacs;
+    if (res.data.truncated) onMessage('track.bivouacs.truncated');
+    renderBivouacLayer();
+    return undefined;
+  }
+
+  function renderBivouacLayer() {
+    bivouacLayer.clearLayers();
+    if (!editing || !bivouacLayerVisible || !history) return;
+    // Un bivouac déjà dans la trace s'affiche comme point de la trace, pas dans la couche.
+    const used = new Set(Track.bivouacKeys(current()).map(resolve));
+    for (const b of layerBivouacs) {
+      if (used.has(b.id)) continue;
+      const name = b.name || t('track.bivouacs.unnamed');
+      const icon = L.divIcon({ className: 'bivouac-marker', html: ICONS.bivouac, iconSize: isCoarsePointer() ? [36, 36] : [28, 28] });
+      const marker = L.marker([b.lat, b.lon], { icon, title: `${name} – ${t('track.bivouacs.add')}`, bubblingMouseEvents: false });
+      // Décision de Gregory (15/12/2026) : toucher un de mes bivouacs l'ajoute directement à la fin.
+      marker.on('click', (e) => {
+        L.DomEvent.stop(e);
+        if (!bivouacInfo.has(b.id)) bivouacInfo.set(b.id, { name: b.name, canMove: true, otherHikes: 0 });
+        commit(Track.addPoint(current(), { lat: b.lat, lon: b.lon, stop: 'bivouac', bivouac: b.id }, defaultMode));
+      });
+      marker.addTo(bivouacLayer);
+    }
+  }
+
+  map.on('moveend', scheduleBivouacLayer);
 
   function renderControl() {
     if (!editing) {
@@ -171,13 +346,36 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       control.setLatLngs(latlngs);
       control.editor.reset();
     }
-    // Départ et arrivée reconnaissables parmi les poignées.
-    const vertices = control.getLatLngs().map((ll) => ll.__vertex).filter(Boolean);
-    vertices.forEach((v, i) => {
-      v._icon?.classList.toggle('track-vertex--start', i === 0);
-      v._icon?.classList.toggle('track-vertex--finish', i === vertices.length - 1 && i > 0);
+    // Départ, arrivée et arrêts (lot 7) reconnaissables parmi les poignées. Leaflet.Editable ne
+    // crée que les poignées visibles, puis les autres au fil des déplacements (editable:vertex:new).
+    control.getLatLngs().forEach((ll) => {
+      if (ll.__vertex) styleVertex(ll.__vertex);
     });
   }
+
+  // Un bivouac que l'utilisateur ne peut pas déplacer (celui d'un autre, sauf pour l'admin) est
+  // verrouillé (décisions de Gregory, 15/12/2026).
+  function styleVertex(v) {
+    if (!history || !v._icon) return;
+    const { waypoints } = current();
+    const i = v.getIndex();
+    const w = waypoints[i] ?? {};
+    const last = waypoints.length - 1;
+    v._icon.classList.toggle('track-vertex--start', i === 0 && !w.stop);
+    v._icon.classList.toggle('track-vertex--finish', i === last && i > 0 && !w.stop);
+    v._icon.classList.toggle('track-vertex--bivouac', w.stop === 'bivouac');
+    v._icon.classList.toggle('track-vertex--end', w.stop === 'end');
+    const locked = w.stop === 'bivouac' && !info(w.bivouac).canMove;
+    v._icon.classList.toggle('track-vertex--locked', locked);
+    if (locked) v.dragging?.disable();
+  }
+
+  map.on('editable:vertex:new', (e) => {
+    if (e.layer !== control) return;
+    // L'icône n'existe qu'une fois la poignée posée sur la carte.
+    if (e.vertex._icon) styleVertex(e.vertex);
+    else e.vertex.once('add', () => styleVertex(e.vertex));
+  });
 
   function setButton(id, { hidden, disabled, label }) {
     const button = $(id);
@@ -211,6 +409,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     setButton('track-reverse', { disabled: track.waypoints.length < 2 });
     setButton('track-loop', { disabled: !Track.canLoop(track) });
     setButton('track-add-center', { hidden: !crosshair });
+    $('track-bivouacs-toggle').setAttribute('aria-pressed', String(bivouacLayerVisible));
+    setButton('track-bivouacs-toggle', { label: t(bivouacLayerVisible ? 'track.bivouacs.hide' : 'track.bivouacs.show') });
     const stuck = Track.pendingSegments(track).some((p) => !inFlight.has(p.key));
     setButton('track-recompute', { hidden: !(routingDown && stuck) });
     const mode = $('track-mode');
@@ -311,7 +511,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     if (!dirty || !hike) return;
     dirty = false;
     const hikeId = hike.id;
-    saving = api('PUT', `/hikes/${encodeURIComponent(hikeId)}/track`, Track.toPayload(current()));
+    saving = api('PUT', `/hikes/${encodeURIComponent(hikeId)}/track`, Track.toPayload(current(), resolve));
     const res = await saving;
     saving = null;
     if (res.status === 401) return onUnauthorized();
@@ -333,6 +533,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // Connexion revenue : le message de coupure disparaît tout seul (Gregory, 14/12/2026).
     if (outageShown) onClearMessage?.('track.save.failed');
     outageShown = false;
+    // Lot 7 : bivouacs créés (clé → id) et état des bivouacs de la randonnée.
+    if (hike?.id === hikeId) {
+      for (const [key, id] of Object.entries(res.data.created ?? {})) keyMap.set(key, id);
+      storeBivouacs(res.data.hike.bivouacs);
+      renderTrack();
+    }
     onSaved?.(res.data.hike);
     if (hike?.id === hikeId && !dirty) {
       saveState = 'saved';
@@ -382,8 +588,22 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       const key = other === 'routed' ? 'track.point.toRouted' : 'track.point.toFree';
       buttons.push(menuButton(other, key, () => commit(Track.setSegmentMode(current(), index - 1, other))));
     }
+    // Lot 7 (A-41) : bivouac, fin d'étape sans bivouac ou point simple, sur tout point (décision
+    // de Gregory, 15/12/2026). Le menu propose les deux autres états que l'état actuel.
+    const stop = current().waypoints[index].stop ?? null;
+    if (stop !== 'bivouac') buttons.push(menuButton('bivouac', 'track.point.toBivouac', () => commit(Track.setStop(current(), index, 'bivouac', newKey()))));
+    if (stop !== 'end') buttons.push(menuButton('end', 'track.point.toEnd', () => commit(Track.setStop(current(), index, 'end'))));
+    if (stop) buttons.push(menuButton('plain', 'track.point.toPlain', () => commit(Track.setStop(current(), index, null))));
     buttons.push(menuButton('trash', 'track.point.delete', () => commit(Track.removePoint(current(), index)), 'track-menu__button--danger'));
     openMenu(latlng, buttons);
+  }
+
+  // Lot 7 : seul le propriétaire d'un bivouac (ou l'admin) le déplace, et alors pour toutes les
+  // randonnées qui l'utilisent, sans question (décision de Gregory, 15/12/2026).
+  function moveWaypoint(index, point) {
+    const w = current().waypoints[index];
+    if (w?.stop === 'bivouac' && !info(w.bivouac).canMove) return renderTrack();
+    return commit(Track.movePoint(current(), index, point));
   }
 
   function openSegmentMenu(index, latlng) {
@@ -478,7 +698,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     if (e.layer !== control) return;
     dragGuide?.remove();
     dragGuide = null;
-    commit(Track.movePoint(current(), e.vertex.getIndex(), toPoint(e.vertex.getLatLng())));
+    moveWaypoint(e.vertex.getIndex(), toPoint(e.vertex.getLatLng()));
   });
   map.on('editable:vertex:click', (e) => {
     if (e.layer !== control) return;
@@ -492,6 +712,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     editing = on;
     closeMenu();
     renderTrack();
+    if (editing) loadBivouacLayer();
   }
 
   $('track-edit').addEventListener('click', () => setEditing(!editing));
@@ -507,6 +728,17 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     if (profileVisible) renderTrack();
   });
   $('track-close').addEventListener('click', () => close());
+  $('track-bivouacs-toggle').addEventListener('click', () => {
+    bivouacLayerVisible = !bivouacLayerVisible;
+    try {
+      localStorage.setItem(BIVOUAC_LAYER_KEY, String(bivouacLayerVisible));
+    } catch {
+      // Choix valable pour cette visite seulement.
+    }
+    renderToolbar();
+    renderBivouacLayer();
+    if (bivouacLayerVisible) loadBivouacLayer();
+  });
   $('track-undo').addEventListener('click', () => {
     closeMenu();
     history.undo();
@@ -578,6 +810,13 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     routingDown = false;
     trackLayer.clearLayers();
     endsLayer.clearLayers();
+    bivouacLayer.clearLayers();
+    stageLayer.clearLayers();
+    layerBivouacs = [];
+    keyMap.clear();
+    bivouacInfo.clear();
+    stageList = [];
+    stagesPanel.clear();
     renderControl();
     profile.clear();
     $('track-toolbar').hidden = true;
@@ -591,7 +830,19 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     async open(fullHike) {
       if (hike) await close({ silent: true });
       hike = { id: fullHike.id, title: fullHike.title };
-      history = Track.createHistory(Track.fromHike(fullHike));
+      storeBivouacs(fullHike.bivouacs);
+      // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
+      let initial = Track.fromHike(fullHike);
+      const positions = new Map((fullHike.bivouacs ?? []).map((b) => [b.id, b]));
+      let snapped = false;
+      initial.waypoints.forEach((w, i) => {
+        const b = w.stop === 'bivouac' ? positions.get(w.bivouac) : null;
+        if (b && (b.lat !== w.lat || b.lon !== w.lon)) {
+          initial = Track.movePoint(initial, i, { lat: b.lat, lon: b.lon });
+          snapped = true;
+        }
+      });
+      history = Track.createHistory(initial);
       // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
       editing = fullHike.waypoints.length === 0;
       saveState = 'saved';
@@ -600,6 +851,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       renderTrack();
       fit();
       processRoutes();
+      if (snapped) scheduleSave();
+      if (editing) loadBivouacLayer();
     },
     close,
     // Le titre a changé (renommer depuis la liste).
@@ -616,6 +869,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       if (hike) {
         renderToolbar();
         profile.update(current().segments);
+        renderStages();
       }
       if (menu) closeMenu();
     },

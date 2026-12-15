@@ -20,7 +20,7 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 - **A-23 Édition tactile** (iPad, iPhone) : en mode « édition », chaque action a un équivalent au doigt (`T-14`) :
   - ajouter un point : toucher la carte ;
   - déplacer un point : le faire glisser ;
-  - supprimer un point : toucher le point pour ouvrir un petit menu ; ce menu propose aussi de changer le mode (sentiers ou ligne droite) du segment qui arrive à ce point (le point de départ n'en a pas), raccourci du menu du segment (décision de Gregory, 14/12/2026) ;
+  - supprimer un point : toucher le point pour ouvrir un petit menu ; ce menu propose aussi de changer le mode (sentiers ou ligne droite) du segment qui arrive à ce point (le point de départ n'en a pas), raccourci du menu du segment (décision de Gregory, 14/12/2026), et en fait un bivouac, une fin d'étape sans bivouac ou un point simple (lot 7, A-41, décision de Gregory, 15/12/2026) ;
   - insérer un point ou changer le mode d'un segment : toucher la trace pour ouvrir un petit menu (« insérer un point ici », « changer le mode ») ; à la souris, tirer sur la trace insère directement un point (décision de Gregory, 14/12/2026).
 - **A-24** Sur téléphone, les points et poignées sont assez grands pour être touchés précisément, et un réticule aide à placer un point : il s'affiche sur demande, par un bouton, sur tous les appareils (décision de Gregory, 14/12/2026).
 - **A-25** Le profil altimétrique interactif (`A-32`) fonctionne au toucher (glisser le doigt sur le profil) et non seulement au survol.

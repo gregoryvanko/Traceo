@@ -9,9 +9,14 @@
 //   PATCH  /api/hikes/:id             renommer / modifier { title?, description? }
 //   POST   /api/hikes/:id/duplicate   dupliquer { title? } → 201 ; la copie PARTAGE les bivouacs de
 //                                     l'original (décision de Gregory, 14/12/2026)
-//   PUT    /api/hikes/:id/track       enregistrer la trace { waypoints, segments } (lot 5, sauvegarde
-//                                     automatique A-72 ; le dernier enregistrement gagne) ; recalcule
-//                                     la distance. Corps limité à TRACK_BODY_LIMIT (5 Mo).
+//   PUT    /api/hikes/:id/track       enregistrer la trace { waypoints, segments, finalStage } (lot 5,
+//                                     sauvegarde automatique A-72 ; le dernier enregistrement gagne) ;
+//                                     recalcule les statistiques. Corps limité à TRACK_BODY_LIMIT (5 Mo).
+//                                     Lot 7 : un point { stop: 'bivouac', bivouac: <clé> } désigne un
+//                                     bivouac existant (son id) ou à créer (clé temporaire) ; la
+//                                     réponse donne created { clé: id }. La position d'un bivouac suit
+//                                     son point, pour toutes ses randonnées (propriétaire ou admin) ;
+//                                     un bivouac retiré et inutilisé ailleurs est supprimé.
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
 //
@@ -20,13 +25,16 @@
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
 // pas révéler son existence.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK ; 404 HIKE_NOT_FOUND.
+// Forme complète : bivouacs = [{ id, name, lat, lon, owner, canMove, otherHikes }] (lot 7).
 
 import express, { Router } from 'express';
 import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.js';
+import { Bivouac } from '../models/bivouac.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT } from '../models/track.js';
+import { stageCount } from '../../public/js/stages.js';
 
 // Tris de la liste. Le titre est comparé sans tenir compte de la casse ni des accents.
 export const SORTS = Object.freeze({
@@ -64,6 +72,91 @@ async function loadHike(req) {
   throw notFound();
 }
 
+// Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, droit de les déplacer (canMove :
+// propriétaire ou admin, qui le déplace alors pour toutes ses randonnées, sans question, décision de
+// Gregory, 15/12/2026) et nombre d'AUTRES randonnées qui les utilisent (otherHikes).
+async function bivouacDetails(hike, user) {
+  const ids = hike.bivouacs ?? [];
+  if (!ids.length) return [];
+  const [docs, usage] = await Promise.all([
+    Bivouac.find({ _id: { $in: ids } }),
+    Hike.aggregate([
+      { $match: { bivouacs: { $in: ids }, _id: { $ne: hike._id } } },
+      { $unwind: '$bivouacs' },
+      { $match: { bivouacs: { $in: ids } } },
+      { $group: { _id: '$bivouacs', count: { $sum: 1 } } },
+    ]),
+  ]);
+  const counts = new Map(usage.map((u) => [u._id.toString(), u.count]));
+  return docs.map((b) => ({ ...b.toSummaryJSON(), canMove: b.canEdit(user), otherHikes: counts.get(b._id.toString()) ?? 0 }));
+}
+
+async function fullJSON(hike, user) {
+  return { ...hike.toFullJSON(), bivouacs: await bivouacDetails(hike, user) };
+}
+
+const invalidTrack = (message) => new ApiError(400, 'INVALID_TRACK', message);
+
+// Rattache les points bivouac de la trace à leurs bivouacs (lot 7). Renvoie { created, removed }.
+async function linkBivouacs(hike, waypoints, user) {
+  const keys = [...new Set(waypoints.filter((w) => w.bivouacKey).map((w) => w.bivouacKey))];
+  const lookup = keys.filter((k) => mongoose.isValidObjectId(k));
+  const docs = new Map((await Bivouac.find({ _id: { $in: lookup } })).map((b) => [b._id.toString(), b]));
+  const known = new Set((hike.bivouacs ?? []).map((id) => id.toString()));
+  const allowed = (b) => b.canEdit(user) || known.has(b._id.toString()) || b.owner.toString() === hike.owner.toString();
+
+  const created = {};
+  const idByKey = new Map();
+  const moved = new Set();
+  for (const w of waypoints) {
+    if (!w.bivouacKey) continue;
+    const key = w.bivouacKey;
+    let id = idByKey.get(key);
+    if (!id) {
+      const doc = docs.get(key);
+      if (doc) {
+        if (!allowed(doc)) throw invalidTrack('bivouac inaccessible');
+        id = key;
+      } else {
+        // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : nouveau bivouac,
+        // au propriétaire de la randonnée.
+        const doc2 = await Bivouac.create({ owner: hike.owner, lat: w.lat, lon: w.lon });
+        id = doc2._id.toString();
+        docs.set(id, doc2);
+        moved.add(id);
+        created[key] = id;
+      }
+      idByKey.set(key, id);
+    }
+    // La position du bivouac suit son point, si l'utilisateur a le droit de le déplacer.
+    const doc = docs.get(id);
+    if (!moved.has(id) && doc.canEdit(user) && (doc.lat !== w.lat || doc.lon !== w.lon)) {
+      doc.lat = w.lat;
+      doc.lon = w.lon;
+      await doc.save();
+      moved.add(id);
+    }
+    w.bivouac = id;
+    delete w.bivouacKey;
+  }
+  const refs = [...new Set(idByKey.values())];
+  const removed = [...known].filter((id) => !refs.includes(id));
+  hike.bivouacs = refs;
+  return { created, removed };
+}
+
+// Supprime les bivouacs retirés de la randonnée (point redevenu simple ou supprimé) qui ne servent à
+// aucune autre randonnée, MÊME s'ils contiennent des informations (décision de Gregory, 15/12/2026,
+// qui remplace « seulement s'ils sont vides »). Jamais le bivouac d'un autre (sauf pour l'admin).
+async function cleanBivouacs(ids, user) {
+  for (const id of ids) {
+    const doc = await Bivouac.findById(id);
+    if (!doc || !doc.canEdit(user)) continue;
+    if (await Hike.exists({ bivouacs: doc._id })) continue;
+    await doc.deleteOne();
+  }
+}
+
 export function hikesRouter({ logger }) {
   const router = Router();
   const activity = (req, action, hike, extra = {}) =>
@@ -74,7 +167,7 @@ export function hikesRouter({ logger }) {
     const order = typeof sortName === 'string' && Object.hasOwn(SORTS, sortName) ? SORTS[sortName] : null;
     if (!order) throw new ApiError(400, 'INVALID_SORT', `Tri inconnu (${Object.keys(SORTS).join(', ')})`);
     let query = Hike.find({ owner: req.user.id })
-      .select('title visibility stats stages createdAt updatedAt')
+      .select('title visibility stats createdAt updatedAt')
       .sort(order.sort);
     if (order.collation) query = query.collation(order.collation);
     const hikes = await query;
@@ -88,12 +181,12 @@ export function hikesRouter({ logger }) {
       description: readDescription(req.body?.description),
     });
     activity(req, ACTIVITIES.CREATE, hike);
-    res.status(201).json({ hike: hike.toFullJSON() });
+    res.status(201).json({ hike: await fullJSON(hike, req.user) });
   });
 
   router.get('/:id', async (req, res) => {
     const hike = await loadHike(req);
-    res.json({ hike: hike.toFullJSON() });
+    res.json({ hike: await fullJSON(hike, req.user) });
   });
 
   router.patch('/:id', async (req, res) => {
@@ -103,7 +196,7 @@ export function hikesRouter({ logger }) {
     if (body.description !== undefined) hike.description = readDescription(body.description);
     await hike.save();
     activity(req, ACTIVITIES.UPDATE, hike);
-    res.json({ hike: hike.toFullJSON() });
+    res.json({ hike: await fullJSON(hike, req.user) });
   });
 
   router.post('/:id/duplicate', async (req, res) => {
@@ -113,23 +206,26 @@ export function hikesRouter({ logger }) {
     const { _id, createdAt, updatedAt, __v, ...data } = source.toObject();
     const copy = new Hike({ ...data, title, owner: req.user.id, visibility: 'private' });
 
-    // bivouacs et stages[].bivouac gardent les mêmes références : bivouacs partagés.
+    // bivouacs et waypoints[].bivouac gardent les mêmes références : bivouacs partagés.
     await copy.save();
     activity(req, ACTIVITIES.CREATE, copy, { duplicateOf: source._id.toString() });
-    res.status(201).json({ hike: copy.toFullJSON() });
+    res.status(201).json({ hike: await fullJSON(copy, req.user) });
   });
 
   // Le corps de cette route n'est pas lu par le parseur global (1 Mo, voir app.js) : il l'est ici,
   // après le contrôle d'accès, avec une limite plus haute.
   router.put('/:id/track', express.json({ limit: TRACK_BODY_LIMIT }), async (req, res) => {
     const hike = await loadHike(req);
-    const { waypoints, segments } = readTrack(req.body);
+    const { waypoints, segments, finalStage } = readTrack(req.body);
+    const { created, removed } = await linkBivouacs(hike, waypoints, req.user);
     hike.waypoints = waypoints;
     hike.segments = segments;
-    hike.stats = trackStats(segments);
+    hike.finalStage = finalStage;
+    hike.stats = { ...trackStats(segments), stageCount: stageCount(waypoints) };
     await hike.save();
+    await cleanBivouacs(removed, req.user);
     activity(req, ACTIVITIES.UPDATE, hike, { part: 'track' });
-    res.json({ hike: hike.toFullJSON() });
+    res.json({ hike: await fullJSON(hike, req.user), created });
   });
 
   router.delete('/:id', async (req, res) => {

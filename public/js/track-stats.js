@@ -29,13 +29,18 @@ export function haversine(a, b) {
 const hasAltitude = (c) => c.length > 2 && Number.isFinite(c[2]);
 
 // Points du profil, du départ à l'arrivée : [{ lon, lat, distance, elevation, interpolated }].
+// segmentRanges[k] = { from, to } : indices (inclus) des points du profil du segment k (étapes, lot 7).
 // distance : mètres depuis le départ. Le point commun à deux segments consécutifs n'est gardé
 // qu'une fois (le premier point d'un segment, s'il est identique au dernier du précédent).
 export function buildProfile(segments) {
   const points = [];
+  const segmentRanges = [];
   let distance = 0;
   let prev = null;
   for (const s of segments ?? []) {
+    const first = s.coordinates?.[0];
+    const joined = prev && first && prev[0] === first[0] && prev[1] === first[1];
+    const from = joined ? points.length - 1 : points.length;
     for (const c of s.coordinates ?? []) {
       if (prev && prev[0] === c[0] && prev[1] === c[1]) {
         // Jonction : garde l'altitude connue si le point précédent n'en avait pas.
@@ -47,9 +52,10 @@ export function buildProfile(segments) {
       points.push({ lon: c[0], lat: c[1], distance, elevation: hasAltitude(c) ? c[2] : null, interpolated: false });
       prev = c;
     }
+    segmentRanges.push({ from: Math.max(0, from), to: Math.max(0, points.length - 1) });
   }
   const hasElevation = fillElevations(points);
-  return { points, hasElevation };
+  return { points, hasElevation, segmentRanges };
 }
 
 // Complète les altitudes manquantes (règles en tête de fichier). Renvoie false si aucune n'est connue.
@@ -98,7 +104,7 @@ export function climb(elevations, threshold = ELEVATION_THRESHOLD) {
 }
 
 // Statistiques d'une portion de profil (A-30, A-31, A-34), arrondies au mètre.
-// from, to : indices des points (inclus) ; par défaut toute la trace. Servira aux étapes (lot 7).
+// from, to : indices des points (inclus) ; par défaut toute la trace. Sert aussi aux étapes (lot 7).
 export function profileStats(profile, from = 0, to = profile.points.length - 1) {
   const pts = profile.points.slice(from, to + 1);
   const distance = pts.length > 1 ? pts[pts.length - 1].distance - pts[0].distance : 0;

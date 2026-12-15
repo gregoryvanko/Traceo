@@ -111,13 +111,14 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - *Dépend de* : lot 5.
 - *Testable* : calculs unitaires sur des traces connues (distance et D+ comparés à une référence) ; synchronisation profil ↔ carte à la main.
 
-### Lot 7 : étapes
-- Coupures, déplacement le long de la trace, nom et note, liste avec statistiques par étape, mise en évidence carte + profil (A-40 à A-45). Coupure = bivouac par défaut (A-41) : le bivouac est créé sur la trace au point de coupure, puis déplaçable ; sinon simple point de fin sans attribut (décision 16). En export GPX, le point de fin n'est pas un bivouac (à refléter au lot 10).
+### Lot 7 : étapes et bivouacs de base (lot élargi, décision de Gregory, 15/12/2026)
+- Coupures, nom et note, liste avec statistiques par étape, mise en évidence carte + profil (A-40 à A-46). Une coupure est un **point de passage** qui porte un arrêt : bivouac, fin d'étape sans bivouac, ou point simple (menu de tout point). En export GPX, le point de fin n'est pas un bivouac (à refléter au lot 10).
+- Bivouacs de base : création à la conversion d'un point, position qui suit le point, nom ; couche « mes bivouacs » de la zone visible en édition, toucher un bivouac l'ajoute à la fin de la trace (A-56) ; déplacer un bivouac (propriétaire ou admin) le déplace pour toutes ses randonnées ; bivouac retiré supprimé dès qu'aucune autre randonnée ne l'utilise, même nommé.
 - *Dépend de* : lots 5, 6.
 - *Testable* : déplacer une coupure met à jour les stats des deux étapes ; randonnée d'un jour = une étape sans bivouac.
 
 ### Lot 8 : bivouacs et POI
-- Placer un bivouac, avertissement non bloquant au-delà de 100 m de la trace (A-50), attributs fermés + remarques, altitude automatique (A-51, source à trancher : Open-Meteo abandonné), POI eau / point de vue / danger (A-54). Couleurs propres sur la carte (T-13). Écran **« Mes bivouacs »** : voir, modifier et supprimer ses bivouacs, y compris ceux qu'aucune randonnée n'utilise plus (A-55, décision de Gregory, 14/12/2026).
+- Bivouac isolé (A-57), placer un bivouac, avertissement non bloquant au-delà de 100 m de la trace (A-50), attributs fermés + remarques, altitude automatique (A-51, source à trancher : Open-Meteo abandonné), POI eau / point de vue / danger (A-54). Couleurs propres sur la carte (T-13). Écran **« Mes bivouacs »** : voir, modifier et supprimer ses bivouacs, y compris ceux qu'aucune randonnée n'utilise plus (A-55, décision de Gregory, 14/12/2026).
 - *Dépend de* : lot 5 (et 7 pour le lien coupure ↔ bivouac).
 - *Testable* : calcul de distance à la trace (test unitaire) ; avertissement à 120 m, pas à 80 m.
 

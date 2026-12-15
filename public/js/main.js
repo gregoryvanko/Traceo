@@ -53,7 +53,26 @@ function clearNotice(key) {
 function setPanelOpen(open) {
   $('view-app').classList.toggle('panel-open', open);
   $('panel-toggle').setAttribute('aria-expanded', String(open));
+  renderStagesToggle();
   mapView?.refresh();
+}
+
+// Lot 7 : le panneau montre « Mes randonnées » ou les étapes de la randonnée ouverte (option
+// choisie par Gregory, 15/12/2026), ouvertes par le bouton tente de la barre de la randonnée.
+let panelView = 'hikes';
+function showPanelView(view) {
+  panelView = view;
+  $('hikes-list-view').hidden = view !== 'hikes';
+  $('stages-view').hidden = view !== 'stages';
+  const title = $('panel-title');
+  title.dataset.i18n = view === 'stages' ? 'stages.title' : 'app.myHikes';
+  title.textContent = t(title.dataset.i18n);
+  renderStagesToggle();
+}
+
+function renderStagesToggle() {
+  const shown = panelView === 'stages' && $('view-app').classList.contains('panel-open');
+  $('track-stages-toggle').setAttribute('aria-pressed', String(shown));
 }
 
 // Partie de la carte cachée par le panneau flottant (option B) : à gauche sur grand écran,
@@ -172,7 +191,10 @@ function enterApp(user, token) {
     onOpen: openHike,
     onChanged: (hike) => trackEditor?.rename(hike.id, hike.title),
     onDeleted: (id) => {
-      if (trackEditor?.openHikeId === id) trackEditor.close({ silent: true, discard: true });
+      if (trackEditor?.openHikeId === id) {
+        trackEditor.close({ silent: true, discard: true });
+        showPanelView('hikes');
+      }
     },
   });
   hikesPanel.show();
@@ -188,11 +210,19 @@ function openHike(hike) {
     t,
     getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
-    onClose: () => setPanelOpen(true),
+    onClose: () => {
+      showPanelView('hikes');
+      setPanelOpen(true);
+    },
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onClearMessage: clearNotice,
+    // Sur téléphone, le tiroir cache la carte : il se referme pour montrer l'étape choisie.
+    onFocusStage: (index) => {
+      if (index !== null && window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
+    },
   });
+  showPanelView('hikes');
   setPanelOpen(false);
   trackEditor.open(hike);
   return undefined;
@@ -203,6 +233,7 @@ function leaveApp() {
   currentUser = null;
   placeSearch?.reset();
   trackEditor?.close({ silent: true, discard: true });
+  showPanelView('hikes');
   hikesPanel?.reset();
   mapView?.exitFullscreen();
   setAppMenuOpen(false);
@@ -321,8 +352,19 @@ $('resend-button').addEventListener('click', async () => {
 
 $('panel-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
-  setPanelOpen(!$('view-app').classList.contains('panel-open'));
+  const open = $('view-app').classList.contains('panel-open');
+  if (panelView !== 'hikes') {
+    showPanelView('hikes');
+    setPanelOpen(true);
+  } else setPanelOpen(!open);
 });
+$('track-stages-toggle').addEventListener('click', () => {
+  const shown = panelView === 'stages' && $('view-app').classList.contains('panel-open');
+  if (shown) return setPanelOpen(false);
+  showPanelView('stages');
+  return setPanelOpen(true);
+});
+$('stages-back').addEventListener('click', () => showPanelView('hikes'));
 $('panel-close').addEventListener('click', () => setPanelOpen(false));
 $('notice-close').addEventListener('click', () => setNotice(null));
 
