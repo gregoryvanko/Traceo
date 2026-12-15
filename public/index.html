@@ -252,7 +252,7 @@
           <form id="hike-create-form" class="form hike-form" novalidate hidden>
             <label class="field">
               <span data-i18n="hikes.title">Titre</span>
-              <input name="title" type="text" maxlength="120" required>
+              <input name="title" type="text" maxlength="120" required autofocus>
             </label>
             <label class="field">
               <span data-i18n="hikes.description">Description (facultative)</span>
@@ -418,29 +418,28 @@
     </section>
 
   <!-- Renommer une randonnée (titre et description). -->
-  <dialog id="hike-rename-dialog" class="dialog">
+  <dialog id="hike-rename-dialog" class="dialog dialog--action">
     <form method="dialog" class="form" novalidate>
-      <h2 data-i18n="hikes.rename">Renommer</h2>
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <h2 class="dialog__title" data-i18n="hikes.rename">Renommer</h2>
       <label class="field">
         <span data-i18n="hikes.title">Titre</span>
-        <input name="title" type="text" maxlength="120" required>
+        <input name="title" type="text" maxlength="120" required autofocus>
       </label>
       <label class="field">
         <span data-i18n="hikes.description">Description (facultative)</span>
         <textarea name="description" rows="4" maxlength="5000"></textarea>
       </label>
       <p class="error-box" data-role="error" role="alert" hidden></p>
-      <div class="form-actions">
-        <button type="button" class="button button--secondary button--small button--icon" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler">×</button>
-        <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.save;title:hikes.save" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
+      <button type="submit" class="button dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.save">Enregistrer</span></button>
     </form>
   </dialog>
 
   <!-- Lot 7 : nom et note d'une étape (A-43), nom de son bivouac. -->
-  <dialog id="stage-edit-dialog" class="dialog">
+  <dialog id="stage-edit-dialog" class="dialog dialog--action">
     <form method="dialog" class="form" novalidate>
-      <h2 data-i18n="stages.edit">Modifier l'étape</h2>
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <h2 class="dialog__title" data-i18n="stages.edit">Modifier l'étape</h2>
       <label class="field">
         <span data-i18n="stages.name">Nom de l'étape</span>
         <input name="name" type="text" maxlength="120">
@@ -454,36 +453,31 @@
         <input name="bivouacName" type="text" maxlength="120">
       </label>
       <p class="error-box" data-role="error" role="alert" hidden></p>
-      <div class="form-actions">
-        <button type="button" class="button button--secondary button--small button--icon" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler">×</button>
-        <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.save;title:hikes.save" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
+      <button type="submit" class="button dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.save">Enregistrer</span></button>
     </form>
   </dialog>
 
-  <!-- Confirmation de suppression (A-71). -->
-  <dialog id="hike-delete-dialog" class="dialog">
+  <!-- Confirmation de suppression (A-71). Tous les dialogues suivent l'option B (Gregory, 15/12/2026) :
+       × de fermeture en haut à droite, un seul bouton avec texte ; le focus ne va pas au ×. -->
+  <dialog id="hike-delete-dialog" class="dialog dialog--action">
     <form method="dialog" class="form">
-      <p id="hike-delete-text"></p>
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="hike-delete-text" class="dialog__title" tabindex="-1" autofocus></p>
+      <p data-i18n="hikes.delete.note">Ses bivouacs sont conservés.</p>
       <p class="error-box" data-role="error" role="alert" hidden></p>
-      <div class="form-actions">
-        <button type="button" class="button button--secondary button--small button--icon" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler">×</button>
-        <button type="submit" class="button button--danger button--small button--icon" data-i18n-attr="aria-label:hikes.delete.confirm;title:hikes.delete.confirm" aria-label="Supprimer définitivement" title="Supprimer définitivement"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
+      <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
     </form>
   </dialog>
   <!-- Lot 8 : suppression d'un bivouac ou d'un POI ; un bivouac utilisé nomme ses randonnées, où son
        point deviendra une fin d'étape sans bivouac (décision de Gregory, 15/12/2026). -->
-  <dialog id="place-delete-dialog" class="dialog">
+  <dialog id="place-delete-dialog" class="dialog dialog--action">
     <form method="dialog" class="form">
-      <p id="place-delete-text"></p>
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="place-delete-text" class="dialog__title" tabindex="-1" autofocus></p>
       <p id="place-delete-used" data-i18n="places.delete.used" hidden>Il est utilisé par ces randonnées ; son point y deviendra une fin d'étape sans bivouac :</p>
       <ul id="place-delete-hikes" class="place-hikes" hidden></ul>
       <p class="error-box" data-role="error" role="alert" hidden></p>
-      <div class="form-actions">
-        <button type="button" class="button button--secondary button--small button--icon" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler">×</button>
-        <button type="submit" class="button button--danger button--small button--icon" data-i18n-attr="aria-label:hikes.delete.confirm;title:hikes.delete.confirm" aria-label="Supprimer définitivement" title="Supprimer définitivement"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
+      <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
     </form>
   </dialog>
   </main>
