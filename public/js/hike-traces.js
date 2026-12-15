@@ -8,7 +8,8 @@
 //     la plus ancienne créée), une seule fois : après ×, rien ne se rouvre avant de repasser sous
 //     le zoom 12 ; rien ne s'ouvre pendant l'édition ;
 //   - les autres traces restent visibles et touchables quand une randonnée est ouverte.
-// Validé par Gregory (15/12/2026) : traces en noir translucide sous la trace ouverte (bleue),
+// Validé par Gregory (15/12/2026) : traces en violet vif (noir translucide d'abord,
+// jugé trop discret) sous la trace ouverte (bleue),
 // bleues au survol, titre en info-bulle ; en édition, elles restent visibles mais ne se touchent
 // plus (le toucher ajoute un point, comme ailleurs sur la carte). L'ouverture automatique referme
 // le panneau comme une ouverture depuis la liste, sauf qu'elle attend tant que « Mes bivouacs et
