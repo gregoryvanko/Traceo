@@ -3,7 +3,9 @@
 // Le lot 4 pose la structure complète ; les lots suivants la remplissent :
 //   - points de passage et segments : lot 5 (construction de la trace) ;
 //   - statistiques (distance, D+, D-, altitudes min et max) : lot 6 ;
-//   - étapes : lot 7 ; POI : lot 8 ; photos : lot 9.
+//   - étapes : lot 7.
+// Les POI ne sont pas liés à une randonnée (collection « pois », server/models/poi.js, décision de
+// Gregory, 15/12/2026) et une randonnée n'a pas de photos (A-74 retirée).
 // Les bivouacs sont dans une collection séparée (server/models/bivouac.js, décision de Gregory,
 // 14/12/2026) : la randonnée liste ceux qu'elle utilise (bivouacs) et une étape désigne le sien.
 // Ils sont partagés, pas copiés, quand on duplique la randonnée (décision de Gregory, 14/12/2026).
@@ -19,8 +21,6 @@ export const VISIBILITIES = Object.freeze(['private', 'public']);
 // Mode d'un segment (A-12, A-13) et état de son calcul (A-21, T-09).
 export const SEGMENT_MODES = Object.freeze(['routed', 'free']);
 export const SEGMENT_STATUSES = Object.freeze(['computed', 'not_found', 'pending']);
-// Types de POI, liste fermée (A-54).
-export const POI_TYPES = Object.freeze(['water', 'viewpoint', 'danger']);
 // Arrêt porté par un point de passage (lot 7, A-41) : une coupure d'étape EST un point de passage
 // (décision de Gregory, 15/12/2026). 'bivouac' : le point est un bivouac (collection « bivouacs ») ;
 // 'end' : simple fin d'étape sans attribut (refuge, gîte, retour au véhicule) ; null : point simple.
@@ -57,12 +57,6 @@ const segmentSchema = new mongoose.Schema(
   { _id: false },
 );
 
-const poiSchema = new mongoose.Schema({
-  ...pointSchema,
-  type: { type: String, enum: POI_TYPES, required: true },
-  remarks: { type: String, default: '' },
-});
-
 const hikeSchema = new mongoose.Schema(
   {
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -77,7 +71,6 @@ const hikeSchema = new mongoose.Schema(
       name: { type: String, default: '', maxlength: STAGE_NAME_MAX_LENGTH },
       note: { type: String, default: '', maxlength: STAGE_NOTE_MAX_LENGTH },
     },
-    pois: { type: [poiSchema], default: [] },
     // Bivouacs utilisés par la randonnée (collection « bivouacs »), partagés avec ses copies :
     // exactement ceux que désignent ses points de passage, tenu à jour à chaque enregistrement.
     bivouacs: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Bivouac' }], default: [], index: true },
@@ -143,7 +136,6 @@ hikeSchema.methods.toFullJSON = function toFullJSON() {
     })),
     segments: plain(this.segments),
     finalStage: { name: this.finalStage?.name ?? '', note: this.finalStage?.note ?? '' },
-    pois: plain(this.pois),
     bivouacs: (this.bivouacs ?? []).map((id) => id.toString()),
   };
 };

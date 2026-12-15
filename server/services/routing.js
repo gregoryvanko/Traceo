@@ -75,5 +75,21 @@ export function createRouter({ url, fetchImpl = fetch }) {
       }
       return out;
     },
+
+    // Altitude d'un bivouac ou d'un POI (A-51, décision de Gregory, 15/12/2026 : BRouter pour tout
+    // bivouac, isolé compris). BRouter ne donne pas d'altitude pour un point seul : on lui demande
+    // un très court trajet qui part du point, et on lit l'altitude de son premier point, c'est-à-dire
+    // du point de sentier le plus proche où BRouter accroche le départ. Renvoie un nombre, ou null
+    // si BRouter n'en donne pas. Lève RoutingError comme route().
+    async elevation(point, settings = {}) {
+      const to = { lat: Math.min(90, point.lat + ELEVATION_OFFSET), lon: point.lon };
+      const coords = await this.route(point, to, settings);
+      const altitude = coords[0]?.[2];
+      return Number.isFinite(altitude) ? altitude : null;
+    },
   };
 }
+
+// Écart du point d'arrivée du trajet demandé pour l'altitude : environ 20 m vers le nord, assez pour
+// que BRouter calcule un trajet, assez peu pour rester sur le même sentier.
+const ELEVATION_OFFSET = 0.0002;

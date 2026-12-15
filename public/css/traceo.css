@@ -679,9 +679,65 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-stop { display: flex; align-items: center; justify-content: center; border: 2px solid #111111; border-radius: 50%; background: #ffffff; color: #111111; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
 .track-stop svg { width: 18px; height: 18px; }
 
-/* Couche « mes bivouacs » : bivouacs qui ne sont pas (encore) dans la trace. */
-.bivouac-marker { display: flex; align-items: center; justify-content: center; border: 2px solid var(--color-blue); border-radius: 50%; background: rgb(255 255 255 / 0.9); color: var(--color-blue); cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
-.bivouac-marker svg { width: 60%; height: 60%; }
+/* Lot 8 : mes bivouacs et POI sur la carte (toujours affichés, bouton pour les cacher). Une couleur
+   par type, propres à la carte (T-13 ; choix de Claude, à valider) : bivouac bleu, eau bleu clair,
+   point de vue noir, danger orange (le rouge reste aux erreurs). */
+.place-marker { display: flex; align-items: center; justify-content: center; border: 2px solid var(--place-color); border-radius: 50%; background: rgb(255 255 255 / 0.92); color: var(--place-color); cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.place-marker svg { width: 62%; height: 62%; }
+.place-marker.is-selected.leaflet-marker-draggable { cursor: move; }
+.place-marker.is-selected { background: var(--place-color); color: #ffffff; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.9), 0 1px 4px rgb(0 0 0 / 0.4); }
+.place-marker--bivouac { --place-color: #1a56db; }
+.place-marker--water { --place-color: #0288d1; }
+.place-marker--viewpoint { --place-color: #111111; }
+.place-marker--danger { --place-color: #e65100; }
+.menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
+.menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
+.map.is-placing, .map.is-placing .leaflet-interactive { cursor: crosshair; }
+.place-hint {
+  position: absolute;
+  z-index: 1001;
+  top: calc(var(--space-2) + 3rem);
+  left: 3.5rem;
+  right: 3.5rem;
+  max-width: 26rem;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius);
+  background: var(--color-blue-light);
+  color: var(--color-blue-dark);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}
+.place-hint[hidden] { display: none; }
+.place-hint > span { flex: 1; }
+.place-hint .icon-button { min-width: 2.25rem; min-height: 2.25rem; font-size: 1.2rem; }
+
+/* « Mes bivouacs » dans le panneau. */
+.place-kinds { display: flex; gap: var(--space-2); justify-content: flex-end; margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
+.place-kinds[hidden] { display: none; }
+.place-kind { width: 2.75rem; height: 2.75rem; border: 2px solid var(--place-color); border-radius: 50%; background: rgb(255 255 255 / 0.85); color: var(--place-color); }
+.place-kind:hover, .place-kind:focus-visible { background: var(--place-color); color: #ffffff; }
+.places-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.place-card { display: flex; border: 1px solid var(--color-border); border-radius: var(--radius); background: rgb(255 255 255 / 0.85); }
+.place-card:hover { border-color: var(--color-blue); }
+.place-card__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.place-card__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 2px solid var(--place-color, var(--color-blue)); border-radius: 50%; color: var(--place-color, var(--color-blue)); background: #ffffff; }
+.place-card__body { min-width: 0; display: flex; flex-direction: column; }
+.place-card__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-card__meta { color: var(--color-grey); font-size: 0.85rem; }
+.place-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.place-form[hidden], .place-form [hidden] { display: none; }
+.place-attributes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-3); }
+.field select { font: inherit; font-size: 1rem; min-height: 2.5rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: var(--color-black); }
+.field select:focus { border-color: var(--color-blue); outline: none; }
+.place-info { margin: 0; color: var(--color-grey); font-size: 0.9rem; }
+.place-info p { margin: 0; }
+.place-hikes { margin: var(--space-1) 0 0; padding-left: 1.25rem; }
+.place-delete { margin-right: auto; color: var(--color-error); border-color: var(--color-error); }
 
 /* Étape mise en évidence sur la carte (A-44). */
 .track-stage-highlight { stroke: #111111; stroke-width: 9; stroke-opacity: 0.35; stroke-linecap: round; stroke-linejoin: round; fill: none; }

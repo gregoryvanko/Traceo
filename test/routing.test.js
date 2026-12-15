@@ -121,3 +121,34 @@ test('POST /api/route : aucun chemin → 422, BRouter muet → 503 journalisée'
   });
   assert.equal(errors.length, 1);
 });
+
+// ---- Altitude d'un bivouac ou d'un POI (lot 8, A-51) ---------------------------------------
+
+test('altitude : premier point du court trajet calculé par BRouter (sentier le plus proche)', async () => {
+  const fetchImpl = fakeFetch(() => json(200, TRACK));
+  const router = createRouter({ url: 'http://brouter:17777', fetchImpl });
+  assert.equal(await router.elevation({ lat: 50.1, lon: 5.1 }, ROUTING_DEFAULTS), 301.3);
+  const lonlats = fetchImpl.calls[0].url.searchParams.get('lonlats').split('|');
+  assert.equal(lonlats[0], '5.1,50.1');
+  const [lon, lat] = lonlats[1].split(',').map(Number);
+  assert.equal(lon, 5.1);
+  assert.ok(lat > 50.1 && lat < 50.101, 'arrivée à quelques mètres au nord');
+
+  // Pas d'altitude dans la réponse : null.
+  const flat = createRouter({ url: 'http://b', fetchImpl: fakeFetch(() => json(200, { features: [{ geometry: { coordinates: [[5, 50], [5, 50.1]] } }] })) });
+  assert.equal(await flat.elevation({ lat: 50, lon: 5 }), null);
+});
+
+test('altitude : ne lève jamais, journalise une panne mais pas « aucun chemin »', async () => {
+  const { createElevation } = await import('../server/services/elevation.js');
+  const errors = [];
+  const logger = { error: (err) => errors.push(err) };
+  const loadSettings = async () => ({});
+  const make = (impl) => createElevation({ router: createRouter({ url: 'http://b', fetchImpl: fakeFetch(impl) }), logger, loadSettings });
+
+  assert.equal(await make(() => new Response('no track found', { status: 400 }))({ lat: 50, lon: 5 }), null);
+  assert.equal(errors.length, 0);
+  assert.equal(await make(() => new Response('', { status: 500 }))({ lat: 50, lon: 5 }), null);
+  assert.equal(errors.length, 1);
+  assert.equal(await createElevation({ logger })({ lat: 50, lon: 5 }), null, 'sans BRouter');
+});

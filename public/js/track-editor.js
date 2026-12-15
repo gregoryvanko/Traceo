@@ -16,8 +16,8 @@
 // - A-72 : sauvegarde automatique (PUT /api/hikes/:id/track), le dernier enregistrement gagne.
 // - Lot 7 (étapes, A-40 à A-45, décisions de Gregory du 15/12/2026) : une coupure d'étape est un
 //   point de passage qui porte un arrêt (bivouac ou fin d'étape sans bivouac), choisi dans le menu
-//   du point. Couche « mes bivouacs » de la zone visible (affichée par défaut, choix mémorisé) :
-//   toucher un bivouac l'ajoute à la fin de la trace. Déplacer un bivouac le déplace pour toutes les
+//   du point. Couche « mes bivouacs » de la zone visible (lot 8 : toujours affichée, avec les POI,
+//   gérée par places.js) : en édition, toucher un bivouac l'ajoute à la fin de la trace. Déplacer un bivouac le déplace pour toutes les
 //   randonnées qui l'utilisent ; un bivouac d'autrui ne se déplace pas (sauf pour l'admin).
 //   Un bivouac créé ici a une clé temporaire jusqu'à l'enregistrement qui le crée (keyMap).
 
@@ -37,9 +37,6 @@ const MAX_PARALLEL_ROUTES = 3;
 const MODE_KEY = 'traceo.defaultSegmentMode';
 // Profil affiché ou caché (lot 6) : choix mémorisé dans le navigateur, affiché par défaut.
 const PROFILE_KEY = 'traceo.profileVisible';
-// Couche « mes bivouacs » affichée ou cachée en édition (lot 7) : mémorisé, affichée par défaut.
-const BIVOUAC_LAYER_KEY = 'traceo.bivouacLayerVisible';
-const BIVOUAC_LAYER_DELAY_MS = 300;
 // Distance (pixels) au-delà de laquelle un appui sur la trace devient un glisser (insertion).
 const DRAG_THRESHOLD_PX = 6;
 
@@ -57,14 +54,6 @@ const ICONS = {
 function readProfileVisible() {
   try {
     return localStorage.getItem(PROFILE_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-}
-
-function readBivouacLayerVisible() {
-  try {
-    return localStorage.getItem(BIVOUAC_LAYER_KEY) !== 'false';
   } catch {
     return true;
   }
@@ -90,7 +79,9 @@ const toPoint = (latlng) => {
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage, onFocusStage }) {
+// places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
+// bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onUnauthorized, onMessage, onClearMessage, onFocusStage, places }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -104,8 +95,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   const trackLayer = L.featureGroup().addTo(map);
   const endsLayer = L.layerGroup().addTo(map);
-  // Lot 7 : couche « mes bivouacs » (édition) et étape mise en évidence.
-  const bivouacLayer = L.layerGroup().addTo(map);
+  // Lot 7 : étape mise en évidence.
   const stageLayer = L.layerGroup().addTo(map);
   // Ligne de contrôle : invisible, elle porte les poignées de Leaflet.Editable.
   let control = null;
@@ -125,13 +115,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   });
   let profileVisible = readProfileVisible();
   // Lot 7 : étapes et bivouacs.
-  let bivouacLayerVisible = readBivouacLayerVisible();
-  let bivouacLayerTimer = null;
-  let bivouacLayerRequest = 0;
-  let layerBivouacs = []; // bivouacs de la zone visible (GET /api/bivouacs)
   const keyMap = new Map(); // clé temporaire (ou id supprimé puis recréé) → id du bivouac
   const bivouacInfo = new Map(); // id → { name, canMove, otherHikes }
   let tempCounter = 0;
+  let bivouacSignature = ''; // bivouacs de la randonnée au dernier enregistrement (lot 8)
   let stageList = [];
   const stagesPanel = createStagesPanel({
     t,
@@ -215,7 +202,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     profile.setInteractive(!editing);
     profile.update(segments);
     renderStages();
-    renderBivouacLayer();
+    // Lot 8 : les bivouacs de la trace ne sont pas dessinés une deuxième fois par la couche.
+    places?.setHidden(Track.bivouacKeys(current()).map(resolve));
   }
 
   // ---- Étapes (lot 7) -----------------------------------------------------------------------
@@ -280,54 +268,42 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     const previous = bivouacInfo.get(id) ?? { canMove: true, otherHikes: 0 };
     bivouacInfo.set(id, { ...previous, name: res.data.bivouac.name });
     renderTrack();
+    places?.refresh();
     return { ok: true };
   }
 
-  // ---- Couche « mes bivouacs » (lot 7) ------------------------------------------------------
+  // ---- Couche « mes bivouacs » (lots 7 et 8) -----------------------------------------------
 
-  function scheduleBivouacLayer() {
-    clearTimeout(bivouacLayerTimer);
-    if (!editing || !bivouacLayerVisible || !hike) return;
-    bivouacLayerTimer = setTimeout(loadBivouacLayer, BIVOUAC_LAYER_DELAY_MS);
-  }
+  // Décision de Gregory (15/12/2026) : en édition, toucher un de mes bivouacs l'ajoute directement à
+  // la fin de la trace. Hors édition (ou pour un POI), la couche ouvre sa fiche.
+  places?.setInterceptor((item) => {
+    if (!editing || !history || item.kind !== 'bivouac') return false;
+    if (!bivouacInfo.has(item.id)) bivouacInfo.set(item.id, { name: item.name, canMove: true, otherHikes: 0 });
+    commit(Track.addPoint(current(), { lat: item.lat, lon: item.lon, stop: 'bivouac', bivouac: item.id }, defaultMode));
+    return true;
+  });
 
-  async function loadBivouacLayer() {
-    if (!editing || !bivouacLayerVisible || !hike) return;
-    const b = map.getBounds();
-    const clamp = (v, max) => Math.max(-max, Math.min(max, v));
-    const bbox = [clamp(b.getWest(), 180), clamp(b.getSouth(), 90), clamp(b.getEast(), 180), clamp(b.getNorth(), 90)].map((v) => v.toFixed(5)).join(',');
-    const request = (bivouacLayerRequest += 1);
-    const res = await api('GET', `/bivouacs?bbox=${bbox}`);
-    if (request !== bivouacLayerRequest) return; // une demande plus récente est partie
-    if (res.status === 401) return onUnauthorized();
-    if (!res.ok) return undefined; // couche d'aide : sans elle, l'édition continue
-    layerBivouacs = res.data.bivouacs;
-    if (res.data.truncated) onMessage('track.bivouacs.truncated');
-    renderBivouacLayer();
-    return undefined;
-  }
-
-  function renderBivouacLayer() {
-    bivouacLayer.clearLayers();
-    if (!editing || !bivouacLayerVisible || !history) return;
-    // Un bivouac déjà dans la trace s'affiche comme point de la trace, pas dans la couche.
-    const used = new Set(Track.bivouacKeys(current()).map(resolve));
-    for (const b of layerBivouacs) {
-      if (used.has(b.id)) continue;
-      const name = b.name || t('track.bivouacs.unnamed');
-      const icon = L.divIcon({ className: 'bivouac-marker', html: ICONS.bivouac, iconSize: isCoarsePointer() ? [36, 36] : [28, 28] });
-      const marker = L.marker([b.lat, b.lon], { icon, title: `${name} – ${t('track.bivouacs.add')}`, bubblingMouseEvents: false });
-      // Décision de Gregory (15/12/2026) : toucher un de mes bivouacs l'ajoute directement à la fin.
-      marker.on('click', (e) => {
-        L.DomEvent.stop(e);
-        if (!bivouacInfo.has(b.id)) bivouacInfo.set(b.id, { name: b.name, canMove: true, otherHikes: 0 });
-        commit(Track.addPoint(current(), { lat: b.lat, lon: b.lon, stop: 'bivouac', bivouac: b.id }, defaultMode));
-      });
-      marker.addTo(bivouacLayer);
+  // Lot 8 : un bivouac modifié depuis « Mes bivouacs » alors que la randonnée est ouverte.
+  function bivouacChanged(change) {
+    if (!history) return;
+    const indexes = current().waypoints
+      .map((w, i) => (w.stop === 'bivouac' && resolve(w.bivouac) === change.id ? i : -1))
+      .filter((i) => i >= 0);
+    if (change.type === 'renamed') {
+      const previous = bivouacInfo.get(change.id);
+      if (previous) bivouacInfo.set(change.id, { ...previous, name: change.name });
+      renderTrack();
+      return;
     }
+    if (!indexes.length) return;
+    let next = current();
+    for (const i of indexes) {
+      // Déplacé : le point suit (segments recalculés) ; supprimé : fin d'étape sans bivouac, comme
+      // le serveur l'a fait (décision de Gregory, 15/12/2026).
+      next = change.type === 'moved' ? Track.movePoint(next, i, { lat: change.lat, lon: change.lon }) : Track.setStop(next, i, 'end');
+    }
+    commit(next);
   }
-
-  map.on('moveend', scheduleBivouacLayer);
 
   function renderControl() {
     if (!editing) {
@@ -409,8 +385,6 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     setButton('track-reverse', { disabled: track.waypoints.length < 2 });
     setButton('track-loop', { disabled: !Track.canLoop(track) });
     setButton('track-add-center', { hidden: !crosshair });
-    $('track-bivouacs-toggle').setAttribute('aria-pressed', String(bivouacLayerVisible));
-    setButton('track-bivouacs-toggle', { label: t(bivouacLayerVisible ? 'track.bivouacs.hide' : 'track.bivouacs.show') });
     const stuck = Track.pendingSegments(track).some((p) => !inFlight.has(p.key));
     setButton('track-recompute', { hidden: !(routingDown && stuck) });
     const mode = $('track-mode');
@@ -539,6 +513,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       storeBivouacs(res.data.hike.bivouacs);
       renderTrack();
     }
+    // Lot 8 : bivouacs créés, déplacés ou supprimés → couche et liste « Mes bivouacs » à jour.
+    const signature = JSON.stringify((res.data.hike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
+    if (signature !== bivouacSignature) {
+      bivouacSignature = signature;
+      places?.refresh();
+    }
     onSaved?.(res.data.hike);
     if (hike?.id === hikeId && !dirty) {
       saveState = 'saved';
@@ -623,7 +603,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     menuWasOpen = Boolean(menu && map.hasLayer(menu));
   });
   map.on('click', (e) => {
-    if (!editing || !history || justDragged()) return;
+    // Lot 8 : un toucher qui place un bivouac isolé ou un POI n'ajoute pas de point.
+    if (!editing || !history || justDragged() || places?.takesMapClick()) return;
     if (menuWasOpen) {
       menu = null;
       return;
@@ -712,7 +693,6 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     editing = on;
     closeMenu();
     renderTrack();
-    if (editing) loadBivouacLayer();
   }
 
   $('track-edit').addEventListener('click', () => setEditing(!editing));
@@ -728,17 +708,6 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     if (profileVisible) renderTrack();
   });
   $('track-close').addEventListener('click', () => close());
-  $('track-bivouacs-toggle').addEventListener('click', () => {
-    bivouacLayerVisible = !bivouacLayerVisible;
-    try {
-      localStorage.setItem(BIVOUAC_LAYER_KEY, String(bivouacLayerVisible));
-    } catch {
-      // Choix valable pour cette visite seulement.
-    }
-    renderToolbar();
-    renderBivouacLayer();
-    if (bivouacLayerVisible) loadBivouacLayer();
-  });
   $('track-undo').addEventListener('click', () => {
     closeMenu();
     history.undo();
@@ -810,9 +779,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     routingDown = false;
     trackLayer.clearLayers();
     endsLayer.clearLayers();
-    bivouacLayer.clearLayers();
     stageLayer.clearLayers();
-    layerBivouacs = [];
+    places?.setHidden([]);
     keyMap.clear();
     bivouacInfo.clear();
     stageList = [];
@@ -831,6 +799,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       if (hike) await close({ silent: true });
       hike = { id: fullHike.id, title: fullHike.title };
       storeBivouacs(fullHike.bivouacs);
+      bivouacSignature = JSON.stringify((fullHike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
       // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
       let initial = Track.fromHike(fullHike);
       const positions = new Map((fullHike.bivouacs ?? []).map((b) => [b.id, b]));
@@ -852,7 +821,6 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       fit();
       processRoutes();
       if (snapped) scheduleSave();
-      if (editing) loadBivouacLayer();
     },
     close,
     // Le titre a changé (renommer depuis la liste).
@@ -862,6 +830,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
         renderToolbar();
       }
     },
+    bivouacChanged,
     get openHikeId() {
       return hike?.id ?? null;
     },

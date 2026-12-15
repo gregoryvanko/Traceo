@@ -238,6 +238,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     relocalize,
     showPlace,
     clearPlace,
+    centerOn,
     center() {
       const { lat, lng } = map.getCenter().wrap();
       return { lat, lon: lng };
