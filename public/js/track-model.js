@@ -16,7 +16,7 @@ export const MODES = Object.freeze(['routed', 'free']);
 
 // Lot 7 : un point de passage peut porter un arrêt (voir stages.js) :
 //   { lat, lon, stop: null | 'bivouac' | 'end', bivouac: clé du bivouac (id, ou clé temporaire tant
-//     qu'il n'est pas créé), copyFrom?: bivouac à copier, stageName, stageNote }
+//     qu'il n'est pas créé), stageName, stageNote }
 // Le nom et la note de la dernière étape, quand le dernier point n'a pas d'arrêt : track.finalStage.
 export const STOPS = Object.freeze(['bivouac', 'end']);
 const EMPTY_STAGE = Object.freeze({ name: '', note: '' });
@@ -59,10 +59,7 @@ export function toPayload(track, resolve = (key) => key) {
   return {
     waypoints: track.waypoints.map((w) => {
       const out = { lat: w.lat, lon: w.lon, stop: w.stop ?? null, stageName: w.stageName ?? '', stageNote: w.stageNote ?? '' };
-      if (w.stop === 'bivouac') {
-        out.bivouac = resolve(w.bivouac);
-        if (w.copyFrom) out.copyFrom = resolve(w.copyFrom);
-      }
+      if (w.stop === 'bivouac') out.bivouac = resolve(w.bivouac);
       return out;
     }),
     segments: track.segments,
@@ -81,9 +78,9 @@ export function addPoint(track, point, mode) {
 }
 
 // A-15 : déplacer un point ; les segments adjacents gardent leur mode et sont recalculés. Le point
-// garde son arrêt ; extra remplace des champs (lot 7 : nouveau bivouac pour cette randonnée).
-export function movePoint(track, index, point, extra = {}) {
-  const waypoints = track.waypoints.map((w, i) => (i === index ? { ...w, lat: point.lat, lon: point.lon, ...extra } : w));
+// garde son arrêt (lot 7).
+export function movePoint(track, index, point) {
+  const waypoints = track.waypoints.map((w, i) => (i === index ? { ...w, lat: point.lat, lon: point.lon } : w));
   const segments = track.segments.map((s, i) => (i === index - 1 || i === index ? newSegment(waypoints[i], waypoints[i + 1], s.mode) : s));
   return keep(track, waypoints, segments);
 }
@@ -183,7 +180,6 @@ export function setStop(track, index, stop, bivouacKey = null) {
   const w = track.waypoints[index];
   if (!w) return track;
   const next = { ...w, stop, bivouac: stop === 'bivouac' ? bivouacKey : null };
-  delete next.copyFrom;
   let { finalStage = EMPTY_STAGE } = track;
   if (isLast(track, index)) {
     if (!w.stop && stop) {

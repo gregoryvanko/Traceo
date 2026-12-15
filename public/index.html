@@ -210,8 +210,8 @@
                  (décisions de Gregory, 15/12/2026). Toucher un bivouac l'ajoute à la fin de la trace. -->
             <button type="button" id="track-bivouacs-toggle" class="icon-button track-tool track-tool--toggle" aria-pressed="true" data-i18n-attr="aria-label:track.bivouacs.hide;title:track.bivouacs.hide" aria-label="Masquer mes bivouacs" title="Masquer mes bivouacs"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 13h7M12 6.5 8.5 13M12 6.5l3.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
-          <!-- Lot 7 : liste des étapes dans le panneau (option choisie par Gregory, 15/12/2026). -->
-          <button type="button" id="track-stages-toggle" class="icon-button track-tool track-tool--toggle" aria-pressed="false" data-i18n-attr="aria-label:stages.show;title:stages.show" aria-label="Afficher les étapes" title="Afficher les étapes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <!-- Lot 7 : liste des étapes dans le panneau (option choisie par Gregory, 15/12/2026), icône liste numérotée (validée le 15/12/2026). -->
+          <button type="button" id="track-stages-toggle" class="icon-button track-tool track-tool--toggle" aria-pressed="false" data-i18n-attr="aria-label:stages.show;title:stages.show" aria-label="Afficher les étapes" title="Afficher les étapes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 6h11M10 12h11M10 18h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 4.5 5 3.5v5M3 13.2c.3-.9 2.6-1.2 2.6.3 0 1.2-2.6 2-2.6 3h2.8M3 19.8c.4.6 2.7.7 2.7-.6 0-.8-1-1-1.6-1 .6 0 1.5-.3 1.5-1 0-1.2-2.1-1.1-2.5-.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="track-profile-toggle" class="icon-button track-tool track-tool--profile" aria-pressed="false" aria-controls="track-profile" data-i18n-attr="aria-label:profile.show;title:profile.show" aria-label="Afficher le profil" title="Afficher le profil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 19h18M3 16l5-7 4 4 3-5 6 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="track-edit" class="icon-button track-tool track-tool--edit" data-i18n-attr="aria-label:track.edit.start;title:track.edit.start" aria-label="Modifier la trace" title="Modifier la trace"><svg class="track-tool__off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="track-tool__on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
@@ -310,18 +310,6 @@
       <div class="form-actions">
         <button type="button" class="button button--secondary button--small button--icon" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler">×</button>
         <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.save;title:hikes.save" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Lot 7 : déplacer un bivouac utilisé par d'autres randonnées (décision de Gregory, 15/12/2026). -->
-  <dialog id="bivouac-move-dialog" class="dialog">
-    <form method="dialog" class="form">
-      <p id="bivouac-move-text"></p>
-      <div class="dialog-choices">
-        <button type="submit" value="all" class="button button--small" data-i18n="bivouac.move.all">Le déplacer pour toutes</button>
-        <button type="submit" value="new" class="button button--small" data-i18n="bivouac.move.new">Nouveau bivouac pour celle-ci</button>
-        <button type="submit" value="cancel" class="button button--secondary button--small" data-i18n="bivouac.move.cancel">Ne pas le déplacer</button>
       </div>
     </form>
   </dialog>

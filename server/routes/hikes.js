@@ -13,9 +13,9 @@
 //                                     sauvegarde automatique A-72 ; le dernier enregistrement gagne) ;
 //                                     recalcule les statistiques. Corps limité à TRACK_BODY_LIMIT (5 Mo).
 //                                     Lot 7 : un point { stop: 'bivouac', bivouac: <clé> } désigne un
-//                                     bivouac existant (son id) ou à créer (clé temporaire, avec
-//                                     copyFrom facultatif) ; la réponse donne created { clé: id }. La
-//                                     position d'un bivouac suit son point (propriétaire ou admin) ;
+//                                     bivouac existant (son id) ou à créer (clé temporaire) ; la
+//                                     réponse donne created { clé: id }. La position d'un bivouac suit
+//                                     son point, pour toutes ses randonnées (propriétaire ou admin) ;
 //                                     un bivouac retiré, vide et inutilisé ailleurs est supprimé.
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
@@ -72,9 +72,9 @@ async function loadHike(req) {
   throw notFound();
 }
 
-// Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, droit de les déplacer (canMove)
-// et nombre d'AUTRES randonnées qui les utilisent (otherHikes : déplacer un bivouac partagé demande
-// une confirmation, décision de Gregory, 15/12/2026).
+// Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, droit de les déplacer (canMove :
+// propriétaire ou admin, qui le déplace alors pour toutes ses randonnées, sans question, décision de
+// Gregory, 15/12/2026) et nombre d'AUTRES randonnées qui les utilisent (otherHikes).
 async function bivouacDetails(hike, user) {
   const ids = hike.bivouacs ?? [];
   if (!ids.length) return [];
@@ -100,8 +100,7 @@ const invalidTrack = (message) => new ApiError(400, 'INVALID_TRACK', message);
 // Rattache les points bivouac de la trace à leurs bivouacs (lot 7). Renvoie { created, removed }.
 async function linkBivouacs(hike, waypoints, user) {
   const keys = [...new Set(waypoints.filter((w) => w.bivouacKey).map((w) => w.bivouacKey))];
-  const copyIds = waypoints.map((w) => w.copyFrom).filter((k) => k && mongoose.isValidObjectId(k));
-  const lookup = [...new Set([...keys, ...copyIds].filter((k) => mongoose.isValidObjectId(k)))];
+  const lookup = keys.filter((k) => mongoose.isValidObjectId(k));
   const docs = new Map((await Bivouac.find({ _id: { $in: lookup } })).map((b) => [b._id.toString(), b]));
   const known = new Set((hike.bivouacs ?? []).map((id) => id.toString()));
   const allowed = (b) => b.canEdit(user) || known.has(b._id.toString()) || b.owner.toString() === hike.owner.toString();
@@ -120,13 +119,8 @@ async function linkBivouacs(hike, waypoints, user) {
         id = key;
       } else {
         // Clé temporaire, ou bivouac vide supprimé entre-temps (annuler / rétablir) : nouveau bivouac,
-        // au propriétaire de la randonnée, éventuellement copié d'un autre (« nouveau bivouac pour
-        // cette randonnée » au lieu de déplacer un bivouac partagé).
-        const source = w.copyFrom ? docs.get(w.copyFrom) : null;
-        const copy = source && allowed(source)
-          ? { name: source.name, description: source.description, attributes: source.attributes?.toObject?.() ?? source.attributes, remarks: source.remarks }
-          : {};
-        const doc2 = await Bivouac.create({ ...copy, owner: hike.owner, lat: w.lat, lon: w.lon });
+        // au propriétaire de la randonnée.
+        const doc2 = await Bivouac.create({ owner: hike.owner, lat: w.lat, lon: w.lon });
         id = doc2._id.toString();
         docs.set(id, doc2);
         moved.add(id);
@@ -144,7 +138,6 @@ async function linkBivouacs(hike, waypoints, user) {
     }
     w.bivouac = id;
     delete w.bivouacKey;
-    delete w.copyFrom;
   }
   const refs = [...new Set(idByKey.values())];
   const removed = [...known].filter((id) => !refs.includes(id));

@@ -113,7 +113,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 
 ### Lot 7 : étapes et bivouacs de base (lot élargi, décision de Gregory, 15/12/2026)
 - Coupures, nom et note, liste avec statistiques par étape, mise en évidence carte + profil (A-40 à A-46). Une coupure est un **point de passage** qui porte un arrêt : bivouac, fin d'étape sans bivouac, ou point simple (menu de tout point). En export GPX, le point de fin n'est pas un bivouac (à refléter au lot 10).
-- Bivouacs de base : création à la conversion d'un point, position qui suit le point, nom ; couche « mes bivouacs » de la zone visible en édition, toucher un bivouac l'ajoute à la fin de la trace (A-56) ; bivouac partagé déplacé → question ; bivouac vide inutilisé supprimé.
+- Bivouacs de base : création à la conversion d'un point, position qui suit le point, nom ; couche « mes bivouacs » de la zone visible en édition, toucher un bivouac l'ajoute à la fin de la trace (A-56) ; déplacer un bivouac (propriétaire ou admin) le déplace pour toutes ses randonnées ; bivouac vide inutilisé supprimé.
 - *Dépend de* : lots 5, 6.
 - *Testable* : déplacer une coupure met à jour les stats des deux étapes ; randonnée d'un jour = une étape sans bivouac.
 

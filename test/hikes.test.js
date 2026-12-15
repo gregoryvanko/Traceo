@@ -395,19 +395,14 @@ test('bivouacs : gardés s\'ils sont nommés ou partagés, protégés des autres
   await call('PUT', `/hikes/${id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { lat: 50.01, lon: 5 }]) });
   assert.equal(await Bivouac.countDocuments({ _id: bivId }), 1);
 
-  // Vide mais utilisé par une copie : gardé. « Nouveau bivouac pour celle-ci » : copie du bivouac.
+  // Vide mais utilisé par une copie : gardé. Le déplacer depuis la copie le déplace pour toutes.
   await Bivouac.updateOne({ _id: bivId }, { name: '' });
   await call('PUT', `/hikes/${id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], bivouac: bivId }]) });
   const copy = (await call('POST', `/hikes/${id}/duplicate`, { token })).body.hike;
+  await call('PUT', `/hikes/${copy.id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], lat: 50.02, bivouac: bivId }]) });
+  assert.equal((await Bivouac.findById(bivId)).lat, 50.02, 'déplacé pour toutes');
   await call('PUT', `/hikes/${id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }]) });
   assert.equal(await Bivouac.countDocuments({ _id: bivId }), 1, 'la copie l\'utilise encore');
-  await Bivouac.updateOne({ _id: bivId }, { name: 'Lac' });
-  const detached = await call('PUT', `/hikes/${copy.id}/track`, {
-    token, body: trackOf([{ lat: 50, lon: 5 }, { lat: 50.02, lon: 5, stop: 'bivouac', bivouac: 'n2', copyFrom: bivId }]),
-  });
-  const copyBiv = await Bivouac.findById(detached.body.created.n2);
-  assert.deepEqual([copyBiv.name, copyBiv.lat], ['Lac', 50.02]);
-  assert.equal((await Bivouac.findById(bivId)).lat, 50.01, 'l\'original ne bouge pas');
 
   // Clé invalide, arrêt inconnu, nom trop long : refusés.
   for (const w of [{ stop: 'bivouac' }, { stop: 'hotel' }, { stageName: 'x'.repeat(121) }]) {

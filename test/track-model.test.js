@@ -171,7 +171,6 @@ test('déplacer garde l\'arrêt ; insérer ajoute un point simple ; inverser gar
   t = M.setStageMeta(M.setStageMeta(t, 0, { name: 'J1', note: '' }), 1, { name: 'J2', note: '' });
   const moved = M.movePoint(t, 1, D);
   assert.deepEqual([moved.waypoints[1].stop, moved.waypoints[1].bivouac, moved.waypoints[1].stageName], ['bivouac', 'k', 'J1']);
-  assert.equal(M.movePoint(t, 1, D, { bivouac: 'n', copyFrom: 'k' }).waypoints[1].copyFrom, 'k');
   assert.equal(M.insertPoint(t, 0, D).waypoints[1].stop, null);
   const r = M.reverse(t);
   assert.deepEqual(M.stageMetas(r).map((m) => m.name), ['J2', 'J1']);

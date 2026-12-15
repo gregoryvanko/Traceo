@@ -29,8 +29,7 @@ function readText(value, max, what) {
 const KEY_PATTERN = /^[A-Za-z0-9_:-]{1,64}$/;
 
 // Renvoie { waypoints, segments, finalStage } prêts à être enregistrés, ou lève 400 INVALID_TRACK.
-// Un point bivouac garde sa clé dans bivouacKey (et copyFrom, bivouac à copier) : la route la remplace
-// par l'identifiant du bivouac.
+// Un point bivouac garde sa clé dans bivouacKey : la route la remplace par l'identifiant du bivouac.
 export function readTrack(body) {
   const { waypoints, segments, finalStage } = body ?? {};
   if (!Array.isArray(waypoints) || !Array.isArray(segments)) throw invalid('waypoints et segments doivent être des listes');
@@ -52,10 +51,6 @@ export function readTrack(body) {
     if (stop === 'bivouac') {
       if (typeof w.bivouac !== 'string' || !KEY_PATTERN.test(w.bivouac)) throw invalid(`bivouac du point de passage ${i} invalide`);
       point.bivouacKey = w.bivouac;
-      if (w.copyFrom !== undefined && w.copyFrom !== null) {
-        if (typeof w.copyFrom !== 'string' || !KEY_PATTERN.test(w.copyFrom)) throw invalid(`bivouac à copier du point ${i} invalide`);
-        point.copyFrom = w.copyFrom;
-      }
     }
     return point;
   });

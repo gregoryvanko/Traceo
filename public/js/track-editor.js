@@ -17,8 +17,8 @@
 // - Lot 7 (étapes, A-40 à A-45, décisions de Gregory du 15/12/2026) : une coupure d'étape est un
 //   point de passage qui porte un arrêt (bivouac ou fin d'étape sans bivouac), choisi dans le menu
 //   du point. Couche « mes bivouacs » de la zone visible (affichée par défaut, choix mémorisé) :
-//   toucher un bivouac l'ajoute à la fin de la trace. Déplacer un bivouac partagé avec une autre
-//   randonnée demande quoi faire ; un bivouac d'autrui ne se déplace pas (sauf pour l'admin).
+//   toucher un bivouac l'ajoute à la fin de la trace. Déplacer un bivouac le déplace pour toutes les
+//   randonnées qui l'utilisent ; un bivouac d'autrui ne se déplace pas (sauf pour l'admin).
 //   Un bivouac créé ici a une clé temporaire jusqu'à l'enregistrement qui le crée (keyMap).
 
 import { api } from './api.js';
@@ -598,29 +598,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     openMenu(latlng, buttons);
   }
 
-  // Lot 7 : déplacer un bivouac utilisé par d'autres randonnées demande quoi faire (décision de
-  // Gregory, 15/12/2026) : le déplacer pour toutes, en faire un nouveau pour celle-ci, ou rien.
-  function askBivouacMove(count) {
-    const dialog = $('bivouac-move-dialog');
-    $('bivouac-move-text').textContent = t('bivouac.move.title', { count });
-    return new Promise((resolveChoice) => {
-      dialog.addEventListener('close', () => resolveChoice(dialog.returnValue || 'cancel'), { once: true });
-      dialog.returnValue = '';
-      dialog.showModal();
-    });
-  }
-
-  async function moveWaypoint(index, point) {
+  // Lot 7 : seul le propriétaire d'un bivouac (ou l'admin) le déplace, et alors pour toutes les
+  // randonnées qui l'utilisent, sans question (décision de Gregory, 15/12/2026).
+  function moveWaypoint(index, point) {
     const w = current().waypoints[index];
-    if (w?.stop === 'bivouac') {
-      const { otherHikes, canMove } = info(w.bivouac);
-      if (!canMove) return renderTrack();
-      if (otherHikes > 0) {
-        const choice = await askBivouacMove(otherHikes);
-        if (choice === 'cancel' || current().waypoints[index] !== w) return renderTrack();
-        if (choice === 'new') return commit(Track.movePoint(current(), index, point, { bivouac: newKey(), copyFrom: w.bivouac }));
-      }
-    }
+    if (w?.stop === 'bivouac' && !info(w.bivouac).canMove) return renderTrack();
     return commit(Track.movePoint(current(), index, point));
   }
 
@@ -849,8 +831,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       if (hike) await close({ silent: true });
       hike = { id: fullHike.id, title: fullHike.title };
       storeBivouacs(fullHike.bivouacs);
-      // Lot 7 : un bivouac déplacé depuis une autre randonnée (« le déplacer pour toutes ») : le
-      // point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
+      // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
       let initial = Track.fromHike(fullHike);
       const positions = new Map((fullHike.bivouacs ?? []).map((b) => [b.id, b]));
       let snapped = false;

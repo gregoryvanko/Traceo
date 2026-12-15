@@ -12,8 +12,8 @@ Phase : **A**. Retour à la [vue d'ensemble](README.md).
 - **A-45** Une randonnée d'une journée n'a qu'une étape, sans bivouac.
 
 - **A-46** Bivouacs dans la trace (décisions de Gregory, 15/12/2026) :
-  - déplacer un bivouac **utilisé par une autre randonnée** demande quoi faire : le déplacer pour toutes (les autres randonnées le rejoignent à leur prochaine ouverture), en faire un **nouveau bivouac** pour celle-ci (copie), ou ne pas le déplacer ;
   - seul le **propriétaire** d'un bivouac le déplace ; sinon son point est verrouillé. L'**administrateur** a tous les droits ;
+  - le déplacer le déplace **pour toutes les randonnées** qui l'utilisent, les siennes comme celles d'autres utilisateurs qui l'ont intégré, **sans question** ; les autres randonnées le rejoignent à leur prochaine ouverture (décision de Gregory, 15/12/2026, qui remplace la question du même jour) ;
   - un point bivouac qui redevient simple (ou qui est supprimé) **supprime le bivouac s'il est vide** (ni nom, ni description, ni remarques, ni attribut) **et qu'aucune autre randonnée ne l'utilise** ; sinon il est gardé (« Mes bivouacs », lot 8).
 
 ## Hypothèses
