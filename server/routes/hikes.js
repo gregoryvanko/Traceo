@@ -35,6 +35,7 @@ import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.j
 import { Bivouac } from '../models/bivouac.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
+import { moveInHikes } from '../services/bivouac-hikes.js';
 
 // Tris de la liste. Le titre est comparé sans tenir compte de la casse ni des accents.
 export const SORTS = Object.freeze({
@@ -97,7 +98,8 @@ async function fullJSON(hike, user) {
 
 const invalidTrack = (message) => new ApiError(400, 'INVALID_TRACK', message);
 
-// Rattache les points bivouac de la trace à leurs bivouacs (lot 7). Renvoie { created, removed }.
+// Rattache les points bivouac de la trace à leurs bivouacs (lot 7). Renvoie { created, removed, moved }
+// (moved : bivouacs créés ou déplacés, dont l'altitude est à demander à BRouter, lot 8).
 async function linkBivouacs(hike, waypoints, user) {
   const keys = [...new Set(waypoints.filter((w) => w.bivouacKey).map((w) => w.bivouacKey))];
   const lookup = keys.filter((k) => mongoose.isValidObjectId(k));
@@ -120,7 +122,7 @@ async function linkBivouacs(hike, waypoints, user) {
       } else {
         // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : nouveau bivouac,
         // au propriétaire de la randonnée.
-        const doc2 = await Bivouac.create({ owner: hike.owner, lat: w.lat, lon: w.lon });
+        const doc2 = await Bivouac.create({ owner: hike.owner, origin: 'track', lat: w.lat, lon: w.lon });
         id = doc2._id.toString();
         docs.set(id, doc2);
         moved.add(id);
@@ -142,22 +144,35 @@ async function linkBivouacs(hike, waypoints, user) {
   const refs = [...new Set(idByKey.values())];
   const removed = [...known].filter((id) => !refs.includes(id));
   hike.bivouacs = refs;
-  return { created, removed };
+  return { created, removed, moved: [...moved].map((id) => docs.get(id)) };
+}
+
+// Lot 8 : altitude BRouter des bivouacs créés ou déplacés (A-51), et un bivouac déplacé l'est pour
+// toutes ses AUTRES randonnées (décision de Gregory, 15/12/2026).
+async function afterMove(hike, docs, elevationOf, req) {
+  await Promise.all(docs.map(async (doc) => {
+    const elevation = await elevationOf({ lat: doc.lat, lon: doc.lon }, req);
+    await Bivouac.updateOne({ _id: doc._id }, { elevation });
+    await moveInHikes(doc._id, { lat: doc.lat, lon: doc.lon }, { exceptHikeId: hike._id });
+  }));
 }
 
 // Supprime les bivouacs retirés de la randonnée (point redevenu simple ou supprimé) qui ne servent à
 // aucune autre randonnée, MÊME s'ils contiennent des informations (décision de Gregory, 15/12/2026,
 // qui remplace « seulement s'ils sont vides »). Jamais le bivouac d'un autre (sauf pour l'admin).
+// Lot 8 : jamais un bivouac isolé, créé depuis « Mes bivouacs » (origin 'list', choix de Claude à
+// valider) : il reste dans la liste, comme quand on supprime une randonnée.
 async function cleanBivouacs(ids, user) {
   for (const id of ids) {
     const doc = await Bivouac.findById(id);
-    if (!doc || !doc.canEdit(user)) continue;
+    if (!doc || !doc.canEdit(user) || doc.origin === 'list') continue;
     if (await Hike.exists({ bivouacs: doc._id })) continue;
     await doc.deleteOne();
   }
 }
 
-export function hikesRouter({ logger }) {
+// elevationOf(point, req) : altitude BRouter d'un bivouac (services/elevation.js), null si inconnue.
+export function hikesRouter({ logger, elevationOf = async () => null }) {
   const router = Router();
   const activity = (req, action, hike, extra = {}) =>
     logger.activity(action, { req, details: { object: 'hike', hikeId: hike._id.toString(), ...extra } });
@@ -217,13 +232,14 @@ export function hikesRouter({ logger }) {
   router.put('/:id/track', express.json({ limit: TRACK_BODY_LIMIT }), async (req, res) => {
     const hike = await loadHike(req);
     const { waypoints, segments, finalStage } = readTrack(req.body);
-    const { created, removed } = await linkBivouacs(hike, waypoints, req.user);
+    const { created, removed, moved } = await linkBivouacs(hike, waypoints, req.user);
     hike.waypoints = waypoints;
     hike.segments = segments;
     hike.finalStage = finalStage;
     hike.stats = { ...trackStats(segments), stageCount: stageCount(waypoints) };
     await hike.save();
     await cleanBivouacs(removed, req.user);
+    await afterMove(hike, moved, elevationOf, req);
     activity(req, ACTIVITIES.UPDATE, hike, { part: 'track' });
     res.json({ hike: await fullJSON(hike, req.user), created });
   });

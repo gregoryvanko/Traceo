@@ -10,6 +10,8 @@ import { geocodeRouter } from './routes/geocode.js';
 import { hikesRouter } from './routes/hikes.js';
 import { routeRouter } from './routes/route.js';
 import { bivouacsRouter } from './routes/bivouacs.js';
+import { poisRouter } from './routes/pois.js';
+import { createElevation } from './services/elevation.js';
 import { accessControl, authenticate } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
@@ -38,7 +40,8 @@ const VENDOR = Object.freeze({
 // les API publiques de base répondent (tests du socle).
 // router : calcul d'itinéraire BRouter (lot 5, server/services/routing.js), réservé aux connectés.
 // geocoder : recherche de lieux (lot 3, server/services/geocoding.js), réservée aux connectés.
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes } = {}) {
+// elevationSettings : paramètres BRouter pour l'altitude des bivouacs (tests ; défaut : en base).
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -58,9 +61,12 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use(authenticate({ tokenTtlDays: auth.tokenTtlDays }));
     api.use(accessControl());
     api.use('/auth', authRouter({ ...auth, logger }));
-    // Randonnées (lot 4) : réservées aux connectés.
-    api.use('/hikes', hikesRouter({ logger }));
-    api.use('/bivouacs', bivouacsRouter({ logger }));
+    // Randonnées (lot 4), bivouacs (lots 7 et 8) et POI (lot 8) : réservés aux connectés. L'altitude
+    // d'un bivouac ou d'un POI vient de BRouter (A-51), si le service de routage est fourni.
+    const elevationOf = createElevation({ router, logger, loadSettings: elevationSettings });
+    api.use('/hikes', hikesRouter({ logger, elevationOf }));
+    api.use('/bivouacs', bivouacsRouter({ logger, elevationOf }));
+    api.use('/pois', poisRouter({ logger, elevationOf }));
   }
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   if (router) api.use('/route', routeRouter({ router, logger }));
