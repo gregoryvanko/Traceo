@@ -12,14 +12,7 @@
 // qui rend l'annulation simple (A-18). Les géométries routées sont des tableaux partagés entre
 // états, jamais modifiés non plus.
 
-//   - mode 'gap' (lot 7, demande de Gregory, 15/12/2026) : SAUT entre la fin d'une étape et le début
-//     de la suivante, qui part d'ailleurs ; pas de chemin, aucune distance (voir stages.js).
-//     Il n'est pas proposé comme mode de tracé (MODES).
-
-import { stageEnds } from './stages.js';
-
 export const MODES = Object.freeze(['routed', 'free']);
-export const GAP = 'gap';
 
 // Lot 7 : un point de passage peut porter un arrêt (voir stages.js) :
 //   { lat, lon, stop: null | 'bivouac' | 'end', bivouac: clé du bivouac (id, ou clé temporaire tant
@@ -92,12 +85,10 @@ export function movePoint(track, index, point) {
   return keep(track, waypoints, segments);
 }
 
-// A-16 : insérer un point au milieu du segment segIndex ; les deux moitiés gardent son mode. Sans
-// effet sur un saut (il n'a pas de chemin).
+// A-16 : insérer un point au milieu du segment segIndex ; les deux moitiés gardent son mode.
 export function insertPoint(track, segIndex, point) {
   const { waypoints: wps, segments: segs } = track;
   const mode = segs[segIndex].mode;
-  if (mode === GAP) return track;
   point = plainPoint(point);
   const waypoints = [...wps.slice(0, segIndex + 1), point, ...wps.slice(segIndex + 1)];
   const segments = [
@@ -110,15 +101,13 @@ export function insertPoint(track, segIndex, point) {
 }
 
 // A-17 : supprimer un point. Au milieu, les deux segments fusionnent en un seul, qui prend le mode
-// du segment qui arrivait au point (hypothèse du lot 5), et il est recalculé. Un saut l'emporte :
-// supprimer un point voisin d'un saut garde la coupure.
+// du segment qui arrivait au point (hypothèse du lot 5), et il est recalculé.
 export function removePoint(track, index) {
   const { waypoints: wps, segments: segs } = track;
   const waypoints = wps.filter((_, i) => i !== index);
   if (index === 0) return keep(track, waypoints, segs.slice(1));
   if (index === wps.length - 1) return keep(track, waypoints, segs.slice(0, -1));
-  const gap = segs[index - 1].mode === GAP || segs[index].mode === GAP;
-  const merged = newSegment(wps[index - 1], wps[index + 1], gap ? GAP : segs[index - 1].mode);
+  const merged = newSegment(wps[index - 1], wps[index + 1], segs[index - 1].mode);
   return keep(track, waypoints, [...segs.slice(0, index - 1), merged, ...segs.slice(index + 1)]);
 }
 
@@ -150,9 +139,17 @@ export function closeLoop(track, mode) {
 // ---- Étapes (lot 7) ---------------------------------------------------------------------------
 
 const isLast = (track, index) => index === track.waypoints.length - 1;
+const isCut = (track, i) => i > 0 && i < track.waypoints.length - 1 && Boolean(track.waypoints[i].stop);
 
 // Points qui terminent chaque étape (voir stages.js).
-const stageEndIndexes = (track) => stageEnds(track.waypoints, track.segments);
+function stageEndIndexes(track) {
+  const ends = [];
+  track.waypoints.forEach((_, i) => {
+    if (isCut(track, i)) ends.push(i);
+  });
+  if (track.waypoints.length) ends.push(track.waypoints.length - 1);
+  return ends;
+}
 
 // Nom et note de chaque étape, dans l'ordre.
 export function stageMetas(track) {
@@ -192,9 +189,8 @@ export function setStop(track, index, stop, bivouacKey = null) {
       finalStage = { name: w.stageName ?? '', note: w.stageNote ?? '' };
       Object.assign(next, { stageName: '', stageNote: '' });
     }
-  } else if (!stop && track.segments[index]?.mode !== GAP) {
-    // Point du milieu redevenu simple : son étape fusionne avec la suivante (qui garde son nom),
-    // sauf avant un saut, qui coupe toujours.
+  } else if (!stop) {
+    // Point du milieu redevenu simple : son étape fusionne avec la suivante (qui garde son nom).
     Object.assign(next, { stageName: '', stageNote: '' });
   }
   const waypoints = track.waypoints.map((p, i) => (i === index ? next : p));
@@ -207,19 +203,6 @@ export function setStageMeta(track, stageIndex, meta) {
   if (!metas[stageIndex]) return track;
   metas[stageIndex] = { name: meta.name ?? '', note: meta.note ?? '' };
   return setStageMetas(track, metas);
-}
-
-// Nouvelle étape (demande de Gregory, 15/12/2026) : le dernier point termine l'étape en cours (fin
-// d'étape sans bivouac s'il n'a pas déjà un arrêt) ; le point ajouté est le DÉPART de la nouvelle
-// étape, relié à la précédente par un saut (la trace n'est pas continue). L'étape reçoit le nom et
-// la note choisis. Une seule opération (une seule annulation).
-export function addPointNewStage(track, point, meta) {
-  const n = track.waypoints.length;
-  let next = track;
-  if (n >= 2 && !track.waypoints[n - 1].stop) next = setStop(next, n - 1, 'end');
-  next = addPoint(next, point, GAP);
-  if (next.waypoints.length < 2) return { ...next, finalStage: { name: meta.name ?? '', note: meta.note ?? '' } };
-  return setStageMeta(next, stageMetas(next).length - 1, meta);
 }
 
 // Clés de bivouac utilisées par la trace.
