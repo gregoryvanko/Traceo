@@ -145,7 +145,7 @@
   "stages.show": "Afficher les étapes",
   "stages.title": "Étapes",
   "stages.back": "Retour à mes randonnées",
-  "stages.default": "Jour {n}",
+  "stages.default": "Étape {n}",
   "stages.empty": "Tracez au moins deux points pour voir les étapes. Pour couper la randonnée, touchez un point en mode édition et faites-en un bivouac ou une fin d'étape.",
   "stages.end.bivouac": "Fin au bivouac",
   "stages.end.end": "Fin d'étape sans bivouac",

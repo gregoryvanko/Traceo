@@ -145,7 +145,7 @@
   "stages.show": "Show stages",
   "stages.title": "Stages",
   "stages.back": "Back to my hikes",
-  "stages.default": "Day {n}",
+  "stages.default": "Stage {n}",
   "stages.empty": "Draw at least two points to see the stages. To split the hike, tap a point in edit mode and make it a bivouac or an end of stage.",
   "stages.end.bivouac": "Ends at a bivouac",
   "stages.end.end": "Ends without bivouac",

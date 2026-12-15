@@ -16,7 +16,7 @@
 //                                     bivouac existant (son id) ou à créer (clé temporaire) ; la
 //                                     réponse donne created { clé: id }. La position d'un bivouac suit
 //                                     son point, pour toutes ses randonnées (propriétaire ou admin) ;
-//                                     un bivouac retiré, vide et inutilisé ailleurs est supprimé.
+//                                     un bivouac retiré et inutilisé ailleurs est supprimé.
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
 //
@@ -118,7 +118,7 @@ async function linkBivouacs(hike, waypoints, user) {
         if (!allowed(doc)) throw invalidTrack('bivouac inaccessible');
         id = key;
       } else {
-        // Clé temporaire, ou bivouac vide supprimé entre-temps (annuler / rétablir) : nouveau bivouac,
+        // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : nouveau bivouac,
         // au propriétaire de la randonnée.
         const doc2 = await Bivouac.create({ owner: hike.owner, lat: w.lat, lon: w.lon });
         id = doc2._id.toString();
@@ -145,12 +145,13 @@ async function linkBivouacs(hike, waypoints, user) {
   return { created, removed };
 }
 
-// Supprime les bivouacs retirés de la randonnée s'ils sont vides et ne servent à aucune autre
-// randonnée (décision de Gregory, 15/12/2026) ; les autres restent dans « Mes bivouacs » (lot 8).
+// Supprime les bivouacs retirés de la randonnée (point redevenu simple ou supprimé) qui ne servent à
+// aucune autre randonnée, MÊME s'ils contiennent des informations (décision de Gregory, 15/12/2026,
+// qui remplace « seulement s'ils sont vides »). Jamais le bivouac d'un autre (sauf pour l'admin).
 async function cleanBivouacs(ids, user) {
   for (const id of ids) {
     const doc = await Bivouac.findById(id);
-    if (!doc || !doc.isEmpty() || !doc.canEdit(user)) continue;
+    if (!doc || !doc.canEdit(user)) continue;
     if (await Hike.exists({ bivouacs: doc._id })) continue;
     await doc.deleteOne();
   }

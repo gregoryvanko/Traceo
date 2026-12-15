@@ -1,6 +1,6 @@
 // Liste des étapes de la randonnée ouverte (lot 7, A-43, A-44), dans le panneau (tiroir sur
 // téléphone ; option choisie par Gregory, 15/12/2026). Chaque étape : icône de fin (bivouac, fin
-// d'étape, arrivée), nom (« Jour N » par défaut), chiffres, note. Toucher une étape la met en
+// d'étape, arrivée), nom (« Étape N » par défaut), chiffres, note. Toucher une étape la met en
 // évidence sur la carte et le profil ; le crayon ouvre le dialogue nom / note / nom du bivouac.
 
 const $ = (id) => document.getElementById(id);

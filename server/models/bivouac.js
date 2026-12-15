@@ -4,7 +4,7 @@
 // dupliquer une randonnée PARTAGE ses bivouacs entre l'original et la copie (décision de Gregory,
 // 14/12/2026) : un même bivouac peut donc servir à plusieurs randonnées de son auteur.
 // Le lot 4 pose le modèle. Lot 7 : un point de passage converti en bivouac crée le bivouac (à
-// l'enregistrement de la trace), le déplacer déplace le bivouac, et un bivouac vide qui ne sert plus
+// l'enregistrement de la trace), le déplacer déplace le bivouac, et un bivouac retiré qui ne sert plus
 // à aucune randonnée est supprimé (décision de Gregory, 15/12/2026). Attributs : lot 8 ; photos : lot 9.
 
 import mongoose from 'mongoose';
@@ -38,15 +38,6 @@ const bivouacSchema = new mongoose.Schema(
 
 // Couche « mes bivouacs » de la zone visible (lot 7).
 bivouacSchema.index({ owner: 1, lat: 1, lon: 1 });
-
-// Vide = rien de renseigné : ni nom, ni description, ni remarques, ni attribut (décision de Gregory,
-// 15/12/2026 : un bivouac vide qui ne sert plus à aucune randonnée est supprimé).
-bivouacSchema.methods.isEmpty = function isEmpty() {
-  const a = this.attributes ?? {};
-  return !this.name && !this.description && !this.remarks
-    && ['water', 'shelter', 'flat'].every((k) => !a[k] || a[k] === 'unknown')
-    && (a.tentCapacity === null || a.tentCapacity === undefined);
-};
 
 // Seul le propriétaire déplace ou modifie un bivouac ; l'administrateur a tous les droits (décisions
 // de Gregory, 15/12/2026).
