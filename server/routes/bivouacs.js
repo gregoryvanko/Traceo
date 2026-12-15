@@ -28,7 +28,7 @@ import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Bivouac, TRISTATE, BIVOUAC_NAME_MAX_LENGTH, BIVOUAC_TEXT_MAX_LENGTH, TENT_CAPACITY_MAX } from '../models/bivouac.js';
 import { moveInHikes, detachFromHikes, hikesUsing } from '../services/bivouac-hikes.js';
-import { BBOX_LIMIT, LIST_LIMIT, readBbox, bboxFilter, readPosition, readText } from './place-fields.js';
+import { BBOX_LIMIT, LIST_LIMIT, readBbox, bboxFilter, readPosition, readText, readElevation } from './place-fields.js';
 
 export { BBOX_LIMIT };
 export const NAME_MAX_LENGTH = BIVOUAC_NAME_MAX_LENGTH;
@@ -68,6 +68,7 @@ function applyBody(doc, body) {
   if (body.description !== undefined) doc.description = readText(body.description, BIVOUAC_TEXT_MAX_LENGTH, 'INVALID_TEXT', 'description');
   if (body.remarks !== undefined) doc.remarks = readText(body.remarks, BIVOUAC_TEXT_MAX_LENGTH, 'INVALID_TEXT', 'remarques');
   if (body.attributes !== undefined) doc.attributes = readAttributes(body.attributes, plainAttributes(doc));
+  if (body.elevation !== undefined) doc.elevation = readElevation(body.elevation);
   if (body.lat === undefined && body.lon === undefined) return false;
   const { lat, lon } = readPosition(body);
   if (lat === doc.lat && lon === doc.lon) return false;

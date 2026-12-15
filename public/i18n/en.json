@@ -201,7 +201,6 @@
   "places.tristate.no": "No",
   "places.remarks": "Remarks (optional)",
   "places.elevation.unknown": "Elevation unknown",
-  "places.elevation.value": "Elevation: {value}",
   "places.hikes": "Used by:",
   "places.delete": "Delete",
   "places.move": "Move on the map",
@@ -212,5 +211,8 @@
   "error.INVALID_POSITION": "Invalid position.",
   "error.INVALID_TEXT": "Text too long (5,000 characters at most).",
   "error.INVALID_ATTRIBUTES": "Invalid attributes: the capacity must be a whole number.",
-  "error.INVALID_POI_TYPE": "Unknown point type."
+  "error.INVALID_POI_TYPE": "Unknown point type.",
+  "places.elevation.field": "Elevation (m)",
+  "places.elevation.hint": "Computed by BRouter (nearest path); correct it if needed. Moving the point recomputes it.",
+  "error.INVALID_ELEVATION": "Invalid elevation: a number between -500 and 9,000 m."
 }

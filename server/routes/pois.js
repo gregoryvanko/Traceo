@@ -18,7 +18,7 @@ import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Poi, POI_TYPES, POI_NAME_MAX_LENGTH, POI_REMARKS_MAX_LENGTH } from '../models/poi.js';
-import { BBOX_LIMIT, LIST_LIMIT, readBbox, bboxFilter, readPosition, readText } from './place-fields.js';
+import { BBOX_LIMIT, LIST_LIMIT, readBbox, bboxFilter, readPosition, readText, readElevation } from './place-fields.js';
 
 function readType(value) {
   if (!POI_TYPES.includes(value)) throw new ApiError(400, 'INVALID_POI_TYPE', `type attendu : ${POI_TYPES.join(', ')}`);
@@ -30,6 +30,7 @@ function applyBody(doc, body) {
   if (body.type !== undefined) doc.type = readType(body.type);
   if (body.name !== undefined) doc.name = readText(body.name, POI_NAME_MAX_LENGTH, 'INVALID_NAME', 'nom');
   if (body.remarks !== undefined) doc.remarks = readText(body.remarks, POI_REMARKS_MAX_LENGTH, 'INVALID_TEXT', 'remarques');
+  if (body.elevation !== undefined) doc.elevation = readElevation(body.elevation);
   if (body.lat === undefined && body.lon === undefined) return false;
   const { lat, lon } = readPosition(body);
   if (lat === doc.lat && lon === doc.lon) return false;

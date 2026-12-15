@@ -201,7 +201,6 @@
   "places.tristate.no": "Non",
   "places.remarks": "Remarques (facultatives)",
   "places.elevation.unknown": "Altitude inconnue",
-  "places.elevation.value": "Altitude : {value}",
   "places.hikes": "Utilisé par :",
   "places.delete": "Supprimer",
   "places.move": "Déplacer sur la carte",
@@ -212,5 +211,8 @@
   "error.INVALID_POSITION": "Position invalide.",
   "error.INVALID_TEXT": "Texte trop long (5 000 caractères au plus).",
   "error.INVALID_ATTRIBUTES": "Attributs invalides : la capacité doit être un nombre entier.",
-  "error.INVALID_POI_TYPE": "Type de point inconnu."
+  "error.INVALID_POI_TYPE": "Type de point inconnu.",
+  "places.elevation.field": "Altitude (m)",
+  "places.elevation.hint": "Calculée par BRouter (sentier le plus proche) ; corrigez-la si besoin. Un déplacement la recalcule.",
+  "error.INVALID_ELEVATION": "Altitude invalide : un nombre entre -500 et 9 000 m."
 }

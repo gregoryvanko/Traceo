@@ -247,3 +247,24 @@ test('POI : créer, lister par zone, filtrer par type, modifier, supprimer', { s
   assert.equal((await call('DELETE', `/pois/${water.body.poi.id}`, { token })).status, 204);
   assert.equal(await Poi.countDocuments({}), 1);
 });
+
+test('altitude corrigée à la main, puis recalculée par BRouter au déplacement', { skip }, async () => {
+  const token = await signup('altiste');
+  for (const [path, extra] of [['/bivouacs', {}], ['/pois', { type: 'water' }]]) {
+    const created = await call('POST', path, { token, body: { lat: 45, lon: 6, ...extra } });
+    const item = created.body.bivouac ?? created.body.poi;
+    let res = await call('PATCH', `${path}/${item.id}`, { token, body: { elevation: 1532.4 } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal((res.body.bivouac ?? res.body.poi).elevation, 1532, 'arrondie au mètre');
+    res = await call('PATCH', `${path}/${item.id}`, { token, body: { elevation: null } });
+    assert.equal((res.body.bivouac ?? res.body.poi).elevation, null, 'null = inconnue');
+    for (const bad of [10000, -600, 'haut']) {
+      res = await call('PATCH', `${path}/${item.id}`, { token, body: { elevation: bad } });
+      assert.equal(res.status, 400);
+      assert.equal(res.body.error.code, 'INVALID_ELEVATION');
+    }
+    await call('PATCH', `${path}/${item.id}`, { token, body: { elevation: 2000 } });
+    res = await call('PATCH', `${path}/${item.id}`, { token, body: { lat: 46, lon: 6 } });
+    assert.equal((res.body.bivouac ?? res.body.poi).elevation, 1460, 'un déplacement recalcule l\'altitude (BRouter)');
+  }
+});

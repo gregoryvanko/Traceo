@@ -12,7 +12,7 @@ Phases : **A** (bivouacs personnels, POI), **B** (bivouacs communautaires). Reto
   - abri ;
   - terrain plat ;
   - capacité en tentes ;
-  - altitude, **calculée automatiquement** à partir de la position, par **BRouter** pour tout bivouac, isolé compris, à chaque pose ou déplacement (décision de Gregory, 15/12/2026). C'est l'altitude du **point de sentier le plus proche** où BRouter accroche un court trajet, pas celle du point exact ; sans réponse de BRouter (panne, point loin de tout chemin), l'altitude reste inconnue et le bivouac est enregistré quand même. Même règle pour les POI.
+  - altitude, **calculée automatiquement** à partir de la position, par **BRouter** pour tout bivouac, isolé compris, à chaque pose ou déplacement (décision de Gregory, 15/12/2026). C'est l'altitude du **point de sentier le plus proche** où BRouter accroche un court trajet, pas celle du point exact ; sans réponse de BRouter (panne, point loin de tout chemin), l'altitude reste inconnue et le bivouac est enregistré quand même. L'utilisateur peut **corriger l'altitude à la main** dans la fiche (ou la vider) ; un **déplacement la recalcule** par BRouter, la correction est alors perdue (décisions de Gregory, 15/12/2026). Même règle pour les POI.
   Eau, abri et terrain plat se renseignent par **oui / non / inconnu**, la capacité par un **nombre** (validé par Gregory, 12/12/2026).
   Les attributs de la liste servent aux filtres de recherche ; les remarques ne sont pas filtrables.
 - **A-52** Ajouter des photos à un **bivouac** ou à un **POI** (décisions de Gregory, 12/12/2026 ; POI ajoutés et randonnées retirées le 15/12/2026 : **une randonnée n'a pas de photos**) :

@@ -29,6 +29,18 @@ export function readPosition(body) {
   return { lat, lon };
 }
 
+// Altitude corrigée à la main (décision de Gregory, 15/12/2026) : mètres entiers, null = inconnue.
+// Un déplacement la recalcule ensuite par BRouter (décision de Gregory, 15/12/2026).
+export const ELEVATION_MIN = -500;
+export const ELEVATION_MAX = 9000;
+export function readElevation(value) {
+  if (value === null) return null;
+  if (!Number.isFinite(value) || value < ELEVATION_MIN || value > ELEVATION_MAX) {
+    throw new ApiError(400, 'INVALID_ELEVATION', `altitude : nombre entre ${ELEVATION_MIN} et ${ELEVATION_MAX} m, ou null`);
+  }
+  return Math.round(value);
+}
+
 // Texte facultatif : '' si absent ou null.
 export function readText(value, max, code, what) {
   if (value === undefined || value === null) return '';

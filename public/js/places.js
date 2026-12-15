@@ -372,9 +372,8 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
   function renderFormInfo() {
     if (!current) return;
     const { data } = current;
-    $('place-elevation').textContent = data.elevation === null || data.elevation === undefined
-      ? t('places.elevation.unknown')
-      : t('places.elevation.value', { value: meters(data.elevation) });
+    // Altitude : calculée par BRouter, corrigeable à la main ; un déplacement la recalcule.
+    form.elevation.value = data.elevation ?? '';
     const hikes = $('place-hikes');
     hikes.replaceChildren();
     const usedBy = data.hikes ?? [];
@@ -405,10 +404,16 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
         flat: form.flat.value,
         tentCapacity: capacity === '' ? null : Number(capacity),
       };
-      if (body.attributes.tentCapacity !== null && !Number.isInteger(body.attributes.tentCapacity)) return null;
+      if (body.attributes.tentCapacity !== null && !Number.isInteger(body.attributes.tentCapacity)) return { error: 'error.INVALID_ATTRIBUTES' };
     } else {
       body.type = form.type.value;
     }
+    // N'envoie l'altitude que si elle a été changée dans le champ.
+    const elevation = form.elevation.value.trim();
+    const shown = current.data.elevation ?? null;
+    const typed = elevation === '' ? null : Number(elevation);
+    if (typed !== null && !Number.isFinite(typed)) return { error: 'error.INVALID_ELEVATION' };
+    if (typed !== shown) body.elevation = typed;
     return body;
   }
 
@@ -441,7 +446,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
     if (!current) return;
     clearError();
     const body = readForm();
-    if (!body) return showError('error.INVALID_ATTRIBUTES');
+    if (body.error) return showError(body.error);
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     return savePlace(body).finally(() => {
