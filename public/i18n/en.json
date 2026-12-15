@@ -155,5 +155,13 @@
   "stages.note": "Note (optional)",
   "stages.bivouacName": "Bivouac name (shared with the hikes that use it)",
   "stages.highlight": "Highlight this stage",
+  "stages.help": "How do I create a stage?",
+  "stages.help.title": "Create a stage",
+  "stages.help.step1": "Switch to edit mode with the pencil in the hike bar.",
+  "stages.help.step2": "Tap (or click) the track point where the stage should end.",
+  "stages.help.step3": "In its menu, turn it into:",
+  "stages.help.bivouac": "a bivouac (the tent);",
+  "stages.help.end": "a stage end without bivouac (the flag: hut, guesthouse, vehicle…).",
+  "stages.help.note": "The next stage starts at this point. Repeat for each stage; the last point of the track ends the last one.",
   "error.BIVOUAC_NOT_FOUND": "This bivouac no longer exists."
 }
