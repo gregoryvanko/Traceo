@@ -229,10 +229,10 @@ test('arrêt hors sentier : le segment routé est prolongé en ligne droite jusq
   u = M.setStop(u, 1, 'end');
   assert.deepEqual(u.segments[0].coordinates, [...toPath, [4.01, 50.01]]);
   assert.equal(M.linkStops(u), u, 'déjà relié : même état');
-  // Point sur le sentier (moins de 3 m) : pas de ligne ajoutée.
+  // Point à moins de 50 m du sentier : pas de ligne ajoutée.
   let v = M.emptyTrack();
   v = M.addPoint(v, A, 'routed');
-  v = M.addPoint(v, { lat: 50.009, lon: 4.008, stop: 'bivouac', bivouac: 'b' }, 'routed');
+  v = M.addPoint(v, { lat: 50.0093, lon: 4.0083, stop: 'bivouac', bivouac: 'b' }, 'routed'); // ≈ 40 m
   v = M.applyRoute(v, M.segmentKey(v, 0), { coordinates: toPath });
   assert.deepEqual(v.segments[0].coordinates, toPath);
 });

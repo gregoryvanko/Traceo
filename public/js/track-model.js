@@ -34,7 +34,7 @@ const straight = (from, to) => [[from.lon, from.lat], [to.lon, to.lat]];
 // un segment routé qui touche un arrêt est alors prolongé en ligne droite jusqu'au point, et repart
 // de lui (aller et retour, comptés dans la distance). LINKED_STOPS : arrêts concernés.
 export const LINKED_STOPS = Object.freeze(['bivouac', 'end']);
-export const LINK_MIN_METERS = 3;
+export const LINK_MIN_METERS = 50; // en dessous, rien n'est ajouté (Gregory, 15/12/2026)
 const pointCoord = (w) => [w.lon, w.lat];
 
 function linkEnds(coordinates, from, to) {
