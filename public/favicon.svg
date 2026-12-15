@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icône de Traceo (C10, choisie par Gregory le 15/12/2026) : tente à porte en T, montagnes, lune. Source des PNG et de favicon.ico. -->
+  <rect width="512" height="512" fill="#111111"/>
+  <path d="M0 360 L120 230 L200 300 L310 180 L420 290 L512 220 V512 H0 Z" fill="#1a56db"/>
+  <path d="M0 430 H512 V512 H0 Z" fill="#1240a8"/>
+  <path d="M390 80 a46 46 0 1 0 30 80 a38 38 0 1 1 -30 -80 Z" fill="#ffffff"/>
+  <circle cx="110" cy="100" r="8" fill="#ffffff"/><circle cx="200" cy="64" r="6" fill="#ffffff"/><circle cx="290" cy="110" r="5" fill="#ffffff"/>
+  <path d="M256 200 L396 420 H116 Z" fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M210 312 H302" stroke="#1a56db" stroke-width="34" stroke-linecap="round"/>
+  <path d="M256 312 V431" stroke="#1a56db" stroke-width="34"/>
+</svg>
