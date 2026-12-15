@@ -68,3 +68,15 @@ test('le front est servi tel quel', async () => {
   assert.equal(script.status, 200);
   assert.match(script.headers.get('content-type'), /javascript/);
 });
+
+test('toutes les icônes citées par index.html sont servies', async () => {
+  const html = await (await fetch(`${baseUrl}/`)).text();
+  const hrefs = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.length >= 6);
+  // Les emplacements que navigateurs et iOS demandent par défaut, sans lire le HTML.
+  for (const href of [...hrefs, '/favicon.ico', '/apple-touch-icon.png']) {
+    const response = await fetch(`${baseUrl}${href}`);
+    assert.equal(response.status, 200, href);
+    assert.match(response.headers.get('content-type'), /^image\//, href);
+  }
+});
