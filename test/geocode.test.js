@@ -166,3 +166,20 @@ test('Leaflet est servi depuis node_modules sous /vendor/leaflet', async () => {
     }
   });
 });
+
+test('le géocodeur appelle /search par défaut et /autocomplete si GEOCODING_ENDPOINT le demande', async () => {
+  const fetchSearch = fakeFetch(() => json(200, CHAMONIX));
+  await createGeocoder({ apiKey: 'k', fetchImpl: fetchSearch }).search('Ballon d\'Alsace');
+  assert.equal(fetchSearch.calls[0].url.pathname, '/pelias/v1/search');
+
+  const fetchAuto = fakeFetch(() => json(200, CHAMONIX));
+  await createGeocoder({ apiKey: 'k', fetchImpl: fetchAuto, endpoint: 'autocomplete' })
+    .search('Ballon d\'Alsace', { lang: 'fr', focus: { lat: 50.5, lon: 4.6 } });
+  const { url } = fetchAuto.calls[0];
+  assert.equal(url.pathname, '/pelias/v1/autocomplete');
+  assert.equal(url.searchParams.get('text'), 'Ballon d\'Alsace');
+  assert.equal(url.searchParams.get('lang'), 'fr');
+  assert.equal(url.searchParams.get('focus.point.lat'), '50.5');
+
+  assert.throws(() => createGeocoder({ apiKey: 'k', endpoint: 'reverse' }));
+});

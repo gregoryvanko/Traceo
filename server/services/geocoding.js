@@ -5,7 +5,13 @@
 // Adresse HeiGIT : api.openrouteservice.org (ancienne adresse, /geocode/search) est fermée depuis
 // début novembre 2026 (https://ask.openrouteservice.org/t/7912) ; même moteur Pelias, mêmes
 // paramètres, clé toujours dans l'en-tête Authorization (client officiel openrouteservice-py).
-export const ORS_GEOCODE_URL = 'https://api.heigit.org/pelias/v1/search';
+// Point d'accès choisi par GEOCODING_ENDPOINT (.env) : « search » (défaut) ou « autocomplete ».
+// « search » passe le texte dans un analyseur d'adresses qui peut le découper à tort (« Ballon
+// d'Alsace » → « Ballon » + région « d'Alsace », d'où Ballon dans la Sarthe) ; « autocomplete » ne le
+// découpe pas. Même réponse GeoJSON, mêmes paramètres text, size, lang et focus.point.
+// Appelé une seule fois, à l'envoi du formulaire : pas d'autocomplétion dans l'interface.
+export const ORS_GEOCODE_BASE_URL = 'https://api.heigit.org/pelias/v1';
+export const GEOCODING_ENDPOINTS = Object.freeze(['search', 'autocomplete']);
 export const MAX_RESULTS = 5;
 const TIMEOUT_MS = 8000;
 const SUPPORTED_LANGS = ['fr', 'en'];
@@ -33,7 +39,9 @@ function toPlace(feature) {
 }
 
 // fetchImpl : remplaçable dans les tests (ORS simulé).
-export function createGeocoder({ apiKey, fetchImpl = fetch, url = ORS_GEOCODE_URL }) {
+export function createGeocoder({ apiKey, fetchImpl = fetch, endpoint = 'search', baseUrl = ORS_GEOCODE_BASE_URL }) {
+  if (!GEOCODING_ENDPOINTS.includes(endpoint)) throw new Error(`Point d'accès de géocodage inconnu : ${endpoint}`);
+  const url = `${baseUrl}/${endpoint}`;
   return {
     // focus : { lat, lon } facultatif ; ORS classe d'abord les lieux proches de ce point, sans
     // exclure les autres (décision de Gregory, 14/12/2026 : le front envoie le centre de la carte).
