@@ -178,7 +178,7 @@ test('bivouac : envoyer, lister, lire, supprimer une photo ; limite MAX_PHOTOS',
     const img = await call('GET', `/bivouacs/${id}/photos/${photoId}/${size}`, { token });
     assert.equal(img.status, 200);
     assert.equal(img.headers.get('content-type'), 'image/jpeg');
-    assert.match(img.headers.get('cache-control'), /private/);
+    assert.equal(img.headers.get('cache-control'), 'no-store', 'aucun cache (décision de Gregory)');
     await assertNoMetadata(img.body);
   }
 

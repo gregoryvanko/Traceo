@@ -9,8 +9,7 @@
 //
 // Mêmes droits que le contenu (auteur ou administrateur, sinon 404 du contenu). Les images exigent le
 // jeton comme toute l'API : le navigateur les télécharge par fetch (décision de Gregory, 16/12/2026).
-// Le corps n'est lu qu'après le contrôle d'accès. Une photo ne change jamais : elle peut rester
-// longtemps dans le cache du navigateur (privé).
+// Le corps n'est lu qu'après le contrôle d'accès. Les images ne sont pas mises en cache (no-store).
 // Erreurs : 400 EMPTY_PHOTO, INVALID_PHOTO ; 404 PHOTO_NOT_FOUND ; 409 PHOTO_LIMIT_REACHED ;
 //           413 PHOTO_TOO_LARGE ; 415 UNSUPPORTED_PHOTO_FORMAT.
 
@@ -21,7 +20,9 @@ import { ACTIVITIES } from '../logging/logger.js';
 import { Photo, photosOf } from '../models/photo.js';
 import { PHOTO_MAX_BYTES, processPhoto } from '../services/photos.js';
 
-const IMAGE_CACHE = 'private, max-age=31536000, immutable';
+// Aucun cache : rien ne reste sur l'appareil (décision de Gregory, 16/12/2026). La fiche ouverte garde
+// ses images en mémoire tant qu'elle reste ouverte (public/js/photos.js).
+const IMAGE_CACHE = 'no-store';
 
 // Corps brut, quel que soit son Content-Type : le format est vérifié sur les octets.
 const rawBody = express.raw({ type: () => true, limit: PHOTO_MAX_BYTES });
