@@ -197,12 +197,12 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
   assert.deepEqual(kept.bivouacs, []);
   assert.equal(await Hike.countDocuments({ owner: bruno.id }), 1);
 
-  // Journalisée, par l'admin, sans pseudo ni identifiant d'Anna.
+  // Journalisée, par l'admin, sans pseudo ni e-mail d'Anna, avec son identifiant interne.
   const entry = await Log.findOne({ action: 'user.deleted' }).lean();
   assert.ok(entry);
   assert.equal(entry.details.by, 'admin');
+  assert.equal(entry.details.deletedUserId, anna.id);
   assert.doesNotMatch(JSON.stringify(entry.details), /anna/);
-  assert.doesNotMatch(JSON.stringify(entry.details), new RegExp(anna.id));
 
   // Deuxième fois : introuvable.
   assert.equal((await call('DELETE', `/admin/users/${anna.id}`, { token: admin })).status, 404);

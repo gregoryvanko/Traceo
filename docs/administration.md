@@ -29,7 +29,7 @@ La journalisation technique (ce qui est enregistré et comment) est dans `CLAUDE
   | `allow_steps` | Autoriser les escaliers | oui |
   | `allow_ferries` | Autoriser les ferries | oui |
 - **ADM-07** Les logs sont effacés automatiquement après **90 jours**, durée configurable dans `.env`.
-- **ADM-11** Quand un utilisateur est supprimé (par lui-même ou par l'admin), **ses logs sont supprimés** avec lui. La suppression elle-même reste journalisée, sans pseudo ni e-mail (ex. « compte supprimé par l'administrateur », avec la date) (décisions de Gregory, 12/12/2026).
+- **ADM-11** Quand un utilisateur est supprimé (par lui-même ou par l'admin), **ses logs sont supprimés** avec lui. La suppression elle-même reste journalisée, sans pseudo ni e-mail (ex. « compte supprimé par l'administrateur », avec la date) (décisions de Gregory, 12/12/2026), mais avec l'identifiant interne du compte et le nombre de contenus effacés, pour la relier plus tard à ses contenus publiés conservés (décision de Gregory, 16/12/2026).
 - **ADM-05 Lecture des logs** : l'administrateur dispose d'une interface pour lire les logs de l'application : appels au serveur et aux API, activités des utilisateurs, erreurs.
 - **ADM-06** Dans l'interface de logs, l'administrateur peut filtrer par type (appel, activité, erreur), par utilisateur et par période (`H-14`).
 

@@ -12,8 +12,9 @@
 //   - un de ses bivouacs utilisé par la randonnée d'un AUTRE (en phase A : une copie faite par
 //     l'administrateur) suit la règle de « Mes bivouacs » : dans cette randonnée, son point devient une
 //     fin d'étape sans bivouac (choix de Claude, à valider) ;
-//   - ses logs sont supprimés ; la suppression elle-même est journalisée sans pseudo ni e-mail ni
-//     identifiant (ADM-11).
+//   - ses logs sont supprimés ; la suppression elle-même est journalisée sans pseudo ni e-mail, mais
+//     avec l'identifiant interne du compte (deletedUserId), pour la relier plus tard à ses contenus
+//     publiés conservés (décision de Gregory, 16/12/2026).
 // Le compte administrateur ne peut pas être supprimé : il est recréé depuis le .env à chaque démarrage.
 
 import { User } from '../models/user.js';
@@ -88,8 +89,10 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
 
   const result = { hikes: hikes.deletedCount ?? 0, bivouacs: bivouacIds.length, pois: poiIds.length, photos, detachedHikes: detached.size };
 
-  // 7. La suppression reste journalisée, sans pseudo, e-mail ni identifiant du compte supprimé.
-  const details = { object: 'user', by, ...result };
+  // 7. La suppression reste journalisée, sans pseudo ni e-mail, avec l'identifiant interne du compte
+  // (décision de Gregory, 16/12/2026). Il est dans les détails, pas dans userId : la ligne n'est pas
+  // rattachée au compte supprimé.
+  const details = { object: 'user', by, deletedUserId: id.toString(), ...result };
   if (by === 'self') {
     // L'appel lui-même ne doit pas non plus rester rattaché au compte supprimé (journal des appels).
     if (req) req.user = undefined;
