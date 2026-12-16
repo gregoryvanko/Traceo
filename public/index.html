@@ -501,7 +501,9 @@
               </label>
               <label class="field field--compact">
                 <span data-i18n="admin.logs.user">Utilisateur</span>
-                <select id="admin-logs-user" name="user"></select>
+                <!-- Champ avec suggestions (choix de Gregory, 16/12/2026) : tient avec beaucoup d'inscrits. -->
+                <input id="admin-logs-user" name="user" type="search" list="admin-logs-users" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-i18n-attr="placeholder:admin.logs.allUsers">
+                <datalist id="admin-logs-users"></datalist>
               </label>
               <label class="field field--compact">
                 <span data-i18n="admin.logs.from">Du</span>

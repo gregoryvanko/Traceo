@@ -322,19 +322,18 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
 
   // ---- Logs -----------------------------------------------------------------------
 
+  // Suggestions du champ « utilisateur » : les pseudos, et « - » pour les logs sans utilisateur
+  // (visiteur, système). Champ vide : tous.
   function renderUserFilter() {
-    const select = $('admin-logs-user');
-    const current = select.value;
-    select.replaceChildren();
+    const list = $('admin-logs-users');
+    list.replaceChildren();
     const option = (value, label) => {
       const o = el('option', '', label);
       o.value = value;
-      select.append(o);
+      list.append(o);
     };
-    option('', t('admin.logs.allUsers'));
     option('-', t('admin.logs.noUser'));
     for (const u of [...(users ?? [])].sort((a, b) => a.login.localeCompare(b.login))) option(u.login, u.login);
-    select.value = [...select.options].some((o) => o.value === current) ? current : '';
   }
 
   // Jour choisi (date locale) → instant ISO de son début ; to : début du jour suivant (jour inclus).
@@ -347,7 +346,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
   function logQuery(before) {
     const params = new URLSearchParams();
     const type = $('admin-logs-type').value;
-    const user = $('admin-logs-user').value;
+    const user = $('admin-logs-user').value.trim();
     const from = dayStart($('admin-logs-from').value);
     const to = dayStart($('admin-logs-to').value, true);
     if (type) params.set('type', type);
@@ -421,6 +420,13 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
   for (const id of ['admin-logs-type', 'admin-logs-user', 'admin-logs-from', 'admin-logs-to']) {
     $(id).addEventListener('change', () => loadLogs());
   }
+  // Pseudo choisi dans les suggestions, ou champ vidé : rechargé tout de suite (sans attendre de
+  // quitter le champ). Un pseudo tapé à la main part avec Entrée ou en quittant le champ.
+  $('admin-logs-user').addEventListener('input', (event) => {
+    const value = event.target.value.trim();
+    const known = [...$('admin-logs-users').options].some((o) => o.value === value);
+    if (value === '' || known) loadLogs();
+  });
   $('admin-logs-clear').addEventListener('click', () => {
     $('admin-logs-form').reset();
     loadLogs();
