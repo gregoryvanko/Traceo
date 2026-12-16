@@ -248,7 +248,6 @@
   "gpx.format.tracks": "Une trace par jour (conseillé)",
   "gpx.format.segments": "Une seule trace, un segment par jour",
   "gpx.format.files": "Un fichier par jour (archive ZIP)",
-  "gpx.export.note": "Les bivouacs sont inclus ; les points d'eau, points de vue et dangers ne le sont pas.",
   "gpx.export.confirm": "Exporter",
   "gpx.import": "Importer un GPX",
   "gpx.import.confirm": "Importer",

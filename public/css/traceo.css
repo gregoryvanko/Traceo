@@ -599,7 +599,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .choice input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin: 0.05rem 0 0; accent-color: var(--color-blue); }
 .choices--sub .choice { color: var(--color-black); }
 .choices--sub[aria-disabled="true"] .choice { color: var(--color-grey); }
-.dialog__note { color: var(--color-grey); font-size: 0.9rem; }
 
 /* ---- Lot 5 : randonnée ouverte et construction de la trace ----------------------------------
    Les couleurs de la trace sont propres à la carte (T-13 ne s'applique pas sur la carte). */
