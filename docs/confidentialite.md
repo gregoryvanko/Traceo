@@ -17,7 +17,7 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
   - pseudo, adresse e-mail (obligatoire et vérifiée, sert à la réinitialisation du mot de passe, jamais affichée publiquement), mot de passe stocké haché ;
   - randonnées, bivouacs, avis, favoris, photos ;
   - logs : appels au serveur, activités et erreurs, avec l'**adresse IP** et le **navigateur** (User-Agent) de l'appel (décision de Gregory, 13/12/2026 : à mentionner explicitement dans le texte de la politique de confidentialité) ; le corps des requêtes n'est pas enregistré.
-- **Photos et localisation** : les métadonnées des photos sont retirées à l'envoi, **sauf la localisation GPS lorsqu'elle est à moins de 100 m du bivouac ou du POI** auquel la photo est jointe ; elle reste alors visible dans les photos publiées. Une position éloignée est retirée. Aucun avertissement n'est affiché à l'envoi.
+- **Photos et localisation** : **toutes** les métadonnées des photos sont retirées à l'envoi, **localisation GPS comprise** (décision de Gregory, 16/12/2026). Aucune position n'est donc conservée dans les photos. Aucun avertissement n'est affiché à l'envoi.
 - **Qui voit quoi** : les contenus publics sont visibles par tout le monde, visiteurs compris ; un contenu privé n'est visible par aucun autre utilisateur, mais l'**administrateur peut le consulter**.
 - **Durées de conservation** :
   - logs : effacés après 90 jours (durée configurable), et immédiatement à la suppression du compte concerné ; la suppression elle-même reste journalisée sans donnée personnelle ;

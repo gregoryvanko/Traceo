@@ -10,6 +10,7 @@ import { AuthToken, EmailToken } from './models/auth-token.js';
 import { Hike } from './models/hike.js';
 import { Bivouac } from './models/bivouac.js';
 import { Poi } from './models/poi.js';
+import { Photo } from './models/photo.js';
 import { ensureAdmin, AdminLoginConflictError } from './auth/admin.js';
 import { createMailer } from './mail/mailer.js';
 import { createGeocoder } from './services/geocoding.js';
@@ -60,7 +61,7 @@ async function main() {
 
   // Comptes : index (unicité des pseudos et e-mails, expiration des jetons), puis administrateur.
   try {
-    await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init(), Poi.init()]);
+    await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init(), Poi.init(), Photo.init()]);
   } catch {
     fatal('Impossible de créer les index des comptes et des randonnées dans MongoDB (vérifier les droits de MONGODB_URI).');
   }
@@ -106,6 +107,7 @@ async function main() {
     },
     geocoder: createGeocoder({ apiKey: config.orsApiKey, endpoint: config.geocodingEndpoint }),
     router: createRouter({ url: config.brouterUrl }),
+    maxPhotos: config.maxPhotos,
   });
   const server = app.listen(config.port, () => {
     logger.activity(ACTIVITIES.SERVER_START);

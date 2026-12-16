@@ -123,9 +123,9 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - *Testable* : altitude demandée à BRouter (simulé) et bivouac enregistré quand BRouter est coupé ; bivouac supprimé → fin d'étape dans ses randonnées ; bivouac déplacé → suivi par toutes ses randonnées.
 
 ### Lot 9 : photos
-- Envoi pour **bivouac et POI** seulement, pas pour une randonnée (décision de Gregory, 15/12/2026) : JPEG/PNG, 5 Mo, `MAX_PHOTOS`, retrait de toutes les métadonnées sauf GPS conservé s'il est à moins de 100 m du bivouac ou du POI, stockage **dans MongoDB** (GridFS, ou champ binaire puisque 5 Mo < 16 Mo, limite d'un document), traitement côté serveur (décision 7), suppression avec leur contenu.
+- Envoi pour **bivouac et POI** seulement, pas pour une randonnée (décision de Gregory, 15/12/2026) : JPEG/PNG, 5 Mo, `MAX_PHOTOS`, retrait de **toutes** les métadonnées, GPS compris (décision de Gregory, 16/12/2026), stockage **dans MongoDB** (GridFS, ou champ binaire puisque 5 Mo < 16 Mo, limite d'un document), traitement côté serveur (décision 7), suppression avec leur contenu.
 - *Dépend de* : lots 4, 8.
-- *Testable* : jeu de photos de test (avec/sans GPS, proche/loin, HEIC, 6 Mo) → résultats attendus vérifiés par test automatique.
+- *Testable* : jeu de photos de test (avec GPS et autres métadonnées : tout retiré ; HEIC refusé ; 6 Mo refusé) → résultats attendus vérifiés par test automatique.
 
 ### Lot 10 : GPX
 - Export : 3 formats multi-jours (défaut une `trk` par jour), ZIP un fichier par jour, une étape seule, bivouacs/POI en `wpt`, mention ODbL (A-64, A-66).

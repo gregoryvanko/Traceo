@@ -5,7 +5,8 @@
 // 14/12/2026) : un même bivouac peut donc servir à plusieurs randonnées de son auteur.
 // Le lot 4 pose le modèle. Lot 7 : un point de passage converti en bivouac crée le bivouac (à
 // l'enregistrement de la trace), le déplacer déplace le bivouac, et un bivouac retiré qui ne sert plus
-// à aucune randonnée est supprimé (décision de Gregory, 15/12/2026). Photos : lot 9.
+// à aucune randonnée est supprimé (décision de Gregory, 15/12/2026). Photos (lot 9) :
+// collection « photos » (server/models/photo.js), supprimées avec leur contenu.
 // Lot 8 : attributs et remarques (A-51), altitude donnée par BRouter (décision de Gregory, 15/12/2026),
 // bivouac isolé créé depuis « Mes bivouacs » (A-57), écran « Mes bivouacs » (A-55).
 

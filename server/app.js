@@ -41,7 +41,8 @@ const VENDOR = Object.freeze({
 // router : calcul d'itinéraire BRouter (lot 5, server/services/routing.js), réservé aux connectés.
 // geocoder : recherche de lieux (lot 3, server/services/geocoding.js), réservée aux connectés.
 // elevationSettings : paramètres BRouter pour l'altitude des bivouacs (tests ; défaut : en base).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings } = {}) {
+// maxPhotos : nombre maximal de photos d'un bivouac ou d'un POI (MAX_PHOTOS, lot 9).
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3 } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -65,8 +66,9 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     // d'un bivouac ou d'un POI vient de BRouter (A-51), si le service de routage est fourni.
     const elevationOf = createElevation({ router, logger, loadSettings: elevationSettings });
     api.use('/hikes', hikesRouter({ logger, elevationOf }));
-    api.use('/bivouacs', bivouacsRouter({ logger, elevationOf }));
-    api.use('/pois', poisRouter({ logger, elevationOf }));
+    // Photos des bivouacs et POI (lot 9) : MAX_PHOTOS au plus par contenu.
+    api.use('/bivouacs', bivouacsRouter({ logger, elevationOf, maxPhotos }));
+    api.use('/pois', poisRouter({ logger, elevationOf, maxPhotos }));
   }
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   if (router) api.use('/route', routeRouter({ router, logger }));
