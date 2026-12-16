@@ -342,6 +342,17 @@
               <span data-i18n="places.name">Nom (facultatif)</span>
               <input name="name" type="text" maxlength="120">
             </label>
+            <!-- Photos en haut de la fiche, sous le nom (décision de Gregory, 16/12/2026). -->
+            <div id="place-photos" class="place-photos" hidden>
+              <div class="place-photos__head">
+                <span data-i18n="places.photos.title">Photos</span>
+                <span id="place-photos-count" class="place-photos__count"></span>
+              </div>
+              <ul id="place-photos-list" class="place-photos__list"></ul>
+              <button type="button" id="place-photo-add" class="button button--secondary button--small button--icon place-photos__add" data-i18n-attr="aria-label:places.photos.add;title:places.photos.add" aria-label="Ajouter une photo" title="Ajouter une photo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.8l1.5-2.2h6.4L16.7 7h2.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+              <input type="file" id="place-photo-input" accept="image/jpeg,image/png" hidden>
+              <p id="place-photos-status" class="place-photos__status" role="status" hidden></p>
+            </div>
             <label class="field" data-for="bivouac">
               <span data-i18n="places.description">Description (facultative)</span>
               <textarea name="description" rows="3" maxlength="5000"></textarea>
@@ -380,16 +391,6 @@
               <span data-i18n="places.remarks">Remarques (facultatives)</span>
               <textarea name="remarks" rows="3" maxlength="5000"></textarea>
             </label>
-            <div id="place-photos" class="place-photos" hidden>
-              <div class="place-photos__head">
-                <span data-i18n="places.photos.title">Photos</span>
-                <span id="place-photos-count" class="place-photos__count"></span>
-              </div>
-              <ul id="place-photos-list" class="place-photos__list"></ul>
-              <button type="button" id="place-photo-add" class="button button--secondary button--small button--icon place-photos__add" data-i18n-attr="aria-label:places.photos.add;title:places.photos.add" aria-label="Ajouter une photo" title="Ajouter une photo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.8l1.5-2.2h6.4L16.7 7h2.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-              <input type="file" id="place-photo-input" accept="image/jpeg,image/png" hidden>
-              <p id="place-photos-status" class="place-photos__status" role="status" hidden></p>
-            </div>
             <label class="field field--inline">
               <span data-i18n="places.elevation.field">Altitude (m)</span>
               <input name="elevation" type="number" min="-500" max="9000" step="1" inputmode="numeric" data-i18n-attr="placeholder:places.elevation.unknown">
