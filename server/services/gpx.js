@@ -12,7 +12,7 @@
 //   - import d'une route (rte) : ses points deviennent des points de passage reliés par des segments
 //     routés, calculés par BRouter à l'ouverture de la randonnée.
 
-import { haversine } from '../../public/js/track-stats.js';
+import { haversine, buildProfile } from '../../public/js/track-stats.js';
 import { listStages } from '../../public/js/stages.js';
 import { simplify } from './hike-outline.js';
 import { parseXml, XmlError, childrenNamed, childNamed, childText, escapeXml } from './xml.js';
@@ -72,11 +72,20 @@ export function exportStages(hike, bivouacsById, lang = 'fr') {
     const doc = bivouacsById.get(String(w.bivouac));
     return { lat: w.lat, lon: w.lon, name: doc?.name || labels.bivouac, description: doc?.description ?? '', remarks: doc?.remarks ?? '', elevation: doc?.elevation ?? null, id: String(w.bivouac) };
   };
+  // Altitudes : celles du profil de Traceo, estimées comprises (lignes droites interpolées), pour
+  // que l'appli qui ouvre le fichier montre le même profil et le même D+ (choix 9, Gregory, 16/12/2026).
+  const profile = buildProfile(hike.segments ?? []);
+  const profilePoints = (stage) => {
+    const first = profile.segmentRanges[stage.startWaypoint];
+    const last = profile.segmentRanges[stage.endWaypoint - 1];
+    if (!first || !last) return stagePoints((hike.segments ?? []).slice(stage.startWaypoint, stage.endWaypoint));
+    return profile.points.slice(first.from, last.to + 1).map((p) => (p.elevation === null ? [p.lon, p.lat] : [p.lon, p.lat, p.elevation]));
+  };
   return listStages({ waypoints, finalStage: hike.finalStage }).map((stage) => ({
     index: stage.index,
     name: stage.name || labels.stage(stage.index + 1),
     note: stage.note ?? '',
-    points: stagePoints((hike.segments ?? []).slice(stage.startWaypoint, stage.endWaypoint)),
+    points: profilePoints(stage),
     start: bivouacAt(stage.startWaypoint),
     end: bivouacAt(stage.endWaypoint),
   }));

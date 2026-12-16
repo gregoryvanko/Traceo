@@ -76,6 +76,21 @@ test('export : une trk par jour (défaut), bivouac en wpt, mention ODbL, texte �
   assert.equal(gpx.tracks[1].points.length, 200);
 });
 
+test('export : altitudes estimées écrites pour les lignes droites (choix 9)', () => {
+  const hike = {
+    title: 'T', description: '',
+    waypoints: [{ lat: 45, lon: 6 }, { lat: 45.01, lon: 6 }, { lat: 45.02, lon: 6 }],
+    segments: [
+      { mode: 'free', status: 'computed', coordinates: [[6, 45, 100], [6, 45.01]] },
+      { mode: 'free', status: 'computed', coordinates: [[6, 45.01], [6, 45.02, 300]] },
+    ],
+    finalStage: { name: '', note: '' },
+  };
+  const [file] = buildGpxFiles(hike, new Map());
+  const points = parseGpx(file.content).tracks[0].points;
+  assert.deepEqual(points.map((p) => Math.round(p[2])), [100, 200, 300]);
+});
+
 test('export : une seule trk avec un trkseg par jour, un fichier par jour, une étape seule', () => {
   const [one] = buildGpxFiles(sampleHike(), bivouacs, { format: 'segments' });
   assert.equal((one.content.match(/<trk>/g) ?? []).length, 1);

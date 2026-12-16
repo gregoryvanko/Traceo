@@ -27,6 +27,7 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
   - ou une étape seule ;
   - l'export se lance depuis le **menu ⋯** de la randonnée dans « Mes randonnées » (décision de Gregory, 16/12/2026) ;
   - les **bivouacs** des étapes en waypoints (`wpt`), avec nom, description (`desc`), remarques (`cmt`), altitude et `<type>bivouac</type>` ; **aucun POI** : ils ne sont liés à aucune randonnée depuis le lot 8 (décision de Gregory, 16/12/2026) ;
+  - chaque point porte l'**altitude du profil de Traceo**, estimée comprise sur les lignes droites, pour que l'application qui ouvre le fichier montre le même profil et le même D+ (choix validé par Gregory, 16/12/2026) ;
   - **GPX standard seul**, sans extension propre à Traceo (décision de Gregory, 16/12/2026) : au réimport, les segments deviennent libres et le mode routé est perdu. Le format 1 (une seule trace) réimporté perd ses étapes et ses bivouacs (conséquence acceptée du choix sur les `trkseg`).
 - **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants. Critère : ouverture testée dans **Komoot** et **Wikiloc** (décision de Gregory, 13/12/2026).
 - **A-66** Tout GPX exporté contient la mention « © contributeurs OpenStreetMap (ODbL) » dans ses métadonnées.
