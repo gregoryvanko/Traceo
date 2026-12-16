@@ -17,6 +17,7 @@
 
 import { api } from './api.js';
 import { translatePage } from './i18n.js';
+import { setupPhotos } from './photos.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -87,6 +88,9 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
   let placing = null; // { kind, id? } : choix d'une position en cours (création ou déplacement)
   let truncatedShown = false;
   let placedAt = 0; // heure du dernier toucher pris pour placer (l'éditeur ne doit pas l'utiliser)
+
+  // Photos de la fiche ouverte (lot 9).
+  const photos = setupPhotos({ t, onUnauthorized, errorKey: (code) => errorKey(code) });
 
   // ---- Entrée du menu hamburger (décision de Gregory, 15/12/2026) -----------------------------
 
@@ -366,6 +370,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
       form.type.value = data.kind;
     }
     renderFormInfo();
+    photos.show(kind, data);
     renderLayer();
   }
 
@@ -387,6 +392,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
 
   function closeForm() {
     current = null;
+    photos.clear();
     form.hidden = true;
     $('places-list-view').hidden = false;
     if (placing?.id) stopPlacing();
@@ -515,6 +521,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
     translatePage(form);
     if (listItems) renderList();
     renderFormInfo();
+    photos.relocalize();
     renderLayer();
     if (placing) $('place-hint-text').textContent = t(placing.id ? 'places.moveHint' : `places.placeHint.${placing.kind}`);
   }
@@ -535,6 +542,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
       listItems = null;
       hidden = new Set();
       current = null;
+      photos.clear();
       if (placing) stopPlacing();
       form.hidden = true;
       kindsBox.hidden = true;
