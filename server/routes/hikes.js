@@ -27,7 +27,8 @@
 //                                     files (un fichier par jour, en ZIP) ; stage=<n> (à partir de 0) :
 //                                     une étape seule. Bivouacs en wpt, aucun POI (Gregory, 16/12/2026).
 //   POST   /api/hikes/import?tracks=&name=&lang=  import GPX (lot 10, A-60 à A-63) : corps = le
-//                                     fichier brut. Plusieurs traces sans tracks → 409
+//                                     fichier brut. Plusieurs traces sans tracks (fichier qui ne vient
+//                                     pas de Traceo) → 409
 //                                     GPX_CHOICE_REQUIRED avec la liste tracks: [{ index, name,
 //                                     distance }] ; tracks=all (fusion, une trace = une étape) ou
 //                                     tracks=<index> (une seule). → 201 { hike }.
@@ -56,7 +57,7 @@ import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
 import { deletePhotosOf } from '../models/photo.js';
 import { haversine } from '../../public/js/track-stats.js';
-import { buildGpxFiles, parseGpx, importableLines, linesSummary, planImport, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
+import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
 import { createZip } from '../services/zip.js';
 
 // Lot 10 : taille maximale d'un fichier GPX importé (choix de Claude, à valider) : une trace de montre
@@ -364,7 +365,9 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
     if (req.query.tracks !== undefined && req.query.tracks !== 'all') {
       choice = Number(req.query.tracks);
       if (!Number.isInteger(choice) || choice < 0 || choice >= lines.length) throw new ApiError(400, 'INVALID_CHOICE', 'Trace inconnue');
-    } else if (req.query.tracks === undefined && lines.length > 1) {
+    } else if (req.query.tracks === undefined && lines.length > 1 && parsed.creator !== GPX_CREATOR) {
+      // Un export Traceo est fusionné d'office (choix 12, Gregory, 16/12/2026) ; les autres fichiers
+      // demandent le choix.
       res.status(409).json({
         error: { code: 'GPX_CHOICE_REQUIRED', message: 'Plusieurs traces : les fusionner ou en choisir une' },
         tracks: linesSummary(lines),

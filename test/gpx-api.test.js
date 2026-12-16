@@ -150,9 +150,10 @@ test('aller-retour : export puis import → randonnée équivalente, bivouacs r�
   const original = (await call('GET', `/hikes/${id}`, { token })).body.hike;
   const gpx = (await call('GET', `/hikes/${id}/gpx`, { token })).text;
 
-  const res = await call('POST', '/hikes/import?tracks=all&name=fichier.gpx', { token, raw: gpx });
+  const res = await call('POST', '/hikes/import?name=fichier.gpx', { token, raw: gpx });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   const hike = res.body.hike;
+  // Export Traceo : fusionné d'office, sans demander (choix 12).
   assert.notEqual(hike.id, id);
   assert.equal(hike.title, 'Trois jours');
   assert.equal(hike.description, 'Boucle');

@@ -13,7 +13,7 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
   - une route (`rte`) devient une suite de points de passage reliés par des **segments routés**, calculés par BRouter à l'ouverture (décision de Gregory, 16/12/2026) ; un fichier qui a des traces et des routes n'importe que les traces ;
   - un waypoint (`wpt`) dont le type ou le symbole est `bivouac`, `Campground`, `Camping`, `Camp` ou `Campsite` (casse ignorée ; choix 4 validé par Gregory, 16/12/2026) à moins de 50 m d'une fin d'étape (ou du départ) devient le **bivouac** de ce point ; il **réutilise un bivouac de l'utilisateur à moins de 20 m**, sinon un bivouac est créé ; **tous les autres waypoints sont ignorés** (décisions de Gregory, 16/12/2026, qui remplacent « POI convertibles en bivouacs », `H-07`).
 - **A-61** Une trace importée est modifiable. Les segments importés sont en mode libre et gardent leur géométrie d'origine (pas de recalcul automatique). Elle est **simplifiée à ~5 m**, et coupée en **points de passage tous les ~1 km** pour que la retoucher reste local (décisions de Gregory, 16/12/2026).
-- **A-62** Si le fichier contient plusieurs traces, l'utilisateur choisit de les fusionner (une trace = une étape, nom et description de la trace = nom et note de l'étape) ou d'en garder une seule.
+- **A-62** Si le fichier contient plusieurs traces, l'utilisateur choisit de les fusionner (une trace = une étape, nom et description de la trace = nom et note de l'étape) ou d'en garder une seule. Un fichier exporté par Traceo (attribut `creator="Traceo"`) est **fusionné d'office**, sans question (choix validé par Gregory, 16/12/2026).
 - **A-63** Signaler clairement un fichier invalide ou vide.
 
 ### Export

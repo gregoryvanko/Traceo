@@ -21,6 +21,7 @@ import { MAX_WAYPOINTS, MAX_TRACK_POINTS } from '../models/track.js';
 export const GPX_FORMATS = Object.freeze(['tracks', 'segments', 'files']);
 export const DEFAULT_GPX_FORMAT = 'tracks'; // une trk par jour (A-64, défaut validé le 12/12/2026)
 export const BIVOUAC_TYPE = 'bivouac';
+export const GPX_CREATOR = 'Traceo';
 // Mention obligatoire (A-66).
 export const OSM_NOTICE = '© contributeurs OpenStreetMap (ODbL)';
 export const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/';
@@ -113,7 +114,7 @@ function wptXml(b) {
 function documentXml({ name, description, waypoints, body, time }) {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="Traceo" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+    `<gpx version="1.1" creator="${GPX_CREATOR}" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">`,
     '  <metadata>',
     `    <name>${escapeXml(name)}</name>`,
     description ? `    <desc>${escapeXml(description)}</desc>` : null,
@@ -230,6 +231,9 @@ export function parseGpx(text) {
     return p && { lon: p[0], lat: p[1], name: childText(wpt, 'name'), description: childText(wpt, 'desc'), remarks: childText(wpt, 'cmt'), type: childText(wpt, 'type'), sym: childText(wpt, 'sym') };
   }).filter(Boolean);
   return {
+    // Logiciel qui a créé le fichier (attribut standard creator) : un export Traceo est fusionné
+    // d'office au réimport (choix 12, Gregory, 16/12/2026).
+    creator: root.attrs.creator ?? '',
     // Ancien GPX 1.0 : name et desc directement sous gpx.
     name: (metadata && childText(metadata, 'name')) || childText(root, 'name'),
     description: (metadata && childText(metadata, 'desc')) || childText(root, 'desc'),
