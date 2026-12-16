@@ -931,3 +931,100 @@ body.map-maximized .app-view .map-area { left: 0; }
 .photo-viewer__nav { position: absolute; top: 50%; transform: translateY(-50%); }
 .photo-viewer__nav--prev { left: var(--space-2); }
 .photo-viewer__nav--next { right: var(--space-2); }
+
+/* Lot 11 : administration. Page opaque par-dessus la carte et le panneau (choix de Claude, à valider),
+   sous le menu hamburger (1200) et les messages (1100). Onglets à icônes (règle des icônes, 14/12/2026). */
+.admin-view {
+  position: absolute;
+  z-index: 1080;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--color-white);
+  -webkit-overflow-scrolling: touch;
+}
+.admin-view__inner { max-width: 60rem; margin: 0 auto; padding: var(--space-3) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom)); }
+.admin-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.admin-head h1 { margin: 0; font-size: 1.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-tabs { display: flex; gap: var(--space-1); margin-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-grey);
+  cursor: pointer;
+}
+.admin-tab:hover { color: var(--color-blue); }
+.admin-tab[aria-selected="true"] { color: var(--color-blue); border-bottom-color: var(--color-blue); }
+#admin-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
+
+.admin-search {
+  width: 100%;
+  min-height: 2.5rem;
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+}
+.admin-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); margin-bottom: var(--space-2); }
+.admin-filters .admin-search { flex: 1 1 12rem; width: auto; margin: 0; }
+.admin-filters__actions { display: flex; gap: var(--space-2); margin-left: auto; }
+.field--compact { gap: 0; font-size: 0.85rem; color: var(--color-grey); }
+.field--compact select, .field--compact input { box-sizing: border-box; height: 2.5rem; min-height: 0; padding: 0 var(--space-2); font-size: 0.95rem; color: var(--color-black); }
+@media (min-width: 48rem) { .field--compact select { max-width: 14rem; } }
+
+.admin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.admin-row { display: flex; align-items: center; gap: var(--space-1); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.admin-row__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; padding: var(--space-2) var(--space-3); }
+.admin-row__open { border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: var(--radius); }
+.admin-row__open:hover { background: var(--color-blue-light); }
+.admin-row__open--place { flex-direction: row; align-items: center; gap: var(--space-2); }
+.admin-row__title { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-row__meta { color: var(--color-grey); font-size: 0.85rem; }
+.admin-owner { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
+.admin-row__action { flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-right: var(--space-1); color: var(--color-blue); }
+.admin-row__action--danger { color: var(--color-error); }
+.admin-more { display: flex; margin: var(--space-3) auto 0; }
+
+/* Logs : une ligne par entrée, détail au toucher. */
+.admin-logs { gap: 0; border-top: 1px solid var(--color-border); }
+.log-row { border-bottom: 1px solid var(--color-border); }
+.log-row__head {
+  display: grid;
+  grid-template-columns: 7.5rem 5.5rem 8rem 1fr;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  cursor: pointer;
+}
+.log-row__head:hover { background: var(--color-blue-light); }
+.log-row__time { color: var(--color-grey); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.log-row__user { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-row__summary { min-width: 0; overflow-wrap: anywhere; }
+.log-badge { justify-self: start; padding: 0 0.45rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.75rem; white-space: nowrap; }
+.log-badge--activity { border-color: var(--color-blue); color: var(--color-blue); }
+.log-badge--error { border-color: var(--color-error); background: var(--color-error-light); color: var(--color-error); }
+.log-row__detail { margin: 0 0 var(--space-2); padding: var(--space-2); overflow-x: auto; background: #f5f5f5; border-radius: var(--radius); font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 47.99rem) {
+  .admin-view__inner { padding-left: var(--space-2); padding-right: var(--space-2); }
+  .log-row__head { grid-template-columns: auto auto minmax(0, 1fr); }
+  .log-row__summary { grid-column: 1 / -1; }
+  .admin-filters .field--compact { flex: 1 1 45%; }
+  .admin-filters__actions { width: 100%; justify-content: flex-end; }
+}
+
+.admin-routing { max-width: 36rem; }
+.admin-routing__flags { gap: var(--space-3); }
+.admin-routing select, .admin-routing input[type="number"] { max-width: 12rem; }
