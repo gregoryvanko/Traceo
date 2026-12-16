@@ -8,7 +8,8 @@
 //   GET    /api/pois/:id                        fiche → { poi }
 //   POST   /api/pois                            { type, lat, lon, name?, remarks? } → 201 { poi }
 //   PATCH  /api/pois/:id                        { type?, name?, remarks?, lat?, lon? } → { poi }
-//   DELETE /api/pois/:id                        → 204
+//   DELETE /api/pois/:id                        → 204 (ses photos sont supprimées avec lui)
+//   …/:id/photos…                               photos (lot 9) : voir routes/photos.js
 // L'altitude est demandée à BRouter à la création et à chaque déplacement, comme pour un bivouac.
 // Erreurs : 400 INVALID_BBOX, INVALID_POSITION, INVALID_POI_TYPE, INVALID_NAME, INVALID_TEXT ;
 //           404 POI_NOT_FOUND.
@@ -18,6 +19,8 @@ import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Poi, POI_TYPES, POI_NAME_MAX_LENGTH, POI_REMARKS_MAX_LENGTH } from '../models/poi.js';
+import { deletePhotosOf, photosOf } from '../models/photo.js';
+import { mountPhotoRoutes } from './photos.js';
 import { BBOX_LIMIT, LIST_LIMIT, readBbox, bboxFilter, readPosition, readText, readElevation } from './place-fields.js';
 
 function readType(value) {
@@ -39,7 +42,10 @@ function applyBody(doc, body) {
   return true;
 }
 
-export function poisRouter({ logger, elevationOf = async () => null }) {
+// maxPhotos : MAX_PHOTOS (lot 9).
+export function poisRouter({ logger, elevationOf = async () => null, maxPhotos = 3 }) {
+  // Fiche : avec la liste de ses photos (lot 9), sans les images.
+  const fullJSON = async (doc) => ({ ...doc.toFullJSON(), photos: await photosOf(doc._id), photoLimit: maxPhotos });
   const router = Router();
   const notFound = () => new ApiError(404, 'POI_NOT_FOUND', 'POI introuvable');
   const activity = (req, action, doc, extra = {}) =>
@@ -65,7 +71,7 @@ export function poisRouter({ logger, elevationOf = async () => null }) {
   });
 
   router.get('/:id', async (req, res) => {
-    res.json({ poi: (await load(req)).toFullJSON() });
+    res.json({ poi: await fullJSON(await load(req)) });
   });
 
   router.post('/', async (req, res) => {
@@ -76,7 +82,7 @@ export function poisRouter({ logger, elevationOf = async () => null }) {
     doc.elevation = await elevationOf(position, req);
     await doc.save();
     activity(req, ACTIVITIES.CREATE, doc);
-    res.status(201).json({ poi: doc.toFullJSON() });
+    res.status(201).json({ poi: await fullJSON(doc) });
   });
 
   router.patch('/:id', async (req, res) => {
@@ -85,15 +91,18 @@ export function poisRouter({ logger, elevationOf = async () => null }) {
     if (moved) doc.elevation = await elevationOf({ lat: doc.lat, lon: doc.lon }, req);
     await doc.save();
     activity(req, ACTIVITIES.UPDATE, doc, moved ? { moved: true } : {});
-    res.json({ poi: doc.toFullJSON() });
+    res.json({ poi: await fullJSON(doc) });
   });
 
   router.delete('/:id', async (req, res) => {
     const doc = await load(req);
+    await deletePhotosOf(doc._id); // les photos suivent leur contenu (lot 9)
     await doc.deleteOne();
     activity(req, ACTIVITIES.DELETE, doc);
     res.status(204).end();
   });
+
+  mountPhotoRoutes(router, { kind: 'poi', load, logger, maxPhotos });
 
   return router;
 }

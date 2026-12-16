@@ -2,7 +2,8 @@
 // randonnées (décision de Gregory, 15/12/2026) : il n'appartient à aucune trace, s'affiche sur la
 // carte dans la zone visible, et se gère dans la même liste que les bivouacs (« Mes bivouacs »,
 // filtrable par type). Privé en phase A, comme les bivouacs : seul son auteur le voit (et l'admin) ;
-// la publication arrive en phase B (décision de Gregory, 15/12/2026). Photos : lot 9.
+// la publication arrive en phase B (décision de Gregory, 15/12/2026). Photos (lot 9) :
+// collection « photos » (server/models/photo.js), supprimées avec leur contenu.
 
 import mongoose from 'mongoose';
 import { VISIBILITIES } from './hike.js';

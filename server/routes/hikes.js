@@ -43,6 +43,7 @@ import { stageCount } from '../../public/js/stages.js';
 import { moveInHikes } from '../services/bivouac-hikes.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
+import { deletePhotosOf } from '../models/photo.js';
 
 // Au-delà, la réponse de la zone visible est tronquée (truncated: true).
 export const HIKES_BBOX_LIMIT = 200;
@@ -177,6 +178,7 @@ async function cleanBivouacs(ids, user) {
     const doc = await Bivouac.findById(id);
     if (!doc || !doc.canEdit(user) || doc.origin === 'list') continue;
     if (await Hike.exists({ bivouacs: doc._id })) continue;
+    await deletePhotosOf(doc._id); // les photos suivent leur contenu (lot 9)
     await doc.deleteOne();
   }
 }

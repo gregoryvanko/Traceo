@@ -16,7 +16,8 @@
 //   DELETE /api/bivouacs/:id                       supprimer → { detached: [{ id, title }] } : dans
 //                                                  chaque randonnée qui l'utilisait, son point devient
 //                                                  une fin d'étape sans bivouac (décision de Gregory,
-//                                                  15/12/2026)
+//                                                  15/12/2026) ; ses photos sont supprimées avec lui
+//   …/:id/photos…                                  photos (lot 9) : voir routes/photos.js
 // L'altitude est demandée à BRouter à la création et à chaque déplacement (A-51).
 // Droits : propriétaire ou administrateur ; sinon 404 BIVOUAC_NOT_FOUND, comme un bivouac inexistant.
 // Erreurs : 400 INVALID_BBOX, INVALID_POSITION, INVALID_NAME, INVALID_TEXT, INVALID_ATTRIBUTES ;
@@ -28,6 +29,8 @@ import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Bivouac, TRISTATE, BIVOUAC_NAME_MAX_LENGTH, BIVOUAC_TEXT_MAX_LENGTH, TENT_CAPACITY_MAX } from '../models/bivouac.js';
 import { moveInHikes, detachFromHikes, hikesUsing } from '../services/bivouac-hikes.js';
+import { deletePhotosOf, photosOf } from '../models/photo.js';
+import { mountPhotoRoutes } from './photos.js';
 import { BBOX_LIMIT, LIST_LIMIT, readBbox, bboxFilter, readPosition, readText, readElevation } from './place-fields.js';
 
 export { BBOX_LIMIT };
@@ -78,7 +81,8 @@ function applyBody(doc, body) {
 }
 
 // elevationOf(point, req) : altitude BRouter (services/elevation.js), null si inconnue.
-export function bivouacsRouter({ logger, elevationOf = async () => null }) {
+// maxPhotos : MAX_PHOTOS (lot 9).
+export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhotos = 3 }) {
   const router = Router();
   const notFound = () => new ApiError(404, 'BIVOUAC_NOT_FOUND', 'Bivouac introuvable');
   const activity = (req, action, doc, extra = {}) =>
@@ -93,7 +97,8 @@ export function bivouacsRouter({ logger, elevationOf = async () => null }) {
 
   async function fullJSON(doc) {
     const usage = await hikesUsing([doc._id]);
-    return { ...doc.toFullJSON(), hikes: usage.get(doc._id.toString()) ?? [] };
+    // Photos (lot 9) : la liste seulement, les images se téléchargent à part.
+    return { ...doc.toFullJSON(), hikes: usage.get(doc._id.toString()) ?? [], photos: await photosOf(doc._id), photoLimit: maxPhotos };
   }
 
   router.get('/', async (req, res) => {
@@ -140,10 +145,13 @@ export function bivouacsRouter({ logger, elevationOf = async () => null }) {
   router.delete('/:id', async (req, res) => {
     const doc = await load(req);
     const detached = await detachFromHikes(doc._id);
+    await deletePhotosOf(doc._id); // les photos suivent leur contenu (lot 9)
     await doc.deleteOne();
     activity(req, ACTIVITIES.DELETE, doc, { hikes: detached.length });
     res.json({ detached });
   });
+
+  mountPhotoRoutes(router, { kind: 'bivouac', load, logger, maxPhotos });
 
   return router;
 }
