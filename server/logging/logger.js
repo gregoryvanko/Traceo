@@ -21,6 +21,9 @@ export const ACTIVITIES = Object.freeze({
   PASSWORD_RESET_REQUESTED: 'user.password_reset_requested',
   PASSWORD_RESET: 'user.password_reset',
   ADMIN_SYNC: 'admin.sync',
+  // Lot 11 : suppression d'un compte (par l'admin ou, au lot 12, par l'utilisateur) et réglages BRouter.
+  USER_DELETED: 'user.deleted',
+  ROUTING_SETTINGS: 'admin.routing_settings',
   CREATE: 'create',
   UPDATE: 'update',
   DELETE: 'delete',

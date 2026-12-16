@@ -11,8 +11,9 @@ import { hikesRouter } from './routes/hikes.js';
 import { routeRouter } from './routes/route.js';
 import { bivouacsRouter } from './routes/bivouacs.js';
 import { poisRouter } from './routes/pois.js';
+import { adminRouter } from './routes/admin.js';
 import { createElevation } from './services/elevation.js';
-import { accessControl, authenticate } from './middleware/auth.js';
+import { accessControl, authenticate, requireAdmin } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
 import { silentLogger } from './logging/logger.js';
@@ -69,6 +70,8 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     // Photos des bivouacs et POI (lot 9) : MAX_PHOTOS au plus par contenu.
     api.use('/bivouacs', bivouacsRouter({ logger, elevationOf, maxPhotos }));
     api.use('/pois', poisRouter({ logger, elevationOf, maxPhotos }));
+    // Administration (lot 11) : réservée à l'administrateur, contrôlé côté serveur.
+    api.use('/admin', requireAdmin, adminRouter({ logger }));
   }
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   if (router) api.use('/route', routeRouter({ router, logger }));
