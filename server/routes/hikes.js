@@ -22,6 +22,15 @@
 //                                     réponse donne created { clé: id }. La position d'un bivouac suit
 //                                     son point, pour toutes ses randonnées (propriétaire ou admin) ;
 //                                     un bivouac retiré et inutilisé ailleurs est supprimé.
+//   GET    /api/hikes/:id/gpx?format=&stage=&lang=  export GPX (lot 10, A-64) : format tracks (une
+//                                     trk par jour, défaut), segments (une trk, un trkseg par jour) ou
+//                                     files (un fichier par jour, en ZIP) ; stage=<n> (à partir de 0) :
+//                                     une étape seule. Bivouacs en wpt, aucun POI (Gregory, 16/12/2026).
+//   POST   /api/hikes/import?tracks=&name=&lang=  import GPX (lot 10, A-60 à A-63) : corps = le
+//                                     fichier brut. Plusieurs traces sans tracks → 409
+//                                     GPX_CHOICE_REQUIRED avec la liste tracks: [{ index, name,
+//                                     distance }] ; tracks=all (fusion, une trace = une étape) ou
+//                                     tracks=<index> (une seule). → 201 { hike }.
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
 //
@@ -29,6 +38,8 @@
 // Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
 // pas révéler son existence.
+// Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
+// INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK, INVALID_BBOX ; 404 HIKE_NOT_FOUND.
 // Forme complète : bivouacs = [{ id, name, lat, lon, owner, canMove, otherHikes }] (lot 7).
 
@@ -44,6 +55,17 @@ import { moveInHikes } from '../services/bivouac-hikes.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
 import { deletePhotosOf } from '../models/photo.js';
+import { haversine } from '../../public/js/track-stats.js';
+import { buildGpxFiles, parseGpx, importableLines, linesSummary, planImport, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
+import { createZip } from '../services/zip.js';
+
+// Lot 10 : taille maximale d'un fichier GPX importé (choix de Claude, à valider) : une trace de montre
+// de plusieurs jours, un point par seconde, pèse 10 à 15 Mo.
+export const GPX_BODY_LIMIT = '25mb';
+// Un bivouac importé réutilise un de MES bivouacs à moins de 20 m (décision de Gregory, 16/12/2026).
+export const BIVOUAC_REUSE_M = 20;
+const IMPORTED_TITLE = { fr: 'Randonnée importée', en: 'Imported hike' };
+const readLang = (value) => (value === 'en' ? 'en' : 'fr');
 
 // Au-delà, la réponse de la zone visible est tronquée (truncated: true).
 export const HIKES_BBOX_LIMIT = 200;
@@ -287,6 +309,131 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
     await afterMove(hike, moved, elevationOf, req);
     activity(req, ACTIVITIES.UPDATE, hike, { part: 'track' });
     res.json({ hike: await fullJSON(hike, req.user), created });
+  });
+
+  // ---- GPX (lot 10) -------------------------------------------------------------------------
+
+  router.get('/:id/gpx', async (req, res) => {
+    const hike = await loadHike(req);
+    if ((hike.waypoints ?? []).length < 2) throw new ApiError(400, 'HIKE_WITHOUT_TRACK', 'Randonnée sans trace');
+    const format = req.query.format ?? DEFAULT_GPX_FORMAT;
+    if (!GPX_FORMATS.includes(format)) throw new ApiError(400, 'INVALID_GPX_FORMAT', `Format inconnu (${GPX_FORMATS.join(', ')})`);
+    let stage = null;
+    if (req.query.stage !== undefined) {
+      stage = Number(req.query.stage);
+      if (!Number.isInteger(stage) || stage < 0) throw new ApiError(400, 'INVALID_STAGE', 'Étape inconnue');
+    }
+    const lang = readLang(req.query.lang);
+    const docs = await Bivouac.find({ _id: { $in: hike.bivouacs ?? [] } });
+    const byId = new Map(docs.map((b) => [b._id.toString(), b]));
+    const files = buildGpxFiles(hike.toObject(), byId, { format, stage, lang });
+    if (!files) throw new ApiError(400, 'INVALID_STAGE', 'Étape inconnue');
+
+    res.set('Cache-Control', 'no-store');
+    if (stage === null && format === 'files') {
+      const name = `${fileSlug(hike.title)}.zip`;
+      res.set('Content-Type', 'application/zip');
+      res.set('Content-Disposition', `attachment; filename="${name}"`);
+      res.send(createZip(files));
+    } else {
+      res.set('Content-Type', 'application/gpx+xml; charset=utf-8');
+      res.set('Content-Disposition', `attachment; filename="${files[0].name}"`);
+      res.send(files[0].content);
+    }
+    activity(req, ACTIVITIES.EXPORT, hike, { format: stage === null ? format : 'stage', stage });
+  });
+
+  // Corps = le fichier GPX brut, quel que soit son type déclaré (les navigateurs en donnent de
+  // toutes sortes, ou aucun).
+  router.post('/import', express.text({ type: () => true, limit: GPX_BODY_LIMIT }), async (req, res) => {
+    const lang = readLang(req.query.lang);
+    const text = typeof req.body === 'string' ? req.body : '';
+    if (!text.trim()) throw new ApiError(400, 'GPX_EMPTY', 'Fichier vide');
+    let parsed;
+    try {
+      parsed = parseGpx(text);
+    } catch (err) {
+      if (err instanceof GpxError) throw new ApiError(400, err.code, err.message);
+      throw err;
+    }
+    const { lines } = importableLines(parsed);
+    if (!lines.length) throw new ApiError(400, 'GPX_EMPTY', 'Le fichier ne contient ni trace ni route');
+
+    // Plusieurs traces : fusionner ou n'en garder qu'une (A-62), choix demandé au client.
+    let choice = 'all';
+    if (req.query.tracks !== undefined && req.query.tracks !== 'all') {
+      choice = Number(req.query.tracks);
+      if (!Number.isInteger(choice) || choice < 0 || choice >= lines.length) throw new ApiError(400, 'INVALID_CHOICE', 'Trace inconnue');
+    } else if (req.query.tracks === undefined && lines.length > 1) {
+      res.status(409).json({
+        error: { code: 'GPX_CHOICE_REQUIRED', message: 'Plusieurs traces : les fusionner ou en choisir une' },
+        tracks: linesSummary(lines),
+      });
+      return;
+    }
+
+    const fallbackTitle = typeof req.query.name === 'string' ? req.query.name.replace(/\.gpx$/i, '').trim() : '';
+    let plan;
+    try {
+      plan = planImport(parsed, { choice, fallbackTitle });
+    } catch (err) {
+      if (err instanceof GpxError) throw new ApiError(400, err.code, err.message);
+      throw err;
+    }
+
+    // Bivouacs : un de MES bivouacs à moins de BIVOUAC_REUSE_M du wpt, sinon un nouveau, posé sur
+    // le point de la trace.
+    const created = [];
+    for (const w of plan.waypoints) {
+      if (w.bivouacWpt === undefined) continue;
+      const source = plan.bivouacs[w.bivouacWpt];
+      const near = await Bivouac.find({
+        owner: req.user.id,
+        lat: { $gte: source.lat - 0.001, $lte: source.lat + 0.001 },
+        lon: { $gte: source.lon - 0.002, $lte: source.lon + 0.002 },
+      });
+      let best = null;
+      let bestDist = BIVOUAC_REUSE_M;
+      for (const b of near) {
+        const d = haversine([b.lon, b.lat], [source.lon, source.lat]);
+        if (d <= bestDist) {
+          best = b;
+          bestDist = d;
+        }
+      }
+      if (!best) {
+        best = await Bivouac.create({
+          owner: req.user.id,
+          origin: 'track',
+          lat: w.lat,
+          lon: w.lon,
+          name: source.name,
+          description: source.description,
+          remarks: source.remarks,
+        });
+        created.push(best);
+      }
+      w.bivouac = best._id;
+      delete w.bivouacWpt;
+    }
+
+    const hike = new Hike({
+      owner: req.user.id,
+      title: plan.title || IMPORTED_TITLE[lang],
+      description: plan.description,
+      waypoints: plan.waypoints,
+      segments: plan.segments,
+      finalStage: plan.finalStage,
+      bivouacs: [...new Set(plan.waypoints.filter((w) => w.bivouac).map((w) => w.bivouac.toString()))],
+      stats: { ...trackStats(plan.segments), stageCount: stageCount(plan.waypoints) },
+    });
+    await hike.save();
+    await Promise.all(created.map(async (doc) => {
+      const elevation = await elevationOf({ lat: doc.lat, lon: doc.lon }, req);
+      await Bivouac.updateOne({ _id: doc._id }, { elevation });
+    }));
+    activity(req, ACTIVITIES.IMPORT, hike, { kind: plan.kind, stages: hike.stats.stageCount, bivouacs: hike.bivouacs.length });
+    res.status(201).json({ hike: await fullJSON(hike, req.user) });
   });
 
   router.delete('/:id', async (req, res) => {

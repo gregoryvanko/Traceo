@@ -128,8 +128,8 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 - *Testable* : jeu de photos de test (avec GPS et autres métadonnées : tout retiré ; HEIC refusé ; 6 Mo refusé) → résultats attendus vérifiés par test automatique.
 
 ### Lot 10 : GPX
-- Export : 3 formats multi-jours (défaut une `trk` par jour), ZIP un fichier par jour, une étape seule, bivouacs/POI en `wpt`, mention ODbL (A-64, A-66).
-- Import : `trk` → trace en segments libres sans recalcul, `rte` → points de passage, `wpt` → POI convertibles en bivouacs, choix fusion/une seule trace, fichier invalide signalé (A-60 à A-63).
+- Export : 3 formats multi-jours (défaut une `trk` par jour), ZIP un fichier par jour, une étape seule, bivouacs en `wpt` (pas de POI, décision de Gregory, 16/12/2026), mention ODbL (A-64, A-66).
+- Import : `trk` → trace en segments libres sans recalcul, `rte` → points de passage routés, `wpt` « bivouac » → bivouacs des étapes (les autres ignorés, décision de Gregory, 16/12/2026), choix fusion/une seule trace, fichier invalide signalé (A-60 à A-63).
 - *Dépend de* : lots 5, 7, 8.
 - *Testable* : aller-retour export → import automatisé (critère 3) ; validation contre le schéma GPX 1.1 ; ouverture dans **Komoot** et **Wikiloc** (critère 2, décision 18).
 
