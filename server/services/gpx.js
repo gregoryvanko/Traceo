@@ -27,8 +27,12 @@ export const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/';
 
 export const IMPORT_SIMPLIFY_M = 5; // Q8
 export const IMPORT_WAYPOINT_SPACING_M = 1000; // Q6
-export const BIVOUAC_MATCH_M = 50;
-const DEFAULT_STAGE_NAME = /^(Étape|Stage) \d+$/; // distance d'un wpt « bivouac » à une fin d'étape (choix de Claude)
+export const BIVOUAC_MATCH_M = 50; // distance d'un wpt « bivouac » à une fin d'étape (choix de Claude)
+// Types (ou symboles) reconnus comme bivouac à l'import : celui de l'export Traceo et ceux des
+// applications et GPS courants (Garmin : symbole « Campground ») (décision de Gregory, 16/12/2026).
+export const BIVOUAC_WPT_TYPES = Object.freeze(['bivouac', 'campground', 'camping', 'camp', 'campsite']);
+const isBivouacWpt = (w) => [w.type, w.sym].some((v) => BIVOUAC_WPT_TYPES.includes((v ?? '').trim().toLowerCase()));
+const DEFAULT_STAGE_NAME = /^(Étape|Stage) \d+$/;
 
 // ---------------------------------------------------------------------------------------------
 // Export
@@ -214,7 +218,7 @@ export function parseGpx(text) {
     .filter((r) => r.points.length >= 2);
   const waypoints = childrenNamed(root, 'wpt').map((wpt) => {
     const p = readPoint(wpt);
-    return p && { lon: p[0], lat: p[1], name: childText(wpt, 'name'), description: childText(wpt, 'desc'), remarks: childText(wpt, 'cmt'), type: childText(wpt, 'type') };
+    return p && { lon: p[0], lat: p[1], name: childText(wpt, 'name'), description: childText(wpt, 'desc'), remarks: childText(wpt, 'cmt'), type: childText(wpt, 'type'), sym: childText(wpt, 'sym') };
   }).filter(Boolean);
   return {
     // Ancien GPX 1.0 : name et desc directement sous gpx.
@@ -224,6 +228,19 @@ export function parseGpx(text) {
     routes,
     waypoints,
   };
+}
+
+// Douglas-Peucker par tranches de SIMPLIFY_CHUNK points : une trace en zigzag (pire cas, en n²)
+// ne peut pas bloquer le serveur ; les bouts de tranches sont gardés (écart négligeable).
+const SIMPLIFY_CHUNK = 1000;
+function simplifyLine(points, tolerance) {
+  if (points.length <= SIMPLIFY_CHUNK) return simplify(points, tolerance);
+  const out = [];
+  for (let start = 0; start < points.length - 1; start += SIMPLIFY_CHUNK) {
+    const part = simplify(points.slice(start, Math.min(points.length, start + SIMPLIFY_CHUNK + 1)), tolerance);
+    out.push(...(out.length ? part.slice(1) : part));
+  }
+  return out;
 }
 
 const lineLength = (points) => points.reduce((sum, p, i) => (i ? sum + haversine(points[i - 1], p) : 0), 0);
@@ -284,10 +301,10 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) 
   if (kind === 'track') {
     // Simplification (~5 m), relâchée si la trace reste au-delà de la limite de points.
     let tolerance = IMPORT_SIMPLIFY_M;
-    let simplified = lines.map((l) => simplify(l.points, tolerance));
+    let simplified = lines.map((l) => simplifyLine(l.points, tolerance));
     while (simplified.reduce((n, pts) => n + pts.length, 0) > MAX_TRACK_POINTS - lines.length * 2) {
       tolerance *= 2;
-      simplified = lines.map((l) => simplify(l.points, tolerance));
+      simplified = lines.map((l) => simplifyLine(l.points, tolerance));
     }
     // Espacement des points de passage : ~1 km, élargi pour rester sous la limite de 500.
     const total = simplified.reduce((n, pts) => n + lineLength(pts), 0);
@@ -348,10 +365,10 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) 
     lastWp.stageNote = '';
   }
 
-  // Bivouacs (Q4) : un wpt « bivouac » à moins de BIVOUAC_MATCH_M d'une fin d'étape (ou du départ)
+  // Bivouacs (Q4) : un wpt « bivouac » (type ou symbole de BIVOUAC_WPT_TYPES) à moins de BIVOUAC_MATCH_M d'une fin d'étape (ou du départ)
   // devient le bivouac de ce point ; les autres wpt sont ignorés.
   const bivouacs = [];
-  const candidates = parsed.waypoints.filter((w) => w.type.trim().toLowerCase() === BIVOUAC_TYPE);
+  const candidates = parsed.waypoints.filter(isBivouacWpt);
   const stopPoints = [0, ...stageEnds.map((s) => s.index)];
   for (const index of [...new Set(stopPoints)]) {
     const w = waypoints[index];

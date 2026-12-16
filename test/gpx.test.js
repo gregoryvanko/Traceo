@@ -67,7 +67,7 @@ test('export : une trk par jour (défaut), bivouac en wpt, mention ODbL, texte �
   assert.equal(gpx.tracks[2].description, 'Descente');
   assert.equal(gpx.waypoints.length, 1);
   const { lon, lat, ...wpt } = gpx.waypoints[0];
-  assert.deepEqual(wpt, { name: 'Pré <du> lac', description: 'Plat', remarks: 'Source à 100 m', type: 'bivouac' });
+  assert.deepEqual(wpt, { name: 'Pré <du> lac', description: 'Plat', remarks: 'Source à 100 m', type: 'bivouac', sym: 'Campground' });
   assert.ok(Math.abs(lat - sampleHike().waypoints[1].lat) < 1e-6 && Math.abs(lon - sampleHike().waypoints[1].lon) < 1e-6);
   assert.match(file.content, new RegExp(`<copyright author="${OSM_NOTICE.replace(/[()]/g, '\\$&')}">`));
   assert.match(file.content, /<ele>812.4<\/ele>/);
@@ -147,6 +147,19 @@ test('import : trkseg mis bout à bout, wpt ordinaires ignorés, nom de fichier 
   assert.ok(plan.waypoints.every((w) => w.stop === null));
   // Sans altitude dans le fichier : coordonnées à 2 valeurs.
   assert.equal(plan.segments[0].coordinates[0].length, 2);
+});
+
+test('import : wpt de camping (type ou symbole Garmin) reconnus comme bivouacs', () => {
+  const pts = line(6, 45, 100);
+  const end = pts.at(-1);
+  const trk = `<trk><trkseg>${pts.map((p) => `<trkpt lat="${p[1]}" lon="${p[0]}"/>`).join('')}</trkseg></trk>`;
+  for (const mark of ['<type>Camping</type>', '<sym>Campground</sym>', '<type>campsite</type>']) {
+    const plan = planImport(parseGpx(`<gpx><wpt lat="${end[1]}" lon="${end[0]}"><name>Nuit</name>${mark}</wpt>${trk}</gpx>`));
+    assert.equal(plan.waypoints.at(-1).stop, 'bivouac', mark);
+    assert.equal(plan.bivouacs[0].name, 'Nuit');
+  }
+  const none = planImport(parseGpx(`<gpx><wpt lat="${end[1]}" lon="${end[0]}"><type>Parking</type></wpt>${trk}</gpx>`));
+  assert.equal(none.bivouacs.length, 0);
 });
 
 test('import : une route devient des segments routés à calculer', () => {
