@@ -228,7 +228,6 @@
   "places.photos.count": "{n} / {max}",
   "places.photos.add": "Ajouter une photo",
   "places.photos.open": "Voir la photo {n}",
-  "places.photos.tooMany": "{max} photos au plus : les photos en trop n'ont pas été envoyées.",
   "places.photos.viewer": "Photo",
   "places.photos.position": "{n} / {total}",
   "places.photos.prev": "Photo précédente",

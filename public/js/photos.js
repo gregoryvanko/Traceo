@@ -98,44 +98,34 @@ export function setupPhotos({ t, onUnauthorized, errorKey }) {
     $('place-photos-count').textContent = t('places.photos.count', { n: photos.length, max: limit });
   }
 
-  async function upload(files) {
-    const room = limit - photos.length - uploading;
-    const chosen = [...files].slice(0, Math.max(0, room));
-    if (files.length > chosen.length) setStatus('places.photos.tooMany', { max: limit }, 'error');
-    else setStatus(null);
+  // Une seule photo à la fois (décision de Gregory, 16/12/2026).
+  async function upload(file) {
+    setStatus(null);
+    if (photos.length + uploading >= limit) return undefined;
+    // Vérifications rapides avant l'envoi ; le serveur refait les siennes sur le contenu.
+    if (!TYPES.includes(file.type)) return setStatus('error.UNSUPPORTED_PHOTO_FORMAT', {}, 'error');
+    if (file.size > MAX_BYTES) return setStatus('error.PHOTO_TOO_LARGE', {}, 'error');
     const gen = generation;
-    const target = base();
-    for (const file of chosen) {
-      // Vérifications rapides avant l'envoi ; le serveur refait les siennes sur le contenu.
-      if (!TYPES.includes(file.type)) {
-        setStatus('error.UNSUPPORTED_PHOTO_FORMAT', {}, 'error');
-        continue;
-      }
-      if (file.size > MAX_BYTES) {
-        setStatus('error.PHOTO_TOO_LARGE', {}, 'error');
-        continue;
-      }
-      uploading += 1;
-      render();
-      const res = await apiUpload(target, file);
-      if (gen !== generation) return; // fiche quittée pendant l'envoi
-      uploading -= 1;
-      if (res.status === 401) return onUnauthorized();
-      if (!res.ok) setStatus(errorKey(res.code), {}, 'error');
-      else {
-        photos = res.data.photos;
-        limit = res.data.limit;
-      }
-      render();
+    uploading += 1;
+    render();
+    const res = await apiUpload(base(), file);
+    if (gen !== generation) return undefined; // fiche quittée pendant l'envoi
+    uploading -= 1;
+    if (res.status === 401) return onUnauthorized();
+    if (!res.ok) setStatus(errorKey(res.code), {}, 'error');
+    else {
+      photos = res.data.photos;
+      limit = res.data.limit;
     }
+    render();
     return undefined;
   }
 
   addButton.addEventListener('click', () => input.click());
   input.addEventListener('change', () => {
-    const files = input.files ? [...input.files] : [];
+    const file = input.files?.[0];
     input.value = '';
-    if (files.length && owner) upload(files);
+    if (file && owner) upload(file);
   });
 
   // ---- Visionneuse plein écran --------------------------------------------------------------
