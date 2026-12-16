@@ -8,12 +8,12 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
 
 ### Import
 
-- **A-60** Importer un fichier GPX pour créer une randonnée :
-  - une trace (`trk`) devient la trace de la randonnée ;
-  - une route (`rte`) devient une suite de points de passage ;
-  - les waypoints (`wpt`) deviennent des POI, ou des bivouacs si l'utilisateur le choisit (`H-07`).
-- **A-61** Une trace importée est modifiable. Les segments importés sont en mode libre et gardent leur géométrie d'origine (pas de recalcul automatique).
-- **A-62** Si le fichier contient plusieurs traces, l'utilisateur choisit de les fusionner (une trace = une étape) ou d'en garder une seule.
+- **A-60** Importer un fichier GPX pour créer une randonnée (bouton d'import à côté du « + » de « Mes randonnées » ; la randonnée créée s'ouvre) :
+  - une trace (`trk`) devient la trace de la randonnée ; ses morceaux (`trkseg`) sont **mis bout à bout**, ils ne deviennent pas des étapes (une montre en crée à chaque pause) (décision de Gregory, 16/12/2026) ;
+  - une route (`rte`) devient une suite de points de passage reliés par des **segments routés**, calculés par BRouter à l'ouverture (décision de Gregory, 16/12/2026) ; un fichier qui a des traces et des routes n'importe que les traces ;
+  - un waypoint (`wpt`) dont le type ou le symbole est `bivouac`, `Campground`, `Camping`, `Camp` ou `Campsite` (casse ignorée ; choix 4 validé par Gregory, 16/12/2026) à moins de 50 m d'une fin d'étape (ou du départ) devient le **bivouac** de ce point ; il **réutilise un bivouac de l'utilisateur à moins de 20 m**, sinon un bivouac est créé ; **tous les autres waypoints sont ignorés** (décisions de Gregory, 16/12/2026, qui remplacent « POI convertibles en bivouacs », `H-07`).
+- **A-61** Une trace importée est modifiable. Les segments importés sont en mode libre et gardent leur géométrie d'origine (pas de recalcul automatique). Elle est **simplifiée à ~5 m**, et coupée en **points de passage tous les ~1 km** pour que la retoucher reste local (décisions de Gregory, 16/12/2026).
+- **A-62** Si le fichier contient plusieurs traces, l'utilisateur choisit de les fusionner (une trace = une étape, nom et description de la trace = nom et note de l'étape) ou d'en garder une seule. Un fichier exporté par Traceo (attribut `creator="Traceo"`) est **fusionné d'office**, sans question (choix validé par Gregory, 16/12/2026).
 - **A-63** Signaler clairement un fichier invalide ou vide.
 
 ### Export
@@ -22,10 +22,13 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
   - toute la randonnée, avec **au moment de l'export le choix du format multi-jours** (décision de Gregory, 12/12/2026) :
     1. une seule trace (`trk`) avec un segment (`trkseg`) par jour ;
     2. une trace (`trk`) par jour, dans un seul fichier (**proposé par défaut**) ;
-    3. un fichier par jour, livré dans **une archive ZIP** ; chaque fichier ne contient que les bivouacs et POI de son jour ;
+    3. un fichier par jour, livré dans **une archive ZIP** ; chaque fichier ne contient que les bivouacs de son jour (celui du départ et celui du soir) ;
     (format par défaut et archive ZIP validés par Gregory, 12/12/2026) ;
   - ou une étape seule ;
-  - les bivouacs et POI en waypoints (`wpt`), avec nom et description.
+  - l'export se lance depuis le **menu ⋯** de la randonnée dans « Mes randonnées » (décision de Gregory, 16/12/2026) ;
+  - les **bivouacs** des étapes en waypoints (`wpt`), avec nom, description (`desc`), remarques (`cmt`), altitude et `<type>bivouac</type>` ; **aucun POI** : ils ne sont liés à aucune randonnée depuis le lot 8 (décision de Gregory, 16/12/2026) ;
+  - chaque point porte l'**altitude du profil de Traceo**, estimée comprise sur les lignes droites, pour que l'application qui ouvre le fichier montre le même profil et le même D+ (choix validé par Gregory, 16/12/2026) ;
+  - **GPX standard seul**, sans extension propre à Traceo (décision de Gregory, 16/12/2026) : au réimport, les segments deviennent libres et le mode routé est perdu. Le format 1 (une seule trace) réimporté perd ses étapes et ses bivouacs (conséquence acceptée du choix sur les `trkseg`).
 - **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants. Critère : ouverture testée dans **Komoot** et **Wikiloc** (décision de Gregory, 13/12/2026).
 - **A-66** Tout GPX exporté contient la mention « © contributeurs OpenStreetMap (ODbL) » dans ses métadonnées.
 - **B-22** Exporter le GPX d'une randonnée publique sans la reprendre. Réservé aux utilisateurs connectés : un visiteur sans compte ne peut pas exporter.
@@ -35,4 +38,4 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
-| H-07 | Les waypoints importés deviennent des POI, convertibles en bivouacs. | GPX n'a pas de notion standard de « bivouac ». |
+| H-07 | ~~Les waypoints importés deviennent des POI, convertibles en bivouacs.~~ Remplacée le 16/12/2026 : seuls les waypoints `<type>bivouac</type>` proches d'une fin d'étape sont repris (A-60). | GPX n'a pas de notion standard de « bivouac ». |

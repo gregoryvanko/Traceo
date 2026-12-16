@@ -77,3 +77,42 @@ export async function apiBlob(path) {
     return { ok: false, status: 0, blob: null };
   }
 }
+
+// Fichier à enregistrer (export GPX, lot 10) : { ok, status, code, blob, filename }. Le nom vient de
+// l'en-tête Content-Disposition ; une erreur garde la forme JSON de l'API.
+export async function apiDownload(path) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let response;
+  try {
+    response = await fetch(`/api${path}`, { headers });
+  } catch {
+    return { ok: false, status: 0, code: 'NETWORK', blob: null, filename: null };
+  }
+  if (!response.ok) {
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      // réponse non JSON
+    }
+    return { ok: false, status: response.status, code: data?.error?.code ?? 'UNKNOWN', blob: null, filename: null };
+  }
+  const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '');
+  return { ok: true, status: response.status, code: null, blob: await response.blob(), filename: match ? match[1] : 'traceo.gpx' };
+}
+
+// Enregistre un fichier téléchargé : lien temporaire « download » (sur iPhone et iPad, Safari propose
+// de l'ouvrir ou de l'enregistrer dans Fichiers).
+export function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

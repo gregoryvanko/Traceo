@@ -468,6 +468,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .button--danger:hover { background: #a11f1f; border-color: #a11f1f; }
 
 .hikes-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.hikes-toolbar #hike-import { margin-left: auto; }  /* import (lot 10) collé au « + », à droite */
 /* Tri : pastille avec icône (option A). */
 .hikes-sort {
   display: flex;
@@ -590,6 +591,14 @@ body.map-maximized .app-view .map-area { left: 0; }
 .dialog__title { font-weight: 600; font-size: 1.1rem; line-height: 1.3; padding-right: 2.5rem; }
 .dialog__action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; font-weight: 600; }
 .dialog__action svg { display: block; flex: 0 0 auto; }
+
+/* Lot 10 : choix d'un dialogue (format d'export GPX, traces à importer). */
+.choices { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.choices--sub { padding-left: 1.9rem; }
+.choice { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; line-height: 1.35; }
+.choice input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin: 0.05rem 0 0; accent-color: var(--color-blue); }
+.choices--sub .choice { color: var(--color-black); }
+.choices--sub[aria-disabled="true"] .choice { color: var(--color-grey); }
 
 /* ---- Lot 5 : randonnée ouverte et construction de la trace ----------------------------------
    Les couleurs de la trace sont propres à la carte (T-13 ne s'applique pas sur la carte). */

@@ -3,7 +3,8 @@
 // Ouvrir une randonnée (lot 5) : toucher son titre l'affiche sur la carte, avec sa trace
 // (public/js/track-editor.js, appelé par main.js via onOpen).
 
-import { api } from './api.js';
+import { api, apiUpload, apiDownload, saveBlob } from './api.js';
+import { listStages } from './stages.js';
 import { translatePage } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -202,6 +203,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     if (action === 'rename') return openRename(hike);
     if (action === 'duplicate') return duplicate(hike);
     if (action === 'delete') return openDelete(hike);
+    if (action === 'export') return openExport(hike);
     return undefined;
   }
 
@@ -235,6 +237,123 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     $('hike-delete-text').textContent = t('hikes.delete.question', { title: hike.title });
     dialog.showModal();
   }
+
+  // ---- GPX (lot 10) ---------------------------------------------------------------
+
+  // Export (A-64) : toute la randonnée (3 formats, « une trace par jour » par défaut) ou une étape.
+  const exportForm = $('gpx-export-dialog').querySelector('form');
+
+  function syncExportForm() {
+    const stage = exportForm.what.value === 'stage';
+    exportForm.stage.disabled = !stage;
+    for (const input of exportForm.querySelectorAll('[name="format"]')) input.disabled = stage;
+    exportForm.querySelector('[data-role="formats"]').setAttribute('aria-disabled', String(stage));
+  }
+  for (const input of exportForm.querySelectorAll('[name="what"]')) input.addEventListener('change', syncExportForm);
+
+  async function openExport(hike) {
+    const dialog = $('gpx-export-dialog');
+    clearError(exportForm);
+    exportForm.reset();
+    $('gpx-export-title').textContent = t('gpx.export.title', { title: hike.title });
+    exportForm.stage.replaceChildren();
+    const submit = exportForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    syncExportForm();
+    dialog.showModal();
+    // Les noms des étapes sont dans la forme complète de la randonnée.
+    const res = await api('GET', `/hikes/${encodeURIComponent(hike.id)}`);
+    if (failed(res, exportForm.querySelector('[data-role="error"]'))) return;
+    const full = res.data.hike;
+    const stages = listStages(full);
+    if (!stages.length) {
+      failed({ ok: false, code: 'HIKE_WITHOUT_TRACK' }, exportForm.querySelector('[data-role="error"]'));
+      return;
+    }
+    for (const stage of stages) {
+      const option = document.createElement('option');
+      option.value = String(stage.index);
+      option.textContent = stage.name || t('stages.default', { n: stage.index + 1 });
+      exportForm.stage.append(option);
+    }
+    submit.disabled = false;
+  }
+
+  exportForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearError(exportForm);
+    const params = new URLSearchParams({ lang: getLanguage() });
+    if (exportForm.what.value === 'stage') params.set('stage', exportForm.stage.value);
+    else params.set('format', exportForm.format.value);
+    const submit = exportForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const res = await apiDownload(`/hikes/${encodeURIComponent(pendingAction.id)}/gpx?${params}`);
+      if (failed(res, exportForm.querySelector('[data-role="error"]'))) return;
+      saveBlob(res.blob, res.filename);
+      $('gpx-export-dialog').close();
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  // Import (A-60 à A-63) : le fichier est envoyé tel quel ; s'il a plusieurs traces, le serveur
+  // demande de choisir (A-62) et le fichier est renvoyé avec le choix. La randonnée créée s'ouvre.
+  const importInput = $('hike-import-file');
+  const choiceForm = $('gpx-choice-dialog').querySelector('form');
+  let importFile = null;
+
+  $('hike-import').addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', () => {
+    const [file] = importInput.files;
+    importInput.value = ''; // le même fichier pourra être choisi à nouveau
+    if (file) sendImport(file);
+  });
+
+  async function sendImport(file, tracks, box) {
+    importFile = file;
+    const params = new URLSearchParams({ name: file.name, lang: getLanguage() });
+    if (tracks !== undefined) params.set('tracks', tracks);
+    $('hike-import').disabled = true;
+    try {
+      const res = await apiUpload(`/hikes/import?${params}`, file);
+      if (res.code === 'GPX_CHOICE_REQUIRED') return openChoice(res.data.tracks);
+      if (failed(res, box)) return undefined;
+      $('gpx-choice-dialog').close();
+      upsert(res.data.hike);
+      renderList();
+      onMessage('gpx.imported', 'ok');
+      onOpen?.(res.data.hike);
+    } finally {
+      $('hike-import').disabled = false;
+    }
+    return undefined;
+  }
+
+  function openChoice(tracks) {
+    clearError(choiceForm);
+    choiceForm.reset();
+    $('gpx-choice-title').textContent = t('gpx.choice.title', { count: tracks.length });
+    choiceForm.track.replaceChildren(...tracks.map((track) => {
+      const option = document.createElement('option');
+      option.value = String(track.index);
+      option.textContent = `${track.name || t('gpx.choice.unnamed', { n: track.index + 1 })} (${formatDistance(track.distance)})`;
+      return option;
+    }));
+    choiceForm.track.disabled = true;
+    $('gpx-choice-dialog').showModal();
+  }
+  for (const input of choiceForm.querySelectorAll('[name="choice"]')) {
+    input.addEventListener('change', () => {
+      choiceForm.track.disabled = choiceForm.choice.value !== 'one';
+    });
+  }
+  choiceForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    clearError(choiceForm);
+    const tracks = choiceForm.choice.value === 'one' ? choiceForm.track.value : 'all';
+    sendImport(importFile, tracks, choiceForm.querySelector('[data-role="error"]'));
+  });
 
   // ---- Formulaires --------------------------------------------------------------
 
@@ -284,7 +403,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   });
 
   // Dialogues : × ferme sans rien faire ; Échap aussi (comportement natif de <dialog>).
-  for (const dialog of document.querySelectorAll('#hike-rename-dialog, #hike-delete-dialog')) {
+  for (const dialog of document.querySelectorAll('#hike-rename-dialog, #hike-delete-dialog, #gpx-export-dialog, #gpx-choice-dialog')) {
     dialog.querySelector('[data-action="cancel"]').addEventListener('click', () => dialog.close());
   }
 
