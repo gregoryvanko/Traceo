@@ -299,10 +299,14 @@ body.is-app .app-header {
   pointer-events: none;
 }
 body.is-app .app-header > * { pointer-events: auto; }
-/* iPad et ordinateur : l'icône s'aligne sur le bord du panneau « Mes randonnées », qui commence sous elle. */
+/* iPad et ordinateur : l'icône s'aligne sur le bord du panneau de gauche (randonnées, bivouacs et POI,
+   étapes) ; le panneau ouvert la recouvre (demande de Gregory, 17/12/2026). Sur téléphone, le tiroir
+   est en bas et l'icône reste visible. */
 @media (min-width: 48rem) {
   :root { --app-corner: 4rem; --app-header-space: 4.25rem; }
   body.is-app .app-header { padding: max(var(--panel-gap), env(safe-area-inset-top)) var(--panel-gap) 0; }
+  body.is-app .app-logo { transition: visibility 0.2s; }
+  body.is-app:has(.app-view.panel-open) .app-logo { visibility: hidden; transition: none; }
   body.is-app .map-search { top: max(var(--panel-gap), env(safe-area-inset-top)); }
 }
 body.is-app .app-logo {
@@ -432,7 +436,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-panel {
   position: absolute;
   z-index: 1050;
-  top: calc(var(--app-header-space) + env(safe-area-inset-top));  /* sous l'icône de Traceo */
+  top: var(--panel-gap);
   bottom: var(--panel-gap);
   left: var(--panel-gap);
   width: var(--panel-width);
