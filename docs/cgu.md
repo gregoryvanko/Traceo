@@ -2,7 +2,7 @@
 
 Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'ensemble](README.md).
 
-> **Projet de texte** (lot 13) : `public/legal/terms.fr.html` et `terms.en.html`, rédigé d'après ce fichier, à relire par Gregory (droit applicable à compléter). Version en vigueur : `CGU_VERSION` dans `server/legal.js`.
+> **Texte** (lot 13) : `public/legal/terms.fr.html` et `terms.en.html`, rédigé par Claude d'après ce fichier et publié sans bandeau « projet » (décision de Gregory, 17/12/2026) ; relecture juridique et droit applicable encore à faire. Version en vigueur : `CGU_VERSION` dans `server/legal.js`.
 >
 > Ce fichier décrit **ce que les CGU doivent contenir et où elles apparaissent**. Ce n'est pas le texte juridique des CGU, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 

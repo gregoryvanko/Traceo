@@ -2,7 +2,7 @@
 
 Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble](README.md).
 
-> **Projet de texte** (lot 13) : `public/legal/privacy.fr.html` et `privacy.en.html`, à relire par Gregory. Version en vigueur : `PRIVACY_VERSION` dans `server/legal.js`. Contact : variable `CONTACT_EMAIL`.
+> **Texte** (lot 13) : `public/legal/privacy.fr.html` et `privacy.en.html`, rédigé par Claude, publié sans bandeau « projet » (décision de Gregory, 17/12/2026), relecture juridique encore à faire. Version en vigueur : `PRIVACY_VERSION` dans `server/legal.js`. Contact : variable `CONTACT_EMAIL`.
 >
 > Document **séparé des CGU**, comme c'est l'usage pour le RGPD (décision de Gregory, 12/12/2026). Ce fichier décrit **ce que la politique doit contenir**. Ce n'est pas le texte juridique final, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 
