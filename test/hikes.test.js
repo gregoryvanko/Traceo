@@ -455,6 +455,15 @@ test('traces de la zone visible : les miennes, toutes pour l\'admin, seulement c
   assert.deepEqual((await call('GET', '/hikes?bbox=5.05,50.05,5.08,50.08', { token })).body.hikes, []);
   assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005', { token: admin })), [mine, later, theirs]);
 
+  // Icônes sous le zoom 12 : le point de départ seulement, s'il est dans la zone.
+  const markers = await call('GET', '/hikes?bbox=4.9,49.9,5.05,50.05&markers=1', { token });
+  assert.deepEqual(markers.body.hikes.map((h) => [h.id, h.point]), [[mine, [5, 50]], [later, [5.02, 49.99]]]);
+  assert.equal(markers.body.hikes[0].line, undefined);
+  assert.equal(markers.body.truncated, false);
+  // La trace en L passe dans cette zone, mais elle n'en part pas : pas d'icône.
+  assert.deepEqual((await call('GET', '/hikes?bbox=5.09,50.05,5.2,50.2&markers=1', { token })).body.hikes, []);
+  assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.9,49.9,5.05,50.05&markers=1', { token: admin })), [mine, later, theirs]);
+
   assert.equal((await call('GET', '/hikes?bbox=1,2,3', { token })).status, 400);
   assert.equal((await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005')).status, 401);
 

@@ -24,11 +24,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/vendor/leaflet.markercluster/MarkerCluster.css">
   <link rel="stylesheet" href="/css/traceo.css">
   <!-- Leaflet : servi depuis node_modules par Express (version figée par package-lock.json). -->
   <script src="/vendor/leaflet/leaflet.js" defer></script>
   <!-- Leaflet.Editable : édition de la trace (lot 5, décision de Gregory, 14/12/2026). -->
   <script src="/vendor/leaflet-editable/Leaflet.Editable.js" defer></script>
+  <!-- Leaflet.markercluster : icônes des randonnées regroupées sous le zoom 12 (demande de Gregory, 17/12/2026). -->
+  <script src="/vendor/leaflet.markercluster/leaflet.markercluster.js" defer></script>
   <!-- Chart.js : profil altimétrique (lot 6, décision de Gregory, 13/12/2026). -->
   <script src="/vendor/chart.js/chart.umd.min.js" defer></script>
   <script type="module" src="/js/main.js"></script>
