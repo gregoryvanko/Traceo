@@ -307,3 +307,15 @@ test('suppression : un bivouac utilisé par la copie de l\'admin y devient une f
   assert.equal(kept.waypoints[1].bivouac ?? null, null);
   assert.equal(await Bivouac.countDocuments({ _id: bivouacId }), 0);
 });
+
+test('export : un par minute au plus', { skip }, async () => {
+  const anna = await signup('anna');
+  assert.equal((await call('GET', '/account/export', { token: anna.token })).status, 200);
+  const again = await call('GET', '/account/export', { token: anna.token });
+  assert.equal(again.status, 429);
+  assert.equal(again.body.error.code, 'EXPORT_TOO_FREQUENT');
+  assert.ok(Number(again.headers.get('retry-after')) > 0);
+  // Une minute plus tard, c'est de nouveau possible.
+  await User.updateOne({ loginLower: 'anna' }, { $set: { lastExportAt: new Date(Date.now() - 61_000) } });
+  assert.equal((await call('GET', '/account/export', { token: anna.token })).status, 200);
+});

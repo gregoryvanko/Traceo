@@ -29,6 +29,8 @@ const userSchema = new mongoose.Schema(
     failedLogins: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
+    // Dernier export de ses données (lot 12) : un export par minute au plus.
+    lastExportAt: { type: Date, default: null },
   },
   { collection: 'users', timestamps: true },
 );

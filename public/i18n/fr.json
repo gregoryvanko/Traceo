@@ -348,5 +348,6 @@
   "account.delete.login": "Pour confirmer, tapez votre pseudo : {login}",
   "account.adminNote": "Le compte administrateur ne peut pas être supprimé : il est défini dans le fichier .env du serveur.",
   "account.deleted": "Votre compte et vos données ont été supprimés.",
-  "error.LOGIN_MISMATCH": "Le pseudo ne correspond pas à votre compte."
+  "error.LOGIN_MISMATCH": "Le pseudo ne correspond pas à votre compte.",
+  "error.EXPORT_TOO_FREQUENT": "Un export par minute au plus : réessayez dans un instant."
 }

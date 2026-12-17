@@ -348,5 +348,6 @@
   "account.delete.login": "To confirm, type your username: {login}",
   "account.adminNote": "The administrator account cannot be deleted: it is defined in the server's .env file.",
   "account.deleted": "Your account and your data have been deleted.",
-  "error.LOGIN_MISMATCH": "The username does not match your account."
+  "error.LOGIN_MISMATCH": "The username does not match your account.",
+  "error.EXPORT_TOO_FREQUENT": "One export per minute at most: try again in a moment."
 }
