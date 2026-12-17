@@ -3,8 +3,8 @@
 //   - donnees.json : le compte (sans empreinte du mot de passe ni compteurs internes), ses connexions
 //     ouvertes (dates seulement, jamais le jeton), ses randonnées complètes, ses bivouacs et POI
 //     (fiches complètes), et la liste de leurs photos avec le nom du fichier dans l'archive ;
-//   - journal.json : ses lignes du journal (appels, activités, erreurs rattachés à son compte), dont
-//     l'adresse IP et le navigateur, données personnelles (droit d'accès, choix de Claude, à valider) ;
+//   - pas de journal : les logs ne sont pas exportés ; ils restent fournis sur demande à
+//     l'administrateur (décision de Gregory, 17/12/2026) ;
 //   - gpx/<titre>.gpx : chaque randonnée qui a une trace, au format d'export par défaut (une trk par
 //     jour, A-64), avec ses bivouacs en wpt ;
 //   - photos/<bivouac|poi>-<id>/<n>.jpg : les photos de ses bivouacs et POI (image réduite, celle que
@@ -18,7 +18,6 @@ import { Hike } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { Photo } from '../models/photo.js';
-import { Log } from '../models/log.js';
 import { buildGpxFiles, fileSlug } from './gpx.js';
 
 export const EXPORT_FORMAT = 'traceo-account-export';
@@ -42,14 +41,6 @@ function uniqueName(used, base, extension) {
 
 const iso = (date) => (date instanceof Date ? date.toISOString() : date ?? null);
 
-function logJSON(entry) {
-  const out = { date: iso(entry.date), type: entry.type };
-  for (const key of ['method', 'url', 'status', 'durationMs', 'ip', 'userAgent', 'action', 'details', 'errorName']) {
-    if (entry[key] !== undefined && entry[key] !== null) out[key] = entry[key];
-  }
-  return out;
-}
-
 // Nom de l'archive : traceo-<pseudo>-<AAAA-MM-JJ>.zip.
 export function exportFileName(login, date = new Date()) {
   return `traceo-${fileSlug(login, 'compte')}-${date.toISOString().slice(0, 10)}.zip`;
@@ -62,12 +53,11 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
   if (!user) throw new AccountExportError();
   const id = user._id;
 
-  const [tokens, hikes, bivouacs, pois, logs] = await Promise.all([
+  const [tokens, hikes, bivouacs, pois] = await Promise.all([
     AuthToken.find({ userId: id }).sort({ createdAt: 1 }),
     Hike.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
     Bivouac.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
     Poi.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
-    Log.find({ userId: id }).sort({ date: 1, _id: 1 }).lean(),
   ]);
 
   const files = [];
@@ -139,14 +129,11 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
     pois: pois.map(placeJSON),
   };
 
-  files.unshift(
-    { name: 'donnees.json', content: `${JSON.stringify(data, null, 2)}\n` },
-    { name: 'journal.json', content: `${JSON.stringify(logs.map(logJSON), null, 2)}\n` },
-  );
+  files.unshift({ name: 'donnees.json', content: `${JSON.stringify(data, null, 2)}\n` });
 
   return {
     files,
     filename: exportFileName(user.login, now),
-    counts: { hikes: hikes.length, gpx: gpxCount, bivouacs: bivouacs.length, pois: pois.length, photos: photoCount, logs: logs.length },
+    counts: { hikes: hikes.length, gpx: gpxCount, bivouacs: bivouacs.length, pois: pois.length, photos: photoCount },
   };
 }

@@ -337,7 +337,7 @@
   "account.email": "E-mail",
   "account.emailUnverified": "(non vérifiée)",
   "account.export": "Exporter mes données",
-  "account.export.hint": "Une archive ZIP avec vos données (JSON), vos randonnées en GPX, les photos de vos bivouacs et POI, et votre journal d'activité.",
+  "account.export.hint": "Une archive ZIP avec vos données (JSON), vos randonnées en GPX et les photos de vos bivouacs et POI.",
   "account.export.running": "Préparation de l'archive…",
   "account.delete": "Supprimer mon compte",
   "account.delete.hint": "La suppression efface définitivement votre compte, vos randonnées, bivouacs, POI, photos et votre journal.",

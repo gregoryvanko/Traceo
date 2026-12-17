@@ -157,7 +157,7 @@ test('nom de l\'archive : pseudo et date', () => {
   assert.equal(exportFileName('Anna_B', new Date('2026-12-17T10:00:00Z')), 'traceo-Anna-B-2026-12-17.zip');
 });
 
-test('export : données JSON, journal, GPX et photos, rien des autres', { skip }, async () => {
+test('export : données JSON, GPX et photos, sans journal, rien des autres', { skip }, async () => {
   const anna = await signup('anna');
   const bruno = await signup('bruno');
   const { hikeId, bivouacId, poiId } = await fill(anna.token);
@@ -175,7 +175,6 @@ test('export : données JSON, journal, GPX et photos, rien des autres', { skip }
   assert.deepEqual(names, [
     'donnees.json',
     'gpx/Tour-des-Ecrins.gpx',
-    'journal.json',
     `photos/bivouac-${bivouacId}/1.jpg`,
     `photos/poi-${poiId}/1.jpg`,
   ]);
@@ -208,10 +207,8 @@ test('export : données JSON, journal, GPX et photos, rien des autres', { skip }
   const photo = await sharp(files[`photos/bivouac-${bivouacId}/1.jpg`]).metadata();
   assert.equal(photo.format, 'jpeg');
 
-  const journal = JSON.parse(files['journal.json']);
-  assert.ok(journal.length > 0);
-  assert.ok(journal.some((l) => l.type === 'activity' && l.action === 'user.signup'));
-  assert.ok(journal.every((l) => l.userId === undefined));
+  // Pas de journal dans l'export (décision de Gregory, 17/12/2026).
+  assert.ok(!names.some((n) => n.startsWith('journal')));
 
   // L'export lui-même est journalisé.
   await settle();

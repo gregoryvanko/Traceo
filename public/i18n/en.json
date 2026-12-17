@@ -337,7 +337,7 @@
   "account.email": "Email",
   "account.emailUnverified": "(not verified)",
   "account.export": "Export my data",
-  "account.export.hint": "A ZIP archive with your data (JSON), your hikes as GPX, the photos of your bivouacs and POIs, and your activity log.",
+  "account.export.hint": "A ZIP archive with your data (JSON), your hikes as GPX and the photos of your bivouacs and POIs.",
   "account.export.running": "Preparing the archive…",
   "account.delete": "Delete my account",
   "account.delete.hint": "Deleting permanently erases your account, your hikes, bivouacs, POIs, photos and your activity log.",
