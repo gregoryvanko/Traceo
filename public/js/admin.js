@@ -4,7 +4,7 @@
 // en cinq onglets à icônes :
 //   - utilisateurs (ADM-03) : liste, logs d'un utilisateur, suppression confirmée (ADM-04) ;
 //   - randonnées (ADM-09) : liste globale, privées comprises ; toucher = l'ouvrir sur la carte ;
-//     suppression confirmée ;
+//     menu ⋯ : renommer, dupliquer, exporter, supprimer (dialogues de « Mes randonnées ») ;
 //   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
 //   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
 //   - routage (ADM-13) : paramètres du profil BRouter hiking-mountain.
@@ -20,8 +20,9 @@ function normalize(text) {
 }
 
 // onOpenHike(id) : ouvrir une randonnée sur la carte ; onOpenPlace(kind, id) : la fiche d'un bivouac
-// ou d'un POI ; onHikeDeleted(id) : randonnée supprimée (fermée si elle était ouverte).
-export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeDeleted, onClose }) {
+// ou d'un POI ; onHikeAction(action, hike, done) : renommer, dupliquer, exporter ou supprimer avec
+// les dialogues de « Mes randonnées » (menu ⋯, choix 15 de Gregory, 16/12/2026).
+export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose }) {
   const view = $('admin-view');
   let tab = 'users';
   let users = null;
@@ -32,7 +33,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
   let logsLoaded = false;
   let settings = null;
   let defaults = null;
-  let pendingDelete = null; // { kind: 'user' | 'hike', item }
+  let pendingDelete = null; // { item } : utilisateur à supprimer
 
   // ---- Formats ----------------------------------------------------------------
 
@@ -81,6 +82,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     pois: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/>',
     stages: '<path d="M2 20h20M5 20l7-13 7 13M10 20l2-4 2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     user: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    more: '<g fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></g>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     logs: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -210,11 +212,76 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
         close();
         onOpenHike(hike.id);
       });
-      li.append(open, iconButton('trash', 'hikes.delete', () => openDeleteHike(hike), 'admin-row__action--danger'));
+      const more = iconButton('more', 'hikes.actions', () => openHikeMenu(hike, more));
+      more.setAttribute('aria-haspopup', 'menu');
+      more.setAttribute('aria-expanded', 'false');
+      li.append(open, more);
       list.append(li);
     }
   }
   $('admin-hikes-search').addEventListener('input', renderHikes);
+
+  // Menu ⋯ d'une randonnée : mêmes actions que « Mes randonnées » (renommer, dupliquer, exporter,
+  // supprimer), mêmes dialogues. Une seule copie du menu, placée sous le bouton touché.
+  const hikeMenu = $('admin-hike-menu');
+  let menuFor = null; // { hike, button }
+
+  function openHikeMenu(hike, button) {
+    closeHikeMenu();
+    menuFor = { hike, button };
+    button.setAttribute('aria-expanded', 'true');
+    hikeMenu.hidden = false;
+    const box = button.getBoundingClientRect();
+    const host = view.getBoundingClientRect();
+    let top = box.bottom - host.top + view.scrollTop + 4;
+    if (box.bottom + hikeMenu.offsetHeight + 8 > host.bottom) top = box.top - host.top + view.scrollTop - hikeMenu.offsetHeight - 4;
+    hikeMenu.style.top = `${Math.max(0, top)}px`;
+    hikeMenu.style.left = `${box.right - host.left - hikeMenu.offsetWidth}px`;
+    hikeMenu.querySelector('[role="menuitem"]').focus();
+  }
+
+  function closeHikeMenu({ restoreFocus = false } = {}) {
+    if (!menuFor) return;
+    hikeMenu.hidden = true;
+    menuFor.button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) menuFor.button.focus();
+    menuFor = null;
+  }
+
+  for (const item of hikeMenu.querySelectorAll('[data-action]')) {
+    item.addEventListener('click', () => {
+      const hike = menuFor?.hike;
+      closeHikeMenu();
+      if (hike) onHikeAction(item.dataset.action, hike, hikeActionDone);
+    });
+  }
+  hikeMenu.addEventListener('keydown', (event) => {
+    const items = [...hikeMenu.querySelectorAll('[role="menuitem"]')];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeHikeMenu({ restoreFocus: true });
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    } else if (event.key === 'Tab') closeHikeMenu();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (menuFor && !hikeMenu.contains(event.target) && !menuFor.button.contains(event.target)) closeHikeMenu();
+  });
+  view.addEventListener('scroll', () => closeHikeMenu(), { passive: true });
+
+  // Résultat d'une action du menu : la liste globale est mise à jour sur place.
+  function hikeActionDone(action, result) {
+    if (!hikes) return;
+    if (action === 'delete') hikes = hikes.filter((h) => h.id !== result.id);
+    if (action === 'rename') hikes = hikes.map((h) => (h.id === result.id ? { ...h, title: result.title, updatedAt: result.updatedAt } : h));
+    // La copie appartient à l'administrateur (ADM-09) : rechargée pour avoir son auteur.
+    if (action === 'duplicate') return loadHikes();
+    renderHikes();
+    return undefined;
+  }
 
   // ---- Bivouacs et POI ------------------------------------------------------------
 
@@ -274,21 +341,12 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     const res = await api('GET', `/admin/users/${encodeURIComponent(user.id)}/footprint`);
     if (failed(res)) return;
     const f = res.data;
-    pendingDelete = { kind: 'user', item: user };
+    pendingDelete = { item: user };
     deleteError.hidden = true;
     $('admin-delete-text').textContent = t('admin.users.deleteQuestion', { login: user.login });
     $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs, pois: f.pois });
     $('admin-delete-extra').textContent = f.otherHikes ? t('admin.users.deleteShared', { count: f.otherHikes }) : '';
     $('admin-delete-extra').hidden = !f.otherHikes;
-    deleteDialog.showModal();
-  }
-
-  function openDeleteHike(hike) {
-    pendingDelete = { kind: 'hike', item: hike };
-    deleteError.hidden = true;
-    $('admin-delete-text').textContent = t('hikes.delete.question', { title: hike.title });
-    $('admin-delete-detail').textContent = t('admin.hikes.deleteDetail', { login: ownerName(hike.owner) });
-    $('admin-delete-extra').hidden = true;
     deleteDialog.showModal();
   }
 
@@ -298,26 +356,20 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     if (!pendingDelete) return;
     const button = deleteForm.querySelector('button[type="submit"]');
     button.disabled = true;
-    const { kind, item } = pendingDelete;
-    const res = await api('DELETE', kind === 'user' ? `/admin/users/${encodeURIComponent(item.id)}` : `/hikes/${encodeURIComponent(item.id)}`);
+    const { item } = pendingDelete;
+    const res = await api('DELETE', `/admin/users/${encodeURIComponent(item.id)}`);
     button.disabled = false;
     // Déjà supprimé ailleurs : le résultat est le même.
     if (res.status !== 404 && failed(res, deleteError)) return;
     deleteDialog.close();
     pendingDelete = null;
-    if (kind === 'user') {
-      users = users.filter((u) => u.id !== item.id);
-      hikes = null;
-      places = null;
-      logsLoaded = false;
-      renderUsers();
-      renderUserFilter();
-      onMessage('admin.users.deleted');
-    } else {
-      hikes = hikes.filter((h) => h.id !== item.id);
-      renderHikes();
-      onHikeDeleted?.(item.id);
-    }
+    users = users.filter((u) => u.id !== item.id);
+    hikes = null;
+    places = null;
+    logsLoaded = false;
+    renderUsers();
+    renderUserFilter();
+    onMessage('admin.users.deleted');
   });
 
   // ---- Logs -----------------------------------------------------------------------
@@ -512,6 +564,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     view.hidden = true;
     document.body.classList.remove('is-admin');
     if (deleteDialog.open) deleteDialog.close();
+    closeHikeMenu();
     onClose?.();
   }
 

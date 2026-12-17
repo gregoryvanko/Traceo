@@ -270,14 +270,9 @@ function setupAdminView() {
     },
     // Bivouac ou POI d'un autre : sa fiche dans le panneau, la carte centrée dessus.
     onOpenPlace: (kind, id) => places?.open(kind, id),
-    onHikeDeleted: (id) => {
-      hikeTraces?.refresh();
-      hikesPanel?.show(); // c'était peut-être une des siennes
-      if (trackEditor?.openHikeId === id) {
-        trackEditor.close({ silent: true, discard: true });
-        showPanelView('hikes');
-      }
-    },
+    // Renommer, dupliquer, exporter, supprimer : mêmes dialogues que « Mes randonnées »
+    // (choix 15, Gregory, 16/12/2026) ; hikes.js prévient déjà l'éditeur et les traces.
+    onHikeAction: (action, hike, done) => hikesPanel?.act(action, hike, done),
     onClose: () => $('admin-toggle').setAttribute('aria-expanded', 'false'),
   });
 }

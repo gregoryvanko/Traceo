@@ -454,6 +454,14 @@
             <button type="button" class="admin-tab" role="tab" data-admin-tab="routing" aria-selected="false" data-i18n-attr="aria-label:admin.tab.routing;title:admin.tab.routing"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></svg></button>
           </div>
 
+          <!-- Choix 15 (Gregory, 16/12/2026) : menu ⋯ d'une randonnée de la liste globale. -->
+          <div id="admin-hike-menu" class="hike-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-action="rename"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="hikes.rename">Renommer</span></button>
+            <button type="button" role="menuitem" data-action="duplicate"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></svg><span data-i18n="hikes.duplicate">Dupliquer</span></button>
+            <button type="button" role="menuitem" data-action="export"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="gpx.export">Exporter en GPX</span></button>
+            <button type="button" role="menuitem" class="hike-menu__danger" data-action="delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete">Supprimer</span></button>
+          </div>
+
           <!-- Utilisateurs (ADM-03, ADM-04). -->
           <div data-admin-pane="users">
             <input id="admin-users-search" class="admin-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:admin.users.search;aria-label:admin.users.search">

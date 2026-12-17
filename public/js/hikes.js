@@ -28,6 +28,10 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   let hikes = [];
   let loaded = false;
   let pendingAction = null; // randonnée visée par le dialogue ouvert
+  // Lot 11 : action lancée depuis l'administration sur la randonnée d'un autre (choix 15, Gregory,
+  // 16/12/2026) : done(action, résultat) est appelé au lieu de mettre à jour « Mes randonnées »,
+  // qui ne montre que les siennes.
+  let externalDone = null;
 
   // ---- Formats ----------------------------------------------------------------
 
@@ -150,6 +154,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     item.addEventListener('click', () => {
       const hike = menuHike;
       closeMenu();
+      externalDone = null;
       if (hike) runAction(item.dataset.action, hike);
     });
   }
@@ -226,9 +231,11 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       title: t('hikes.copyTitle', { title: hike.title }).slice(0, 120),
     });
     if (failed(res)) return;
-    upsert(res.data.hike);
+    // La copie appartient toujours à celui qui la fait : elle entre dans « Mes randonnées ».
+    if (loaded) upsert(res.data.hike);
     renderList();
     onMessage('hikes.duplicated', 'ok');
+    externalDone?.('duplicate', res.data.hike);
   }
 
   function openDelete(hike) {
@@ -419,7 +426,9 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     });
     if (failed(res, box)) return undefined;
     $('hike-rename-dialog').close();
-    upsert(res.data.hike);
+    // Depuis l'administration : « Mes randonnées » n'est touchée que si c'est une des siennes.
+    if (!externalDone || hikes.some((h) => h.id === res.data.hike.id)) upsert(res.data.hike);
+    externalDone?.('rename', res.data.hike);
     onChanged?.(res.data.hike);
     renderList();
     return undefined;
@@ -435,9 +444,17 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     hikes = hikes.filter((h) => h.id !== pendingAction.id);
     renderList();
     onDeleted?.(pendingAction.id);
+    externalDone?.('delete', pendingAction);
   });
 
   return {
+    // Lot 11 : renommer, dupliquer, exporter ou supprimer la randonnée d'un autre depuis la liste
+    // globale de l'administration, avec les mêmes dialogues. done(action, randonnée) à la fin.
+    act(action, hike, done) {
+      closeMenu();
+      externalDone = done ?? null;
+      runAction(action, hike);
+    },
     // À l'entrée dans l'application.
     async show() {
       renderList();
@@ -449,6 +466,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       hikes = [];
       loaded = false;
       pendingAction = null;
+      externalDone = null;
       setCreateOpen(false);
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     },
