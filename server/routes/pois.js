@@ -1,9 +1,10 @@
 // API des POI (lot 8, A-54) : point d'eau, point de vue, danger. Réservée aux connectés. Un POI est
 // indépendant des randonnées et privé en phase A (décisions de Gregory, 15/12/2026) : chacun ne voit
-// que les siens, administrateur compris ; l'administrateur peut ouvrir et modifier tout POI par son
-// identifiant (ADM-09).
+// que les siens ; l'administrateur voit sur la carte ceux de TOUS (décision de Gregory, 17/12/2026),
+// mais sa liste ne montre que les siens ; il peut ouvrir et modifier tout POI (ADM-09).
 //
-//   GET    /api/pois?bbox=ouest,sud,est,nord   MES POI de la zone visible → { pois, truncated }
+//   GET    /api/pois?bbox=ouest,sud,est,nord   POI de la zone visible : les miens, ceux de tous pour
+//                                               l'admin → { pois, truncated }
 //   GET    /api/pois                            tous MES POI (liste « Mes bivouacs ») → { pois, truncated }
 //   GET    /api/pois/:id                        fiche → { poi }
 //   POST   /api/pois                            { type, lat, lon, name?, remarks? } → 201 { poi }
@@ -59,8 +60,9 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
   }
 
   router.get('/', async (req, res) => {
-    const filter = { owner: req.user.id };
     const bbox = req.query.bbox !== undefined;
+    // Carte : l'admin voit ceux de tous ; la liste reste « les miens » pour tous.
+    const filter = bbox && req.user.role === 'admin' ? {} : { owner: req.user.id };
     if (bbox) Object.assign(filter, bboxFilter(readBbox(req.query.bbox)));
     const limit = bbox ? BBOX_LIMIT : LIST_LIMIT;
     const docs = await Poi.find(filter).sort({ updatedAt: -1 }).limit(limit + 1);
