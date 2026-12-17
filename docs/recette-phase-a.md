@@ -25,11 +25,11 @@ Vérification des 4 critères de fin de phase A ([README §8](README.md)) avant 
 - La simplification enlève des points et donc un peu de D+ : −7 % ici. **Biais** : le relief du BRouter simulé est très irrégulier (400 m d'amplitude au kilomètre) ; l'écart sur un vrai relief est probablement plus faible, à mesurer en 2.4.
 - Le format « une seule trace, un segment par jour » réimporté perd ses étapes et ses bivouacs (choix 9 du lot 10).
 
-### Observations, non corrigées (à trancher)
+### Observations tranchées par Gregory (17/12/2026)
 
-- **O1** Sur ordinateur et iPad, ouvrir le panneau des étapes après la randonnée **cache le début de la trace** sous le panneau : la carte n'est recentrée qu'à l'ouverture de la randonnée.
-- **O2** Le bandeau « adresse e-mail non vérifiée » reste en haut du panneau des étapes ; sur téléphone, il apparaît coupé au-dessus de la liste des étapes. Ne concerne que les comptes non vérifiés.
-- **O3** Pour trouver comment faire un bivouac, il faut savoir qu'on touche un point en mode édition ; l'aide (?) du panneau des étapes l'explique. À juger lors du test « sans aide » (2.1).
+- **O1** Sur ordinateur et iPad, ouvrir le panneau des étapes cachait le début de la trace. **Option A** : la trace est maintenant recadrée dans la partie visible de la carte quand on ouvre le panneau (téléphone compris, au-dessus du tiroir). Corrigé (`main.js`, `track-editor.js`).
+- **O2** Le bandeau « adresse e-mail non vérifiée » apparaissait coupé au-dessus des étapes sur téléphone. **Option A** : il n'est plus montré que dans « Mes randonnées ». Le panneau repart aussi du haut à chaque changement de vue, car c'était la vraie cause de l'effet « coupé ». Corrigé.
+- **O3** Pour créer un bivouac, il faut savoir qu'on touche un point en mode édition. Seule l'aide (?) du panneau des étapes l'explique. **Option A** : on attend le test « sans aide » (2.1) avant de décider.
 
 ### Hypothèses de cette vérification
 
@@ -43,7 +43,7 @@ Sur le serveur, avec l'image de `dev` (vrai BRouter, vraie MongoDB, HTTPS par Tr
 
 ### 2.1 Critère 1 : une randonnée de 3 jours, sans aide (ordinateur)
 
-- [ ] Faire créer par **une autre personne**, sans explication, une randonnée de 3 jours avec segments sur sentiers et en ligne droite et 2 bivouacs. Noter où elle bloque.
+- [ ] Faire créer par **une autre personne**, sans explication, une randonnée de 3 jours avec segments sur sentiers et en ligne droite et 2 bivouacs. Noter où elle bloque, en particulier pour trouver comment créer un bivouac (O3).
 - [ ] Vérifier que les segments routés suivent bien les sentiers (vrai BRouter, profil `hiking-mountain`).
 - [ ] Vérifier le profil : D+ / D- crédibles sur un relief connu.
 
@@ -66,6 +66,6 @@ Sur le serveur, avec l'image de `dev` (vrai BRouter, vraie MongoDB, HTTPS par Tr
 
 ### 2.5 Figer la phase A
 
-- [ ] Trancher O1 à O3 (corriger maintenant, plus tard, ou laisser).
+- [ ] Décider d'O3 après le test « sans aide » (2.1).
 - [ ] Fusionner `dev` dans `main` (push direct, image `DOCKERHUB_IMAGE_MAIN`).
 - [ ] Facultatif : poser une étiquette Git (par exemple `phase-a`) sur ce commit de `main`.
