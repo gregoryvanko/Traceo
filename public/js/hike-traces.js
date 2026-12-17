@@ -20,8 +20,10 @@
 //
 // Sous le zoom 12, une ICÔNE au point de départ de chaque randonnée signale qu'il y a quelque chose
 // à cet endroit (demande de Gregory, 17/12/2026) ; elle disparaît dès que la trace s'affiche.
-// Choix de Claude, à valider : icône violette (couleur des traces) au DÉPART, sans regroupement ;
-// toucher l'icône ouvre la randonnée cadrée en entier, comme depuis la liste ; pas d'icône pour
+// Icône au DÉPART (décision de Gregory, 17/12/2026). Les icônes proches se regroupent en une
+// icône qui porte leur nombre ; la toucher les écarte en éventail, et chacune se touche ensuite
+// (décision de Gregory, 17/12/2026 ; plugin Leaflet.markercluster).
+// Choix de Claude, à valider : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée cadrée en entier, comme depuis la liste ; pas d'icône pour
 // la randonnée ouverte (sa trace est déjà dessinée) ; en édition, visibles mais non touchables.
 
 import { api } from './api.js';
@@ -49,7 +51,26 @@ export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, is
   map.createPane(PANE).style.zIndex = 390;
   const renderer = L.svg({ pane: PANE, padding: 0.5 });
   const layer = L.layerGroup().addTo(map);
-  const markerLayer = L.layerGroup().addTo(map);
+  // Sans le plugin (non chargé), les icônes restent séparées.
+  const markerLayer = (L.markerClusterGroup
+    ? L.markerClusterGroup({
+      zoomToBoundsOnClick: false, // toucher un groupe l'écarte, sans zoomer
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: false,
+      maxClusterRadius: MARKER_SIZE * 1.5,
+      spiderLegPolylineOptions: { weight: 2, color: '#9333ea', opacity: 0.7 },
+      spiderfyDistanceMultiplier: isCoarsePointer() ? 1.8 : 1.4,
+      iconCreateFunction: (cluster) => L.divIcon({
+        className: 'hike-marker hike-marker--group',
+        html: `<span>${cluster.getChildCount()}</span>`,
+        iconSize: [MARKER_SIZE + 4, MARKER_SIZE + 4],
+      }),
+    })
+    : L.layerGroup()).addTo(map);
+  markerLayer.on?.('clusterclick', (e) => {
+    if (isBusy()) return;
+    e.layer.spiderfy();
+  });
 
   let active = false; // utilisateur connecté, application affichée
   let items = []; // [{ id, title, line }] de la zone visible
@@ -108,7 +129,10 @@ export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, is
 
   function renderMarkers() {
     markerLayer.clearLayers();
+    // En édition, icônes et groupes laissent passer le toucher vers la carte (ajout d'un point).
+    map.getContainer().classList.toggle('hike-markers-inert', editing);
     if (!active) return;
+    const list = [];
     const icon = L.divIcon({ className: 'hike-marker', html: MARKER_SVG, iconSize: [MARKER_SIZE, MARKER_SIZE] });
     for (const hike of markers) {
       if (hike.id === openId) continue; // sa trace est dessinée par l'éditeur
@@ -122,8 +146,10 @@ export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, is
           onOpen(hike.id, { fit: true });
         });
       }
-      marker.addTo(markerLayer);
+      list.push(marker);
     }
+    if (markerLayer.addLayers) markerLayer.addLayers(list);
+    else list.forEach((m) => m.addTo(markerLayer));
   }
 
   async function load() {

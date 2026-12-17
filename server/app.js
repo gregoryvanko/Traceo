@@ -33,6 +33,8 @@ const VENDOR = Object.freeze({
   'leaflet-editable': path.join(ROOT_DIR, 'node_modules', 'leaflet-editable', 'src'),
   // Profil altimétrique (lot 6) : version UMD, chargée par une balise <script> classique.
   'chart.js': path.join(ROOT_DIR, 'node_modules', 'chart.js', 'dist'),
+  // Regroupement des icônes des randonnées sous le zoom 12 (demande de Gregory, 17/12/2026).
+  'leaflet.markercluster': path.join(ROOT_DIR, 'node_modules', 'leaflet.markercluster', 'dist'),
 });
 
 // logger : journal de l'application (voir server/logging/logger.js).

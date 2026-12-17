@@ -951,6 +951,9 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hike-marker { display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; border-radius: 50%; background: #9333ea; color: #ffffff; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
 .hike-marker:hover { background: #1a56db; }
 .leaflet-marker-icon.hike-marker:not(.leaflet-interactive) { cursor: inherit; }
+/* Groupe d'icônes proches : leur nombre ; le toucher les écarte en éventail (Gregory, 17/12/2026). */
+.hike-marker--group { font-family: var(--font-family); font-weight: 700; font-size: 0.85rem; box-shadow: 0 0 0 3px rgb(147 51 234 / 0.35), 0 1px 3px rgb(0 0 0 / 0.35); }
+.hike-markers-inert .hike-marker { pointer-events: none; }
 
 /* ---- Lot 9 : photos d'un bivouac ou d'un POI ---- */
 /* Rangée de vignettes dans la fiche, bouton « + » à la suite (décision de Gregory, 16/12/2026). */
