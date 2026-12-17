@@ -42,7 +42,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 
 - Textes : seulement ce que Traceo fait **aujourd'hui** (trace, étapes et bivouacs, profil, GPX). Le partage (phase B) et le hors ligne avec la position (phase C1) de LP-02 seront ajoutés quand ils existeront.
 - Visuels : une illustration en SVG (carte, trace en étapes, bivouacs) et une icône par bloc, dans la charte. Pas encore de photo de randonnée (`H-24`).
-- Mise en page : présentation et connexion côte à côte à partir d'environ 830 px de large, l'une sous l'autre en dessous.
+- Mise en page : présentation et connexion côte à côte à partir d'environ 830 px de large, l'une sous l'autre en dessous. En dessous, un bouton « Se connecter » dans l'en-tête amène au formulaire, placé après l'illustration (décision de Gregory, 17/12/2026).
 
 ## Hypothèses et questions
 

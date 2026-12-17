@@ -37,6 +37,7 @@ function showView(id) {
   for (const view of VIEWS) $(view).hidden = view !== id;
   // La carte occupe tout l'écran sous l'en-tête : mise en page propre à l'application.
   document.body.classList.toggle('is-app', id === 'view-app');
+  $('header-login').hidden = id !== 'view-landing';
 }
 
 function renderNotice() {
@@ -558,6 +559,14 @@ $('stages-back').addEventListener('click', () => showPanelView('hikes'));
 setupHelpBubbles();
 $('panel-close').addEventListener('click', () => setPanelOpen(false));
 $('notice-close').addEventListener('click', () => setNotice(null));
+
+// Lot 13 : bouton « Se connecter » de l'en-tête (téléphone) : amène au formulaire de connexion.
+$('header-login').addEventListener('click', () => {
+  showTab('login');
+  const form = $('login-form');
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  form.elements.login.focus({ preventScroll: true });
+});
 
 for (const el of document.querySelectorAll('[data-tab]')) {
   el.addEventListener('click', () => showTab(el.dataset.tab));

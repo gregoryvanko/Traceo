@@ -166,7 +166,10 @@ a:hover { color: var(--color-blue-dark); }
   font-size: 0.9rem;
 }
 .landing__footer a { color: var(--color-grey); }
+/* Bouton « Se connecter » de l'en-tête : téléphone seulement, où le formulaire est sous la présentation. */
+.header-login { white-space: nowrap; }
 @media (min-width: 52rem) {
+  .header-login { display: none; }
   .landing__hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-5); }
   .landing__intro h1 { font-size: 2.2rem; }
 }
