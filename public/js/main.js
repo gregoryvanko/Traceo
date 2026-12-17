@@ -128,7 +128,13 @@ function setPanelOpen(open) {
 const PANEL_TITLES = { hikes: 'app.myHikes', stages: 'stages.title', places: 'app.myPlaces' };
 let panelView = 'hikes';
 function showPanelView(view) {
+  // Nouvelle vue : affichée depuis son début, pas à la hauteur où la précédente avait défilé
+  // (téléphone : titre coupé en haut du tiroir, recette du lot 14, point 2).
+  if (view !== panelView) $('app-panel').scrollTop = 0;
   panelView = view;
+  // Le bandeau « e-mail non vérifié » n'est montré que dans « Mes randonnées » (recette du lot 14,
+  // point 2, option A) : voir traceo.css.
+  $('app-panel').dataset.view = view;
   $('hikes-list-view').hidden = view !== 'hikes';
   $('stages-view').hidden = view !== 'stages';
   $('places-view').hidden = view !== 'places';

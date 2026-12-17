@@ -425,6 +425,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
 .app-panel .banner { margin-bottom: var(--space-3); }
+/* Bandeau « e-mail non vérifié » : dans « Mes randonnées » seulement (recette du lot 14, point 2). */
+.app-panel[data-view="stages"] #verify-banner, .app-panel[data-view="places"] #verify-banner { display: none; }
 /* Panneau ouvert sur grand écran : la carte reste pleine largeur, la recherche se décale à droite
    du panneau (les boutons de la carte, en bas à droite, ne bougent pas). */
 @media (min-width: 48rem) {
