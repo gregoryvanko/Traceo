@@ -23,7 +23,7 @@
 // Icône au DÉPART (décision de Gregory, 17/12/2026). Les icônes proches se regroupent en une
 // icône qui porte leur nombre ; la toucher les écarte en éventail, et chacune se touche ensuite
 // (décision de Gregory, 17/12/2026 ; plugin Leaflet.markercluster).
-// Choix de Claude, à valider : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée cadrée en entier, comme depuis la liste ; pas d'icône pour
+// Validé par Gregory (17/12/2026) : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée cadrée en entier, comme depuis la liste ; pas d'icône pour
 // la randonnée ouverte (sa trace est déjà dessinée) ; en édition, visibles mais non touchables.
 
 import { api } from './api.js';

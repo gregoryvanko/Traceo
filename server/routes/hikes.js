@@ -75,7 +75,7 @@ const readLang = (value) => (value === 'en' ? 'en' : 'fr');
 // Au-delà, la réponse de la zone visible est tronquée (truncated: true).
 export const HIKES_BBOX_LIMIT = 200;
 // Icônes des randonnées sous le zoom 12 (?bbox=…&markers=1) : un point par randonnée, plus léger
-// qu'une trace, d'où une limite plus haute (choix de Claude, à valider).
+// qu'une trace, d'où une limite plus haute (validée par Gregory, 17/12/2026).
 export const HIKE_MARKERS_LIMIT = 500;
 
 const pointInBbox = ([lon, lat], b) => lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north;
