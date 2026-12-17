@@ -8,7 +8,6 @@ const VALID_ENV = {
   ADMIN_LOGIN: 'admin',
   SMTP_HOST: 'localhost',
   MAIL_FROM: 'Traceo <traceo@example.com>',
-  CONTACT_EMAIL: 'contact@example.com',
   ADMIN_PASSWORD: 'motdepasse-solide',
   ORS_API_KEY: 'cle-ors',
   BROUTER_URL: 'http://localhost:17777/',
@@ -53,7 +52,7 @@ test('les valeurs fournies sont converties dans le bon type', () => {
 
 test('refuse de démarrer si une variable obligatoire manque, et les liste toutes', () => {
   const problems = problemsOf({});
-  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD', 'SMTP_HOST', 'MAIL_FROM', 'ORS_API_KEY', 'BROUTER_URL', 'CONTACT_EMAIL']) {
+  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD', 'SMTP_HOST', 'MAIL_FROM', 'ORS_API_KEY', 'BROUTER_URL']) {
     assert.ok(problems.some((p) => p.startsWith(name)), `${name} devrait être signalée`);
   }
 });
@@ -107,4 +106,12 @@ test('GEOCODING_ENDPOINT vaut search par défaut, accepte autocomplete et refuse
   assert.equal(buildConfig(VALID_ENV).geocodingEndpoint, 'search');
   assert.equal(buildConfig({ ...VALID_ENV, GEOCODING_ENDPOINT: 'autocomplete' }).geocodingEndpoint, 'autocomplete');
   assert.deepEqual(problemsOf({ ...VALID_ENV, GEOCODING_ENDPOINT: 'reverse' }), ['GEOCODING_ENDPOINT doit valoir search ou autocomplete']);
+});
+
+test('CONTACT_EMAIL est facultative : à défaut, l\'adresse de MAIL_FROM (lot 13)', () => {
+  assert.equal(buildConfig(VALID_ENV).contactEmail, 'traceo@example.com');
+  assert.equal(buildConfig({ ...VALID_ENV, MAIL_FROM: 'envoi@example.org' }).contactEmail, 'envoi@example.org');
+  assert.equal(buildConfig({ ...VALID_ENV, MAIL_FROM: 'Traceo' }).contactEmail, null);
+  assert.equal(buildConfig({ ...VALID_ENV, CONTACT_EMAIL: 'contact@example.com' }).contactEmail, 'contact@example.com');
+  assert.deepEqual(problemsOf({ ...VALID_ENV, CONTACT_EMAIL: 'pas-une-adresse' }), ['CONTACT_EMAIL doit être une adresse e-mail (nom@domaine)']);
 });
