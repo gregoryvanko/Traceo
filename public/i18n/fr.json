@@ -331,5 +331,22 @@
   "error.USER_NOT_FOUND": "Cet utilisateur n'existe plus.",
   "error.CANNOT_DELETE_ADMIN": "Le compte administrateur ne peut pas être supprimé.",
   "error.INVALID_LOG_FILTER": "Filtre de logs invalide.",
-  "error.INVALID_ROUTING_SETTINGS": "Paramètres de routage invalides."
+  "error.INVALID_ROUTING_SETTINGS": "Paramètres de routage invalides.",
+  "account.title": "Mon compte",
+  "account.login": "Pseudo",
+  "account.email": "E-mail",
+  "account.emailUnverified": "(non vérifiée)",
+  "account.export": "Exporter mes données",
+  "account.export.hint": "Une archive ZIP avec vos données (JSON), vos randonnées en GPX, les photos de vos bivouacs et POI, et votre journal d'activité.",
+  "account.export.running": "Préparation de l'archive…",
+  "account.delete": "Supprimer mon compte",
+  "account.delete.hint": "La suppression efface définitivement votre compte, vos randonnées, bivouacs, POI, photos et votre journal.",
+  "account.delete.question": "Supprimer votre compte ?",
+  "account.delete.detail": "Seront aussi supprimés : {hikes} randonnée(s), {bivouacs} bivouac(s), {pois} POI, leurs photos et votre journal. C'est définitif.",
+  "account.delete.shared": "{count} randonnée(s) d'autres utilisateurs utilisent un de vos bivouacs : son point y deviendra une fin d'étape sans bivouac.",
+  "account.delete.exportFirst": "Pensez à exporter vos données avant : rien ne pourra être récupéré.",
+  "account.delete.password": "Votre mot de passe, pour confirmer",
+  "account.adminNote": "Le compte administrateur ne peut pas être supprimé : il est défini dans le fichier .env du serveur.",
+  "account.deleted": "Votre compte et vos données ont été supprimés.",
+  "error.WRONG_PASSWORD": "Mot de passe incorrect."
 }

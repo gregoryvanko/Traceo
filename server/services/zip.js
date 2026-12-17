@@ -27,7 +27,8 @@ function dosDateTime(date) {
   return { time, day };
 }
 
-// files : [{ name, content (string ou Buffer) }] → Buffer de l'archive.
+// files : [{ name, content (string ou Buffer), store? }] → Buffer de l'archive. store : fichier
+// rangé sans compression (photo JPEG déjà compressée, lot 12).
 export function createZip(files, date = new Date()) {
   const { time, day } = dosDateTime(date);
   const locals = [];
@@ -36,14 +37,15 @@ export function createZip(files, date = new Date()) {
   for (const file of files) {
     const name = Buffer.from(file.name, 'utf8');
     const data = Buffer.isBuffer(file.content) ? file.content : Buffer.from(file.content, 'utf8');
-    const compressed = deflateRawSync(data);
+    const method = file.store ? 0 : 8; // 0 : sans compression, 8 : deflate
+    const compressed = file.store ? data : deflateRawSync(data);
     const crc = crc32(data);
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4); // version nécessaire
     local.writeUInt16LE(0x0800, 6); // noms en UTF-8
-    local.writeUInt16LE(8, 8); // deflate
+    local.writeUInt16LE(method, 8);
     local.writeUInt16LE(time, 10);
     local.writeUInt16LE(day, 12);
     local.writeUInt32LE(crc, 14);
@@ -58,7 +60,7 @@ export function createZip(files, date = new Date()) {
     central.writeUInt16LE(20, 4); // version qui a créé
     central.writeUInt16LE(20, 6);
     central.writeUInt16LE(0x0800, 8);
-    central.writeUInt16LE(8, 10);
+    central.writeUInt16LE(method, 10);
     central.writeUInt16LE(time, 12);
     central.writeUInt16LE(day, 14);
     central.writeUInt32LE(crc, 16);

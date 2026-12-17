@@ -331,5 +331,22 @@
   "error.USER_NOT_FOUND": "This user no longer exists.",
   "error.CANNOT_DELETE_ADMIN": "The administrator account cannot be deleted.",
   "error.INVALID_LOG_FILTER": "Invalid log filter.",
-  "error.INVALID_ROUTING_SETTINGS": "Invalid routing settings."
+  "error.INVALID_ROUTING_SETTINGS": "Invalid routing settings.",
+  "account.title": "My account",
+  "account.login": "Username",
+  "account.email": "Email",
+  "account.emailUnverified": "(not verified)",
+  "account.export": "Export my data",
+  "account.export.hint": "A ZIP archive with your data (JSON), your hikes as GPX, the photos of your bivouacs and POIs, and your activity log.",
+  "account.export.running": "Preparing the archive…",
+  "account.delete": "Delete my account",
+  "account.delete.hint": "Deleting permanently erases your account, your hikes, bivouacs, POIs, photos and your activity log.",
+  "account.delete.question": "Delete your account?",
+  "account.delete.detail": "Also deleted: {hikes} hike(s), {bivouacs} bivouac(s), {pois} POI(s), their photos and your activity log. This cannot be undone.",
+  "account.delete.shared": "{count} hike(s) of other users use one of your bivouacs: its point there will become a stage end without a bivouac.",
+  "account.delete.exportFirst": "Remember to export your data first: nothing can be recovered.",
+  "account.delete.password": "Your password, to confirm",
+  "account.adminNote": "The administrator account cannot be deleted: it is defined in the server's .env file.",
+  "account.deleted": "Your account and your data have been deleted.",
+  "error.WRONG_PASSWORD": "Wrong password."
 }
