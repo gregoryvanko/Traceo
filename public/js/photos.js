@@ -13,7 +13,7 @@
 import { apiBlob, apiUpload, api } from './api.js';
 
 const $ = (id) => document.getElementById(id);
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024; // même limite que le serveur (PHOTO_MAX_BYTES)
 const TYPES = ['image/jpeg', 'image/png'];
 const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 

@@ -241,7 +241,7 @@
   "places.photos.close": "Fermer",
   "places.photos.delete": "Supprimer la photo",
   "places.photos.deleteConfirm": "Supprimer cette photo ?",
-  "error.PHOTO_TOO_LARGE": "Photo trop lourde : 5 Mo au plus.",
+  "error.PHOTO_TOO_LARGE": "Photo trop lourde : 10 Mo au plus.",
   "error.UNSUPPORTED_PHOTO_FORMAT": "Format non accepté : JPEG ou PNG seulement.",
   "error.INVALID_PHOTO": "Cette image est illisible.",
   "error.EMPTY_PHOTO": "Aucune image reçue.",

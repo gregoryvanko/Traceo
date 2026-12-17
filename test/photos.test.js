@@ -35,7 +35,7 @@ const pngWithAlpha = () => sharp({ create: { width: 800, height: 600, channels: 
 // En-tête d'un fichier HEIC (iPhone) : « ftypheic » à l'octet 4.
 const heic = () => Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypheic'), Buffer.alloc(200)]);
 // 6 Mo commençant comme un JPEG.
-const tooLarge = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(6 * 1024 * 1024)]);
+const tooLarge = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(11 * 1024 * 1024)]);
 
 async function assertNoMetadata(buffer) {
   const meta = await sharp(buffer).metadata();
@@ -194,7 +194,7 @@ test('bivouac : envoyer, lister, lire, supprimer une photo ; limite MAX_PHOTOS',
   assert.equal((await call('GET', `/bivouacs/${id}/photos/${photoId}/full`, { token })).status, 404);
 });
 
-test('refus à l\'envoi : HEIC, plus de 5 Mo, sans jeton, contenu d\'un autre', { skip }, async () => {
+test('refus à l\'envoi : HEIC, plus de 10 Mo, sans jeton, contenu d\'un autre', { skip }, async () => {
   const token = await signup('alice');
   const other = await signup('bruno');
   const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6 } })).body.bivouac;

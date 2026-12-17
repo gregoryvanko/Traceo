@@ -241,7 +241,7 @@
   "places.photos.close": "Close",
   "places.photos.delete": "Delete the photo",
   "places.photos.deleteConfirm": "Delete this photo?",
-  "error.PHOTO_TOO_LARGE": "Photo too large: 5 MB at most.",
+  "error.PHOTO_TOO_LARGE": "Photo too large: 10 MB at most.",
   "error.UNSUPPORTED_PHOTO_FORMAT": "Format not accepted: JPEG or PNG only.",
   "error.INVALID_PHOTO": "This image cannot be read.",
   "error.EMPTY_PHOTO": "No image received.",
