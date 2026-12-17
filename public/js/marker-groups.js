@@ -15,10 +15,11 @@ export const CLUSTER_OFF_ZOOM = 15;
 
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 const svg = (body) => `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">${body}</svg>`;
-// Mêmes dessins que l'icône d'une randonnée et celle d'un bivouac (tente).
+// Randonnée : même dessin que son icône. Bivouacs et POI : un repère de lieu, distinct de la tente
+// du bivouac et des icônes des types de POI (demande de Gregory, 17/12/2026).
 const HIKE_SVG = svg('<circle cx="6" cy="19" r="2.5" fill="currentColor"/><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>'
   + '<path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
-const PLACE_SVG = svg('<path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
+const PLACE_SVG = svg('<path d="M12 21.5s-7-6.3-7-11.5a7 7 0 0 1 14 0c0 5.2-7 11.5-7 11.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/>');
 
 // Icône d'un groupe : une pastille par sorte présente (violette pour les randonnées, blanche à
 // bord noir pour les bivouacs et POI), chacune avec son nombre et son pictogramme.
