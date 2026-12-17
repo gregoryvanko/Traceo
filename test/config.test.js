@@ -107,3 +107,11 @@ test('GEOCODING_ENDPOINT vaut search par défaut, accepte autocomplete et refuse
   assert.equal(buildConfig({ ...VALID_ENV, GEOCODING_ENDPOINT: 'autocomplete' }).geocodingEndpoint, 'autocomplete');
   assert.deepEqual(problemsOf({ ...VALID_ENV, GEOCODING_ENDPOINT: 'reverse' }), ['GEOCODING_ENDPOINT doit valoir search ou autocomplete']);
 });
+
+test('CONTACT_EMAIL est facultative : à défaut, l\'adresse de MAIL_FROM (lot 13)', () => {
+  assert.equal(buildConfig(VALID_ENV).contactEmail, 'traceo@example.com');
+  assert.equal(buildConfig({ ...VALID_ENV, MAIL_FROM: 'envoi@example.org' }).contactEmail, 'envoi@example.org');
+  assert.equal(buildConfig({ ...VALID_ENV, MAIL_FROM: 'Traceo' }).contactEmail, null);
+  assert.equal(buildConfig({ ...VALID_ENV, CONTACT_EMAIL: 'contact@example.com' }).contactEmail, 'contact@example.com');
+  assert.deepEqual(problemsOf({ ...VALID_ENV, CONTACT_EMAIL: 'pas-une-adresse' }), ['CONTACT_EMAIL doit être une adresse e-mail (nom@domaine)']);
+});

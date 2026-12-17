@@ -19,6 +19,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // La lecture du contenu public (randonnées, bivouacs, avis, profils) arrivera en phase B.
 export const PUBLIC_ROUTES = Object.freeze([
   { method: 'GET', path: /^\/health\/?$/ },
+  // Lot 13 : versions des CGU et de la politique de confidentialité, contact de l'éditeur.
+  { method: 'GET', path: /^\/legal\/?$/ },
   { method: 'POST', path: /^\/auth\/signup\/?$/ },
   { method: 'POST', path: /^\/auth\/login\/?$/ },
   { method: 'POST', path: /^\/auth\/verify-email\/[^/]+\/?$/ },

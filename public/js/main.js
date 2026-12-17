@@ -21,7 +21,7 @@ const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
 
 let currentUser = null;
 let resetToken = null;
-let notice = null; // { key, kind: 'ok' | 'error' }
+let notice = null; // { key, kind: 'ok' | 'error', legalLinks }
 let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
 let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
@@ -37,6 +37,7 @@ function showView(id) {
   for (const view of VIEWS) $(view).hidden = view !== id;
   // La carte occupe tout l'écran sous l'en-tête : mise en page propre à l'application.
   document.body.classList.toggle('is-app', id === 'view-app');
+  $('header-login').hidden = id !== 'view-landing';
 }
 
 function renderNotice() {
@@ -44,12 +45,67 @@ function renderNotice() {
   el.hidden = !notice;
   if (!notice) return;
   $('notice-text').textContent = t(notice.key);
+  // Avis de changement des textes juridiques (lot 13) : liens vers les deux textes à la suite.
+  if (notice.legalLinks) {
+    ['terms', 'privacy'].forEach((doc, i) => {
+      const link = document.createElement('a');
+      link.href = legalHref(doc);
+      link.dataset.legalLink = doc;
+      link.textContent = t(`legal.${doc}`);
+      $('notice-text').append(i ? ' · ' : ' ', link);
+    });
+  }
   el.className = `notice notice--${notice.kind}`;
 }
 
-function setNotice(key, kind = 'ok') {
-  notice = key ? { key, kind } : null;
+function setNotice(key, kind = 'ok', { legalLinks = false } = {}) {
+  notice = key ? { key, kind, legalLinks } : null;
   renderNotice();
+}
+
+// ---- Textes juridiques (lot 13) ----------------------------------------------
+
+// Une page par texte et par langue : /legal/terms.fr.html, /legal/privacy.en.html…
+function legalHref(doc) {
+  return `/legal/${doc}.${getLanguage()}.html`;
+}
+
+function renderLegalLinks() {
+  for (const link of document.querySelectorAll('[data-legal-link]')) link.href = legalHref(link.dataset.legalLink);
+}
+
+// CGU-04, PC-03 : quand les CGU ou la politique de confidentialité changent, l'utilisateur en est
+// simplement informé, une fois par navigateur, sans nouvelle acceptation. Les versions vues sont gardées
+// dans le navigateur ; sans trace, les CGU acceptées à l'inscription comptent comme vues si elles sont
+// celles en vigueur.
+const LEGAL_SEEN_KEY = 'traceo.legalSeen';
+
+function readLegalSeen() {
+  try {
+    return JSON.parse(localStorage.getItem(LEGAL_SEEN_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function storeLegalSeen(versions) {
+  try {
+    localStorage.setItem(LEGAL_SEEN_KEY, JSON.stringify(versions));
+  } catch {
+    // Stockage indisponible : l'avis pourra revenir à la prochaine visite.
+  }
+}
+
+async function checkLegalUpdates(user) {
+  const res = await api('GET', '/legal');
+  if (!res.ok || currentUser !== user) return;
+  const current = { terms: res.data.terms.version, privacy: res.data.privacy.version };
+  const seen = readLegalSeen();
+  const upToDate = seen ? seen.terms === current.terms && seen.privacy === current.privacy : user.cguVersion === current.terms;
+  if (upToDate) return storeLegalSeen(current);
+  if (notice) return; // un autre message est affiché : l'avis attendra la prochaine visite
+  storeLegalSeen(current);
+  setNotice('legal.changed', 'ok', { legalLinks: true });
 }
 
 // Retire le message seulement s'il est encore celui affiché (un autre l'a peut-être remplacé).
@@ -254,6 +310,7 @@ function enterApp(user, token) {
   });
   hikesPanel.show();
   if (user.role === 'admin') setupAdminView();
+  checkLegalUpdates(user);
 }
 
 // Lot 11 : écran d'administration, créé à la première entrée de l'administrateur.
@@ -503,6 +560,14 @@ setupHelpBubbles();
 $('panel-close').addEventListener('click', () => setPanelOpen(false));
 $('notice-close').addEventListener('click', () => setNotice(null));
 
+// Lot 13 : bouton « Se connecter » de l'en-tête (téléphone) : amène au formulaire de connexion.
+$('header-login').addEventListener('click', () => {
+  showTab('login');
+  const form = $('login-form');
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  form.elements.login.focus({ preventScroll: true });
+});
+
 for (const el of document.querySelectorAll('[data-tab]')) {
   el.addEventListener('click', () => showTab(el.dataset.tab));
 }
@@ -515,6 +580,7 @@ for (const button of document.querySelectorAll('.lang-toggle')) {
 
 onLanguageChange(() => {
   renderLanguageButtons();
+  renderLegalLinks();
   renderNotice();
   retranslateErrors();
   mapView?.relocalize();
@@ -555,9 +621,19 @@ async function handleLink() {
   return false;
 }
 
+// T-01 : service worker minimal, pour que l'application soit installable (sw.js ne garde rien hors ligne).
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('/sw.js').catch(() => {
+    // Pas de service worker (navigation privée, contexte non sécurisé) : Traceo marche sans.
+  });
+}
+
 async function start() {
+  registerServiceWorker();
   await initI18n();
   renderLanguageButtons();
+  renderLegalLinks();
   showTab('login');
 
   if (await handleLink()) return;

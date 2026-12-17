@@ -36,8 +36,10 @@ const invalidCredentials = () =>
   new ApiError(401, 'INVALID_CREDENTIALS', 'Identifiant ou mot de passe incorrect');
 const invalidLink = () => new ApiError(400, 'INVALID_LINK', 'Lien invalide, expiré ou déjà utilisé');
 
+// cguVersion : version des CGU acceptée à l'inscription (lot 13 : le front compare avec la version en
+// vigueur pour informer d'un changement, CGU-04).
 function userJSON(user) {
-  return { ...user.toPublicJSON(), emailVerified: user.emailVerified };
+  return { ...user.toPublicJSON(), emailVerified: user.emailVerified, cguVersion: user.cgu?.version ?? null };
 }
 
 function bodyOf(req) {

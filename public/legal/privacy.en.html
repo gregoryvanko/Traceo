@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Traceo</title>
+  <!-- Lot 13 : projet de texte rédigé d'après docs/cgu.md et docs/confidentialite.md, à relire par Gregory. Toute modification du texte change sa version dans server/legal.js. -->
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="stylesheet" href="/css/traceo.css">
+  <script type="module" src="/legal/legal.js"></script>
+</head>
+<body data-doc="privacy" class="legal-body">
+  <header class="app-header">
+    <a href="/" class="legal-home" data-legal="back" aria-label="Back to Traceo" title="Back to Traceo">
+      <img class="app-logo" src="/favicon.svg" width="36" height="36" alt="Traceo">
+    </a>
+    <a class="lang-toggle legal-lang" href="/legal/privacy.fr.html" hreflang="fr" lang="fr" aria-label="Lire en français" title="Lire en français">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
+      <span class="lang-toggle__code" aria-hidden="true">FR</span>
+    </a>
+  </header>
+  <main class="page legal-page">
+    <h1>Privacy policy</h1>
+    <p class="hint">Version of <span data-legal="version"></span></p>
+
+    <p>This policy describes the personal data Traceo processes, why, for how long, and your rights. It complements the <a href="/legal/terms.en.html">terms of use</a>.</p>
+
+    <h2>1. Data controller</h2>
+    <p>Gregory, publisher of Traceo. Contact: <span data-legal="contact">the address shown on this page</span>.</p>
+
+    <h2>2. Data collected and why</h2>
+    <ul>
+      <li><strong>Account</strong>: username (public), email address (required, verified, never shown, used to reset your password), password (stored only in hashed form), date and version of the accepted terms. Basis: performing the service you request.</li>
+      <li><strong>Your content</strong>: hikes, stages, bivouacs, points of interest, photos. Basis: performing the service.</li>
+      <li><strong>Technical log</strong>: every call to the server (address, method, result, duration, date), with your <strong>IP address</strong> and your <strong>browser</strong> (User-Agent); your activities (sign-in, creation, modification, deletion, import, export…); server errors. Request bodies, passwords and tokens are never recorded. Basis: the legitimate interest of running and securing the service.</li>
+      <li><strong>In your browser</strong>: your sign-in token, your language and a few display settings (last map view, chosen base map) are kept in the browser's local storage. Traceo uses no advertising cookies and no audience measurement tool.</li>
+    </ul>
+
+    <h2>3. Photos and location</h2>
+    <p>All photo metadata is removed on upload, GPS location included. No position is kept in photos.</p>
+
+    <h2>4. Who sees your data</h2>
+    <ul>
+      <li>Private content is not visible to any other user. The Traceo <strong>administrator</strong> can view it, as well as the technical log.</li>
+      <li>Public content (once publishing is available) is visible to everyone, including visitors without an account, with your username.</li>
+      <li>Your data is neither sold nor transferred.</li>
+    </ul>
+
+    <h2>5. Third-party services</h2>
+    <ul>
+      <li><strong>Place search</strong>: the text you search for and the map centre are sent to OpenRouteService (HeiGIT, Germany) by the Traceo server, never directly by your browser.</li>
+      <li><strong>Emails</strong> (address verification, password reset): sent through a mail service configured by the publisher.</li>
+      <li><strong>Base maps</strong>: your browser loads map images directly from their providers (OpenStreetMap, OpenTopoMap, Esri), which therefore receive your IP address and the area displayed.</li>
+      <li><strong>Routing, database</strong>: hosted on the publisher's server.</li>
+    </ul>
+
+    <h2>6. Retention periods</h2>
+    <ul>
+      <li>Account and content: until the account is deleted.</li>
+      <li>Technical log: 90 days, then deleted automatically; deleted immediately when the account concerned is deleted (the deletion itself stays logged, without personal data).</li>
+      <li>Sign-in token: expires after 30 days without use.</li>
+      <li>Password reset link: 1 hour, single use.</li>
+    </ul>
+
+    <h2>7. Account deletion</h2>
+    <p>Whether you or the administrator deletes the account, the following are erased: username, email, password, tokens, private content (with its photos), reviews and log. Published content is kept under the label “Deleted user”. Copies made by other users belong to them.</p>
+
+    <h2>8. Your rights</h2>
+    <p>You can export your data (ZIP archive) and delete your account at any time from “My account”. You also have the other rights provided by the GDPR (rectification, restriction, objection, and complaint to your country's data protection authority). To exercise them, write to <span data-legal="contact">the address shown on this page</span>.</p>
+
+    <h2>9. Changes to this policy</h2>
+    <p>This policy may change. You are informed in the application; no new acceptance is required. The date of the current version is shown at the top of this page.</p>
+
+    <p class="legal-back"><a href="/" data-legal="back">Back to Traceo</a></p>
+  </main>
+</body>
+</html>
