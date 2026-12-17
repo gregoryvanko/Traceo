@@ -274,7 +274,7 @@ body.is-app .page { position: relative; flex: 1; max-width: none; margin: 0; pad
 body.is-app .notice {
   position: absolute;
   z-index: 1100;                    /* au-dessus des contrôles Leaflet (1000) */
-  top: var(--space-2);
+  top: calc(var(--space-2) + var(--top-inset));
   left: 50%;
   transform: translateX(-50%);
   width: min(32rem, calc(100% - 2 * var(--app-corner)));
@@ -286,6 +286,17 @@ body.is-app .notice {
    laisse passer les gestes vers la carte. La landing page garde son en-tête blanc.
    --app-corner : largeur réservée à chacun des deux coins (recherche, messages). */
 :root { --app-corner: 3.75rem; --app-header-space: 3.75rem; }
+/* --top-inset : marge ajoutée en haut de tout ce qui flotte sur la carte. Dans Safari, rien (la page
+   commence sous la barre d'adresse). Application installée sur l'écran d'accueil d'un iPhone ou d'un
+   iPad : la page commence juste sous la barre d'état, que iOS floute par-dessus le haut de la page ;
+   on descend d'un cran l'icône, la recherche, le menu et les panneaux (demande de Gregory, 17/12/2026).
+   @supports (-webkit-touch-callout) ne vise que iOS / iPadOS. */
+:root { --top-inset: env(safe-area-inset-top, 0px); }
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    :root { --top-inset: calc(env(safe-area-inset-top, 0px) + 0.75rem); }
+  }
+}
 body.is-app .app-header {
   position: absolute;
   z-index: 1090;                    /* au-dessus du panneau (1050) et de l'administration (1080) */
@@ -294,7 +305,7 @@ body.is-app .app-header {
   right: 0;
   align-items: flex-start;
   height: auto;
-  padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-2) 0;
+  padding: calc(var(--space-2) + var(--top-inset)) var(--space-2) 0;
   border-bottom: 0;
   pointer-events: none;
 }
@@ -304,10 +315,10 @@ body.is-app .app-header > * { pointer-events: auto; }
    est en bas et l'icône reste visible. */
 @media (min-width: 48rem) {
   :root { --app-corner: 4rem; --app-header-space: 4.25rem; }
-  body.is-app .app-header { padding: max(var(--panel-gap), env(safe-area-inset-top)) var(--panel-gap) 0; }
+  body.is-app .app-header { padding: calc(var(--panel-gap) + var(--top-inset)) var(--panel-gap) 0; }
   body.is-app .app-logo { transition: visibility 0.2s; }
   body.is-app:has(.app-view.panel-open) .app-logo { visibility: hidden; transition: none; }
-  body.is-app .map-search { top: max(var(--panel-gap), env(safe-area-inset-top)); }
+  body.is-app .map-search { top: calc(var(--panel-gap) + var(--top-inset)); }
 }
 body.is-app .app-logo {
   width: 2.75rem;
@@ -326,7 +337,7 @@ body.is-app .menu-button { box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); border-color
 .map-search {
   position: absolute;
   z-index: 1000;
-  top: max(var(--space-2), env(safe-area-inset-top));
+  top: calc(var(--space-2) + var(--top-inset));
   left: var(--app-corner);
   right: var(--app-corner);
   max-width: 26rem;
@@ -436,7 +447,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-panel {
   position: absolute;
   z-index: 1050;
-  top: var(--panel-gap);
+  top: calc(var(--panel-gap) + var(--top-inset));
   bottom: var(--panel-gap);
   left: var(--panel-gap);
   width: var(--panel-width);
@@ -835,7 +846,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-hint {
   position: absolute;
   z-index: 1001;
-  top: calc(var(--space-2) + 3rem);
+  top: calc(var(--space-2) + 3rem + var(--top-inset));
   left: 3.5rem;
   right: 3.5rem;
   max-width: 26rem;
@@ -1012,7 +1023,7 @@ body.map-maximized .app-view .map-area { left: 0; }
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-2) var(--space-2) var(--space-3);
+  padding: calc(var(--space-2) + var(--top-inset)) var(--space-2) var(--space-2) var(--space-3);
   background: linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0));
 }
 .photo-viewer__position { margin-right: auto; font-size: 0.95rem; }
@@ -1046,7 +1057,7 @@ body.map-maximized .app-view .map-area { left: 0; }
   background: var(--color-white);
   -webkit-overflow-scrolling: touch;
 }
-.admin-view__inner { max-width: 60rem; margin: 0 auto; padding: calc(var(--app-header-space) + env(safe-area-inset-top)) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom)); }
+.admin-view__inner { max-width: 60rem; margin: 0 auto; padding: calc(var(--app-header-space) + var(--top-inset)) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom)); }
 .admin-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
 .admin-head h1 { margin: 0; font-size: 1.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-tabs { display: flex; gap: var(--space-1); margin-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
