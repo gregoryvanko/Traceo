@@ -35,7 +35,7 @@ const PLACE_ZOOM = 15;
 // Regroupement des marqueurs proches (demande de Gregory, 17/12/2026, même principe que les icônes
 // des randonnées) : une icône avec leur nombre, écartée en éventail au toucher. À partir de ce zoom,
 // plus de regroupement, pour toucher chaque marqueur directement (en édition notamment : un bivouac
-// touché s'ajoute à la trace) (choix de Claude, à valider).
+// touché s'ajoute à la trace) (validé par Gregory, 17/12/2026).
 const CLUSTER_OFF_ZOOM = 15;
 
 const svg = (body, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false">${body}</svg>`;
