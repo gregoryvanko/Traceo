@@ -29,7 +29,7 @@ const rawBody = express.raw({ type: () => true, limit: PHOTO_MAX_BYTES });
 function readRaw(req, res) {
   return new Promise((resolve, reject) => {
     rawBody(req, res, (err) => {
-      if (err?.type === 'entity.too.large') reject(new ApiError(413, 'PHOTO_TOO_LARGE', 'Photo trop lourde : 5 Mo au plus'));
+      if (err?.type === 'entity.too.large') reject(new ApiError(413, 'PHOTO_TOO_LARGE', 'Photo trop lourde : 10 Mo au plus'));
       else if (err) reject(err);
       else resolve(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
     });
