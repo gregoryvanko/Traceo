@@ -1,0 +1,600 @@
+// Écran d'administration (lot 11), visible et utilisable par l'administrateur seul : les routes
+// /api/admin sont de toute façon refusées côté serveur à tout autre utilisateur.
+// Une page opaque par-dessus la carte (choix de Claude, à valider), ouverte par le menu hamburger,
+// en cinq onglets à icônes :
+//   - utilisateurs (ADM-03) : liste, logs d'un utilisateur, suppression confirmée (ADM-04) ;
+//   - randonnées (ADM-09) : liste globale, privées comprises ; toucher = l'ouvrir sur la carte ;
+//     menu ⋯ : renommer, dupliquer, exporter, supprimer (dialogues de « Mes randonnées ») ;
+//   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
+//   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
+//   - routage (ADM-13) : paramètres du profil BRouter hiking-mountain.
+
+import { api } from './api.js';
+import { kindIcon } from './places.js';
+
+const $ = (id) => document.getElementById(id);
+const BOOLEAN_SETTINGS = ['consider_elevation', 'consider_noise', 'consider_river', 'consider_forest', 'consider_town', 'iswet', 'allow_steps', 'allow_ferries'];
+
+function normalize(text) {
+  return String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+// onOpenHike(id) : ouvrir une randonnée sur la carte ; onOpenPlace(kind, id) : la fiche d'un bivouac
+// ou d'un POI ; onHikeAction(action, hike, done) : renommer, dupliquer, exporter ou supprimer avec
+// les dialogues de « Mes randonnées » (menu ⋯, choix 15 de Gregory, 16/12/2026).
+export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose }) {
+  const view = $('admin-view');
+  let tab = 'users';
+  let users = null;
+  let hikes = null;
+  let places = null;
+  let logs = [];
+  let logsNext = null;
+  let logsLoaded = false;
+  let settings = null;
+  let defaults = null;
+  let pendingDelete = null; // { item } : utilisateur à supprimer
+
+  // ---- Formats ----------------------------------------------------------------
+
+  const lang = () => getLanguage();
+  const formatDate = (value) => (value ? new Date(value).toLocaleDateString(lang(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : t('admin.never'));
+  const formatDateTime = (value) => new Date(value).toLocaleString(lang(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const formatKm = (m) => t('hikes.km', { value: ((m ?? 0) / 1000).toLocaleString(lang(), { maximumFractionDigits: 1 }) });
+  const ownerName = (owner) => owner?.login ?? t('admin.deletedUser');
+
+  function errorKey(code) {
+    const key = `error.${code}`;
+    return t(key) === key ? 'error.UNKNOWN' : key;
+  }
+
+  // Erreur d'un appel : session expirée → retour à la connexion ; sinon message. Renvoie true si échec.
+  function failed(res, box) {
+    if (res.ok) return false;
+    if (res.status === 401) {
+      onUnauthorized();
+      return true;
+    }
+    if (box) {
+      box.textContent = t(errorKey(res.code));
+      box.hidden = false;
+    } else onMessage(errorKey(res.code), 'error');
+    return true;
+  }
+
+  function setStatus(id, key, params) {
+    const el = $(id);
+    el.textContent = key ? t(key, params) : '';
+    el.hidden = !key;
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // Petite statistique avec icône (même dessin que les cartes de « Mes randonnées »).
+  const ICONS = {
+    hikes: '<path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    bivouacs: '<path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    pois: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/>',
+    stages: '<path d="M2 20h20M5 20l7-13 7 13M10 20l2-4 2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    user: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    more: '<g fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></g>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    logs: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  };
+  const icon = (name, size = 15) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+
+  function stat(name, value, titleKey) {
+    const span = el('span', 'hike-stat');
+    span.title = t(titleKey);
+    span.innerHTML = icon(name);
+    span.append(el('span', '', String(value)));
+    return span;
+  }
+
+  function iconButton(name, labelKey, onClick, className = '') {
+    const button = el('button', `icon-button admin-row__action ${className}`.trim());
+    button.type = 'button';
+    button.innerHTML = icon(name, 20);
+    button.setAttribute('aria-label', t(labelKey));
+    button.title = t(labelKey);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  // ---- Onglets --------------------------------------------------------------------
+
+  function showTab(name) {
+    tab = name;
+    for (const button of view.querySelectorAll('[data-admin-tab]')) {
+      button.setAttribute('aria-selected', String(button.dataset.adminTab === name));
+    }
+    for (const pane of view.querySelectorAll('[data-admin-pane]')) pane.hidden = pane.dataset.adminPane !== name;
+    $('admin-section').textContent = t(`admin.tab.${name}`);
+    if (name === 'users') loadUsers();
+    if (name === 'hikes') loadHikes();
+    if (name === 'places') loadPlaces();
+    if (name === 'logs') {
+      if (!users) loadUsers();
+      if (!logsLoaded) loadLogs();
+    }
+    if (name === 'routing') loadSettings();
+  }
+
+  for (const button of view.querySelectorAll('[data-admin-tab]')) {
+    button.addEventListener('click', () => showTab(button.dataset.adminTab));
+  }
+  $('admin-close').addEventListener('click', () => close());
+
+  // ---- Utilisateurs ---------------------------------------------------------------
+
+  async function loadUsers() {
+    if (!users) setStatus('admin-users-status', 'app.loading');
+    const res = await api('GET', '/admin/users');
+    if (failed(res)) return;
+    users = res.data.users;
+    renderUsers();
+    renderUserFilter();
+  }
+
+  function renderUsers() {
+    const list = $('admin-users');
+    list.replaceChildren();
+    if (!users) return;
+    const query = normalize($('admin-users-search').value.trim());
+    const shown = users.filter((u) => !query || normalize(u.login).includes(query));
+    setStatus('admin-users-status', shown.length ? 'admin.users.count' : 'admin.empty', { count: shown.length, total: users.length });
+    for (const user of shown) {
+      const li = el('li', 'admin-row');
+      const body = el('div', 'admin-row__body');
+      const title = el('span', 'admin-row__title', user.login);
+      if (user.role === 'admin') {
+        const badge = el('span', 'admin-badge');
+        badge.innerHTML = icon('shield', 16);
+        badge.title = t('app.admin');
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', t('app.admin'));
+        title.append(' ', badge);
+      }
+      const stats = el('span', 'hike-stats');
+      stats.append(stat('hikes', user.hikes, 'admin.users.hikes'), stat('bivouacs', user.bivouacs, 'admin.users.bivouacs'), stat('pois', user.pois, 'admin.users.pois'));
+      const meta = el('span', 'admin-row__meta', t('admin.users.dates', { created: formatDate(user.createdAt), seen: formatDate(user.lastSeenAt) }));
+      body.append(title, stats, meta);
+      li.append(body);
+      li.append(iconButton('logs', 'admin.users.logs', () => {
+        $('admin-logs-user').value = user.login;
+        $('admin-logs-type').value = '';
+        loadLogs();
+        showTab('logs');
+      }));
+      // Le compte administrateur ne se supprime pas (recréé depuis le .env à chaque démarrage).
+      if (user.role !== 'admin') li.append(iconButton('trash', 'admin.users.delete', () => openDeleteUser(user), 'admin-row__action--danger'));
+      list.append(li);
+    }
+  }
+  $('admin-users-search').addEventListener('input', renderUsers);
+
+  // ---- Randonnées -----------------------------------------------------------------
+
+  async function loadHikes() {
+    if (!hikes) setStatus('admin-hikes-status', 'app.loading');
+    const res = await api('GET', '/admin/hikes');
+    if (failed(res)) return;
+    hikes = res.data.hikes;
+    if (res.data.truncated) onMessage('admin.truncated');
+    renderHikes();
+  }
+
+  function renderHikes() {
+    const list = $('admin-hikes');
+    list.replaceChildren();
+    if (!hikes) return;
+    const query = normalize($('admin-hikes-search').value.trim());
+    const shown = hikes.filter((h) => !query || normalize(h.title).includes(query) || normalize(ownerName(h.owner)).includes(query));
+    setStatus('admin-hikes-status', shown.length ? 'admin.hikes.count' : 'admin.empty', { count: shown.length, total: hikes.length });
+    for (const hike of shown) {
+      const li = el('li', 'admin-row');
+      const open = el('button', 'admin-row__body admin-row__open');
+      open.type = 'button';
+      open.title = t('hikes.open');
+      const stats = el('span', 'hike-stats');
+      stats.append(stat('hikes', formatKm(hike.distance), 'hikes.stat.distance'), stat('stages', hike.stageCount, 'hikes.stat.stages'));
+      const owner = el('span', 'admin-row__meta admin-owner');
+      owner.innerHTML = icon('user', 14);
+      owner.append(el('span', '', ownerName(hike.owner)), el('span', '', `· ${formatDate(hike.updatedAt)}`));
+      open.append(el('span', 'admin-row__title', hike.title), stats, owner);
+      open.addEventListener('click', () => {
+        close();
+        onOpenHike(hike.id);
+      });
+      const more = iconButton('more', 'hikes.actions', () => openHikeMenu(hike, more));
+      more.setAttribute('aria-haspopup', 'menu');
+      more.setAttribute('aria-expanded', 'false');
+      li.append(open, more);
+      list.append(li);
+    }
+  }
+  $('admin-hikes-search').addEventListener('input', renderHikes);
+
+  // Menu ⋯ d'une randonnée : mêmes actions que « Mes randonnées » (renommer, dupliquer, exporter,
+  // supprimer), mêmes dialogues. Une seule copie du menu, placée sous le bouton touché.
+  const hikeMenu = $('admin-hike-menu');
+  let menuFor = null; // { hike, button }
+
+  function openHikeMenu(hike, button) {
+    closeHikeMenu();
+    menuFor = { hike, button };
+    button.setAttribute('aria-expanded', 'true');
+    hikeMenu.hidden = false;
+    const box = button.getBoundingClientRect();
+    const host = view.getBoundingClientRect();
+    let top = box.bottom - host.top + view.scrollTop + 4;
+    if (box.bottom + hikeMenu.offsetHeight + 8 > host.bottom) top = box.top - host.top + view.scrollTop - hikeMenu.offsetHeight - 4;
+    hikeMenu.style.top = `${Math.max(0, top)}px`;
+    hikeMenu.style.left = `${box.right - host.left - hikeMenu.offsetWidth}px`;
+    hikeMenu.querySelector('[role="menuitem"]').focus();
+  }
+
+  function closeHikeMenu({ restoreFocus = false } = {}) {
+    if (!menuFor) return;
+    hikeMenu.hidden = true;
+    menuFor.button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) menuFor.button.focus();
+    menuFor = null;
+  }
+
+  for (const item of hikeMenu.querySelectorAll('[data-action]')) {
+    item.addEventListener('click', () => {
+      const hike = menuFor?.hike;
+      closeHikeMenu();
+      if (hike) onHikeAction(item.dataset.action, hike, hikeActionDone);
+    });
+  }
+  hikeMenu.addEventListener('keydown', (event) => {
+    const items = [...hikeMenu.querySelectorAll('[role="menuitem"]')];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeHikeMenu({ restoreFocus: true });
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    } else if (event.key === 'Tab') closeHikeMenu();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (menuFor && !hikeMenu.contains(event.target) && !menuFor.button.contains(event.target)) closeHikeMenu();
+  });
+  view.addEventListener('scroll', () => closeHikeMenu(), { passive: true });
+
+  // Résultat d'une action du menu : la liste globale est mise à jour sur place.
+  function hikeActionDone(action, result) {
+    if (!hikes) return;
+    if (action === 'delete') hikes = hikes.filter((h) => h.id !== result.id);
+    if (action === 'rename') hikes = hikes.map((h) => (h.id === result.id ? { ...h, title: result.title, updatedAt: result.updatedAt } : h));
+    // La copie appartient à l'administrateur (ADM-09) : rechargée pour avoir son auteur.
+    if (action === 'duplicate') return loadHikes();
+    renderHikes();
+    return undefined;
+  }
+
+  // ---- Bivouacs et POI ------------------------------------------------------------
+
+  async function loadPlaces() {
+    if (!places) setStatus('admin-places-status', 'app.loading');
+    const res = await api('GET', '/admin/places');
+    if (failed(res)) return;
+    places = res.data.places;
+    if (res.data.truncated) onMessage('admin.truncated');
+    renderPlaces();
+  }
+
+  function renderPlaces() {
+    const list = $('admin-places');
+    list.replaceChildren();
+    if (!places) return;
+    const kind = $('admin-places-filter').value;
+    const query = normalize($('admin-places-search').value.trim());
+    const shown = places.filter((p) => (kind === 'all' || p.kind === kind)
+      && (!query || normalize(p.name).includes(query) || normalize(ownerName(p.owner)).includes(query)));
+    setStatus('admin-places-status', shown.length ? 'admin.places.count' : 'admin.empty', { count: shown.length, total: places.length });
+    for (const place of shown) {
+      const li = el('li', 'admin-row');
+      const open = el('button', 'admin-row__body admin-row__open admin-row__open--place');
+      open.type = 'button';
+      open.title = t('admin.places.open');
+      const iconBox = el('span', `place-card__icon place-marker--${place.kind}`);
+      iconBox.innerHTML = kindIcon(place.kind, 18);
+      const text = el('span', 'place-card__body');
+      text.append(el('span', 'admin-row__title', place.name || t(`places.kind.${place.kind}`)));
+      const owner = el('span', 'admin-row__meta admin-owner');
+      owner.innerHTML = icon('user', 14);
+      owner.append(el('span', '', ownerName(place.owner)));
+      if (place.kind === 'bivouac') owner.append(el('span', '', `· ${t('admin.places.usedBy', { count: place.hikes ?? 0 })}`));
+      owner.append(el('span', '', `· ${formatDate(place.updatedAt)}`));
+      text.append(owner);
+      open.append(iconBox, text);
+      open.addEventListener('click', () => {
+        close();
+        onOpenPlace(place.kind, place.id);
+      });
+      li.append(open);
+      list.append(li);
+    }
+  }
+  $('admin-places-filter').addEventListener('change', renderPlaces);
+  $('admin-places-search').addEventListener('input', renderPlaces);
+
+  // ---- Suppression (utilisateur, randonnée) ------------------------------------------
+
+  const deleteDialog = $('admin-delete-dialog');
+  const deleteForm = deleteDialog.querySelector('form');
+  const deleteError = deleteForm.querySelector('[data-role="error"]');
+
+  async function openDeleteUser(user) {
+    // Ce que la suppression effacerait, pour le dire avant de confirmer.
+    const res = await api('GET', `/admin/users/${encodeURIComponent(user.id)}/footprint`);
+    if (failed(res)) return;
+    const f = res.data;
+    pendingDelete = { item: user };
+    deleteError.hidden = true;
+    $('admin-delete-text').textContent = t('admin.users.deleteQuestion', { login: user.login });
+    $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs, pois: f.pois });
+    $('admin-delete-extra').textContent = f.otherHikes ? t('admin.users.deleteShared', { count: f.otherHikes }) : '';
+    $('admin-delete-extra').hidden = !f.otherHikes;
+    deleteDialog.showModal();
+  }
+
+  deleteDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => deleteDialog.close());
+  deleteForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!pendingDelete) return;
+    const button = deleteForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    const { item } = pendingDelete;
+    const res = await api('DELETE', `/admin/users/${encodeURIComponent(item.id)}`);
+    button.disabled = false;
+    // Déjà supprimé ailleurs : le résultat est le même.
+    if (res.status !== 404 && failed(res, deleteError)) return;
+    deleteDialog.close();
+    pendingDelete = null;
+    users = users.filter((u) => u.id !== item.id);
+    hikes = null;
+    places = null;
+    logsLoaded = false;
+    renderUsers();
+    renderUserFilter();
+    onMessage('admin.users.deleted');
+  });
+
+  // ---- Logs -----------------------------------------------------------------------
+
+  // Suggestions du champ « utilisateur » : les pseudos, et « - » pour les logs sans utilisateur
+  // (visiteur, système). Champ vide : tous.
+  function renderUserFilter() {
+    const list = $('admin-logs-users');
+    list.replaceChildren();
+    const option = (value, label) => {
+      const o = el('option', '', label);
+      o.value = value;
+      list.append(o);
+    };
+    option('-', t('admin.logs.noUser'));
+    for (const u of [...(users ?? [])].sort((a, b) => a.login.localeCompare(b.login))) option(u.login, u.login);
+  }
+
+  // Jour choisi (date locale) → instant ISO de son début ; to : début du jour suivant (jour inclus).
+  function dayStart(value, nextDay = false) {
+    if (!value) return '';
+    const [y, m, d] = value.split('-').map(Number);
+    return new Date(y, m - 1, d + (nextDay ? 1 : 0)).toISOString();
+  }
+
+  function logQuery(before) {
+    const params = new URLSearchParams();
+    const type = $('admin-logs-type').value;
+    const user = $('admin-logs-user').value.trim();
+    const from = dayStart($('admin-logs-from').value);
+    const to = dayStart($('admin-logs-to').value, true);
+    if (type) params.set('type', type);
+    if (user) params.set('user', user);
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    if (before) params.set('before', before);
+    return params.toString();
+  }
+
+  async function loadLogs({ more = false } = {}) {
+    logsLoaded = true;
+    if (!more) {
+      logs = [];
+      logsNext = null;
+      $('admin-logs').replaceChildren();
+      setStatus('admin-logs-status', 'app.loading');
+    }
+    $('admin-logs-more').disabled = true;
+    const res = await api('GET', `/admin/logs?${logQuery(more ? logsNext : '')}`);
+    $('admin-logs-more').disabled = false;
+    if (failed(res)) return;
+    logs = [...logs, ...res.data.logs];
+    logsNext = res.data.next;
+    renderLogs(res.data.logs);
+  }
+
+  function logSummary(log) {
+    if (log.type === 'request') return `${log.method ?? ''} ${log.url ?? ''} → ${log.status ?? '?'} · ${log.durationMs ?? '?'} ms`;
+    if (log.type === 'error') return `${log.errorName ?? 'Error'} : ${log.message ?? ''}${log.url ? ` (${log.method} ${log.url})` : ''}`;
+    const object = log.details?.object ? ` · ${log.details.object}` : '';
+    return `${log.action ?? ''}${object}`;
+  }
+
+  // Détail : tous les champs enregistrés (déjà masqués à l'écriture), sauf ceux du résumé.
+  function logDetail(log) {
+    const { id, date, user, ...rest } = log;
+    return JSON.stringify({ date, user: user ? user.login ?? t('admin.deletedUser') : null, ...rest }, null, 2);
+  }
+
+  function renderLogs(added) {
+    const list = $('admin-logs');
+    for (const log of added) {
+      const li = el('li', `log-row log-row--${log.type}`);
+      const head = el('button', 'log-row__head');
+      head.type = 'button';
+      head.setAttribute('aria-expanded', 'false');
+      head.append(
+        el('span', 'log-row__time', formatDateTime(log.date)),
+        el('span', `log-badge log-badge--${log.type}`, t(`admin.logs.type.${log.type}`)),
+        el('span', 'log-row__user', log.user ? ownerName(log.user) : '—'),
+        el('span', 'log-row__summary', logSummary(log)),
+      );
+      const detail = el('pre', 'log-row__detail', logDetail(log));
+      detail.hidden = true;
+      head.addEventListener('click', () => {
+        detail.hidden = !detail.hidden;
+        head.setAttribute('aria-expanded', String(!detail.hidden));
+      });
+      li.append(head, detail);
+      list.append(li);
+    }
+    setStatus('admin-logs-status', logs.length ? (logsNext ? 'admin.logs.countMore' : 'admin.logs.count') : 'admin.empty', { count: logs.length });
+    $('admin-logs-more').hidden = !logsNext;
+  }
+
+  $('admin-logs-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    loadLogs();
+  });
+  for (const id of ['admin-logs-type', 'admin-logs-user', 'admin-logs-from', 'admin-logs-to']) {
+    $(id).addEventListener('change', () => loadLogs());
+  }
+  // Pseudo choisi dans les suggestions, ou champ vidé : rechargé tout de suite (sans attendre de
+  // quitter le champ). Un pseudo tapé à la main part avec Entrée ou en quittant le champ.
+  $('admin-logs-user').addEventListener('input', (event) => {
+    const value = event.target.value.trim();
+    const known = [...$('admin-logs-users').options].some((o) => o.value === value);
+    if (value === '' || known) loadLogs();
+  });
+  $('admin-logs-clear').addEventListener('click', () => {
+    $('admin-logs-form').reset();
+    loadLogs();
+  });
+  $('admin-logs-more').addEventListener('click', () => loadLogs({ more: true }));
+
+  // ---- Paramètres BRouter -----------------------------------------------------------
+
+  const settingsForm = $('admin-routing-form');
+  const settingsError = settingsForm.querySelector('[data-role="error"]');
+
+  async function loadSettings() {
+    const res = await api('GET', '/admin/routing-settings');
+    if (failed(res)) return;
+    ({ settings, defaults } = res.data);
+    fillSettings(settings);
+  }
+
+  function fillSettings(values) {
+    settingsError.hidden = true;
+    settingsForm.hiking_routes_preference.value = values.hiking_routes_preference;
+    settingsForm.SAC_scale_limit.value = String(values.SAC_scale_limit);
+    settingsForm.SAC_scale_preferred.value = String(values.SAC_scale_preferred);
+    for (const key of BOOLEAN_SETTINGS) settingsForm[key].checked = values[key];
+    renderDefaults();
+  }
+
+  function renderDefaults() {
+    if (!defaults) return;
+    const yesNo = (v) => t(v ? 'places.tristate.yes' : 'places.tristate.no');
+    for (const hint of settingsForm.querySelectorAll('[data-default]')) {
+      const value = defaults[hint.dataset.default];
+      const shown = typeof value === 'boolean' ? yesNo(value) : value.toLocaleString(lang());
+      hint.textContent = t('admin.routing.default', { value: shown });
+    }
+  }
+
+  function readSettings() {
+    const out = {
+      hiking_routes_preference: Number(settingsForm.hiking_routes_preference.value),
+      SAC_scale_limit: Number(settingsForm.SAC_scale_limit.value),
+      SAC_scale_preferred: Number(settingsForm.SAC_scale_preferred.value),
+    };
+    for (const key of BOOLEAN_SETTINGS) out[key] = settingsForm[key].checked;
+    return out;
+  }
+
+  settingsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    settingsError.hidden = true;
+    const body = readSettings();
+    if (body.SAC_scale_preferred > body.SAC_scale_limit) {
+      settingsError.textContent = t('admin.routing.preferredAboveLimit');
+      settingsError.hidden = false;
+      return;
+    }
+    const res = await api('PUT', '/admin/routing-settings', body);
+    if (failed(res, settingsError)) return;
+    ({ settings, defaults } = res.data);
+    fillSettings(settings);
+    onMessage('admin.routing.saved');
+  });
+  // Valeurs par défaut du profil officiel : remplies dans le formulaire, enregistrées par ✓.
+  $('admin-routing-defaults').addEventListener('click', () => {
+    if (defaults) fillSettings(defaults);
+  });
+
+  // ---- Ouverture / fermeture ----------------------------------------------------------
+
+  function open(name = tab) {
+    view.hidden = false;
+    document.body.classList.add('is-admin');
+    // Données rechargées à chaque ouverture : d'autres ont pu changer entre-temps.
+    users = null;
+    hikes = null;
+    places = null;
+    logsLoaded = false;
+    showTab(name);
+  }
+
+  function close() {
+    if (view.hidden) return;
+    view.hidden = true;
+    document.body.classList.remove('is-admin');
+    if (deleteDialog.open) deleteDialog.close();
+    closeHikeMenu();
+    onClose?.();
+  }
+
+  function relocalize() {
+    $('admin-section').textContent = t(`admin.tab.${tab}`);
+    renderUsers();
+    renderHikes();
+    renderPlaces();
+    renderUserFilter();
+    $('admin-logs').replaceChildren();
+    if (logsLoaded) renderLogs(logs);
+    renderDefaults();
+  }
+
+  return {
+    open,
+    close,
+    isOpen: () => !view.hidden,
+    relocalize,
+    reset() {
+      close();
+      users = null;
+      hikes = null;
+      places = null;
+      logs = [];
+      logsNext = null;
+      logsLoaded = false;
+      tab = 'users';
+      $('admin-logs-form').reset();
+      for (const id of ['admin-users', 'admin-hikes', 'admin-places', 'admin-logs']) $(id).replaceChildren();
+    },
+  };
+}

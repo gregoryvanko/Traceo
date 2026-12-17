@@ -51,6 +51,8 @@
           <button type="button" id="places-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myPlaces">Mes bivouacs et POI</button>
           <!-- Lot 8 : montrer / cacher mes bivouacs et POI sur la carte (décision de Gregory, 15/12/2026). -->
           <button type="button" id="places-layer-toggle" class="button button--secondary button--small menu-toggle" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="places-layer-label">Masquer mes bivouacs et POI</span></button>
+          <!-- Lot 11 : administration, pour l'administrateur seul. -->
+          <button type="button" id="admin-toggle" class="button button--secondary button--small menu-toggle" aria-controls="admin-view" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="admin.title">Administration</span></button>
           <!-- Langue et déconnexion sur une même ligne, déconnexion en icône (demande de Gregory, 15/12/2026). -->
           <div class="app-menu__row">
             <div class="lang-switch">
@@ -435,6 +437,142 @@
           <button type="button" role="menuitem" class="hike-menu__danger" data-action="delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete">Supprimer</span></button>
         </div>
       </aside>
+
+      <!-- Lot 11 : administration (ADM-02), pour l'administrateur seul. Page opaque par-dessus la carte
+           et le panneau (choix de Claude, à valider), remplie par admin.js. Onglets à icônes. -->
+      <section id="admin-view" class="admin-view" aria-labelledby="admin-title" hidden>
+        <div class="admin-view__inner">
+          <div class="admin-head">
+            <h1 id="admin-title"><span data-i18n="admin.title">Administration</span> · <span id="admin-section"></span></h1>
+            <button type="button" id="admin-close" class="icon-button" data-i18n-attr="aria-label:admin.close;title:admin.close" aria-label="Fermer l'administration" title="Fermer l'administration"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+          </div>
+          <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:admin.title">
+            <button type="button" class="admin-tab" role="tab" data-admin-tab="users" aria-selected="true" data-i18n-attr="aria-label:admin.tab.users;title:admin.tab.users"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.4-5.6 6.5-5.6s5.7 1.8 6.5 5.6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.6c2 .6 3.4 2.3 4 5.4"/></g></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-admin-tab="hikes" aria-selected="false" data-i18n-attr="aria-label:admin.tab.hikes;title:admin.tab.hikes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-admin-tab="places" aria-selected="false" data-i18n-attr="aria-label:admin.tab.places;title:admin.tab.places"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-admin-tab="logs" aria-selected="false" data-i18n-attr="aria-label:admin.tab.logs;title:admin.tab.logs"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-admin-tab="routing" aria-selected="false" data-i18n-attr="aria-label:admin.tab.routing;title:admin.tab.routing"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></svg></button>
+          </div>
+
+          <!-- Choix 15 (Gregory, 16/12/2026) : menu ⋯ d'une randonnée de la liste globale. -->
+          <div id="admin-hike-menu" class="hike-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-action="rename"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="hikes.rename">Renommer</span></button>
+            <button type="button" role="menuitem" data-action="duplicate"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></svg><span data-i18n="hikes.duplicate">Dupliquer</span></button>
+            <button type="button" role="menuitem" data-action="export"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="gpx.export">Exporter en GPX</span></button>
+            <button type="button" role="menuitem" class="hike-menu__danger" data-action="delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete">Supprimer</span></button>
+          </div>
+
+          <!-- Utilisateurs (ADM-03, ADM-04). -->
+          <div data-admin-pane="users">
+            <input id="admin-users-search" class="admin-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:admin.users.search;aria-label:admin.users.search">
+            <p id="admin-users-status" class="status" role="status"></p>
+            <ul id="admin-users" class="admin-list"></ul>
+          </div>
+
+          <!-- Liste globale des randonnées (ADM-09). -->
+          <div data-admin-pane="hikes" hidden>
+            <input id="admin-hikes-search" class="admin-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:admin.hikes.search;aria-label:admin.hikes.search">
+            <p id="admin-hikes-status" class="status" role="status"></p>
+            <ul id="admin-hikes" class="admin-list"></ul>
+          </div>
+
+          <!-- Liste globale des bivouacs et POI (ADM-09). -->
+          <div data-admin-pane="places" hidden>
+            <div class="admin-filters">
+              <label class="hikes-sort" data-i18n-attr="title:places.filter">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                <select id="admin-places-filter" data-i18n-attr="aria-label:places.filter">
+                  <option value="all" data-i18n="places.filter.all">Tout</option>
+                  <option value="bivouac" data-i18n="places.filter.bivouac">Bivouacs</option>
+                  <option value="water" data-i18n="places.filter.water">Points d'eau</option>
+                  <option value="viewpoint" data-i18n="places.filter.viewpoint">Points de vue</option>
+                  <option value="danger" data-i18n="places.filter.danger">Dangers</option>
+                </select>
+              </label>
+              <input id="admin-places-search" class="admin-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:admin.places.search;aria-label:admin.places.search">
+            </div>
+            <p id="admin-places-status" class="status" role="status"></p>
+            <ul id="admin-places" class="admin-list"></ul>
+          </div>
+
+          <!-- Logs (ADM-05, ADM-06) : filtres type, utilisateur, période. -->
+          <div data-admin-pane="logs" hidden>
+            <form id="admin-logs-form" class="admin-filters" novalidate>
+              <label class="field field--compact">
+                <span data-i18n="admin.logs.type">Type</span>
+                <select id="admin-logs-type" name="type">
+                  <option value="" data-i18n="admin.logs.allTypes">Tous</option>
+                  <option value="request" data-i18n="admin.logs.type.request">Appel</option>
+                  <option value="activity" data-i18n="admin.logs.type.activity">Activité</option>
+                  <option value="error" data-i18n="admin.logs.type.error">Erreur</option>
+                </select>
+              </label>
+              <label class="field field--compact">
+                <span data-i18n="admin.logs.user">Utilisateur</span>
+                <!-- Champ avec suggestions (choix de Gregory, 16/12/2026) : tient avec beaucoup d'inscrits. -->
+                <input id="admin-logs-user" name="user" type="search" list="admin-logs-users" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-i18n-attr="placeholder:admin.logs.allUsers">
+                <datalist id="admin-logs-users"></datalist>
+              </label>
+              <label class="field field--compact">
+                <span data-i18n="admin.logs.from">Du</span>
+                <input id="admin-logs-from" name="from" type="date">
+              </label>
+              <label class="field field--compact">
+                <span data-i18n="admin.logs.to">Au</span>
+                <input id="admin-logs-to" name="to" type="date">
+              </label>
+              <div class="admin-filters__actions">
+                <button type="button" id="admin-logs-clear" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:admin.logs.clear;title:admin.logs.clear" aria-label="Effacer les filtres" title="Effacer les filtres"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+                <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:admin.logs.refresh;title:admin.logs.refresh" aria-label="Actualiser" title="Actualiser"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+            </form>
+            <p id="admin-logs-status" class="status" role="status"></p>
+            <ul id="admin-logs" class="admin-list admin-logs"></ul>
+            <button type="button" id="admin-logs-more" class="button button--secondary button--small button--icon admin-more" data-i18n-attr="aria-label:admin.logs.more;title:admin.logs.more" aria-label="Logs plus anciens" title="Logs plus anciens" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+
+          <!-- Paramètres du profil BRouter hiking-mountain (ADM-13) : globaux, appliqués au calcul suivant. -->
+          <div data-admin-pane="routing" hidden>
+            <form id="admin-routing-form" class="form admin-routing" novalidate>
+              <p class="hint" data-i18n="admin.routing.intro">Valables pour tous les utilisateurs, dès le calcul suivant. Les traces déjà calculées ne changent pas.</p>
+              <label class="field">
+                <span data-i18n="admin.routing.hiking_routes_preference">Préférence pour les itinéraires balisés</span>
+                <input name="hiking_routes_preference" type="number" min="0.1" max="2" step="0.05" inputmode="decimal">
+                <small class="hint"><span data-i18n="admin.routing.hiking_routes_preference.hint">De 0,1 à 2 : plus la valeur est haute, plus les chemins hors itinéraires balisés sont évités.</span> <span data-default="hiking_routes_preference"></span></small>
+              </label>
+              <label class="field">
+                <span data-i18n="admin.routing.SAC_scale_limit">Difficulté maximale (échelle SAC)</span>
+                <select name="SAC_scale_limit">
+                  <option value="0">0</option><option value="1">1 (T1)</option><option value="2">2 (T2)</option><option value="3">3 (T3)</option><option value="4">4 (T4)</option><option value="5">5 (T5)</option><option value="6">6 (T6)</option>
+                </select>
+                <small class="hint"><span data-i18n="admin.routing.SAC.hint">0 : aucun sentier classé SAC ; 1 à 6 : T1 (randonnée) à T6 (alpinisme difficile).</span> <span data-default="SAC_scale_limit"></span></small>
+              </label>
+              <label class="field">
+                <span data-i18n="admin.routing.SAC_scale_preferred">Difficulté préférée (échelle SAC)</span>
+                <select name="SAC_scale_preferred">
+                  <option value="0">0</option><option value="1">1 (T1)</option><option value="2">2 (T2)</option><option value="3">3 (T3)</option><option value="4">4 (T4)</option><option value="5">5 (T5)</option><option value="6">6 (T6)</option>
+                </select>
+                <small class="hint" data-default="SAC_scale_preferred"></small>
+              </label>
+              <fieldset class="choices admin-routing__flags">
+                <label class="choice"><input type="checkbox" name="consider_elevation"><span><span data-i18n="admin.routing.consider_elevation">Préférer peu de dénivelé</span> <small class="hint" data-default="consider_elevation"></small></span></label>
+                <label class="choice"><input type="checkbox" name="consider_noise"><span><span data-i18n="admin.routing.consider_noise">Préférer un itinéraire calme</span> <small class="hint" data-default="consider_noise"></small></span></label>
+                <label class="choice"><input type="checkbox" name="consider_river"><span><span data-i18n="admin.routing.consider_river">Préférer longer rivières et lacs</span> <small class="hint" data-default="consider_river"></small></span></label>
+                <label class="choice"><input type="checkbox" name="consider_forest"><span><span data-i18n="admin.routing.consider_forest">Préférer forêts et espaces verts</span> <small class="hint" data-default="consider_forest"></small></span></label>
+                <label class="choice"><input type="checkbox" name="consider_town"><span><span data-i18n="admin.routing.consider_town">Éviter les villes</span> <small class="hint" data-default="consider_town"></small></span></label>
+                <label class="choice"><input type="checkbox" name="iswet"><span><span data-i18n="admin.routing.iswet">Éviter les chemins boueux (temps humide)</span> <small class="hint" data-default="iswet"></small></span></label>
+                <label class="choice"><input type="checkbox" name="allow_steps"><span><span data-i18n="admin.routing.allow_steps">Autoriser les escaliers</span> <small class="hint" data-default="allow_steps"></small></span></label>
+                <label class="choice"><input type="checkbox" name="allow_ferries"><span><span data-i18n="admin.routing.allow_ferries">Autoriser les ferries</span> <small class="hint" data-default="allow_ferries"></small></span></label>
+              </fieldset>
+              <p class="error-box" data-role="error" role="alert" hidden></p>
+              <div class="form-actions">
+                <button type="button" id="admin-routing-defaults" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:admin.routing.defaults;title:admin.routing.defaults" aria-label="Revenir aux valeurs par défaut" title="Revenir aux valeurs par défaut"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 1 0 2.3-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.save;title:hikes.save" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
     </section>
 
   <!-- Renommer une randonnée (titre et description). -->
@@ -552,6 +690,17 @@
       <p id="place-delete-text" class="dialog__title" tabindex="-1" autofocus></p>
       <p id="place-delete-used" data-i18n="places.delete.used" hidden>Il est utilisé par ces randonnées ; son point y deviendra une fin d'étape sans bivouac :</p>
       <ul id="place-delete-hikes" class="place-hikes" hidden></ul>
+      <p class="error-box" data-role="error" role="alert" hidden></p>
+      <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
+    </form>
+  </dialog>
+  <!-- Lot 11 : suppression d'un utilisateur ou de la randonnée d'un autre, depuis l'administration. -->
+  <dialog id="admin-delete-dialog" class="dialog dialog--action">
+    <form method="dialog" class="form">
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="admin-delete-text" class="dialog__title" tabindex="-1" autofocus></p>
+      <p id="admin-delete-detail"></p>
+      <p id="admin-delete-extra" hidden></p>
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
     </form>

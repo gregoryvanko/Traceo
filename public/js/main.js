@@ -13,6 +13,7 @@ import { setupTrackEditor } from './track-editor.js';
 import { setupPlaces } from './places.js';
 import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
+import { setupAdmin } from './admin.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -26,6 +27,7 @@ let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 let hikeTraces = null; // traces des randonnées de la zone visible, à partir du zoom 12
+let admin = null; // écran d'administration (lot 11), administrateur seulement
 
 // ---- Affichage -------------------------------------------------------------
 
@@ -159,6 +161,8 @@ function renderUser() {
   $('verify-banner').hidden = currentUser.role === 'admin' || currentUser.emailVerified;
   // Administrateur : icône à côté du pseudo (demande de Gregory, 14/12/2026).
   $('admin-badge').hidden = currentUser.role !== 'admin';
+  // Lot 11 : entrée « Administration » du menu, administrateur seulement.
+  $('admin-toggle').hidden = currentUser.role !== 'admin';
 }
 
 // Bouton de langue : globe + code de la langue active ; un toucher passe à l'autre langue.
@@ -247,6 +251,36 @@ function enterApp(user, token) {
     },
   });
   hikesPanel.show();
+  if (user.role === 'admin') setupAdminView();
+}
+
+// Lot 11 : écran d'administration, créé à la première entrée de l'administrateur.
+function setupAdminView() {
+  admin ??= setupAdmin({
+    t,
+    getLanguage,
+    onUnauthorized: sessionExpired,
+    onMessage: setNotice,
+    // Randonnée d'un autre : ouverte sur la carte, recadrée sur sa trace.
+    onOpenHike: async (id) => {
+      const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
+      if (res.status === 401) return sessionExpired();
+      if (!res.ok) return setNotice(errorKey(res.code), 'error');
+      return openHike(res.data.hike);
+    },
+    // Bivouac ou POI d'un autre : sa fiche dans le panneau, la carte centrée dessus.
+    onOpenPlace: (kind, id) => places?.open(kind, id),
+    // Renommer, dupliquer, exporter, supprimer : mêmes dialogues que « Mes randonnées »
+    // (choix 15, Gregory, 16/12/2026) ; hikes.js prévient déjà l'éditeur et les traces.
+    onHikeAction: (action, hike, done) => hikesPanel?.act(action, hike, done),
+    onClose: () => $('admin-toggle').setAttribute('aria-expanded', 'false'),
+  });
+}
+
+function openAdmin() {
+  if (!admin) return;
+  admin.open();
+  $('admin-toggle').setAttribute('aria-expanded', 'true');
 }
 
 // Lot 5 : la randonnée s'ouvre sur la carte, panneau refermé pour laisser la place à la trace
@@ -301,6 +335,7 @@ function leaveApp() {
   hikesPanel?.reset();
   places?.reset();
   hikeTraces?.reset();
+  admin?.reset();
   mapView?.exitFullscreen();
   setAppMenuOpen(false);
   renderUser();
@@ -416,8 +451,14 @@ $('resend-button').addEventListener('click', async () => {
   } else setNotice(errorKey(res.code), 'error');
 });
 
+$('admin-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  if (admin?.isOpen()) admin.close();
+  else openAdmin();
+});
 $('panel-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
+  admin?.close();
   const open = $('view-app').classList.contains('panel-open');
   if (panelView !== 'hikes') {
     showPanelView('hikes');
@@ -426,6 +467,7 @@ $('panel-toggle').addEventListener('click', () => {
 });
 $('places-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
+  admin?.close();
   if (panelView === 'places' && $('view-app').classList.contains('panel-open')) return setPanelOpen(false);
   showPlacesPanel();
   places?.showList();
@@ -461,6 +503,7 @@ onLanguageChange(() => {
   hikesPanel?.relocalize();
   trackEditor?.relocalize();
   places?.relocalize();
+  admin?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------

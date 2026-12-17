@@ -147,7 +147,12 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
     layer.clearLayers();
     if (!active || !visible) return;
     const size = isCoarsePointer() ? [34, 34] : [28, 28];
-    for (const item of layerItems) {
+    // Fiche ouverte d'un contenu absent de la couche (celui d'un autre, ouvert par l'administrateur,
+    // lot 11) : son marqueur est ajouté.
+    const items = current && !layerItems.some((i) => i.id === current.data.id)
+      ? [...layerItems, { ...current.data }]
+      : layerItems;
+    for (const item of items) {
       if (item.kind === 'bivouac' && hidden.has(item.id)) continue;
       const selected = current?.data.id === item.id;
       const icon = L.divIcon({
@@ -560,6 +565,10 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
     },
     refresh,
     relocalize,
+    // Lot 11 : fiche d'un bivouac ou d'un POI (celui d'un autre, depuis l'administration), carte centrée.
+    open(kind, id) {
+      return openPlace(kind, id, { center: true });
+    },
     // Bivouacs dessinés par la randonnée ouverte (points de sa trace) : pas en double dans la couche.
     setHidden(ids) {
       const next = new Set(ids);
