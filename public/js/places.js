@@ -16,6 +16,7 @@
 // En mode édition d'une randonnée, toucher un bivouac l'ajoute à la fin de la trace (lot 7) :
 // l'éditeur le demande par setInterceptor.
 
+import { replaceMarkers } from './marker-groups.js';
 import { api } from './api.js';
 import { translatePage } from './i18n.js';
 import { setupPhotos } from './photos.js';
@@ -33,11 +34,8 @@ const OLD_VISIBLE_KEY = 'traceo.bivouacLayerVisible';
 const FILTER_KEY = 'traceo.placesFilter';
 const LAYER_DELAY_MS = 300;
 const PLACE_ZOOM = 15;
-// Regroupement des marqueurs proches (demande de Gregory, 17/12/2026, même principe que les icônes
-// des randonnées) : une icône avec leur nombre, écartée en éventail au toucher. À partir de ce zoom,
-// plus de regroupement, pour toucher chaque marqueur directement (en édition notamment : un bivouac
-// touché s'ajoute à la trace) (validé par Gregory, 17/12/2026).
-const CLUSTER_OFF_ZOOM = 15;
+// Regroupement des marqueurs proches, avec les icônes des randonnées : marker-groups.js
+// (demandes de Gregory, 17/12/2026).
 
 const svg = (body, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false">${body}</svg>`;
 const stroke = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
@@ -76,30 +74,18 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // onShowPanel() : montre la vue « Mes bivouacs » dans le panneau (et l'ouvre).
 // onPlacing(on) : début / fin du choix d'une position sur la carte (sur téléphone, le tiroir se
 // referme pour libérer la carte). onBivouacChanged({ type: 'moved' | 'deleted' | 'renamed', ... }) :
-// pour la randonnée ouverte.
-export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged }) {
+// pour la randonnée ouverte. markerGroup : groupe d'icônes commun (marker-groups.js).
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged }) {
   const { map } = mapView;
-  // Marqueurs regroupés ; la fiche ouverte a le sien à part (glissable, jamais regroupé). Sans le
-  // plugin (non chargé), les marqueurs restent séparés.
-  const clustered = (L.markerClusterGroup
-    ? L.markerClusterGroup({
-      zoomToBoundsOnClick: false, // toucher un groupe l'écarte, sans zoomer
-      showCoverageOnHover: false,
-      spiderfyOnMaxZoom: false,
-      disableClusteringAtZoom: CLUSTER_OFF_ZOOM,
-      maxClusterRadius: 40,
-      spiderLegPolylineOptions: { weight: 2, color: '#111111', opacity: 0.5 },
-      spiderfyDistanceMultiplier: isCoarsePointer() ? 1.8 : 1.4,
-      iconCreateFunction: (cluster) => {
-        const size = isCoarsePointer() ? 38 : 32;
-        return L.divIcon({ className: 'place-marker place-marker--group', html: `<span>${cluster.getChildCount()}</span>`, iconSize: [size, size] });
-      },
-    })
-    : L.layerGroup()).addTo(map);
-  clustered.on?.('clusterclick', (e) => {
-    if (placing) return;
-    e.layer.spiderfy();
-  });
+  // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
+  // a le sien à part (glissable, jamais regroupé).
+  let groupedMarkers = [];
+  const clustered = {
+    clearLayers() {
+      replaceMarkers(markerGroup, groupedMarkers, []);
+      groupedMarkers = [];
+    },
+  };
   const single = L.layerGroup().addTo(map);
   const layer = { clearLayers() { clustered.clearLayers(); single.clearLayers(); } };
   let visible = readStored(VISIBLE_KEY, readStored(OLD_VISIBLE_KEY, 'true')) !== 'false';
@@ -191,7 +177,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
       });
       // Fiche ouverte : son marqueur se glisse aussi (en plus du bouton « déplacer », choix de Gregory, 15/12/2026).
       const marker = L.marker([item.lat, item.lon], {
-        icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
+        group: 'place', icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
         draggable: selected && !placing,
       });
       if (selected) {
@@ -210,8 +196,8 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
       if (selected) marker.addTo(single);
       else grouped.push(marker);
     }
-    if (clustered.addLayers) clustered.addLayers(grouped);
-    else grouped.forEach((m) => m.addTo(clustered));
+    replaceMarkers(markerGroup, [], grouped);
+    groupedMarkers = grouped;
   }
 
   map.on('moveend', scheduleLayer);
