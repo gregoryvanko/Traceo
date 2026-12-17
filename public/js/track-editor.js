@@ -102,7 +102,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   let menu = null;
   let menuWasOpen = false;
 
-  let hike = null; // { id, title }
+  let hike = null; // { id, title, owner }
   let history = null;
   let editing = false;
   let defaultMode = readDefaultMode();
@@ -274,8 +274,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   // Décision de Gregory (15/12/2026) : en édition, toucher un de mes bivouacs l'ajoute directement à
   // la fin de la trace. Hors édition (ou pour un POI), la couche ouvre sa fiche.
+  // L'administrateur voit aussi les bivouacs des autres (décision de Gregory, 17/12/2026) : seul un
+  // bivouac du propriétaire de la randonnée s'ajoute ; celui d'un autre ouvre sa fiche.
   places?.setInterceptor((item) => {
     if (!editing || !history || item.kind !== 'bivouac') return false;
+    if (item.owner && hike?.owner && item.owner !== hike.owner) return false;
     if (!bivouacInfo.has(item.id)) bivouacInfo.set(item.id, { name: item.name, canMove: true, otherHikes: 0 });
     commit(Track.addPoint(current(), { lat: item.lat, lon: item.lon, stop: 'bivouac', bivouac: item.id }, defaultMode));
     return true;
@@ -809,7 +812,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
     async open(fullHike, { fit: fitMap = true } = {}) {
       if (hike) await close({ silent: true });
-      hike = { id: fullHike.id, title: fullHike.title };
+      hike = { id: fullHike.id, title: fullHike.title, owner: fullHike.owner };
       storeBivouacs(fullHike.bivouacs);
       bivouacSignature = JSON.stringify((fullHike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
       // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.

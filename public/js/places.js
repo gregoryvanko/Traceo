@@ -2,7 +2,8 @@
 //
 // Décisions de Gregory (15/12/2026) :
 //   - bivouacs et POI (eau, point de vue, danger) sont indépendants des randonnées et privés en
-//     phase A : chacun ne voit que les siens (A-53) ;
+//     phase A : chacun ne voit que les siens (A-53) ; sur la carte, l'administrateur voit ceux de
+//     tous, comme les traces (décision de Gregory, 17/12/2026), sa liste ne montrant que les siens ;
 //   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition) ; une
 //     entrée du menu hamburger les montre ou les cache (choix gardé dans le navigateur) ;
 //   - « Mes bivouacs » est une liste dans le panneau (tiroir sur téléphone), filtrable par type ;

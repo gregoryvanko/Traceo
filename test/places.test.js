@@ -268,3 +268,29 @@ test('altitude corrigée à la main, puis recalculée par BRouter au déplacemen
     assert.equal((res.body.bivouac ?? res.body.poi).elevation, 1460, 'un déplacement recalcule l\'altitude (BRouter)');
   }
 });
+
+// Demande de Gregory (17/12/2026) : sur la carte, l'administrateur voit les bivouacs et POI de tous,
+// comme les traces ; un autre utilisateur ne voit que les siens ; la liste reste « les miens ».
+test('carte : l\'administrateur voit les bivouacs et POI de tous dans la zone visible', { skip }, async () => {
+  const alice = await signup('alice-carte');
+  const bob = await signup('bob-carte');
+  const admin = await adminToken();
+  await call('POST', '/bivouacs', { token: alice, body: { lat: 45, lon: 6, name: 'Bivouac Alice' } });
+  await call('POST', '/pois', { token: alice, body: { type: 'water', lat: 45.01, lon: 6, name: 'Source Alice' } });
+  await call('POST', '/bivouacs', { token: admin, body: { lat: 45.02, lon: 6, name: 'Bivouac Admin' } });
+  await call('POST', '/bivouacs', { token: alice, body: { lat: 47, lon: 6, name: 'Hors zone' } });
+  const bbox = 'bbox=5.9,44.9,6.1,45.1';
+
+  const names = (res, key) => res.body[key].map((x) => x.name).sort();
+  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: admin }), 'bivouacs'), ['Bivouac Admin', 'Bivouac Alice']);
+  assert.deepEqual(names(await call('GET', `/pois?${bbox}`, { token: admin }), 'pois'), ['Source Alice']);
+  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: alice }), 'bivouacs'), ['Bivouac Alice']);
+  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: bob }), 'bivouacs'), []);
+  assert.deepEqual(names(await call('GET', `/pois?${bbox}`, { token: bob }), 'pois'), []);
+  // Propriétaire renvoyé, pour que l'éditeur n'ajoute pas le bivouac d'un autre à la trace.
+  const aliceBiv = (await call('GET', `/bivouacs?${bbox}`, { token: admin })).body.bivouacs.find((b) => b.name === 'Bivouac Alice');
+  assert.ok(aliceBiv.owner);
+  // Liste « Mes bivouacs » (sans bbox) : les siens seulement, admin compris.
+  assert.deepEqual(names(await call('GET', '/bivouacs', { token: admin }), 'bivouacs'), ['Bivouac Admin']);
+  assert.deepEqual(names(await call('GET', '/pois', { token: admin }), 'pois'), []);
+});
