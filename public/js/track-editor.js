@@ -81,7 +81,7 @@ const toPoint = (latlng) => {
 // getLanguage() : langue active (format des nombres du profil).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -238,11 +238,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     const stage = index === null ? null : stageList[index];
     renderStages();
     const line = drawStageHighlight(stage);
-    if (line) {
-      const bar = $('track-toolbar').offsetHeight;
-      map.fitBounds(line.getBounds(), { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + bar], maxZoom: 15 });
-    }
+    // D'abord (téléphone : le tiroir se referme), pour cadrer l'étape dans ce qui reste visible.
     onFocusStage?.(index);
+    if (line) map.fitBounds(line.getBounds(), fitOptions());
   }
 
   // A-43 : nom et note de l'étape (annulables) ; nom du bivouac enregistré à part (PATCH), car un
@@ -763,11 +761,17 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   // ---- Ouvrir / fermer ----------------------------------------------------------------------
 
+  // La barre (et le profil qu'elle contient) couvre le bas de la carte, le panneau flottant sa
+  // gauche (ordinateur, iPad) ou son bas (tiroir du téléphone) : la trace se place dans le reste.
+  function fitOptions() {
+    const bar = $('track-toolbar').offsetHeight;
+    const { left, bottom } = covered();
+    return { paddingTopLeft: [40 + left, 40], paddingBottomRight: [40, 40 + Math.max(bar, bottom)], maxZoom: 15 };
+  }
+
   function fit() {
     const bounds = trackLayer.getBounds();
-    // La barre (et le profil qu'elle contient) couvre le bas de la carte : la trace se place au-dessus.
-    const bar = $('track-toolbar').offsetHeight;
-    if (bounds.isValid()) map.fitBounds(bounds, { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + bar], maxZoom: 15 });
+    if (bounds.isValid()) map.fitBounds(bounds, fitOptions());
   }
 
   // Ferme la randonnée ouverte, après avoir enregistré ce qui restait à enregistrer.
@@ -838,6 +842,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       if (snapped) scheduleSave();
     },
     close,
+    // Recadre la trace ouverte dans la partie visible de la carte (panneau des étapes ouvert).
+    fit() {
+      if (hike) fit();
+    },
     // Le titre a changé (renommer depuis la liste).
     rename(id, title) {
       if (hike?.id === id) {
