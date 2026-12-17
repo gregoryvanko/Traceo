@@ -2,8 +2,8 @@
 //   - pseudo et e-mail (jamais affichés ailleurs) ;
 //   - « Exporter mes données » : archive ZIP (GET /api/account/export) ;
 //   - « Supprimer mon compte » (pas pour l'administrateur, défini dans le .env) : second dialogue
-//     qui dit ce qui sera effacé (GET /api/account/footprint) et redemande le mot de passe
-//     (POST /api/account/delete). Après la suppression, retour à la landing page.
+//     qui dit ce qui sera effacé (GET /api/account/footprint) et demande de retaper son pseudo
+//     (POST /api/account/delete, décision de Gregory, 17/12/2026). Après la suppression, retour à la landing page.
 
 import { api, apiDownload, saveBlob } from './api.js';
 
@@ -78,6 +78,7 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onDelete
     $('account-delete-detail').textContent = t('account.delete.detail', { hikes: f.hikes, bivouacs: f.bivouacs, pois: f.pois });
     $('account-delete-extra').textContent = f.otherHikes ? t('account.delete.shared', { count: f.otherHikes }) : '';
     $('account-delete-extra').hidden = !f.otherHikes;
+    $('account-delete-login-label').textContent = t('account.delete.login', { login: getUser()?.login ?? '' });
     deleteForm.reset();
     deleteError.hidden = true;
     dialog.close(); // un seul dialogue à la fois
@@ -87,14 +88,15 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onDelete
   deleteDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => deleteDialog.close());
   deleteForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const password = deleteForm.elements.password.value;
-    if (!password) {
-      showError(deleteError, 'WRONG_PASSWORD');
+    const login = deleteForm.elements.login.value.trim();
+    if (login.toLowerCase() !== (getUser()?.login ?? '').toLowerCase()) {
+      showError(deleteError, 'LOGIN_MISMATCH');
+      deleteForm.elements.login.select();
       return;
     }
     const button = deleteForm.querySelector('button[type="submit"]');
     button.disabled = true;
-    const res = await api('POST', '/account/delete', { password });
+    const res = await api('POST', '/account/delete', { login });
     button.disabled = false;
     if (res.status === 401) {
       deleteDialog.close();
@@ -104,7 +106,7 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onDelete
     }
     if (!res.ok) {
       showError(deleteError, res.code);
-      deleteForm.elements.password.select();
+      deleteForm.elements.login.select();
       return;
     }
     deleteForm.reset();

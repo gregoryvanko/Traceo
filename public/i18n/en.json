@@ -345,8 +345,8 @@
   "account.delete.detail": "Also deleted: {hikes} hike(s), {bivouacs} bivouac(s), {pois} POI(s), their photos and your activity log. This cannot be undone.",
   "account.delete.shared": "{count} hike(s) of other users use one of your bivouacs: its point there will become a stage end without a bivouac.",
   "account.delete.exportFirst": "Remember to export your data first: nothing can be recovered.",
-  "account.delete.password": "Your password, to confirm",
+  "account.delete.login": "To confirm, type your username: {login}",
   "account.adminNote": "The administrator account cannot be deleted: it is defined in the server's .env file.",
   "account.deleted": "Your account and your data have been deleted.",
-  "error.WRONG_PASSWORD": "Wrong password."
+  "error.LOGIN_MISMATCH": "The username does not match your account."
 }

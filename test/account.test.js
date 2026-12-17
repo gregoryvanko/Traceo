@@ -142,7 +142,7 @@ async function fill(token) {
 
 test('les routes /account exigent une connexion', { skip }, async () => {
   for (const [method, path] of [['GET', '/account/export'], ['GET', '/account/footprint'], ['POST', '/account/delete']]) {
-    assert.equal((await call(method, path, { body: method === 'POST' ? { password: 'x' } : undefined })).status, 401, `${method} ${path}`);
+    assert.equal((await call(method, path, { body: method === 'POST' ? { login: 'x' } : undefined })).status, 401, `${method} ${path}`);
   }
 });
 
@@ -237,7 +237,7 @@ test('footprint : ce que la suppression effacerait', { skip }, async () => {
   assert.deepEqual(res.body, { hikes: 2, bivouacs: 1, pois: 1, otherHikes: 0 });
 });
 
-test('suppression : mot de passe exigé, puis plus rien du compte en base', { skip }, async () => {
+test('suppression : pseudo exigé, puis plus rien du compte en base', { skip }, async () => {
   const anna = await signup('anna');
   const other = await call('POST', '/auth/login', { body: { login: 'anna', password: PASSWORD } }); // 2e appareil
   const bruno = await signup('bruno');
@@ -246,12 +246,13 @@ test('suppression : mot de passe exigé, puis plus rien du compte en base', { sk
 
   const missing = await call('POST', '/account/delete', { token: anna.token, body: {} });
   assert.equal(missing.status, 400);
-  assert.equal(missing.body.error.code, 'WRONG_PASSWORD');
-  const wrong = await call('POST', '/account/delete', { token: anna.token, body: { password: 'pas-le-bon' } });
-  assert.equal(wrong.body.error.code, 'WRONG_PASSWORD');
+  assert.equal(missing.body.error.code, 'LOGIN_MISMATCH');
+  const wrong = await call('POST', '/account/delete', { token: anna.token, body: { login: 'bruno' } });
+  assert.equal(wrong.body.error.code, 'LOGIN_MISMATCH');
   assert.equal(await Hike.countDocuments({ owner: anna.id }), 2);
 
-  const res = await call('POST', '/account/delete', { token: anna.token, body: { password: PASSWORD } });
+  // Majuscules et espaces autour ignorés (pseudo unique sans tenir compte de la casse, T-15).
+  const res = await call('POST', '/account/delete', { token: anna.token, body: { login: ' Anna ' } });
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.deleted, { hikes: 2, bivouacs: 1, pois: 1, photos: 2, detachedHikes: 0 });
   await settle();
@@ -282,20 +283,9 @@ test('suppression : mot de passe exigé, puis plus rien du compte en base', { sk
   assert.equal(await Hike.countDocuments({ owner: bruno.id }), 1);
 });
 
-test('suppression : 5 mots de passe faux bloquent 15 minutes', { skip }, async () => {
-  const anna = await signup('anna');
-  for (let i = 0; i < 5; i += 1) {
-    assert.equal((await call('POST', '/account/delete', { token: anna.token, body: { password: 'faux' } })).status, 400);
-  }
-  const locked = await call('POST', '/account/delete', { token: anna.token, body: { password: PASSWORD } });
-  assert.equal(locked.status, 429);
-  assert.equal(locked.body.error.code, 'ACCOUNT_LOCKED');
-  assert.equal(await User.countDocuments({ loginLower: 'anna' }), 1);
-});
-
 test('suppression : le compte administrateur est refusé', { skip }, async () => {
   const admin = await adminToken();
-  const res = await call('POST', '/account/delete', { token: admin, body: { password: ADMIN.password } });
+  const res = await call('POST', '/account/delete', { token: admin, body: { login: ADMIN.login } });
   assert.equal(res.status, 400);
   assert.equal(res.body.error.code, 'CANNOT_DELETE_ADMIN');
   assert.equal(await User.countDocuments({ role: 'admin' }), 1);
@@ -310,7 +300,7 @@ test('suppression : un bivouac utilisé par la copie de l\'admin y devient une f
   const fp = await call('GET', '/account/footprint', { token: anna.token });
   assert.equal(fp.body.otherHikes, 1);
 
-  const res = await call('POST', '/account/delete', { token: anna.token, body: { password: PASSWORD } });
+  const res = await call('POST', '/account/delete', { token: anna.token, body: { login: 'anna' } });
   assert.equal(res.body.deleted.detachedHikes, 1);
   const kept = await Hike.findById(copy.body.hike.id);
   assert.equal(kept.waypoints[1].stop, 'end');

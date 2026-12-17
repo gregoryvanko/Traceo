@@ -737,8 +737,8 @@
       <p id="account-delete-extra" hidden></p>
       <p data-i18n="account.delete.exportFirst">Pensez à exporter vos données avant : rien ne pourra être récupéré.</p>
       <label class="field">
-        <span data-i18n="account.delete.password">Votre mot de passe, pour confirmer</span>
-        <input name="password" type="password" autocomplete="current-password" required autofocus>
+        <span id="account-delete-login-label"></span>
+        <input name="login" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus>
       </label>
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>

@@ -5,20 +5,16 @@
 //                                    donnees.json, journal.json, gpx/, photos/
 //   GET  /api/account/footprint      ce que la suppression effacerait { hikes, bivouacs, pois,
 //                                    otherHikes } (même calcul que pour l'admin, ADM-04)
-//   POST /api/account/delete { password }  supprime son compte, avec les règles de l'admin (ADM-08,
+//   POST /api/account/delete { login }  supprime son compte, avec les règles de l'admin (ADM-08,
 //                                    server/services/account-deletion.js) → 200 { deleted }.
-//                                    Le mot de passe est redemandé (choix de Claude, à valider) : un
-//                                    jeton volé ou un appareil laissé ouvert ne suffit pas. Un mot de
-//                                    passe faux compte comme un échec de connexion (T-15 : 5 échecs
-//                                    → 15 minutes de blocage).
-// Erreurs : 400 WRONG_PASSWORD, CANNOT_DELETE_ADMIN ; 429 ACCOUNT_LOCKED.
+//                                    Confirmation : retaper son pseudo, sans tenir compte des
+//                                    majuscules (décision de Gregory, 17/12/2026), vérifié par le
+//                                    serveur pour que tout client (future app iOS) suive la même règle.
+// Erreurs : 400 LOGIN_MISMATCH, CANNOT_DELETE_ADMIN.
 
 import { Router } from 'express';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
-import { verifyPassword } from '../auth/passwords.js';
-import { LOCK_MINUTES, MAX_FAILED_LOGINS } from '../auth/rules.js';
-import { User } from '../models/user.js';
 import { accountFootprint, deleteAccount, AccountDeletionError } from '../services/account-deletion.js';
 import { buildAccountExport } from '../services/account-export.js';
 import { createZip } from '../services/zip.js';
@@ -46,24 +42,9 @@ export function accountRouter({ logger }) {
     if (user.role === 'admin') {
       throw new ApiError(400, 'CANNOT_DELETE_ADMIN', 'Le compte administrateur ne peut pas être supprimé');
     }
-    const password = req.body?.password;
-
-    const now = new Date();
-    if (user.lockedUntil && user.lockedUntil > now) {
-      res.set('Retry-After', String(Math.ceil((user.lockedUntil - now) / 1000)));
-      throw new ApiError(429, 'ACCOUNT_LOCKED', `Trop d'échecs : réessayez dans ${LOCK_MINUTES} minutes au plus`);
-    }
-    if (!(await verifyPassword(password, user.passwordHash))) {
-      const updated = await User.findOneAndUpdate({ _id: user._id }, { $inc: { failedLogins: 1 } }, { returnDocument: 'after' });
-      if (updated && updated.failedLogins >= MAX_FAILED_LOGINS) {
-        await User.updateOne(
-          { _id: user._id },
-          { $set: { failedLogins: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) } },
-        );
-        logger.activity(ACTIVITIES.LOCKED, { req });
-      }
-      logger.activity(ACTIVITIES.LOGIN_FAILED, { req, details: { reason: 'wrong_password', during: 'account_delete' } });
-      throw new ApiError(400, 'WRONG_PASSWORD', 'Mot de passe incorrect');
+    const login = req.body?.login;
+    if (typeof login !== 'string' || login.trim().toLowerCase() !== user.loginLower) {
+      throw new ApiError(400, 'LOGIN_MISMATCH', 'Le pseudo saisi ne correspond pas à votre compte');
     }
 
     try {

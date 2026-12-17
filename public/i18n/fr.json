@@ -345,8 +345,8 @@
   "account.delete.detail": "Seront aussi supprimés : {hikes} randonnée(s), {bivouacs} bivouac(s), {pois} POI, leurs photos et votre journal. C'est définitif.",
   "account.delete.shared": "{count} randonnée(s) d'autres utilisateurs utilisent un de vos bivouacs : son point y deviendra une fin d'étape sans bivouac.",
   "account.delete.exportFirst": "Pensez à exporter vos données avant : rien ne pourra être récupéré.",
-  "account.delete.password": "Votre mot de passe, pour confirmer",
+  "account.delete.login": "Pour confirmer, tapez votre pseudo : {login}",
   "account.adminNote": "Le compte administrateur ne peut pas être supprimé : il est défini dans le fichier .env du serveur.",
   "account.deleted": "Votre compte et vos données ont été supprimés.",
-  "error.WRONG_PASSWORD": "Mot de passe incorrect."
+  "error.LOGIN_MISMATCH": "Le pseudo ne correspond pas à votre compte."
 }
