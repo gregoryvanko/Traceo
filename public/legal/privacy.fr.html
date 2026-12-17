@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Politique de confidentialité · Traceo</title>
+  <!-- Lot 13 : projet de texte rédigé d'après docs/cgu.md et docs/confidentialite.md, à relire par Gregory. Toute modification du texte change sa version dans server/legal.js. -->
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="stylesheet" href="/css/traceo.css">
+  <script type="module" src="/legal/legal.js"></script>
+</head>
+<body data-doc="privacy" class="legal-body">
+  <header class="app-header">
+    <a href="/" class="legal-home" data-legal="back" aria-label="Retour à Traceo" title="Retour à Traceo">
+      <img class="app-logo" src="/favicon.svg" width="36" height="36" alt="Traceo">
+    </a>
+    <a class="lang-toggle legal-lang" href="/legal/privacy.en.html" hreflang="en" lang="en" aria-label="Read in English" title="Read in English">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
+      <span class="lang-toggle__code" aria-hidden="true">EN</span>
+    </a>
+  </header>
+  <main class="page legal-page">
+    <p class="legal-draft" role="note">Projet de texte, en attente de relecture.</p>
+    <h1>Politique de confidentialité</h1>
+    <p class="hint">Version du <span data-legal="version"></span></p>
+
+    <p>Cette politique décrit les données personnelles que Traceo traite, pourquoi, combien de temps, et vos droits. Elle complète les <a href="/legal/terms.fr.html">conditions générales d'utilisation</a>.</p>
+
+    <h2>1. Responsable du traitement</h2>
+    <p>Gregory, éditeur de Traceo. Contact : <span data-legal="contact">l'adresse indiquée sur cette page</span>.</p>
+
+    <h2>2. Données collectées et pourquoi</h2>
+    <ul>
+      <li><strong>Compte</strong> : pseudo (public), adresse e-mail (obligatoire, vérifiée, jamais affichée, sert à la réinitialisation du mot de passe), mot de passe (enregistré uniquement sous forme hachée), date et version des CGU acceptées. Base : l'exécution du service que vous demandez.</li>
+      <li><strong>Vos contenus</strong> : randonnées, étapes, bivouacs, points d'intérêt, photos. Base : l'exécution du service.</li>
+      <li><strong>Journal technique</strong> : chaque appel au serveur (adresse, méthode, résultat, durée, date), avec votre <strong>adresse IP</strong> et votre <strong>navigateur</strong> (User-Agent) ; vos activités (connexion, création, modification, suppression, import, export…) ; les erreurs du serveur. Le contenu des requêtes, les mots de passe et les jetons ne sont jamais enregistrés. Base : l'intérêt légitime de faire fonctionner et de sécuriser le service.</li>
+      <li><strong>Dans votre navigateur</strong> : votre jeton de connexion, votre langue et quelques réglages d'affichage (dernière vue de la carte, fond choisi) sont gardés dans le stockage local du navigateur. Traceo n'utilise ni cookie publicitaire ni outil de mesure d'audience.</li>
+    </ul>
+
+    <h2>3. Photos et localisation</h2>
+    <p>Toutes les métadonnées des photos sont retirées à l'envoi, localisation GPS comprise. Aucune position n'est conservée dans les photos.</p>
+
+    <h2>4. Qui voit vos données</h2>
+    <ul>
+      <li>Un contenu privé n'est visible par aucun autre utilisateur. L'<strong>administrateur</strong> de Traceo peut le consulter, ainsi que le journal technique.</li>
+      <li>Les contenus publics (quand la publication sera disponible) sont visibles par tout le monde, visiteurs sans compte compris, avec votre pseudo.</li>
+      <li>Vos données ne sont ni vendues ni cédées.</li>
+    </ul>
+
+    <h2>5. Services tiers</h2>
+    <ul>
+      <li><strong>Recherche de lieux</strong> : le texte que vous cherchez et le centre de la carte sont envoyés à OpenRouteService (HeiGIT, Allemagne) par le serveur de Traceo, jamais directement par votre navigateur.</li>
+      <li><strong>E-mails</strong> (vérification de l'adresse, réinitialisation du mot de passe) : envoyés par un service d'envoi configuré par l'éditeur.</li>
+      <li><strong>Fonds de carte</strong> : votre navigateur charge les images de la carte directement chez leurs fournisseurs (OpenStreetMap, OpenTopoMap, Esri), qui reçoivent donc votre adresse IP et la zone affichée.</li>
+      <li><strong>Routage, base de données</strong> : hébergés sur le serveur de l'éditeur.</li>
+    </ul>
+
+    <h2>6. Durées de conservation</h2>
+    <ul>
+      <li>Compte et contenus : jusqu'à la suppression du compte.</li>
+      <li>Journal technique : 90 jours, puis effacé automatiquement ; effacé immédiatement à la suppression du compte concerné (la suppression elle-même reste journalisée, sans donnée personnelle).</li>
+      <li>Jeton de connexion : expire après 30 jours sans utilisation.</li>
+      <li>Lien de réinitialisation du mot de passe : 1 heure, utilisable une seule fois.</li>
+    </ul>
+
+    <h2>7. Suppression du compte</h2>
+    <p>Que la suppression vienne de vous ou de l'administrateur, sont effacés : pseudo, e-mail, mot de passe, jetons, contenus privés (avec leurs photos), avis et journal. Les contenus publiés sont conservés sous le libellé « Utilisateur supprimé ». Les copies faites par d'autres utilisateurs leur appartiennent.</p>
+
+    <h2>8. Vos droits</h2>
+    <p>Vous pouvez à tout moment exporter vos données (archive ZIP) et supprimer votre compte depuis « Mon compte ». Vous disposez aussi des autres droits prévus par le RGPD (rectification, limitation, opposition, et réclamation auprès de l'autorité de protection des données de votre pays). Pour les exercer, écrivez à <span data-legal="contact">l'adresse indiquée sur cette page</span>.</p>
+
+    <h2>9. Modification de cette politique</h2>
+    <p>Cette politique peut évoluer. Vous en êtes informé dans l'application ; aucune nouvelle acceptation n'est demandée. La date de la version en vigueur figure en haut de cette page.</p>
+
+    <p class="legal-back"><a href="/" data-legal="back">Retour à Traceo</a></p>
+  </main>
+</body>
+</html>

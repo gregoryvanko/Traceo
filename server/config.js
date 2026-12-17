@@ -8,7 +8,8 @@ import { existsSync } from 'node:fs';
 // required : le serveur refuse de démarrer si elle manque.
 // Les variables optionnelles du lot 0 deviennent obligatoires dans le lot qui les utilise
 // (ORS_API_KEY depuis le lot 3, BROUTER_URL depuis le lot 5). SMTP_HOST et MAIL_FROM le sont depuis le lot 2
-// (SMTP_USER et SMTP_PASSWORD restent facultatifs : un relais local n'en demande pas).
+// (SMTP_USER et SMTP_PASSWORD restent facultatifs : un relais local n'en demande pas). CONTACT_EMAIL l'est
+// depuis le lot 13.
 const SCHEMA = {
   PORT: { type: 'port', default: 3000 },
   APP_URL: { type: 'url', required: true },
@@ -30,6 +31,9 @@ const SCHEMA = {
   SMTP_USER: { type: 'string' },
   SMTP_PASSWORD: { type: 'string', secret: true },
   MAIL_FROM: { type: 'string', required: true },
+  // Adresse de contact de l'éditeur, affichée dans les CGU et la politique de confidentialité
+  // (lot 13). Pas dans le code : le dépôt et l'image Docker sont publics.
+  CONTACT_EMAIL: { type: 'email', required: true },
   // Proxys inverses dont Express croit l'en-tête X-Forwarded-For (adresse IP réelle du client).
   // Par défaut : réseaux privés et local (proxy dans le même hôte ou réseau Docker).
   TRUST_PROXY: { type: 'trustProxy', default: Object.freeze(['loopback', 'linklocal', 'uniquelocal']) },
@@ -65,6 +69,12 @@ function parseValue(name, raw, rule) {
     case 'enum': {
       if (!rule.values.includes(raw)) {
         return { error: `${name} doit valoir ${rule.values.join(' ou ')}` };
+      }
+      return { value: raw };
+    }
+    case 'email': {
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(raw)) {
+        return { error: `${name} doit être une adresse e-mail (nom@domaine)` };
       }
       return { value: raw };
     }
@@ -161,6 +171,7 @@ export function buildConfig(env = process.env) {
     tokenTtlDays: values.TOKEN_TTL_DAYS,
     logRetentionDays: values.LOG_RETENTION_DAYS,
     maxPhotos: values.MAX_PHOTOS,
+    contactEmail: values.CONTACT_EMAIL,
     trustProxy: values.TRUST_PROXY,
     smtp: Object.freeze({
       host: values.SMTP_HOST,

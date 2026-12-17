@@ -133,7 +133,61 @@ a:hover { color: var(--color-blue-dark); }
 .button:disabled { opacity: 0.6; cursor: wait; }
 
 .lead { font-size: 1.1rem; }
-.feature-list { margin: 0 0 var(--space-4); padding-left: 1.2rem; color: var(--color-grey); }
+
+/* ---- Lot 13 : landing page (LP-01 à LP-05, LP-30 à LP-32) ---- */
+/* Plus large que les autres pages : présentation et connexion côte à côte sur ordinateur et iPad paysage. */
+.page:has(> .landing:not([hidden])) { max-width: 64rem; }
+.landing__hero { display: grid; gap: var(--space-4); align-items: start; margin-bottom: var(--space-5); }
+.landing__intro h1 { font-size: 1.9rem; }
+.landing__art { display: block; width: 100%; height: auto; max-width: 30rem; margin-top: var(--space-3); }
+.landing__auth .auth-card { max-width: none; }
+.landing__features {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.feature h2 { font-size: 1.05rem; margin: var(--space-2) 0 var(--space-1); }
+.feature p { margin: 0; color: var(--color-grey); }
+.feature__icon { display: block; color: var(--color-blue); }
+.landing__note {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-black);
+  background: var(--color-blue-light);
+}
+.landing__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+.landing__footer a { color: var(--color-grey); }
+@media (min-width: 52rem) {
+  .landing__hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-5); }
+  .landing__intro h1 { font-size: 2.2rem; }
+}
+@media (max-width: 30rem) {
+  .landing__intro h1 { font-size: 1.6rem; }
+}
+
+/* ---- Lot 13 : pages juridiques (CGU, confidentialité) ---- */
+.legal-home { display: block; border-radius: 0.5rem; }
+.legal-lang { display: inline-flex; align-items: center; padding: 0 var(--space-2); text-decoration: none; }
+.legal-page h2 { margin-top: var(--space-4); }
+.legal-page ul { padding-left: 1.2rem; }
+.legal-page li { margin-bottom: var(--space-2); }
+.legal-draft {
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-grey);
+  border-radius: var(--radius);
+  color: var(--color-grey);
+  font-size: 0.9rem;
+}
+.legal-back { margin-top: var(--space-5); }
 
 .auth-card { max-width: 28rem; }
 .tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
@@ -452,6 +506,9 @@ body.map-maximized .app-view .map-area { left: 0; }
 .admin-badge[hidden] { display: none; }
 .app-menu__list .lang-switch { justify-content: flex-start; }
 .app-menu__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+/* Lot 13 : liens vers les textes juridiques, discrets, en bas du menu (CGU-01, PC-01). */
+.app-menu__legal { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: 0.8rem; }
+.app-menu__legal a { color: var(--color-grey); }
 
 /* ---- Lot 4 : « Mes randonnées » ---- */
 .field textarea {

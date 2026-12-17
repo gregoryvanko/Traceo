@@ -1,4 +1,7 @@
-// Version des CGU en vigueur, enregistrée avec la date d'acceptation à l'inscription.
-// À changer à chaque nouvelle version des CGU (textes définitifs au lot 13).
-// Version « brouillon » validée par Gregory (13/12/2026) tant que les CGU ne sont pas rédigées.
-export const CGU_VERSION = '2026-12-13-brouillon';
+// Versions des textes juridiques en vigueur (lot 13) : CGU et politique de confidentialité.
+// Une version est la date de publication du texte (AAAA-MM-JJ). À changer à chaque modification du
+// texte correspondant dans public/legal/ : les utilisateurs en sont alors simplement informés, sans
+// nouvelle acceptation (CGU-04, PC-03).
+// La version des CGU est enregistrée avec la date d'acceptation à l'inscription (CGU-03).
+export const CGU_VERSION = '2026-12-17';
+export const PRIVACY_VERSION = '2026-12-17';

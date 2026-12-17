@@ -108,6 +108,7 @@ async function main() {
     geocoder: createGeocoder({ apiKey: config.orsApiKey, endpoint: config.geocodingEndpoint }),
     router: createRouter({ url: config.brouterUrl }),
     maxPhotos: config.maxPhotos,
+    contactEmail: config.contactEmail,
   });
   const server = app.listen(config.port, () => {
     logger.activity(ACTIVITIES.SERVER_START);

@@ -83,7 +83,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 
 ## 7. Exigences transverses
 
-- **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop).
+- **T-01 PWA** : l'application est installable sur l'écran d'accueil (iPhone, iPad, desktop). Lot 13 : manifeste + service worker minimal, sans contenu hors ligne ; pas de bouton « Installer » dans l'interface (menu du navigateur, « Sur l'écran d'accueil » dans Safari). Sur iPhone et iPad, l'application installée a en principe son propre stockage, séparé de Safari : il faut sans doute s'y connecter une fois.
 - **T-02 Responsive** : mises en page téléphone (portrait prioritaire), tablette, desktop. Sur téléphone, la carte occupe l'écran et les panneaux s'ouvrent en tiroir.
 - **T-14 Édition tactile** : toutes les fonctions d'édition (trace, étapes, bivouacs, POI) sont utilisables sur iPad et iPhone, au doigt. Aucune action ne dépend du survol ou du clic droit. Détails dans [construction-trace.md](construction-trace.md).
 - **T-04 Langues** : interface en **français et en anglais**. Le **français est la langue par défaut** ; l'utilisateur peut passer en anglais. Les textes saisis par les utilisateurs (titres, descriptions, avis) ne sont pas traduits (décisions de Gregory, 12/12/2026). Le choix de langue est **mémorisé dans le navigateur** seulement, pas dans le compte (décision de Gregory, 13/12/2026). Le choix se fait par **un seul bouton** : icône globe + code de la langue active (« FR »), un toucher passe à l'autre langue (décision de Gregory, 14/12/2026).

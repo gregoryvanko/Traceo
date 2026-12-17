@@ -13,6 +13,7 @@ import { bivouacsRouter } from './routes/bivouacs.js';
 import { poisRouter } from './routes/pois.js';
 import { adminRouter } from './routes/admin.js';
 import { accountRouter } from './routes/account.js';
+import { legalRouter } from './routes/legal.js';
 import { createElevation } from './services/elevation.js';
 import { accessControl, authenticate, requireAdmin } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
@@ -44,7 +45,8 @@ const VENDOR = Object.freeze({
 // geocoder : recherche de lieux (lot 3, server/services/geocoding.js), réservée aux connectés.
 // elevationSettings : paramètres BRouter pour l'altitude des bivouacs (tests ; défaut : en base).
 // maxPhotos : nombre maximal de photos d'un bivouac ou d'un POI (MAX_PHOTOS, lot 9).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3 } = {}) {
+// contactEmail : adresse de contact de l'éditeur, affichée par les pages juridiques (CONTACT_EMAIL, lot 13).
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, contactEmail = null } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -76,6 +78,8 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     // Administration (lot 11) : réservée à l'administrateur, contrôlé côté serveur.
     api.use('/admin', requireAdmin, adminRouter({ logger }));
   }
+  // Pages juridiques (lot 13) : API publique, avec ou sans jeton.
+  api.use('/legal', legalRouter({ contactEmail }));
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   if (router) api.use('/route', routeRouter({ router, logger }));
   // routes(api) : routes supplémentaires (tests).

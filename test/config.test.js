@@ -8,6 +8,7 @@ const VALID_ENV = {
   ADMIN_LOGIN: 'admin',
   SMTP_HOST: 'localhost',
   MAIL_FROM: 'Traceo <traceo@example.com>',
+  CONTACT_EMAIL: 'contact@example.com',
   ADMIN_PASSWORD: 'motdepasse-solide',
   ORS_API_KEY: 'cle-ors',
   BROUTER_URL: 'http://localhost:17777/',
@@ -52,7 +53,7 @@ test('les valeurs fournies sont converties dans le bon type', () => {
 
 test('refuse de démarrer si une variable obligatoire manque, et les liste toutes', () => {
   const problems = problemsOf({});
-  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD', 'SMTP_HOST', 'MAIL_FROM', 'ORS_API_KEY', 'BROUTER_URL']) {
+  for (const name of ['APP_URL', 'MONGODB_URI', 'ADMIN_LOGIN', 'ADMIN_PASSWORD', 'SMTP_HOST', 'MAIL_FROM', 'ORS_API_KEY', 'BROUTER_URL', 'CONTACT_EMAIL']) {
     assert.ok(problems.some((p) => p.startsWith(name)), `${name} devrait être signalée`);
   }
 });

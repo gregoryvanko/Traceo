@@ -2,6 +2,8 @@
 
 Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble](README.md).
 
+> **Projet de texte** (lot 13) : `public/legal/privacy.fr.html` et `privacy.en.html`, à relire par Gregory. Version en vigueur : `PRIVACY_VERSION` dans `server/legal.js`. Contact : variable `CONTACT_EMAIL`.
+>
 > Document **séparé des CGU**, comme c'est l'usage pour le RGPD (décision de Gregory, 12/12/2026). Ce fichier décrit **ce que la politique doit contenir**. Ce n'est pas le texte juridique final, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 
 ## Exigences
@@ -28,5 +30,7 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
 - **Services tiers** :
   - recherche de lieux : le texte recherché est envoyé à OpenRouteService par le serveur de Traceo (pas directement par le navigateur) ;
   - envoi des e-mails : service SMTP configuré par l'éditeur ;
-  - routage, base de données et fond vectoriel : hébergés sur le serveur de l'éditeur.
+  - routage, base de données et fond vectoriel : hébergés sur le serveur de l'éditeur ;
+  - fonds de carte en ligne (OSM, OpenTopoMap, Esri) : chargés directement par le navigateur, qui envoie donc son adresse IP à ces fournisseurs (ajouté au lot 13).
+- **Stockage dans le navigateur** : jeton de connexion, langue, réglages d'affichage ; ni cookie publicitaire ni mesure d'audience (ajouté au lot 13).
 
