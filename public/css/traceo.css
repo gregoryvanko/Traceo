@@ -829,6 +829,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-marker--water { --place-color: #0288d1; }
 .place-marker--viewpoint { --place-color: #111111; }
 .place-marker--danger { --place-color: #e65100; }
+/* Groupe de bivouacs et POI proches : leur nombre (demande de Gregory, 17/12/2026). */
+.place-marker--group { --place-color: #111111; font-family: var(--font-family); font-weight: 700; font-size: 0.85rem; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
 .menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
 .map.is-placing, .map.is-placing .leaflet-interactive { cursor: crosshair; }

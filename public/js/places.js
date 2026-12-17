@@ -32,6 +32,11 @@ const OLD_VISIBLE_KEY = 'traceo.bivouacLayerVisible';
 const FILTER_KEY = 'traceo.placesFilter';
 const LAYER_DELAY_MS = 300;
 const PLACE_ZOOM = 15;
+// Regroupement des marqueurs proches (demande de Gregory, 17/12/2026, même principe que les icônes
+// des randonnées) : une icône avec leur nombre, écartée en éventail au toucher. À partir de ce zoom,
+// plus de regroupement, pour toucher chaque marqueur directement (en édition notamment : un bivouac
+// touché s'ajoute à la trace) (choix de Claude, à valider).
+const CLUSTER_OFF_ZOOM = 15;
 
 const svg = (body, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false">${body}</svg>`;
 const stroke = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
@@ -73,7 +78,29 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // pour la randonnée ouverte.
 export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged }) {
   const { map } = mapView;
-  const layer = L.layerGroup().addTo(map);
+  // Marqueurs regroupés ; la fiche ouverte a le sien à part (glissable, jamais regroupé). Sans le
+  // plugin (non chargé), les marqueurs restent séparés.
+  const clustered = (L.markerClusterGroup
+    ? L.markerClusterGroup({
+      zoomToBoundsOnClick: false, // toucher un groupe l'écarte, sans zoomer
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: false,
+      disableClusteringAtZoom: CLUSTER_OFF_ZOOM,
+      maxClusterRadius: 40,
+      spiderLegPolylineOptions: { weight: 2, color: '#111111', opacity: 0.5 },
+      spiderfyDistanceMultiplier: isCoarsePointer() ? 1.8 : 1.4,
+      iconCreateFunction: (cluster) => {
+        const size = isCoarsePointer() ? 38 : 32;
+        return L.divIcon({ className: 'place-marker place-marker--group', html: `<span>${cluster.getChildCount()}</span>`, iconSize: [size, size] });
+      },
+    })
+    : L.layerGroup()).addTo(map);
+  clustered.on?.('clusterclick', (e) => {
+    if (placing) return;
+    e.layer.spiderfy();
+  });
+  const single = L.layerGroup().addTo(map);
+  const layer = { clearLayers() { clustered.clearLayers(); single.clearLayers(); } };
   let visible = readStored(VISIBLE_KEY, readStored(OLD_VISIBLE_KEY, 'true')) !== 'false';
   let filter = readStored(FILTER_KEY, 'all');
   if (filter !== 'all' && !KINDS.includes(filter)) filter = 'all';
@@ -146,6 +173,7 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
   function renderLayer() {
     layer.clearLayers();
     if (!active || !visible) return;
+    const grouped = [];
     const size = isCoarsePointer() ? [34, 34] : [28, 28];
     // Fiche ouverte d'un contenu absent de la couche (celui d'un autre, ouvert par l'administrateur,
     // lot 11) : son marqueur est ajouté.
@@ -178,8 +206,11 @@ export function setupPlaces({ mapView, t, getLanguage, onUnauthorized, onMessage
         if (interceptor?.(item)) return;
         openPlace(item.kind, item.id, { center: false });
       });
-      marker.addTo(layer);
+      if (selected) marker.addTo(single);
+      else grouped.push(marker);
     }
+    if (clustered.addLayers) clustered.addLayers(grouped);
+    else grouped.forEach((m) => m.addTo(clustered));
   }
 
   map.on('moveend', scheduleLayer);
