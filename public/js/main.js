@@ -27,7 +27,7 @@ let placeSearch = null;
 let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
-let hikeTraces = null; // traces des randonnées de la zone visible, à partir du zoom 12
+let hikeTraces = null; // traces des randonnées de la zone visible à partir du zoom 12, icônes en dessous
 let admin = null; // écran d'administration (lot 11), administrateur seulement
 let account = null; // « Mon compte » (lot 12) : export des données, suppression du compte
 
@@ -384,8 +384,9 @@ function openHike(hike, options) {
   return undefined;
 }
 
-// Randonnée touchée (ou ouverte d'office) sur la carte : chargée, puis ouverte sans recadrer.
-async function openHikeById(id) {
+// Randonnée touchée (ou ouverte d'office) sur la carte : chargée, puis ouverte sans recadrer ;
+// fit : cadrée en entier, comme depuis la liste (icône touchée sous le zoom 12).
+async function openHikeById(id, { fit = false } = {}) {
   const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
   if (res.status === 401) return sessionExpired();
   if (!res.ok) {
@@ -393,7 +394,7 @@ async function openHikeById(id) {
     return setNotice(errorKey(res.code), 'error');
   }
   if (!currentUser) return undefined; // déconnecté pendant le chargement
-  return openHike(res.data.hike, { fit: false });
+  return openHike(res.data.hike, { fit });
 }
 
 function leaveApp() {

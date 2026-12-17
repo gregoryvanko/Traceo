@@ -9,6 +9,10 @@
 //                                     une partie passe dans la zone → { hikes: [{ id, title, owner,
 //                                     createdAt, line }], truncated }. line : trace simplifiée
 //                                     [[lon, lat]…]. Les plus anciennes d'abord ; au plus BBOX_LIMIT.
+//   GET    /api/hikes?bbox=…&markers=1  icônes sous le zoom 12 (demande de Gregory, 17/12/2026) :
+//                                     mêmes randonnées, celles dont le DÉPART est dans la zone →
+//                                     { hikes: [{ id, title, createdAt, point: [lon, lat] }], truncated } ;
+//                                     au plus HIKE_MARKERS_LIMIT.
 //   POST   /api/hikes                 créer { title, description? } → 201
 //   GET    /api/hikes/:id             ouvrir (forme complète)
 //   PATCH  /api/hikes/:id             renommer / modifier { title?, description? }
@@ -70,6 +74,11 @@ const readLang = (value) => (value === 'en' ? 'en' : 'fr');
 
 // Au-delà, la réponse de la zone visible est tronquée (truncated: true).
 export const HIKES_BBOX_LIMIT = 200;
+// Icônes des randonnées sous le zoom 12 (?bbox=…&markers=1) : un point par randonnée, plus léger
+// qu'une trace, d'où une limite plus haute (choix de Claude, à valider).
+export const HIKE_MARKERS_LIMIT = 500;
+
+const pointInBbox = ([lon, lat], b) => lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north;
 
 // Tris de la liste. Le titre est comparé sans tenir compte de la casse ni des accents.
 export const SORTS = Object.freeze({
@@ -227,8 +236,11 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
 
   // Traces de la zone visible. L'emprise enregistrée trie grossièrement ; la trace simplifiée
   // confirme qu'une partie passe vraiment dans la zone.
+  // Avec markers=1 (sous le zoom 12, demande de Gregory, 17/12/2026) : seulement le point de
+  // départ des randonnées qui partent de la zone visible, sans la trace.
   async function visibleHikes(req, res) {
     const bbox = readBbox(req.query.bbox);
+    const markers = req.query.markers === '1';
     const filter = {
       'outline.south': { $lte: bbox.north },
       'outline.north': { $gte: bbox.south },
@@ -240,6 +252,16 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
     let truncated = false;
     const cursor = Hike.find(filter).select('title owner createdAt outline').sort({ createdAt: 1, _id: 1 }).cursor();
     for await (const hike of cursor) {
+      if (markers) {
+        const start = hike.outline?.line?.[0];
+        if (!start || !pointInBbox(start, bbox)) continue;
+        if (hikes.length === HIKE_MARKERS_LIMIT) {
+          truncated = true;
+          break;
+        }
+        hikes.push({ id: hike._id.toString(), title: hike.title, createdAt: hike.createdAt, point: start });
+        continue;
+      }
       if (!lineCrossesBbox(hike.outline?.line, bbox)) continue;
       if (hikes.length === HIKES_BBOX_LIMIT) {
         truncated = true;
