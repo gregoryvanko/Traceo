@@ -1,10 +1,12 @@
 // API des bivouacs (lots 7 et 8), réservée aux utilisateurs connectés. Un bivouac est indépendant des
 // randonnées : il est créé en convertissant un point de la trace (PUT /api/hikes/:id/track, lot 7)
 // ou seul, depuis « Mes bivouacs » (bivouac isolé, A-57). Il est privé en phase A (A-53) : chacun ne
-// voit que les siens, administrateur compris ; l'administrateur peut toutefois ouvrir et modifier
-// tout bivouac par son identifiant (ADM-09).
+// voit que les siens ; l'administrateur voit sur la carte ceux de TOUS (comme les traces, décision de
+// Gregory, 17/12/2026), mais sa liste « Mes bivouacs » ne montre que les siens ; il peut ouvrir et
+// modifier tout bivouac (ADM-09).
 //
-//   GET    /api/bivouacs?bbox=ouest,sud,est,nord  MES bivouacs de la zone visible (couche de la carte)
+//   GET    /api/bivouacs?bbox=ouest,sud,est,nord  bivouacs de la zone visible (couche de la carte) :
+//                                                  les miens, ceux de tous pour l'admin
 //                                                  → { bivouacs, truncated }
 //   GET    /api/bivouacs                           tous MES bivouacs (« Mes bivouacs », A-55), avec les
 //                                                  randonnées qui les utilisent → { bivouacs, truncated }
@@ -103,7 +105,9 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
 
   router.get('/', async (req, res) => {
     if (req.query.bbox !== undefined) {
-      const docs = await Bivouac.find({ owner: req.user.id, ...bboxFilter(readBbox(req.query.bbox)) }).limit(BBOX_LIMIT + 1);
+      const filter = bboxFilter(readBbox(req.query.bbox));
+      if (req.user.role !== 'admin') filter.owner = req.user.id;
+      const docs = await Bivouac.find(filter).limit(BBOX_LIMIT + 1);
       return res.json({ bivouacs: docs.slice(0, BBOX_LIMIT).map((b) => b.toSummaryJSON()), truncated: docs.length > BBOX_LIMIT });
     }
     // « Mes bivouacs » : les plus récemment modifiés d'abord.

@@ -365,8 +365,9 @@ test('étapes : un point bivouac crée le bivouac, coupe la randonnée, garde no
   assert.deepEqual(layer.body.bivouacs.map((b) => b.id), [newId]);
   assert.equal((await call('GET', '/bivouacs?bbox=6,49.9,7,50.1', { token })).body.bivouacs.length, 0);
   assert.equal((await call('GET', '/bivouacs?bbox=x', { token })).body.error.code, 'INVALID_BBOX');
-  // Les miens seulement, même pour l'administrateur (décision de Gregory, 15/12/2026).
-  assert.equal((await call('GET', '/bivouacs?bbox=4.9,49.9,5.1,50.1', { token: await adminToken() })).body.bivouacs.length, 0);
+  // L'administrateur voit ceux de tous sur la carte (décision de Gregory, 17/12/2026, qui remplace
+  // « les miens seulement, même pour l'administrateur » du 15/12).
+  assert.deepEqual((await call('GET', '/bivouacs?bbox=4.9,49.9,5.1,50.1', { token: await adminToken() })).body.bivouacs.map((b) => b.id), [newId]);
 
   // Le point redevient simple : bivouac inutilisé ailleurs → supprimé (décision de Gregory, 15/12/2026).
   pts[1] = { lat: 50.015, lon: 5 };
