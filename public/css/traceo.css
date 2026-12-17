@@ -425,6 +425,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
 .app-panel .banner { margin-bottom: var(--space-3); }
+/* Bandeau « e-mail non vérifié » : dans « Mes randonnées » seulement (recette du lot 14, point 2). */
+.app-panel[data-view="stages"] #verify-banner, .app-panel[data-view="places"] #verify-banner { display: none; }
 /* Panneau ouvert sur grand écran : la carte reste pleine largeur, la recherche se décale à droite
    du panneau (les boutons de la carte, en bas à droite, ne bougent pas). */
 @media (min-width: 48rem) {
@@ -705,10 +707,13 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Lot 6 : profil altimétrique dans la barre (option B, Gregory, 15/12/2026). Ouvert, il occupe une
    première ligne pleine largeur ; la barre s'élargit. */
 .track-toolbar { flex-wrap: wrap; }
-.track-profile { order: -1; flex: 1 0 100%; padding: var(--space-1) var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); }
+.track-profile { order: -1; flex: 1 0 100%; min-width: 0; padding: var(--space-1) var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); }
 .track-profile[hidden] { display: none; }
 .track-profile__stats { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-weight: 600; font-size: 0.95rem; }
-.track-profile__chart { position: relative; height: 150px; margin-top: var(--space-1); }
+/* min-width: 0 et la largeur du parent : sans cela, le canevas de Chart.js garde sa largeur
+   précédente quand la barre rétrécit (panneau des étapes ouvert sur iPad) et déborde sous les
+   boutons de la carte (recette du lot 14). */
+.track-profile__chart { position: relative; height: 150px; margin-top: var(--space-1); min-width: 0; width: 100%; }
 .track-profile__chart[hidden] { display: none; }
 .track-profile__empty { margin: var(--space-1) 0 0; color: var(--color-grey); font-size: 0.9rem; }
 .track-toolbar.has-profile { width: min(44rem, calc(100% - 2 * var(--space-2))); }

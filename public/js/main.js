@@ -128,7 +128,13 @@ function setPanelOpen(open) {
 const PANEL_TITLES = { hikes: 'app.myHikes', stages: 'stages.title', places: 'app.myPlaces' };
 let panelView = 'hikes';
 function showPanelView(view) {
+  // Nouvelle vue : affichée depuis son début, pas à la hauteur où la précédente avait défilé
+  // (téléphone : titre coupé en haut du tiroir, recette du lot 14, point 2).
+  if (view !== panelView) $('app-panel').scrollTop = 0;
   panelView = view;
+  // Le bandeau « e-mail non vérifié » n'est montré que dans « Mes randonnées » (recette du lot 14,
+  // point 2, option A) : voir traceo.css.
+  $('app-panel').dataset.view = view;
   $('hikes-list-view').hidden = view !== 'hikes';
   $('stages-view').hidden = view !== 'stages';
   $('places-view').hidden = view !== 'places';
@@ -155,7 +161,11 @@ function renderStagesToggle() {
 // en bas sur téléphone (même seuil que le CSS, 48rem).
 function panelCover() {
   if (!$('view-app').classList.contains('panel-open')) return { left: 0, bottom: 0 };
-  const panel = $('app-panel').getBoundingClientRect();
+  // Position de repos du panneau, sans sa translation d'ouverture (offset* ignore les transform) :
+  // juste après l'ouverture, il est encore en train de glisser (recette du lot 14).
+  const el = $('app-panel');
+  const parent = el.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  const panel = { right: parent.left + el.offsetLeft + el.offsetWidth, top: parent.top + el.offsetTop };
   const map = $('map').getBoundingClientRect();
   if (window.matchMedia('(min-width: 48rem)').matches) return { left: Math.max(0, panel.right - map.left), bottom: 0 };
   return { left: 0, bottom: Math.max(0, map.bottom - panel.top) };
@@ -362,6 +372,7 @@ function openHike(hike, options) {
     onMessage: setNotice,
     onClearMessage: clearNotice,
     places,
+    covered: panelCover,
     // Sur téléphone, le tiroir cache la carte : il se referme pour montrer l'étape choisie.
     onFocusStage: (index) => {
       if (index !== null && window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
@@ -553,7 +564,11 @@ $('track-stages-toggle').addEventListener('click', () => {
   const shown = panelView === 'stages' && $('view-app').classList.contains('panel-open');
   if (shown) return setPanelOpen(false);
   showPanelView('stages');
-  return setPanelOpen(true);
+  setPanelOpen(true);
+  // Le panneau couvre une partie de la carte : la trace est recadrée à côté (recette du lot 14,
+  // point 1, option A).
+  trackEditor?.fit();
+  return undefined;
 });
 $('stages-back').addEventListener('click', () => showPanelView('hikes'));
 setupHelpBubbles();

@@ -151,6 +151,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin.
 
 ### Lot 14 : recette de fin de phase A
 - Dérouler les 4 critères du README §8, corriger, puis figer.
+- Déroulé et résultats : [recette-phase-a.md](recette-phase-a.md) (vérification automatisée du 17/12/2026 et liste des tests sur appareils).
 
 ## 5. Dépendances (résumé)
 
