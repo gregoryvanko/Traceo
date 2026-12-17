@@ -15,6 +15,7 @@ import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 import { setupAdmin } from './admin.js';
 import { setupAccount } from './account.js';
+import { createMarkerGroup } from './marker-groups.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -192,8 +193,12 @@ function ensureMap() {
   });
   // Toucher ou déplacer la carte efface le message de la recherche (décision de Gregory, 14/12/2026).
   mapView.map.on('click movestart', () => placeSearch.dismissMessage());
+  // Un seul groupe d'icônes pour les randonnées (sous le zoom 12), les bivouacs et les POI : leurs
+  // groupes ne se superposent plus (décision de Gregory, 17/12/2026).
+  const markerGroup = createMarkerGroup(mapView.map, { isBusy: () => places?.takesMapClick() ?? false });
   places = setupPlaces({
     mapView,
+    markerGroup,
     t,
     getLanguage,
     onUnauthorized: sessionExpired,
@@ -210,6 +215,7 @@ function ensureMap() {
   });
   hikeTraces = setupHikeTraces({
     mapView,
+    markerGroup,
     onOpen: openHikeById,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,

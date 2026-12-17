@@ -829,8 +829,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-marker--water { --place-color: #0288d1; }
 .place-marker--viewpoint { --place-color: #111111; }
 .place-marker--danger { --place-color: #e65100; }
-/* Groupe de bivouacs et POI proches : leur nombre (demande de Gregory, 17/12/2026). */
-.place-marker--group { --place-color: #111111; font-family: var(--font-family); font-weight: 700; font-size: 0.85rem; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
 .menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
 .map.is-placing, .map.is-placing .leaflet-interactive { cursor: crosshair; }
@@ -953,9 +951,13 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hike-marker { display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; border-radius: 50%; background: #9333ea; color: #ffffff; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
 .hike-marker:hover { background: #1a56db; }
 .leaflet-marker-icon.hike-marker:not(.leaflet-interactive) { cursor: inherit; }
-/* Groupe d'icônes proches : leur nombre ; le toucher les écarte en éventail (Gregory, 17/12/2026). */
-.hike-marker--group { font-family: var(--font-family); font-weight: 700; font-size: 0.85rem; box-shadow: 0 0 0 3px rgb(147 51 234 / 0.35), 0 1px 3px rgb(0 0 0 / 0.35); }
 .hike-markers-inert .hike-marker { pointer-events: none; }
+/* Groupe commun d'icônes proches (randonnées, bivouacs et POI, décision de Gregory, 17/12/2026) :
+   une pastille par sorte, avec son nombre ; le toucher les écarte en éventail. */
+.marker-group { display: flex; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: var(--font-family); font-weight: 700; font-size: 0.85rem; line-height: 1; }
+.marker-group__part { display: inline-flex; align-items: center; gap: 3px; height: 100%; padding: 0 7px; border: 2px solid; border-radius: 999px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); box-sizing: border-box; }
+.marker-group__part--hike { background: #9333ea; border-color: #ffffff; color: #ffffff; }
+.marker-group__part--place { background: rgb(255 255 255 / 0.95); border-color: #111111; color: #111111; }
 
 /* ---- Lot 9 : photos d'un bivouac ou d'un POI ---- */
 /* Rangée de vignettes dans la fiche, bouton « + » à la suite (décision de Gregory, 16/12/2026). */

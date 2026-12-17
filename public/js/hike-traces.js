@@ -20,13 +20,14 @@
 //
 // Sous le zoom 12, une ICÔNE au point de départ de chaque randonnée signale qu'il y a quelque chose
 // à cet endroit (demande de Gregory, 17/12/2026) ; elle disparaît dès que la trace s'affiche.
-// Icône au DÉPART (décision de Gregory, 17/12/2026). Les icônes proches se regroupent en une
-// icône qui porte leur nombre ; la toucher les écarte en éventail, et chacune se touche ensuite
-// (décision de Gregory, 17/12/2026 ; plugin Leaflet.markercluster).
+// Icône au DÉPART (décision de Gregory, 17/12/2026). Les icônes proches se regroupent, avec les
+// bivouacs et POI, en une icône qui donne le nombre de chaque sorte ; la toucher les écarte en
+// éventail, et chacune se touche ensuite (décisions de Gregory, 17/12/2026 ; marker-groups.js).
 // Validé par Gregory (17/12/2026) : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée cadrée en entier, comme depuis la liste ; pas d'icône pour
 // la randonnée ouverte (sa trace est déjà dessinée) ; en édition, visibles mais non touchables.
 
 import { api } from './api.js';
+import { replaceMarkers } from './marker-groups.js';
 
 const L = window.L;
 
@@ -44,33 +45,23 @@ const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 // mapView : carte (map.js). onOpen(id, { fit }) : ouvrir la randonnée, sans recadrer sauf fit. onUnauthorized() :
 // jeton refusé. onMessage(key) : message global. isBusy() : vrai si un toucher de la carte sert à
 // autre chose (placer un bivouac ou un POI).
+// markerGroup : groupe d'icônes commun (marker-groups.js).
 // holdAutoOpen() : vrai si l'ouverture automatique doit attendre (« Mes bivouacs et POI » affiché).
-export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, isBusy = () => false, holdAutoOpen = () => false }) {
+export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, onMessage, isBusy = () => false, holdAutoOpen = () => false }) {
   const { map } = mapView;
   // Sous la trace ouverte (overlayPane, 400) et les marqueurs, au-dessus des fonds.
   map.createPane(PANE).style.zIndex = 390;
   const renderer = L.svg({ pane: PANE, padding: 0.5 });
   const layer = L.layerGroup().addTo(map);
-  // Sans le plugin (non chargé), les icônes restent séparées.
-  const markerLayer = (L.markerClusterGroup
-    ? L.markerClusterGroup({
-      zoomToBoundsOnClick: false, // toucher un groupe l'écarte, sans zoomer
-      showCoverageOnHover: false,
-      spiderfyOnMaxZoom: false,
-      maxClusterRadius: MARKER_SIZE * 1.5,
-      spiderLegPolylineOptions: { weight: 2, color: '#9333ea', opacity: 0.7 },
-      spiderfyDistanceMultiplier: isCoarsePointer() ? 1.8 : 1.4,
-      iconCreateFunction: (cluster) => L.divIcon({
-        className: 'hike-marker hike-marker--group',
-        html: `<span>${cluster.getChildCount()}</span>`,
-        iconSize: [MARKER_SIZE + 4, MARKER_SIZE + 4],
-      }),
-    })
-    : L.layerGroup()).addTo(map);
-  markerLayer.on?.('clusterclick', (e) => {
-    if (isBusy()) return;
-    e.layer.spiderfy();
-  });
+  // Icônes dans le groupe commun aux bivouacs et POI (marker-groups.js) : on n'y retire que les
+  // siennes.
+  let markerObjects = [];
+  const markerLayer = {
+    clearLayers() {
+      replaceMarkers(markerGroup, markerObjects, []);
+      markerObjects = [];
+    },
+  };
 
   let active = false; // utilisateur connecté, application affichée
   let items = []; // [{ id, title, line }] de la zone visible
@@ -138,7 +129,7 @@ export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, is
       if (hike.id === openId) continue; // sa trace est dessinée par l'éditeur
       const [lon, lat] = hike.point;
       // En édition, le toucher sert à ajouter un point : l'icône ne le prend pas.
-      const marker = L.marker([lat, lon], { icon, interactive: !editing, keyboard: !editing, title: editing ? '' : hike.title, bubblingMouseEvents: true });
+      const marker = L.marker([lat, lon], { group: 'hike', icon, interactive: !editing, keyboard: !editing, title: editing ? '' : hike.title, bubblingMouseEvents: true });
       if (!editing) {
         marker.on('click', (e) => {
           if (isBusy()) return; // le toucher continue vers la carte (placer un bivouac ou un POI)
@@ -148,8 +139,8 @@ export function setupHikeTraces({ mapView, onOpen, onUnauthorized, onMessage, is
       }
       list.push(marker);
     }
-    if (markerLayer.addLayers) markerLayer.addLayers(list);
-    else list.forEach((m) => m.addTo(markerLayer));
+    replaceMarkers(markerGroup, [], list);
+    markerObjects = list;
   }
 
   async function load() {
