@@ -14,6 +14,7 @@ import { setupPlaces } from './places.js';
 import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 import { setupAdmin } from './admin.js';
+import { setupAccount } from './account.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
@@ -28,6 +29,7 @@ let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 let hikeTraces = null; // traces des randonnées de la zone visible, à partir du zoom 12
 let admin = null; // écran d'administration (lot 11), administrateur seulement
+let account = null; // « Mon compte » (lot 12) : export des données, suppression du compte
 
 // ---- Affichage -------------------------------------------------------------
 
@@ -336,6 +338,7 @@ function leaveApp() {
   places?.reset();
   hikeTraces?.reset();
   admin?.reset();
+  account?.reset();
   mapView?.exitFullscreen();
   setAppMenuOpen(false);
   renderUser();
@@ -449,6 +452,22 @@ $('resend-button').addEventListener('click', async () => {
     currentUser.emailVerified = true;
     renderUser();
   } else setNotice(errorKey(res.code), 'error');
+});
+
+// Lot 12 : « Mon compte » (T-07), dialogue créé au premier usage.
+$('account-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  account ??= setupAccount({
+    t,
+    getLanguage,
+    getUser: () => currentUser,
+    onUnauthorized: sessionExpired,
+    onDeleted: () => {
+      leaveApp();
+      setNotice('account.deleted');
+    },
+  });
+  account.open();
 });
 
 $('admin-toggle').addEventListener('click', () => {

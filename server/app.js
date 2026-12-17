@@ -12,6 +12,7 @@ import { routeRouter } from './routes/route.js';
 import { bivouacsRouter } from './routes/bivouacs.js';
 import { poisRouter } from './routes/pois.js';
 import { adminRouter } from './routes/admin.js';
+import { accountRouter } from './routes/account.js';
 import { createElevation } from './services/elevation.js';
 import { accessControl, authenticate, requireAdmin } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
@@ -70,6 +71,8 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     // Photos des bivouacs et POI (lot 9) : MAX_PHOTOS au plus par contenu.
     api.use('/bivouacs', bivouacsRouter({ logger, elevationOf, maxPhotos }));
     api.use('/pois', poisRouter({ logger, elevationOf, maxPhotos }));
+    // Données personnelles (lot 12, T-07) : export ZIP et suppression de son compte.
+    api.use('/account', accountRouter({ logger }));
     // Administration (lot 11) : réservée à l'administrateur, contrôlé côté serveur.
     api.use('/admin', requireAdmin, adminRouter({ logger }));
   }

@@ -51,6 +51,8 @@
           <button type="button" id="places-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myPlaces">Mes bivouacs et POI</button>
           <!-- Lot 8 : montrer / cacher mes bivouacs et POI sur la carte (décision de Gregory, 15/12/2026). -->
           <button type="button" id="places-layer-toggle" class="button button--secondary button--small menu-toggle" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="places-layer-label">Masquer mes bivouacs et POI</span></button>
+          <!-- Lot 12 : mon compte (export de mes données, suppression du compte, T-07). -->
+          <button type="button" id="account-toggle" class="button button--secondary button--small menu-toggle" aria-controls="account-dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="account.title">Mon compte</span></button>
           <!-- Lot 11 : administration, pour l'administrateur seul. -->
           <button type="button" id="admin-toggle" class="button button--secondary button--small menu-toggle" aria-controls="admin-view" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="admin.title">Administration</span></button>
           <!-- Langue et déconnexion sur une même ligne, déconnexion en icône (demande de Gregory, 15/12/2026). -->
@@ -701,6 +703,43 @@
       <p id="admin-delete-text" class="dialog__title" tabindex="-1" autofocus></p>
       <p id="admin-delete-detail"></p>
       <p id="admin-delete-extra" hidden></p>
+      <p class="error-box" data-role="error" role="alert" hidden></p>
+      <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
+    </form>
+  </dialog>
+  <!-- Lot 12 (T-07) : mon compte. Deux actions, chacune avec sa phrase d'explication : exporter mes
+       données (ZIP) et supprimer mon compte (dialogue suivant, avec le mot de passe). -->
+  <dialog id="account-dialog" class="dialog dialog--action">
+    <div class="form">
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <h2 class="dialog__title" tabindex="-1" autofocus data-i18n="account.title">Mon compte</h2>
+      <dl class="account-info">
+        <dt data-i18n="account.login">Pseudo</dt><dd id="account-login"></dd>
+        <dt data-i18n="account.email">E-mail</dt><dd><span id="account-email"></span> <span id="account-email-unverified" class="hint" data-i18n="account.emailUnverified">(non vérifiée)</span></dd>
+      </dl>
+      <p class="hint" data-i18n="account.export.hint">Une archive ZIP avec vos données (JSON), vos randonnées en GPX, et les photos de vos bivouacs et POI.</p>
+      <p id="account-export-status" class="status" role="status" hidden></p>
+      <p class="error-box" data-role="error" role="alert" hidden></p>
+      <button type="button" id="account-export" class="button dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="account.export">Exporter mes données</span></button>
+      <div id="account-delete-area" class="account-danger">
+        <p class="hint" data-i18n="account.delete.hint">La suppression efface définitivement votre compte, vos randonnées, bivouacs, POI, photos et votre journal.</p>
+        <button type="button" id="account-delete" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="account.delete">Supprimer mon compte</span></button>
+      </div>
+      <p id="account-admin-note" class="hint" data-i18n="account.adminNote" hidden>Le compte administrateur ne peut pas être supprimé : il est défini dans le fichier .env du serveur.</p>
+    </div>
+  </dialog>
+
+  <dialog id="account-delete-dialog" class="dialog dialog--action">
+    <form method="dialog" class="form" novalidate>
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p class="dialog__title" data-i18n="account.delete.question">Supprimer votre compte ?</p>
+      <p id="account-delete-detail"></p>
+      <p id="account-delete-extra" hidden></p>
+      <p data-i18n="account.delete.exportFirst">Pensez à exporter vos données avant : rien ne pourra être récupéré.</p>
+      <label class="field">
+        <span id="account-delete-login-label"></span>
+        <input name="login" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus>
+      </label>
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
     </form>
