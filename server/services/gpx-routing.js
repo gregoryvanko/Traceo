@@ -17,8 +17,10 @@ import { loadRoutingSettings } from '../models/routing-settings.js';
 
 export const ROUTE_MAX_EXCESS = 0.1; // 10 % (Gregory, 18/12/2026)
 export const ROUTE_MIN_MARGIN_M = 5; // « 10 % ou 5 m », le plus grand des deux (Gregory, 18/12/2026)
-// Appels simultanés à BRouter (le serveur BRouter de production a peu de fils de calcul).
-export const ROUTE_CONCURRENCY = 4;
+// Un appel à la fois (décision de Gregory, 18/12/2026) : le BRouter de production a 2 fils
+// (BROUTER_MAXTHREADS) et ARRÊTE la requête la plus ancienne quand une de plus attend 2 s ; un import
+// laisse ainsi toujours un fil libre aux autres utilisateurs.
+export const ROUTE_CONCURRENCY = 1;
 // Au-delà, la trace n'est pas routée (import trop long) : elle reste en lignes droites (choix de Claude).
 export const MAX_ROUTED_LEGS = 3000;
 
