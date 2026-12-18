@@ -25,9 +25,16 @@
 // éventail, et chacune se touche ensuite (décisions de Gregory, 17/12/2026 ; marker-groups.js).
 // Validé par Gregory (17/12/2026) : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée cadrée en entier, comme depuis la liste ; pas d'icône pour
 // la randonnée ouverte (sa trace est déjà dessinée) ; en édition, visibles mais non touchables.
+//
+// À partir du zoom 12, chaque trace montre aussi son DÉPART et son ARRIVÉE (demande de Gregory,
+// 18/12/2026) : deux pastilles, verte au départ et noire à l'arrivée (couleurs de la randonnée
+// ouverte), ou UNE seule pastille, mi-verte mi-noire, quand les deux sont à moins de
+// SAME_PLACE_METERS (boucle). Plus petites que celles de la randonnée ouverte, et non touchables
+// (le toucher passe à la trace).
 
 import { api } from './api.js';
 import { replaceMarkers } from './marker-groups.js';
+import { haversine } from './track-stats.js';
 
 const L = window.L;
 
@@ -35,6 +42,9 @@ export const TRACES_MIN_ZOOM = 12;
 const LOAD_DELAY_MS = 300;
 const PANE = 'hikeTraces';
 const MARKER_SIZE = 28;
+// Départ et arrivée plus proches que cette distance : une seule pastille (boucle).
+export const SAME_PLACE_METERS = 50;
+const END_SIZE = 12;
 // Chemin entre deux points (départ, arrivée) : icône des randonnées sous le zoom 12.
 const MARKER_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">'
   + '<circle cx="6" cy="19" r="2.5" fill="currentColor"/><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>'
@@ -170,6 +180,25 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     onOpen(first.id);
   }
 
+  // Départ et arrivée d'une trace ([lon, lat]) : deux pastilles, ou une seule pour une boucle.
+  // Marqueurs non touchables (le toucher passe à la trace), dans la couche des traces.
+  function addEnds(points) {
+    if (!points?.length) return;
+    const start = points[0];
+    const end = points[points.length - 1];
+    const dot = ([lon, lat], kind) => L.marker([lat, lon], {
+      pane: PANE,
+      icon: L.divIcon({ className: `hike-trace-end hike-trace-end--${kind}`, iconSize: [END_SIZE, END_SIZE] }),
+      interactive: false,
+      keyboard: false,
+      // Au-dessus des traits de la même couche (sinon l'ordre suit la latitude et peut passer dessous).
+      zIndexOffset: 100000,
+    }).addTo(layer);
+    if (haversine(start, end) < SAME_PLACE_METERS) return dot(start, 'loop');
+    dot(start, 'start');
+    dot(end, 'finish');
+  }
+
   function render() {
     layer.clearLayers();
     if (!active) return;
@@ -178,6 +207,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       const latlngs = hike.line.map(([lon, lat]) => [lat, lon]);
       const line = L.polyline(latlngs, { pane: PANE, renderer, className: 'hike-trace', interactive: false });
       line.addTo(layer);
+      addEnds(hike.line);
       if (editing) continue;
       // Trait large et transparent pour toucher la trace facilement.
       const hit = L.polyline(latlngs, { pane: PANE, renderer, className: 'hike-trace-hit', weight: isCoarsePointer() ? 24 : 14, opacity: 0 });
