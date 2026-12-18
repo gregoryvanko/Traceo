@@ -4,7 +4,7 @@ Phases : **A** (construction), **B** (`B-23`). Retour à la [vue d'ensemble](REA
 
 ## Exigences
 
-- **A-10** Créer une nouvelle randonnée (titre obligatoire, description facultative).
+- **A-10** Créer une nouvelle randonnée (titre obligatoire, description facultative) ; une fois validée, la randonnée créée **s'ouvre aussitôt sur la carte**, en mode « édition » puisqu'elle est vide (A-26), pour placer directement le premier point (décision de Gregory, 18/12/2026, qui remplace « la randonnée reste dans la liste »).
 - **A-11** Ajouter un point de passage par clic/tap sur la carte. Le premier point est le départ.
 - **A-12** **Mode routé** : entre deux points de passage, la trace suit les sentiers calculés par **BRouter**, avec le profil de randonnée **`hiking-mountain`**, dont les paramètres (préférence pour les itinéraires balisés, difficulté SAC maximale et préférée, etc.) sont **réglables par l'administrateur** dans une interface d'administration (voir [administration.md](administration.md), `ADM-13`) (décisions de Gregory, 12/12/2026, BRouter en remplacement d'OpenRouteService ; `H-41`). BRouter est **hébergé sur le serveur de Gregory, dans un container Docker**, avec les données de routage d'au moins la France, la Belgique, l'Espagne et le Luxembourg (validé).
 - **A-13** **Mode libre** : entre deux points de passage, la trace est une ligne droite (hors sentier, passage non cartographié).
