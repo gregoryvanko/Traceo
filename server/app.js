@@ -8,6 +8,7 @@ import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { geocodeRouter } from './routes/geocode.js';
 import { hikesRouter } from './routes/hikes.js';
+import { createImportRouting } from './services/gpx-routing.js';
 import { routeRouter } from './routes/route.js';
 import { bivouacsRouter } from './routes/bivouacs.js';
 import { poisRouter } from './routes/pois.js';
@@ -71,7 +72,9 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     // Randonnées (lot 4), bivouacs (lots 7 et 8) et POI (lot 8) : réservés aux connectés. L'altitude
     // d'un bivouac ou d'un POI vient de BRouter (A-51), si le service de routage est fourni.
     const elevationOf = createElevation({ router, logger, loadSettings: elevationSettings });
-    api.use('/hikes', hikesRouter({ logger, elevationOf }));
+    // Import GPX : la trace est retracée par BRouter, paire de points par paire (18/12/2026).
+    const routeImport = createImportRouting({ router, logger, loadSettings: elevationSettings });
+    api.use('/hikes', hikesRouter({ logger, elevationOf, routeImport }));
     // Photos des bivouacs et POI (lot 9) : MAX_PHOTOS au plus par contenu.
     api.use('/bivouacs', bivouacsRouter({ logger, elevationOf, maxPhotos }));
     api.use('/pois', poisRouter({ logger, elevationOf, maxPhotos }));
