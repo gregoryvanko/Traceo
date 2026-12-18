@@ -5,7 +5,7 @@
 //     point suit, et ses deux segments voisins redeviennent une ligne droite : « à calculer » pour un
 //     segment sur les sentiers (l'éditeur le recalcule à l'ouverture, comme après une coupure de
 //     BRouter), définitive pour un segment libre. Même règle que track-model.js (movePoint).
-//   - detachFromHikes : un bivouac supprimé depuis « Mes bivouacs » alors qu'une randonnée l'utilise
+//   - detachFromHikes : un bivouac supprimé (sa fiche, ou une demande acceptée) alors qu'une randonnée l'utilise
 //     encore → son point devient une fin d'étape sans bivouac ; le découpage en étapes, leur nom et
 //     leur note restent (décision de Gregory, 15/12/2026).
 // Les statistiques des randonnées touchées sont recalculées.
@@ -71,10 +71,14 @@ export async function detachFromHikes(bivouacId) {
   return hikes.map((h) => ({ id: h._id.toString(), title: h.title }));
 }
 
-// Randonnées qui utilisent chaque bivouac, pour la liste et la fiche : Map(id → [{ id, title }]).
-export async function hikesUsing(bivouacIds) {
+// Randonnées qui utilisent chaque bivouac, pour la fiche : Map(id → [{ id, title }]). user : seules
+// les randonnées qu'il voit (les siennes, toutes pour l'admin) : un bivouac communautaire ne révèle
+// pas les randonnées privées des autres (choix de Claude, à valider). Sans user : toutes.
+export async function hikesUsing(bivouacIds, user = null) {
   if (!bivouacIds.length) return new Map();
-  const hikes = await Hike.find({ bivouacs: { $in: bivouacIds } }).select('title bivouacs').sort({ title: 1 });
+  const filter = { bivouacs: { $in: bivouacIds } };
+  if (user && user.role !== 'admin') filter.owner = user.id;
+  const hikes = await Hike.find(filter).select('title bivouacs').sort({ title: 1 });
   const map = new Map();
   for (const h of hikes) {
     for (const id of h.bivouacs) {

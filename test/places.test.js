@@ -1,5 +1,6 @@
-// Tests des bivouacs et POI du lot 8 (« Mes bivouacs », bivouac isolé, attributs, altitude BRouter,
-// suppression, POI) contre une vraie base MongoDB. Ignorés sauf si TEST_MONGODB_URI est défini.
+// Tests des bivouacs et POI du lot 8 (bivouac isolé, attributs, altitude BRouter, suppression, POI),
+// revus pour les bivouacs et POI communautaires (18/12/2026 ; règles propres : community.test.js),
+// contre une vraie base MongoDB. Ignorés sauf si TEST_MONGODB_URI est défini.
 // La base indiquée est VIDÉE par ces tests (nom suffixé « -places ») : ne jamais pointer vers une
 // base réelle. BRouter est simulé.
 
@@ -68,6 +69,12 @@ const routed = (a, b) => ({ mode: 'routed', status: 'computed', coordinates: [[a
 function trackOf(points, seg = free) {
   return { waypoints: points, segments: points.slice(1).map((p, i) => seg(points[i], p)) };
 }
+// Fait vieillir un point de plus de 24 h : il devient communautaire.
+async function age(model, id) {
+  const past = new Date(Date.now() - 25 * 60 * 60 * 1000);
+  await model.collection.updateOne({ _id: new mongoose.Types.ObjectId(id) }, { $set: { createdAt: past, communityAt: new Date(past.getTime() + 24 * 60 * 60 * 1000) } });
+}
+
 async function hikeWith(token, title, points, seg) {
   const { id } = (await call('POST', '/hikes', { token, body: { title } })).body.hike;
   const res = await call('PUT', `/hikes/${id}/track`, { token, body: trackOf(points, seg) });
@@ -116,7 +123,7 @@ test('visiteur sans jeton : bivouacs et POI refusés', { skip }, async () => {
   }
 });
 
-test('bivouac isolé : créé seul, altitude BRouter, attributs, liste « Mes bivouacs »', { skip }, async () => {
+test('bivouac isolé : créé seul, altitude BRouter, attributs, liste de la zone visible', { skip }, async () => {
   const token = await signup('bivouaqueur');
   const res = await call('POST', '/bivouacs', {
     token,
@@ -132,10 +139,11 @@ test('bivouac isolé : créé seul, altitude BRouter, attributs, liste « Mes bi
   assert.deepEqual(b.hikes, []);
   assert.ok(logs.some((l) => l.type === 'activity' && l.action === 'create' && l.details?.object === 'bivouac'));
 
-  // Liste complète, sans bbox : les miens seulement (admin compris).
-  const list = await call('GET', '/bivouacs', { token });
-  assert.deepEqual(list.body.bivouacs.map((x) => [x.name, x.elevation, x.hikes.length]), [['Lac Vert', 1450, 0]]);
-  assert.equal((await call('GET', '/bivouacs', { token: await adminToken() })).body.bivouacs.length, 0);
+  // Liste = zone visible (décision de Gregory, 18/12/2026) ; pendant 24 h, sablier (pending), l'admin le voit.
+  assert.equal((await call('GET', '/bivouacs', { token })).body.error.code, 'INVALID_BBOX');
+  const list = await call('GET', '/bivouacs?bbox=5.9,44.9,6.1,45.1', { token });
+  assert.deepEqual(list.body.bivouacs.map((x) => [x.name, x.elevation, x.pending]), [['Lac Vert', 1450, true]]);
+  assert.equal((await call('GET', '/bivouacs?bbox=5.9,44.9,6.1,45.1', { token: await adminToken() })).body.bivouacs.length, 1);
 
   // Modifier les attributs : seuls ceux envoyés changent.
   const patched = await call('PATCH', `/bivouacs/${b.id}`, { token, body: { attributes: { flat: 'no' }, description: 'Près du lac' } });
@@ -146,20 +154,23 @@ test('bivouac isolé : créé seul, altitude BRouter, attributs, liste « Mes bi
   for (const body of [{ attributes: { water: 'peut-être' } }, { attributes: { tentCapacity: -1 } }, { attributes: { tentCapacity: 1.5 } }, { name: 'x'.repeat(121) }, { lat: 'a', lon: 6 }]) {
     assert.equal((await call('PATCH', `/bivouacs/${b.id}`, { token, body })).status, 400, JSON.stringify(body));
   }
-  assert.equal((await call('POST', '/bivouacs', { token, body: { lat: 95, lon: 6 } })).body.error.code, 'INVALID_POSITION');
+  assert.equal((await call('POST', '/bivouacs', { token, body: { lat: 95, lon: 6, name: 'x' } })).body.error.code, 'INVALID_POSITION');
+  // Nom obligatoire (règle simplifiée du 18/12/2026).
+  assert.equal((await call('POST', '/bivouacs', { token, body: { lat: 47, lon: 6 } })).body.error.code, 'NAME_REQUIRED');
+  assert.equal((await call('PATCH', `/bivouacs/${b.id}`, { token, body: { name: ' ' } })).body.error.code, 'NAME_REQUIRED');
 
   // BRouter en panne : bivouac créé quand même, sans altitude, panne journalisée.
   brouter.state = 'down';
-  const down = await call('POST', '/bivouacs', { token, body: { lat: 46, lon: 6 } });
+  const down = await call('POST', '/bivouacs', { token, body: { lat: 46, lon: 6, name: 'Col' } });
   assert.equal(down.status, 201);
   assert.equal(down.body.bivouac.elevation, null);
   assert.ok(logs.some((l) => l.type === 'error'));
 });
 
-test('bivouac : fiche et modification réservées au propriétaire et à l\'administrateur', { skip }, async () => {
+test('bivouac de moins de 24 h : fiche et modification réservées au créateur et à l\'administrateur', { skip }, async () => {
   const token = await signup('bivouaqueur');
   const other = await signup('voisin');
-  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6 } })).body.bivouac;
+  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6, name: 'Caché' } })).body.bivouac;
   for (const [method, body] of [['GET'], ['PATCH', { name: 'x' }], ['DELETE']]) {
     const res = await call(method, `/bivouacs/${id}`, { token: other, body });
     assert.equal(res.status, 404, method);
@@ -218,7 +229,7 @@ test('supprimer un bivouac utilisé : le point devient une fin d\'étape, les é
 
 test('bivouac isolé ajouté puis retiré d\'une randonnée : gardé dans la liste', { skip }, async () => {
   const token = await signup('bivouaqueur');
-  const iso = (await call('POST', '/bivouacs', { token, body: { lat: 50.01, lon: 5 } })).body.bivouac;
+  const iso = (await call('POST', '/bivouacs', { token, body: { lat: 50.01, lon: 5, name: 'Seul' } })).body.bivouac;
   const { hike } = await hikeWith(token, 'A', [{ lat: 50, lon: 5 }, { lat: 50.01, lon: 5, stop: 'bivouac', bivouac: iso.id }]);
   assert.equal(hike.bivouacs[0].id, iso.id);
   await call('PUT', `/hikes/${hike.id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { lat: 50.01, lon: 5 }]) });
@@ -232,26 +243,36 @@ test('POI : créer, lister par zone, filtrer par type, modifier, supprimer', { s
   assert.equal(water.status, 201, JSON.stringify(water.body));
   assert.equal(water.body.poi.kind, 'water');
   assert.equal(water.body.poi.elevation, 1450);
-  await call('POST', '/pois', { token, body: { type: 'danger', lat: 45.5, lon: 6 } });
-  assert.equal((await call('POST', '/pois', { token, body: { type: 'refuge', lat: 45, lon: 6 } })).body.error.code, 'INVALID_POI_TYPE');
+  // Nom obligatoire (décision de Gregory, 18/12/2026).
+  assert.equal((await call('POST', '/pois', { token, body: { type: 'danger', lat: 45.5, lon: 6 } })).body.error.code, 'NAME_REQUIRED');
+  assert.equal((await call('POST', '/pois', { token, body: { type: 'danger', lat: 45.5, lon: 6, name: '  ' } })).body.error.code, 'NAME_REQUIRED');
+  await call('POST', '/pois', { token, body: { type: 'danger', lat: 45.5, lon: 6, name: 'Éboulis' } });
+  assert.equal((await call('POST', '/pois', { token, body: { type: 'refuge', lat: 45, lon: 6, name: 'x' } })).body.error.code, 'INVALID_POI_TYPE');
 
   const zone = await call('GET', '/pois?bbox=5.9,44.9,6.1,45.1', { token });
   assert.deepEqual(zone.body.pois.map((p) => p.name), ['Source']);
-  assert.equal((await call('GET', '/pois', { token })).body.pois.length, 2);
-  assert.equal((await call('GET', '/pois', { token: other })).body.pois.length, 0, 'privés (décision de Gregory, 15/12/2026)');
-  assert.equal((await call('GET', `/pois/${water.body.poi.id}`, { token: other })).status, 404);
-
+  assert.equal((await call('GET', '/pois?bbox=5.9,44.9,6.1,45.6', { token })).body.pois.length, 2);
+  // Caché des autres pendant 24 h, puis communautaire (règle simplifiée du 18/12/2026).
+  assert.equal((await call('GET', '/pois?bbox=5.9,44.9,6.1,45.6', { token: other })).body.pois.length, 0);
+  assert.equal((await call('PATCH', `/pois/${water.body.poi.id}`, { token, body: { name: '' } })).body.error.code, 'NAME_REQUIRED');
   const patched = await call('PATCH', `/pois/${water.body.poi.id}`, { token, body: { type: 'viewpoint', lat: 45.1, lon: 6 } });
   assert.equal(patched.body.poi.kind, 'viewpoint');
   assert.equal(patched.body.poi.elevation, 1451);
-  assert.equal((await call('DELETE', `/pois/${water.body.poi.id}`, { token })).status, 204);
+  for (const p of await Poi.find()) await age(Poi, p._id.toString());
+  assert.equal((await call('GET', '/pois?bbox=5.9,44.9,6.1,45.6', { token: other })).body.pois.length, 2);
+  const seen = await call('GET', `/pois/${water.body.poi.id}`, { token: other });
+  assert.equal(seen.status, 200);
+  assert.deepEqual(seen.body.poi.creator, { id: water.body.poi.creator.id, login: 'marcheur' });
+  assert.equal(seen.body.poi.canMove, false, 'un autre demande à l\'administrateur');
+  assert.equal(seen.body.poi.canEdit, false);
+  assert.equal((await call('DELETE', `/pois/${water.body.poi.id}`, { token: await adminToken() })).status, 204);
   assert.equal(await Poi.countDocuments({}), 1);
 });
 
 test('altitude corrigée à la main, puis recalculée par BRouter au déplacement', { skip }, async () => {
   const token = await signup('altiste');
   for (const [path, extra] of [['/bivouacs', {}], ['/pois', { type: 'water' }]]) {
-    const created = await call('POST', path, { token, body: { lat: 45, lon: 6, ...extra } });
+    const created = await call('POST', path, { token, body: { lat: 45, lon: 6, ...extra, name: 'Source' } });
     const item = created.body.bivouac ?? created.body.poi;
     let res = await call('PATCH', `${path}/${item.id}`, { token, body: { elevation: 1532.4 } });
     assert.equal(res.status, 200, JSON.stringify(res.body));
@@ -269,28 +290,27 @@ test('altitude corrigée à la main, puis recalculée par BRouter au déplacemen
   }
 });
 
-// Demande de Gregory (17/12/2026) : sur la carte, l'administrateur voit les bivouacs et POI de tous,
-// comme les traces ; un autre utilisateur ne voit que les siens ; la liste reste « les miens ».
-test('carte : l\'administrateur voit les bivouacs et POI de tous dans la zone visible', { skip }, async () => {
+// Règle simplifiée (décisions de Gregory, 18/12/2026) : sur la carte, chacun voit les points
+// communautaires (plus de 24 h) et les siens ; l'administrateur voit tout (comme les traces, 17/12/2026).
+test('carte : points communautaires pour tous, points de moins de 24 h pour leur créateur et l\'admin', { skip }, async () => {
   const alice = await signup('alice-carte');
   const bob = await signup('bob-carte');
   const admin = await adminToken();
-  await call('POST', '/bivouacs', { token: alice, body: { lat: 45, lon: 6, name: 'Bivouac Alice' } });
-  await call('POST', '/pois', { token: alice, body: { type: 'water', lat: 45.01, lon: 6, name: 'Source Alice' } });
-  await call('POST', '/bivouacs', { token: admin, body: { lat: 45.02, lon: 6, name: 'Bivouac Admin' } });
+  const old = (await call('POST', '/bivouacs', { token: alice, body: { lat: 45, lon: 6, name: 'Bivouac Alice' } })).body.bivouac;
+  await call('POST', '/bivouacs', { token: alice, body: { lat: 45.03, lon: 6, name: 'Récent' } });
+  const source = (await call('POST', '/pois', { token: alice, body: { type: 'water', lat: 45.01, lon: 6, name: 'Source Alice' } })).body.poi;
+  const adm = (await call('POST', '/bivouacs', { token: admin, body: { lat: 45.02, lon: 6, name: 'Bivouac Admin' } })).body.bivouac;
   await call('POST', '/bivouacs', { token: alice, body: { lat: 47, lon: 6, name: 'Hors zone' } });
+  for (const id of [old.id, adm.id]) await age(Bivouac, id);
+  await age(Poi, source.id);
   const bbox = 'bbox=5.9,44.9,6.1,45.1';
 
   const names = (res, key) => res.body[key].map((x) => x.name).sort();
-  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: admin }), 'bivouacs'), ['Bivouac Admin', 'Bivouac Alice']);
-  assert.deepEqual(names(await call('GET', `/pois?${bbox}`, { token: admin }), 'pois'), ['Source Alice']);
-  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: alice }), 'bivouacs'), ['Bivouac Alice']);
-  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: bob }), 'bivouacs'), []);
-  assert.deepEqual(names(await call('GET', `/pois?${bbox}`, { token: bob }), 'pois'), []);
-  // Propriétaire renvoyé, pour que l'éditeur n'ajoute pas le bivouac d'un autre à la trace.
-  const aliceBiv = (await call('GET', `/bivouacs?${bbox}`, { token: admin })).body.bivouacs.find((b) => b.name === 'Bivouac Alice');
-  assert.ok(aliceBiv.owner);
-  // Liste « Mes bivouacs » (sans bbox) : les siens seulement, admin compris.
-  assert.deepEqual(names(await call('GET', '/bivouacs', { token: admin }), 'bivouacs'), ['Bivouac Admin']);
-  assert.deepEqual(names(await call('GET', '/pois', { token: admin }), 'pois'), []);
+  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: admin }), 'bivouacs'), ['Bivouac Admin', 'Bivouac Alice', 'Récent']);
+  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: alice }), 'bivouacs'), ['Bivouac Admin', 'Bivouac Alice', 'Récent']);
+  assert.deepEqual(names(await call('GET', `/bivouacs?${bbox}`, { token: bob }), 'bivouacs'), ['Bivouac Admin', 'Bivouac Alice']);
+  assert.deepEqual(names(await call('GET', `/pois?${bbox}`, { token: bob }), 'pois'), ['Source Alice']);
+  const own = (await call('GET', `/bivouacs?${bbox}`, { token: alice })).body.bivouacs.find((b) => b.name === 'Récent');
+  assert.equal(own.pending, true, 'sablier sur la carte');
+  assert.ok(own.creator?.id, 'créateur renvoyé (filtre « créés par moi »)');
 });

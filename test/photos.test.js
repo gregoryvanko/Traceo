@@ -160,7 +160,7 @@ beforeEach(async () => {
 
 test('bivouac : envoyer, lister, lire, supprimer une photo ; limite MAX_PHOTOS', { skip }, async () => {
   const token = await signup('photographe');
-  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6 } })).body.bivouac;
+  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6, name: 'Lac' } })).body.bivouac;
 
   const sent = await call('POST', `/bivouacs/${id}/photos`, { token, raw: await jpegWithMetadata() });
   assert.equal(sent.status, 201, JSON.stringify(sent.body));
@@ -194,10 +194,10 @@ test('bivouac : envoyer, lister, lire, supprimer une photo ; limite MAX_PHOTOS',
   assert.equal((await call('GET', `/bivouacs/${id}/photos/${photoId}/full`, { token })).status, 404);
 });
 
-test('refus à l\'envoi : HEIC, plus de 10 Mo, sans jeton, contenu d\'un autre', { skip }, async () => {
+test('refus à l\'envoi : HEIC, plus de 10 Mo, sans jeton, bivouac caché d\'un autre (moins de 24 h)', { skip }, async () => {
   const token = await signup('alice');
   const other = await signup('bruno');
-  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6 } })).body.bivouac;
+  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6, name: 'Lac' } })).body.bivouac;
 
   const h = await call('POST', `/bivouacs/${id}/photos`, { token, raw: heic(), type: 'image/heic' });
   assert.equal(h.status, 415);
@@ -222,12 +222,12 @@ test('refus à l\'envoi : HEIC, plus de 10 Mo, sans jeton, contenu d\'un autre',
 
 test('POI : photos, et supprimées avec le POI', { skip }, async () => {
   const token = await signup('eau');
-  const { id } = (await call('POST', '/pois', { token, body: { type: 'water', lat: 45, lon: 6 } })).body.poi;
+  const { id } = (await call('POST', '/pois', { token, body: { type: 'water', lat: 45, lon: 6, name: 'Source' } })).body.poi;
   const sent = await call('POST', `/pois/${id}/photos`, { token, raw: await jpegWithMetadata() });
   assert.equal(sent.status, 201);
   assert.equal((await call('GET', `/pois/${id}`, { token })).body.poi.photos.length, 1);
   // Une photo d'un autre contenu n'est pas lisible par ce chemin.
-  const { id: other } = (await call('POST', '/pois', { token, body: { type: 'danger', lat: 45, lon: 6 } })).body.poi;
+  const { id: other } = (await call('POST', '/pois', { token, body: { type: 'danger', lat: 45, lon: 6, name: 'Éboulis' } })).body.poi;
   assert.equal((await call('GET', `/pois/${other}/photos/${sent.body.photo.id}/full`, { token })).status, 404);
 
   assert.equal((await call('DELETE', `/pois/${id}`, { token })).status, 204);
@@ -236,7 +236,7 @@ test('POI : photos, et supprimées avec le POI', { skip }, async () => {
 
 test('les photos suivent leur bivouac : supprimé à la main ou retiré de sa dernière randonnée', { skip }, async () => {
   const token = await signup('suiveur');
-  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6 } })).body.bivouac;
+  const { id } = (await call('POST', '/bivouacs', { token, body: { lat: 45, lon: 6, name: 'Lac' } })).body.bivouac;
   await call('POST', `/bivouacs/${id}/photos`, { token, raw: await jpegWithMetadata() });
   assert.equal((await call('DELETE', `/bivouacs/${id}`, { token })).status, 200);
   assert.equal(await Photo.countDocuments(), 0);

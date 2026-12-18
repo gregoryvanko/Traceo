@@ -137,6 +137,9 @@ async function fill(token) {
   await call('POST', '/hikes', { token, body: { title: 'Tour des Écrins' } }); // même titre, sans trace
   const poi = await call('POST', '/pois', { token, body: { lat: 45.1, lon: 6.1, type: 'water', name: 'Source' } });
   assert.equal((await call('POST', `/pois/${poi.body.poi?.id ?? poi.body.id}/photos`, { token, raw: await jpeg() })).status, 201);
+  // Le POI a plus de 24 h : communautaire, il restera à la suppression du compte (le bivouac, récent, part).
+  const past = new Date(Date.now() - 25 * 3600 * 1000);
+  await Poi.collection.updateOne({ _id: new mongoose.Types.ObjectId(poi.body.poi.id) }, { $set: { createdAt: past, communityAt: new Date(past.getTime() + 24 * 3600 * 1000) } });
   return { hikeId: hike.body.hike.id, bivouacId, poiId: poi.body.poi?.id ?? poi.body.id };
 }
 
@@ -234,7 +237,7 @@ test('footprint : ce que la suppression effacerait', { skip }, async () => {
   await fill(anna.token);
   const res = await call('GET', '/account/footprint', { token: anna.token });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { hikes: 2, bivouacs: 1, pois: 1, otherHikes: 0 });
+  assert.deepEqual(res.body, { hikes: 2, bivouacs: 1, pois: 0, otherHikes: 0, kept: 1 });
 });
 
 test('suppression : pseudo exigé, puis plus rien du compte en base', { skip }, async () => {
@@ -254,7 +257,8 @@ test('suppression : pseudo exigé, puis plus rien du compte en base', { skip }, 
   // Majuscules et espaces autour ignorés (pseudo unique sans tenir compte de la casse, T-15).
   const res = await call('POST', '/account/delete', { token: anna.token, body: { login: ' Anna ' } });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.deleted, { hikes: 2, bivouacs: 1, pois: 1, photos: 2, detachedHikes: 0 });
+  // Le POI (communautaire, plus de 24 h) et sa photo restent (décisions de Gregory, 18/12/2026).
+  assert.deepEqual(res.body.deleted, { hikes: 2, bivouacs: 1, pois: 0, photos: 1, detachedHikes: 0 });
   await settle();
 
   const id = new mongoose.Types.ObjectId(anna.id);
@@ -262,9 +266,9 @@ test('suppression : pseudo exigé, puis plus rien du compte en base', { skip }, 
   assert.equal(await AuthToken.countDocuments({ userId: id }), 0);
   assert.equal(await EmailToken.countDocuments({ userId: id }), 0);
   assert.equal(await Hike.countDocuments({ owner: id }), 0);
-  assert.equal(await Bivouac.countDocuments({ owner: id }), 0);
-  assert.equal(await Poi.countDocuments({ owner: id }), 0);
-  assert.equal(await Photo.countDocuments({ owner: id }), 0);
+  assert.equal(await Bivouac.countDocuments({ creator: id }), 0);
+  assert.equal(await Poi.countDocuments({ creator: id }), 1, 'POI communautaire conservé');
+  assert.equal(await Photo.countDocuments({ owner: id }), 1, 'sa photo du POI conservée');
   assert.equal(await Log.countDocuments({ userId: id }), 0, 'plus aucun log rattaché au compte');
 
   // Les jetons (les deux appareils) ne marchent plus ; le pseudo est libre.

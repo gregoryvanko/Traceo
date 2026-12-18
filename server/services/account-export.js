@@ -1,16 +1,17 @@
 // Export des données d'un compte (lot 12, T-07) : une archive ZIP (décision de Gregory, 13/12/2026)
 // qui contient
 //   - donnees.json : le compte (sans empreinte du mot de passe ni compteurs internes), ses connexions
-//     ouvertes (dates seulement, jamais le jeton), ses randonnées complètes, ses bivouacs et POI
-//     (fiches complètes), et la liste de leurs photos avec le nom du fichier dans l'archive ;
+//     ouvertes (dates seulement, jamais le jeton), ses randonnées complètes, les bivouacs et POI
+//     qu'il a CRÉÉS et les bivouacs utilisés par ses randonnées (fiches complètes, createdByMe), et la
+//     liste de leurs photos avec le nom du fichier dans l'archive (décision de Gregory, 18/12/2026) ;
 //   - pas de journal : les logs ne sont pas exportés ; ils restent fournis sur demande à
 //     l'administrateur (décision de Gregory, 17/12/2026) ;
 //   - gpx/<titre>.gpx : chaque randonnée qui a une trace, au format d'export par défaut (une trk par
 //     jour, A-64), avec ses bivouacs en wpt ;
-//   - photos/<bivouac|poi>-<id>/<n>.jpg : les photos de ses bivouacs et POI (image réduite, celle que
-//     garde Traceo ; l'original n'est pas conservé, lot 9).
-// Seuls ses propres contenus y sont : un bivouac d'un autre utilisé par une de ses randonnées
-// (copie faite par l'admin) n'est que cité dans le GPX.
+//   - photos/<bivouac|poi>-<id>/<n>.jpg : toutes les photos de ces bivouacs et POI, y compris celles
+//     envoyées par d'autres (mine : envoyée par lui) (image réduite, celle que garde Traceo ;
+//     l'original n'est pas conservé, lot 9). Bivouacs et POI étant communautaires, l'archive contient
+//     donc aussi des contenus d'autres utilisateurs (choix de Claude, à valider).
 
 import { User } from '../models/user.js';
 import { AuthToken } from '../models/auth-token.js';
@@ -53,12 +54,14 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
   if (!user) throw new AccountExportError();
   const id = user._id;
 
-  const [tokens, hikes, bivouacs, pois] = await Promise.all([
+  const [tokens, hikes, pois] = await Promise.all([
     AuthToken.find({ userId: id }).sort({ createdAt: 1 }),
     Hike.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
-    Bivouac.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
-    Poi.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
+    Poi.find({ creator: id }).sort({ createdAt: 1, _id: 1 }),
   ]);
+  // Bivouacs : ceux qu'il a créés et ceux de ses randonnées.
+  const usedIds = [...new Set(hikes.flatMap((h) => (h.bivouacs ?? []).map((b) => b.toString())))];
+  const bivouacs = await Bivouac.find({ $or: [{ creator: id }, { _id: { $in: usedIds } }] }).sort({ createdAt: 1, _id: 1 });
 
   const files = [];
 
@@ -74,16 +77,14 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
       if (!photo) continue; // supprimée entre-temps
       const name = `photos/${kind}-${place._id}/${index + 1}.jpg`;
       files.push({ name, content: photo.image, store: true });
-      list.push({ file: name, width: summary.width, height: summary.height, createdAt: iso(summary.createdAt) });
+      list.push({ file: name, width: summary.width, height: summary.height, createdAt: iso(summary.createdAt), mine: summary.owner.toString() === id.toString() });
       photoCount += 1;
     }
     photosByParent.set(place._id.toString(), list);
   }
 
-  // GPX : les bivouacs de chaque randonnée, les siens comme ceux d'un autre.
-  const bivouacIds = [...new Set(hikes.flatMap((h) => (h.bivouacs ?? []).map((b) => b.toString())))];
-  const usedBivouacs = await Bivouac.find({ _id: { $in: bivouacIds } });
-  const bivouacsById = new Map(usedBivouacs.map((b) => [b._id.toString(), b]));
+  // GPX : les bivouacs de chaque randonnée, créés par lui ou par d'autres.
+  const bivouacsById = new Map(bivouacs.map((b) => [b._id.toString(), b]));
   const usedNames = new Set();
   const hikesJSON = [];
   let gpxCount = 0;
@@ -101,7 +102,7 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
 
   const placeJSON = (doc) => ({
     ...doc.toFullJSON(),
-    visibility: doc.visibility,
+    createdByMe: doc.creator.toString() === id.toString(),
     ...(doc.origin ? { origin: doc.origin } : {}),
     createdAt: iso(doc.createdAt),
     updatedAt: iso(doc.updatedAt),

@@ -3,12 +3,14 @@
 //   { "error": { "code": "CODE_STABLE", "message": "Texte lisible" } }
 // Le code est stable (utilisable par le front et la future app iOS) ; le message est indicatif.
 
+// extra : champs ajoutés à l'objet error de la réponse (ex. near de PLACE_TOO_CLOSE).
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, extra = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.extra = extra;
   }
 }
 
@@ -25,9 +27,10 @@ export function errorHandler({ onError = () => {} } = {}) {
     let status = 500;
     let code = 'INTERNAL_ERROR';
     let message = 'Erreur interne du serveur';
+    let extra = null;
 
     if (err instanceof ApiError) {
-      ({ status, code, message } = err);
+      ({ status, code, message, extra } = err);
     } else if (err.type === 'entity.parse.failed') {
       status = 400;
       code = 'INVALID_JSON';
@@ -51,6 +54,6 @@ export function errorHandler({ onError = () => {} } = {}) {
       return next(err);
     }
     // Jamais de pile d'appels ni de détail interne dans la réponse.
-    res.status(status).json({ error: { code, message } });
+    res.status(status).json({ error: { code, message, ...(extra ?? {}) } });
   };
 }

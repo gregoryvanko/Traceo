@@ -167,12 +167,14 @@ test('aller-retour : export puis import → randonnée équivalente, bivouacs r�
   assert.equal(hike.finalStage.note, 'Retour');
   assert.ok(logs.some((l) => l.action === 'import'));
 
-  // Un autre utilisateur importe le même fichier : ses propres bivouacs sont créés.
+  // Un autre utilisateur importe le même fichier : les bivouacs existants sont repris, même encore
+  // cachés (moins de 24 h), sans doublon (décision de Gregory, 18/12/2026, N7).
   const other = await signup('ami');
   const res2 = await call('POST', '/hikes/import?tracks=all', { token: other, raw: gpx });
   assert.equal(res2.status, 201);
-  assert.equal(await Bivouac.countDocuments(), 4);
-  const lac = await Bivouac.findOne({ owner: res2.body.hike.owner, name: 'Lac' });
+  assert.equal(await Bivouac.countDocuments(), 2);
+  assert.deepEqual(res2.body.hike.bivouacs.map((b) => b.id).sort(), [...bivouacs].sort());
+  const lac = await Bivouac.findOne({ name: 'Lac' });
   assert.equal(lac.remarks, 'Eau');
 });
 

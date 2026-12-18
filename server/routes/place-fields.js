@@ -4,9 +4,12 @@
 import { ApiError } from '../middleware/errors.js';
 
 // Au-delà, la réponse de la zone visible est tronquée (truncated: true) : zone trop large, il faut
-// zoomer. Même limite pour la liste complète (« Mes bivouacs »).
+// zoomer. La liste du panneau montre la même zone visible (décision de Gregory, 18/12/2026).
 export const BBOX_LIMIT = 500;
-export const LIST_LIMIT = 2000;
+
+// Déplacer ou supprimer un point communautaire passe par une demande à l'administrateur (décision de
+// Gregory, 18/12/2026) : le client affiche alors « Demander… » (canMove / canDelete de la fiche).
+export const placeLocked = () => new ApiError(403, 'PLACE_LOCKED', 'Changement à demander à l\'administrateur');
 
 export function readBbox(value) {
   const parts = typeof value === 'string' ? value.split(',').map(Number) : [];

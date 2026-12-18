@@ -78,7 +78,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     // Données personnelles (lot 12, T-07) : export ZIP et suppression de son compte.
     api.use('/account', accountRouter({ logger }));
     // Administration (lot 11) : réservée à l'administrateur, contrôlé côté serveur.
-    api.use('/admin', requireAdmin, adminRouter({ logger }));
+    api.use('/admin', requireAdmin, adminRouter({ logger, elevationOf }));
   }
   // Pages juridiques (lot 13) : API publique, avec ou sans jeton.
   api.use('/legal', legalRouter({ contactEmail }));

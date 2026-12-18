@@ -129,8 +129,8 @@ test('liste des utilisateurs : dates et nombre de randonnées, bivouacs, POI', {
   const admin = await adminToken();
   await call('POST', '/hikes', { token: anna.token, body: { title: 'A' } });
   await call('POST', '/hikes', { token: anna.token, body: { title: 'B' } });
-  await call('POST', '/bivouacs', { token: anna.token, body: { lat: 45, lon: 6 } });
-  await call('POST', '/pois', { token: anna.token, body: { lat: 45, lon: 6, type: 'water' } });
+  await call('POST', '/bivouacs', { token: anna.token, body: { lat: 45, lon: 6, name: 'Lac' } });
+  await call('POST', '/pois', { token: anna.token, body: { lat: 45, lon: 6, type: 'water', name: 'Source' } });
 
   const res = await call('GET', '/admin/users', { token: admin });
   assert.equal(res.status, 200);
@@ -157,8 +157,11 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
   const saved = await call('PUT', `/hikes/${hike.id}/track`, { token: anna.token, body: track });
   assert.equal(saved.status, 200);
   const bivouacId = saved.body.created.tmp;
-  const isolated = (await call('POST', '/bivouacs', { token: anna.token, body: { lat: 46, lon: 7 } })).body.bivouac;
-  const poi = (await call('POST', '/pois', { token: anna.token, body: { lat: 46, lon: 7, type: 'danger' } })).body.poi;
+  const isolated = (await call('POST', '/bivouacs', { token: anna.token, body: { lat: 46, lon: 7, name: 'Isolé' } })).body.bivouac;
+  const poi = (await call('POST', '/pois', { token: anna.token, body: { lat: 46, lon: 7, type: 'danger', name: 'Éboulis' } })).body.poi;
+  // Le POI a plus de 24 h : communautaire, il reste ; les bivouacs, récents, partent (N8).
+  const past = new Date(Date.now() - 25 * 3600 * 1000);
+  await Poi.collection.updateOne({ _id: new mongoose.Types.ObjectId(poi.id) }, { $set: { createdAt: past, communityAt: new Date(past.getTime() + 24 * 3600 * 1000) } });
   const img = Buffer.from('x');
   await Photo.create([
     { owner: anna.id, parentKind: 'bivouac', parent: bivouacId, image: img, thumb: img, width: 1, height: 1 },
@@ -172,19 +175,20 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
   assert.ok(await Log.exists({ userId: anna.id }), 'Anna a des logs');
 
   const footprint = await call('GET', `/admin/users/${anna.id}/footprint`, { token: admin });
-  assert.deepEqual(footprint.body, { hikes: 1, bivouacs: 2, pois: 1, otherHikes: 1 });
+  assert.deepEqual(footprint.body, { hikes: 1, bivouacs: 2, pois: 0, otherHikes: 1, kept: 1 });
 
   const res = await call('DELETE', `/admin/users/${anna.id}`, { token: admin });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.deleted, { hikes: 1, bivouacs: 2, pois: 1, photos: 2, detachedHikes: 1 });
+  assert.deepEqual(res.body.deleted, { hikes: 1, bivouacs: 2, pois: 0, photos: 1, detachedHikes: 1 });
   await settle();
 
   assert.equal(await User.exists({ _id: anna.id }), null);
   assert.equal(await Hike.countDocuments({ owner: anna.id }), 0);
-  assert.equal(await Bivouac.countDocuments({ owner: anna.id }), 0);
+  assert.equal(await Bivouac.countDocuments({ creator: anna.id }), 0);
   assert.equal(await Bivouac.exists({ _id: isolated.id }), null);
-  assert.equal(await Poi.countDocuments({ owner: anna.id }), 0);
-  assert.equal(await Photo.countDocuments({}), 0);
+  // Le POI (communautaire) et sa photo restent, « Utilisateur supprimé » (décision de Gregory, 18/12/2026).
+  assert.equal(await Poi.countDocuments({ creator: anna.id }), 1);
+  assert.equal(await Photo.countDocuments({}), 1);
   assert.equal(await AuthToken.countDocuments({ userId: anna.id }), 0);
   assert.equal(await Log.countDocuments({ userId: anna.id }), 0, 'logs d\'Anna supprimés');
   // Son ancien jeton ne marche plus.
@@ -208,18 +212,20 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
   assert.equal((await call('DELETE', `/admin/users/${anna.id}`, { token: admin })).status, 404);
 });
 
-test('le contenu publié (phase B) est conservé à la suppression du compte', { skip }, async () => {
+test('le contenu publié (phase B) et les bivouacs communautaires sont conservés à la suppression du compte', { skip }, async () => {
   const anna = await signup('anna');
   const admin = await adminToken();
   const hike = (await call('POST', '/hikes', { token: anna.token, body: { title: 'Publique' } })).body.hike;
   await Hike.updateOne({ _id: hike.id }, { visibility: 'public' });
-  await Bivouac.create({ owner: anna.id, lat: 45, lon: 6, visibility: 'public' });
+  const biv = await Bivouac.create({ creator: anna.id, lat: 45, lon: 6, name: 'Lac', createdAt: new Date(Date.now() - 25 * 3600 * 1000) });
   await call('DELETE', `/admin/users/${anna.id}`, { token: admin });
   assert.equal(await Hike.countDocuments({ owner: anna.id }), 1);
-  assert.equal(await Bivouac.countDocuments({ owner: anna.id }), 1);
-  // Affichée sans pseudo dans la liste globale.
+  assert.equal(await Bivouac.countDocuments({ creator: anna.id }), 1);
+  // Affichée sans pseudo dans la liste globale ; la fiche du bivouac aussi (« Utilisateur supprimé »).
   const list = await call('GET', '/admin/hikes', { token: admin });
   assert.deepEqual(list.body.hikes[0].owner, { id: anna.id, login: null });
+  const sheet = await call('GET', `/bivouacs/${biv._id}`, { token: admin });
+  assert.deepEqual(sheet.body.bivouac.creator, { id: anna.id, login: null });
 });
 
 test('le compte administrateur ne peut pas être supprimé', { skip }, async () => {
@@ -328,7 +334,7 @@ test('listes globales : randonnées et bivouacs / POI de tous, privés compris, 
   await call('POST', '/hikes', { token: anna.token, body: { title: 'Rando d\'Anna' } });
   await call('POST', '/hikes', { token: bruno.token, body: { title: 'Rando de Bruno' } });
   const biv = (await call('POST', '/bivouacs', { token: anna.token, body: { lat: 45, lon: 6, name: 'Lac' } })).body.bivouac;
-  await call('POST', '/pois', { token: bruno.token, body: { lat: 45, lon: 6, type: 'viewpoint' } });
+  await call('POST', '/pois', { token: bruno.token, body: { lat: 45, lon: 6, type: 'viewpoint', name: 'Vue' } });
 
   const hikes = await call('GET', '/admin/hikes', { token: admin });
   assert.equal(hikes.status, 200);
@@ -336,7 +342,7 @@ test('listes globales : randonnées et bivouacs / POI de tous, privés compris, 
   assert.equal(hikes.body.truncated, false);
 
   const places = await call('GET', '/admin/places', { token: admin });
-  assert.deepEqual(places.body.places.map((p) => [p.kind, p.owner.login]).sort(), [['bivouac', 'anna'], ['viewpoint', 'bruno']]);
+  assert.deepEqual(places.body.places.map((p) => [p.kind, p.creator.login]).sort(), [['bivouac', 'anna'], ['viewpoint', 'bruno']]);
   assert.equal(places.body.places.find((p) => p.kind === 'bivouac').hikes, 0);
 
   // L'admin ouvre et modifie le bivouac d'Anna par l'API habituelle.
