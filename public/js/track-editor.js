@@ -164,7 +164,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   function segmentClass(seg) {
     if (seg.status === 'not_found') return 'track-seg track-seg--not-found';
     if (seg.status === 'pending') return 'track-seg track-seg--pending';
-    return seg.mode === 'free' ? 'track-seg track-seg--free' : 'track-seg';
+    // Pointillé : ligne droite choisie (2 points). Un segment libre de plus de 2 points garde une
+    // géométrie dessinée ailleurs, une trace GPX importée (montre, GPS) : trait plein, comme une trace
+    // routée (demande de Gregory, 18/12/2026).
+    return seg.mode === 'free' && seg.coordinates.length <= 2 ? 'track-seg track-seg--free' : 'track-seg';
   }
 
   function renderTrack() {

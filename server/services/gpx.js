@@ -27,7 +27,7 @@ export const OSM_NOTICE = '© contributeurs OpenStreetMap (ODbL)';
 export const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/';
 
 export const IMPORT_SIMPLIFY_M = 5; // Q8
-export const IMPORT_WAYPOINT_SPACING_M = 1000; // Q6
+export const IMPORT_WAYPOINT_SPACING_M = 500; // Q6 (1 km), ramené à 500 m par Gregory le 18/12/2026
 export const BIVOUAC_MATCH_M = 50; // distance d'un wpt « bivouac » à une fin d'étape (choix de Claude)
 // Types (ou symboles) reconnus comme bivouac à l'import : celui de l'export Traceo et ceux des
 // applications et GPS courants (Garmin : symbole « Campground ») (décision de Gregory, 16/12/2026).
