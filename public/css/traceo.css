@@ -952,7 +952,9 @@ body.map-maximized .app-view .map-area { left: 0; }
 .stage-card__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage-card__bivouac { color: var(--color-grey); font-size: 0.9rem; }
 .stage-card__note { color: var(--color-grey); font-size: 0.9rem; white-space: pre-line; }
-.stage-card__edit { margin: var(--space-1); color: var(--color-blue); }
+.stage-card__actions { display: flex; flex-direction: column; margin: var(--space-1); }
+.stage-card__edit { color: var(--color-blue); }
+.stage-card__delete { color: var(--color-grey); }
 /* Panneau des étapes ouvert sur grand écran : la barre de la randonnée se centre dans la partie de
    la carte qu'il ne couvre pas. */
 .track-toolbar.has-profile { width: min(48rem, calc(100% - 2 * var(--space-2))); }

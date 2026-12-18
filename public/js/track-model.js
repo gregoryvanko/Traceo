@@ -236,6 +236,33 @@ export function setStageMeta(track, stageIndex, meta) {
   return setStageMetas(track, metas);
 }
 
+// Supprimer une étape entière (demande de Gregory, 18/12/2026). Sans effet s'il n'y a qu'une étape.
+//   - Première étape : ses points disparaissent ; son point de fin devient le départ et garde son
+//     bivouac (bivouac de la veille), pas une simple fin d'étape.
+//   - Dernière étape : ses points disparaissent ; la fin de l'étape précédente devient l'arrivée,
+//     avec son arrêt, son nom et sa note.
+//   - Étape du milieu : ses points intermédiaires disparaissent ; la fin de l'étape précédente est
+//     reliée par une LIGNE DROITE (segment libre, en pointillé) au point de fin de l'étape supprimée,
+//     qui redevient un point simple : l'étape suivante commence donc par cette ligne droite.
+export function removeStage(track, stageIndex) {
+  const ends = stageEndIndexes(track);
+  if (ends.length < 2 || stageIndex < 0 || stageIndex >= ends.length) return track;
+  const { waypoints: wps, segments: segs } = track;
+  const start = stageIndex === 0 ? 0 : ends[stageIndex - 1];
+  const end = ends[stageIndex];
+  if (stageIndex === 0) {
+    const first = wps[end];
+    const departure = { ...first, stop: first.stop === 'bivouac' ? 'bivouac' : null, bivouac: first.stop === 'bivouac' ? first.bivouac : null, stageName: '', stageNote: '' };
+    return keep(track, [departure, ...wps.slice(end + 1)], segs.slice(end));
+  }
+  if (stageIndex === ends.length - 1) {
+    return keep(track, wps.slice(0, start + 1), segs.slice(0, start));
+  }
+  const joint = { ...wps[end], stop: null, bivouac: null, stageName: '', stageNote: '' };
+  const link = { mode: 'free', status: 'computed', coordinates: straight(wps[start], joint) };
+  return keep(track, [...wps.slice(0, start + 1), joint, ...wps.slice(end + 1)], [...segs.slice(0, start), link, ...segs.slice(end)]);
+}
+
 // Clés de bivouac utilisées par la trace.
 export function bivouacKeys(track) {
   return [...new Set(track.waypoints.filter((w) => w.stop === 'bivouac' && w.bivouac).map((w) => w.bivouac))];

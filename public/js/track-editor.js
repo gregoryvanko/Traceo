@@ -125,6 +125,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     getLanguage,
     onSelect: (index) => highlightStage(index),
     onEdit: (index, values) => editStage(index, values),
+    onDelete: (index) => commit(Track.removeStage(current(), index)),
   });
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.

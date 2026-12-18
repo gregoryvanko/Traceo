@@ -236,3 +236,43 @@ test('arrêt hors sentier : le segment routé est prolongé en ligne droite jusq
   v = M.applyRoute(v, M.segmentKey(v, 0), { coordinates: toPath });
   assert.deepEqual(v.segments[0].coordinates, toPath);
 });
+
+// Supprimer une étape entière (demande de Gregory, 18/12/2026).
+test('removeStage : première, milieu (ligne droite), dernière, étape unique', () => {
+  const P = (i) => ({ lat: 45, lon: 6 + i * 0.01 });
+  let t = M.emptyTrack();
+  for (let i = 0; i < 7; i += 1) t = M.addPoint(t, P(i), 'free');
+  // Étapes : 0→2 (bivouac b1), 2→4 (fin), 4→6 (arrivée).
+  t = M.setStop(t, 2, 'bivouac', 'b1');
+  t = M.setStop(t, 4, 'end');
+  t = M.setStageMeta(t, 0, { name: 'J1', note: '' });
+  t = M.setStageMeta(t, 1, { name: 'J2', note: 'n2' });
+  t = M.setStageMeta(t, 2, { name: 'J3', note: '' });
+  assert.equal(listStages(t).length, 3);
+
+  const first = M.removeStage(t, 0);
+  assert.equal(first.waypoints.length, 5);
+  assert.equal(first.segments.length, 4);
+  assert.deepEqual([first.waypoints[0].lon, first.waypoints[0].stop, first.waypoints[0].bivouac, first.waypoints[0].stageName], [6.02, 'bivouac', 'b1', '']);
+  assert.deepEqual(M.stageMetas(first).map((m) => m.name), ['J2', 'J3']);
+
+  const middle = M.removeStage(t, 1);
+  assert.equal(middle.waypoints.length, 6);
+  assert.equal(middle.segments.length, 5);
+  assert.deepEqual(middle.segments[2], { mode: 'free', status: 'computed', coordinates: [[6.02, 45], [6.04, 45]] });
+  assert.deepEqual([middle.waypoints[3].lon, middle.waypoints[3].stop], [6.04, null]);
+  assert.deepEqual(M.stageMetas(middle).map((m) => m.name), ['J1', 'J3']);
+  assert.equal(middle.segments[3], t.segments[4]); // la suite n'est pas touchée
+
+  const last = M.removeStage(t, 2);
+  assert.equal(last.waypoints.length, 5);
+  assert.equal(last.segments.length, 4);
+  assert.deepEqual(M.stageMetas(last).map((m) => m.name), ['J1', 'J2']);
+  assert.equal(last.waypoints[4].stop, 'end');
+
+  // Une seule étape, ou index hors limites : rien ne change.
+  const single = M.addPoint(M.addPoint(M.emptyTrack(), P(0), 'free'), P(1), 'free');
+  assert.equal(M.removeStage(single, 0), single);
+  assert.equal(M.removeStage(t, 5), t);
+  assert.equal(t.waypoints.length, 7); // l'état de départ n'est pas modifié
+});
