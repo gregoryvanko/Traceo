@@ -816,6 +816,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     hideList() {
       listShown = false;
     },
+    // Panneau refermé par sa croix (ou par l'entrée du menu), ou autre vue montrée : la fiche ouverte
+    // est quittée comme par la flèche de retour (marqueur redevenu normal, brouillon abandonné,
+    // changements non enregistrés perdus) (demande de Gregory, 18/12/2026).
+    closeSheet() {
+      if (current) closeForm();
+    },
     // Entrée du menu « Ajouter un bivouac ou un POI ».
     create: startCreate,
     refresh,
