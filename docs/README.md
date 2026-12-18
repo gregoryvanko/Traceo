@@ -29,7 +29,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 | [landing-page.md](landing-page.md) | Page d'accueil, connexion, inscription, accès visiteur | A, B |
 | [cgu.md](cgu.md) | Contenu attendu des CGU (licences, bivouacs, compte supprimé) | A |
 | [confidentialite.md](confidentialite.md) | Contenu attendu de la politique de confidentialité (RGPD) | A |
-| [compte-utilisateur.md](compte-utilisateur.md) | Inscription, connexion, données personnelles, profil public, favoris | A, B |
+| [compte-utilisateur.md](compte-utilisateur.md) | Inscription, connexion, données personnelles, profil public | A, B |
 | [administration.md](administration.md) | Gestion des utilisateurs, lecture des logs | A |
 | [carte.md](carte.md) | Fond de carte, recherche de lieu, attribution | A (fond vectoriel : C1) |
 | [construction-trace.md](construction-trace.md) | Points de passage, routage sur sentiers, points libres | A, B |
@@ -51,7 +51,8 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 - **Réglementation** du bivouac (parcs nationaux, réserves, arrêtés locaux) : **reportée**.
 - Validation officielle des bivouacs : ce sont des points communautaires, sans garantie.
 - Durée estimée de marche et difficulté : **plus tard**.
-- Signalements et modération des contenus : **plus tard** (décision de Gregory, 12/12/2026).
+- Signalements et modération des contenus : **plus tard** (décision de Gregory, 12/12/2026). Seule exception : l'administrateur peut supprimer un avis (`B-35`, phase B).
+- Favoris : **retirés** (`B-41`, décision de Gregory, 18/12/2026).
 - Réservation de refuges, météo, messagerie entre utilisateurs, monétisation : l'application est **gratuite pour le moment** (décision de Gregory, 12/12/2026).
 
 ## 5. Glossaire
@@ -101,7 +102,7 @@ Les exigences T-03 (carte), T-06, T-07, T-10 à T-12, T-15, T-16 (compte), T-08 
 4. Il consulte la randonnée sur son iPhone (en ligne).
 
 **Phase B**
-1. Un utilisateur publie une randonnée et deux bivouacs ; un second utilisateur les trouve par la carte et par recherche texte.
+1. Un utilisateur publie une randonnée et crée deux bivouacs ; une fois ceux-ci communautaires (24 h, `COM-01`), un second utilisateur les trouve par la carte et par recherche texte (critère réécrit le 18/12/2026 : on ne publie plus un bivouac).
 2. Le second reprend la randonnée, la modifie, et l'original reste inchangé.
 3. Un utilisateur connecté laisse un avis ; un visiteur le voit mais ne peut pas en laisser.
 

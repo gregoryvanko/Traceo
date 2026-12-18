@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v0.2 du 18/12/2026, projet** : rien n'est codé. Réponses de Gregory du 18/12/2026 intégrées (section 3) ; seul Q6 reste ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v0.2 du 18/12/2026, projet** : rien n'est codé. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; restent ouverts les détails du lien de partage (Q5). Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -20,7 +20,7 @@
 | Administration | ADM-04, ADM-08 (contenus conservés d'un compte supprimé), ADM-09 (visibilité dans les listes globales) | [administration.md](administration.md) |
 | Textes | CGU et politique de confidentialité mis à jour (bivouacs communautaires, publication, avis, profil public), reportés en B le 18/12/2026 ; landing LP-02 (« partager ») | [cgu.md](cgu.md), [confidentialite.md](confidentialite.md) |
 
-**Exclu** : favoris (B-41, retirés le 18/12/2026), lien partageable vers une fiche (18/12/2026) ; signalements et modération (« plus tard », README §4), durée et difficulté (filtre B-11 par difficulté compris), réglementation du bivouac, messagerie, notifications ; fond vectoriel, hors ligne et position GPS (C1).
+**Exclu** : favoris (B-41, retirés le 18/12/2026),  signalements et modération (« plus tard », README §4), durée et difficulté (filtre B-11 par difficulté compris), réglementation du bivouac, messagerie, notifications ; fond vectoriel, hors ligne et position GPS (C1).
 
 **Déjà en place depuis la phase A** (à réutiliser, pas à refaire) :
 - champ `visibility` (`private` / `public`) sur la randonnée, toujours `private` aujourd'hui ; une copie est remise en `private` ;
@@ -49,7 +49,7 @@
 
 ## 3. Choix et questions
 
-> Réponses de Gregory du 18/12/2026 : Q4, Q5 et Q12 tranchés autrement que recommandé, Q6 en attente d'explication, **tous les autres validés** avec l'option recommandée.
+> Réponses de Gregory du 18/12/2026 : Q4, Q6 et Q12 tranchés autrement que recommandé ; Q5 d'abord retiré, puis **rétabli** par Gregory (un lien pour partager une randonnée et la voir sans compte) ; **tous les autres validés** avec l'option recommandée.
 
 | # | Question | Options | Recommandée |
 |---|---|---|---|
@@ -57,8 +57,8 @@
 | Q2 | **Région** d'une randonnée publique (B-02) | **A** : pas de région, la recherche par zone de carte suffit. **B** : pays + région déduits du départ par géocodage inverse ORS (`/reverse`, même clé), modifiables. **C** : champ libre saisi par l'auteur. | **A** (le plus simple ; la carte sert déjà de filtre). **B** si la recherche texte doit trouver « Pyrénées ». |
 | Q3 | Bivouac de **moins de 24 h** dans une randonnée publique (X8) | **A** : il apparaît sur la fiche de la randonnée (le lecteur le voit dans ce contexte), sans être sur la couche communautaire avant 24 h. **B** : publier rend tous ses bivouacs communautaires tout de suite. **C** : caché jusqu'à 24 h, l'étape s'affiche « fin d'étape ». | **A**, cohérent avec R7 (qui reprend un point caché le voit). |
 | Q4 | Randonnées affichées sur la fiche d'un bivouac (X4) | **Tranché** : le **nombre de randonnées publiques** qui l'utilisent, rien d'autre. | Décision de Gregory. |
-| Q5 | **Lien partageable** vers une fiche publique | **A** : adresse `APP_URL/#hike=<id>` (et `#bivouac=<id>`), ouvrable par un visiteur. **B** : pas de lien, on passe par la recherche. | **Tranché** : **pas de lien** vers une fiche (fonctionnalité retirée, décision de Gregory). On trouve une fiche par la carte, la recherche ou un profil. |
-| Q6 | Lien « inspirée de… » si l'original n'est plus public (X9) | **A** : texte sans lien (« une randonnée qui n'est plus publique »). **B** : le lien disparaît. | **En attente** (explication demandée par Gregory). |
+| Q5 | **Lien partageable** vers une fiche publique | **A** : adresse `APP_URL/#hike=<id>` (et `#bivouac=<id>`), ouvrable par un visiteur. **B** : pas de lien, on passe par la recherche. | **Tranché** : un **lien de partage** d'une randonnée, ouvrable **sans compte** (Gregory, 18/12/2026, qui revient sur « pas de lien »). Détails en attente : randonnée publique seulement, randonnées seulement, bouton « Partager », lot B7. |
+| Q6 | Lien « inspirée de… » si l'original n'est plus public (X9) | **A** : texte sans lien (« une randonnée qui n'est plus publique »). **B** : le lien disparaît. | **Tranché** : la mention « inspirée de… » est **toujours un texte simple**, sans lien ni toucher, que l'original soit public ou non. |
 | Q7 | **Recherche texte** (B-10, X3) | **A** : index texte MongoDB sur titre + description des randonnées publiques et nom des bivouacs / POI communautaires, une seule liste de résultats par sorte. **B** : randonnées seulement. | **A** (exigé par le critère B-1). Sans accent ni majuscule ; pas de recherche « floue » (fautes de frappe). |
 | Q8 | **Avis** : règles de base (B-30) | Un avis **par personne** et par randonnée / bivouac, **modifiable et supprimable** par son auteur ; pas d'avis sur sa propre randonnée ; avis sur les bivouacs communautaires (pas ceux de moins de 24 h) ; pas d'avis sur les POI. | Comme décrit. À dire : avis sur les **POI** aussi ? avis sur sa propre randonnée ? |
 | Q9 | **Avis injurieux** sans modération (X10) | **A** : l'admin supprime un avis (depuis l'avis même et une liste « Avis » de l'administration), sans signalement. **B** : rien, la modération reste « plus tard ». **C** : signalements dès la phase B. | **A** (minimum responsable, peu de code). |
@@ -84,7 +84,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 
 ### Lot B2 : fiches publiques et carte de la communauté (connectés)
 - API de lecture : `GET /api/hikes/:id` renvoie une randonnée **publique** à tout connecté, en lecture (sans droit d'édition, `canEdit: false`) ; `GET /api/hikes?bbox=` ajoute les randonnées publiques des autres (Q14).
-- Fiche publique d'une randonnée (B-13) : carte, profil, étapes, bivouacs (Q3), auteur et date (B-06), « Utilisateur supprimé » si besoin. Ouverte depuis la carte (X12), la recherche ou un profil ; pas de lien direct (Q5).
+- Fiche publique d'une randonnée (B-13) : carte, profil, étapes, bivouacs (Q3), auteur et date (B-06), « Utilisateur supprimé » si besoin. Ouverte depuis la carte (X12), la recherche, un profil ou un lien de partage (Q5, ouvert aux visiteurs au lot B7).
 - Fiche publique d'un bivouac (B-14) : attributs, photos, **nombre** de randonnées publiques qui l'utilisent (Q4), avertissement **B-07** sur tout bivouac communautaire. Les POI gardent leur fiche actuelle, avec le même avertissement (hypothèse : même texte).
 - Couche communautaire (B-12) : existe déjà (A-56, COM-11) ; le lot vérifie seulement qu'elle reste masquable.
 - *Dépend de* : B1.
@@ -119,6 +119,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 ### Lot B7 : accès visiteur (sans compte)
 - `accessControl` : ajout des routes **GET** de lecture publique à `PUBLIC_ROUTES` (randonnées publiques, bivouacs / POI communautaires de la zone, fiches, photos selon Q10, avis, profils, recherche). Chaque route publique filtre elle-même sur le contenu public ; tests qui vérifient, route par route, qu'aucun contenu privé ou de moins de 24 h ne sort sans jeton.
 - Protection de l'API publique (Q15).
+- **Lien de partage** d'une randonnée publique (Q5) : bouton « Partager » sur la fiche (feuille de partage du téléphone, sinon copie du lien) ; le lien ouvre la fiche, visiteur compris ; randonnée devenue privée ou supprimée : message « cette randonnée n'est plus publique ».
 - Front : bouton **« Voir la carte »** (LP-20) et **« Rechercher »** (LP-22) sur la landing ; application en lecture seule (pas de « Mes randonnées », pas d'édition, pas de recherche de lieux, A-02) ; toute action réservée ouvre l'invitation à se connecter ou s'inscrire (LP-21, H-23).
 - *Dépend de* : B2 à B6 (on ouvre en une fois tout ce qui existe).
 - *Testable* : critère B-3 côté visiteur (il voit l'avis, ne peut pas en laisser) ; un appel sans jeton à toute autre route reste `401`.
