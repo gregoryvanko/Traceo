@@ -21,8 +21,9 @@ export const ROUTE_MIN_MARGIN_M = 5; // « 10 % ou 5 m », le plus grand des deu
 // (BROUTER_MAXTHREADS) et ARRÊTE la requête la plus ancienne quand une de plus attend 2 s ; un import
 // laisse ainsi toujours un fil libre aux autres utilisateurs.
 export const ROUTE_CONCURRENCY = 1;
-// Au-delà, la trace n'est pas routée (import trop long) : elle reste en lignes droites (choix de Claude).
-export const MAX_ROUTED_LEGS = 3000;
+// Au-delà (environ 4 s d'import), la trace est simplifiée à 5 m ; si elle dépasse encore, elle n'est
+// pas routée et reste en lignes droites (décision de Gregory, 18/12/2026).
+export const MAX_ROUTED_LEGS = 1000;
 
 // Nombre de paires de points consécutifs (= d'appels à BRouter).
 export const pairCount = (lines) => lines.reduce((n, pts) => n + Math.max(0, pts.length - 1), 0);
