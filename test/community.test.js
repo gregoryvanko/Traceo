@@ -345,6 +345,15 @@ test('règle des 50 m : points cachés comptés sans détail ; en traçant, l\'e
   assert.equal((await call('GET', `/bivouacs/${hidden.id}`, { token: bob })).status, 200);
   assert.deepEqual((await call('GET', '/bivouacs?bbox=5.9,45.9,6.1,46.1', { token: bob })).body.bivouacs.map((b) => b.name), ['Récent']);
 
+  // Fiche ouverte dans l'éditeur (forTrack) : le bivouac proche est repris au lieu d'un refus.
+  const viaSheet = await call('POST', '/bivouacs', { token: bob, body: { lat: 46.0001, lon: 6, name: 'Mon nom', forTrack: true } });
+  assert.equal(viaSheet.status, 200);
+  assert.equal(viaSheet.body.reused, true);
+  assert.equal(viaSheet.body.bivouac.id, hidden.id);
+  const fresh = await call('POST', '/bivouacs', { token: bob, body: { lat: 48, lon: 6, name: 'Neuf', forTrack: true } });
+  assert.equal(fresh.status, 201);
+  assert.equal((await Bivouac.findById(fresh.body.bivouac.id)).origin, 'track');
+
   // Sans fiche (clé temporaire d'un autre client) : nom automatique (N4).
   const auto = await hikeWith(bob, 'Tour 3', [{ lat: 47, lon: 6 }, { lat: 47.01, lon: 6, stop: 'bivouac', bivouac: 'new:3' }]);
   assert.equal(auto.hike.bivouacs[0].name, 'Tour 3 – étape 1');

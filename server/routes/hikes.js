@@ -58,6 +58,7 @@ import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.j
 import { Bivouac } from '../models/bivouac.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
+import { haversine } from '../../public/js/track-stats.js';
 import { moveInHikes } from '../services/bivouac-hikes.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
@@ -172,8 +173,10 @@ async function linkBivouacs(hike, waypoints, user, lang = 'fr') {
   const lookup = keys.filter((k) => mongoose.isValidObjectId(k));
   const docs = new Map((await Bivouac.find({ _id: { $in: lookup } })).map((b) => [b._id.toString(), b]));
   const known = new Set((hike.bivouacs ?? []).map((id) => id.toString()));
-  // Un bivouac communautaire (B-23), déjà dans la randonnée, ou créé par son propriétaire.
-  const allowed = (b) => b.isCommunity || known.has(b._id.toString()) || b.creator.toString() === hike.owner.toString();
+  // Un bivouac communautaire (B-23), déjà dans la randonnée, créé par son propriétaire, ou encore
+  // caché d'un autre mais repris parce que le point est à moins de 50 m (N7).
+  const near50 = (b, w) => haversine([b.lon, b.lat], [w.lon, w.lat]) <= PLACE_MIN_DISTANCE_M;
+  const allowed = (b, w) => b.isCommunity || known.has(b._id.toString()) || b.creator.toString() === hike.owner.toString() || near50(b, w);
   const ownerUser = hikeOwnerUser(hike);
 
   const created = {};
@@ -190,7 +193,7 @@ async function linkBivouacs(hike, waypoints, user, lang = 'fr') {
     if (!id) {
       const doc = docs.get(key);
       if (doc) {
-        if (!allowed(doc)) throw invalidTrack('bivouac inaccessible');
+        if (!allowed(doc, w)) throw invalidTrack('bivouac inaccessible');
         id = key;
       } else {
         // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : le bivouac existant à

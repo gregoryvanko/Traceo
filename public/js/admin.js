@@ -375,6 +375,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
       meta.append(el('span', '', `· ${formatDateTime(r.createdAt)}`));
       text.append(meta);
       if (r.comment) text.append(el('span', 'admin-row__meta admin-request__comment', `« ${r.comment} »`));
+      if (r.kind === 'edit') text.append(changesList(r));
       open.append(iconBox, text);
       open.addEventListener('click', () => {
         close();
@@ -386,6 +387,38 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
       li.append(iconButton('cross', 'admin.requests.refuse', () => decide(r, 'refuse'), 'admin-row__action--danger'));
       list.append(li);
     }
+  }
+
+  // Modification proposée : chaque champ qui change, « actuel → proposé », comparé à la fiche telle
+  // qu'elle est maintenant (choix de Claude, à valider).
+  const clip = (text) => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
+  function shownValue(field, value, sub) {
+    if (value === null || value === undefined || value === '') return t('admin.requests.empty');
+    if (field === 'type') return t(`places.kind.${value}`);
+    if (field === 'elevation') return `${value} m`;
+    if (field === 'attributes') return sub === 'tentCapacity' ? String(value) : t(`places.tristate.${value}`);
+    return clip(String(value));
+  }
+  function changesList(r) {
+    const ul = el('ul', 'admin-request__changes');
+    const add = (label, before, after) => {
+      const li = el('li', '');
+      li.append(el('span', 'admin-request__field', `${label} : `), el('span', 'admin-request__before', before), el('span', '', ' → '), el('strong', '', after));
+      ul.append(li);
+    };
+    for (const [field, value] of Object.entries(r.changes ?? {})) {
+      if (field === 'attributes') {
+        for (const [sub, v] of Object.entries(value ?? {})) {
+          const before = r.current?.attributes?.[sub];
+          if (before === v) continue;
+          add(t(`admin.requests.field.${sub}`), shownValue(field, before, sub), shownValue(field, v, sub));
+        }
+      } else {
+        const before = field === 'type' ? r.current?.kind : r.current?.[field];
+        add(t(`admin.requests.field.${field}`), shownValue(field, before), shownValue(field, value));
+      }
+    }
+    return ul;
   }
 
   // Accepter (exécuter) ou refuser une demande ; sans confirmation (choix de Claude, à valider).
@@ -418,7 +451,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     pendingDelete = { item: user };
     deleteError.hidden = true;
     $('admin-delete-text').textContent = t('admin.users.deleteQuestion', { login: user.login });
-    $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs })
+    $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs + (f.pois ?? 0) })
       + (f.kept ? ` ${t('admin.users.deleteKept', { count: f.kept })}` : '');
     $('admin-delete-extra').textContent = f.otherHikes ? t('admin.users.deleteShared', { count: f.otherHikes }) : '';
     $('admin-delete-extra').hidden = !f.otherHikes;

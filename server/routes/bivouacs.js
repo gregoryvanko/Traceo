@@ -14,7 +14,11 @@
 //                                                  hikes : MES randonnées qui l'utilisent (toutes
 //                                                  pour l'admin)
 //   POST   /api/bivouacs                           bivouac isolé { lat, lon, name, description?,
-//                                                  attributes?, remarks? } → 201 { bivouac }
+//                                                  attributes?, remarks? } → 201 { bivouac } ;
+//                                                  { …, forTrack: true } : point de la trace converti
+//                                                  dans l'éditeur (origin 'track') ; un bivouac à
+//                                                  moins de 50 m est alors repris, même caché d'un
+//                                                  autre (N7) → 200 { bivouac, reused: true }
 //   PATCH  /api/bivouacs/:id                       modifier les mêmes champs (canEdit) ; lat + lon le
 //                                                  déplacent, pour toutes ses randonnées → { bivouac }
 //   DELETE /api/bivouacs/:id                       supprimer (canDelete) → { detached: [{ id, title }] } :
@@ -36,7 +40,7 @@ import { Bivouac, TRISTATE, BIVOUAC_NAME_MAX_LENGTH, BIVOUAC_TEXT_MAX_LENGTH, TE
 import { Hike } from '../models/hike.js';
 import { visibleFilter } from '../models/place-rights.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
-import { assertNotTooClose } from '../services/place-proximity.js';
+import { assertNotTooClose, findNearPlace } from '../services/place-proximity.js';
 import { movePlace, deletePlace } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountRequestRoutes } from './place-requests.js';
@@ -145,8 +149,13 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   router.post('/', async (req, res) => {
     const body = req.body ?? {};
     const position = readPosition(body);
-    const doc = new Bivouac({ creator: req.user.id, origin: 'list', ...position });
+    const forTrack = body.forTrack === true;
+    const doc = new Bivouac({ creator: req.user.id, origin: forTrack ? 'track' : 'list', ...position });
     applyBody(doc, body);
+    if (forTrack) {
+      const near = await findNearPlace('bivouac', position, req.user);
+      if (near) return res.json({ bivouac: await fullJSON(near, req.user), reused: true });
+    }
     await assertNotTooClose('bivouac', position, req.user);
     doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
     await doc.save();

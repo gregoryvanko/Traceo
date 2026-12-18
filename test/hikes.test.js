@@ -389,7 +389,8 @@ test('bivouacs : nom automatique, cachés 24 h, puis communautaires, gardés tan
   // Moins de 24 h : invisible et inutilisable pour un autre.
   assert.equal((await call('PATCH', `/bivouacs/${bivId}`, { token: other, body: { name: 'X' } })).status, 404);
   const theirs = (await create(other, { title: 'B' })).body.hike;
-  const stolen = await call('PUT', `/hikes/${theirs.id}/track`, { token: other, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], bivouac: bivId }]) });
+  // (Repris seulement par un point à moins de 50 m : N7, voir community.test.js.)
+  const stolen = await call('PUT', `/hikes/${theirs.id}/track`, { token: other, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], lat: 50.5, bivouac: bivId }]) });
   assert.equal(stolen.status, 400);
   const renamed = await call('PATCH', `/bivouacs/${bivId}`, { token, body: { name: '  Lac Noir ' } });
   assert.equal(renamed.body.bivouac.name, 'Lac Noir');
