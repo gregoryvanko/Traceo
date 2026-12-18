@@ -12,6 +12,17 @@ const $ = (id) => document.getElementById(id);
 // Tri de la liste (décision de Gregory, 14/12/2026), mémorisé dans ce navigateur.
 const SORT_KEY = 'traceo.hikesSort';
 const SORTS = ['updated', 'title', 'distance'];
+// Filtre « zone visible de la carte » (demande de Gregory, 18/12/2026), mémorisé lui aussi.
+const ZONE_KEY = 'traceo.hikesZone';
+// Attente après un déplacement de la carte avant de recharger la liste filtrée.
+const ZONE_DELAY_MS = 300;
+function savedZone() {
+  try {
+    return localStorage.getItem(ZONE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 function savedSort() {
   try {
     const value = localStorage.getItem(SORT_KEY);
@@ -24,9 +35,13 @@ function savedSort() {
 // onUnauthorized : jeton refusé (retour à la connexion) ; onMessage(key, kind) : message global.
 // onOpen(hike) : ouvrir la randonnée (forme complète) sur la carte. onChanged(hike) : randonnée
 // renommée ; onDeleted(id) : randonnée supprimée (pour fermer celle qui est ouverte).
-export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted }) {
+// map : la carte Leaflet, pour le filtre « zone visible ».
+export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, map }) {
   let hikes = [];
   let loaded = false;
+  let zoneOnly = savedZone();
+  let zoneTimer = null;
+  let loadRequest = 0;
   let pendingAction = null; // randonnée visée par le dialogue ouvert
   // Lot 11 : action lancée depuis l'administration sur la randonnée d'un autre (choix 15, Gregory,
   // 16/12/2026) : done(action, résultat) est appelé au lieu de mettre à jour « Mes randonnées »,
@@ -112,7 +127,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     const list = $('hikes-list');
     list.replaceChildren();
     const status = $('hikes-status');
-    status.textContent = !loaded ? t('app.loading') : hikes.length ? '' : t('hikes.empty');
+    status.textContent = !loaded ? t('app.loading') : hikes.length ? '' : t(zoneOnly ? 'hikes.emptyZone' : 'hikes.empty');
     status.hidden = !status.textContent;
     for (const hike of hikes) list.append(card(hike));
     translatePage(list);
@@ -180,8 +195,18 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
 
   // ---- Actions ------------------------------------------------------------------
 
+  // Zone visible de toute la carte, panneau compris (comme la liste des bivouacs et POI).
+  function areaParam() {
+    const b = map.getBounds();
+    const clamp = (v, max) => Math.max(-max, Math.min(max, v));
+    return [clamp(b.getWest(), 180), clamp(b.getSouth(), 90), clamp(b.getEast(), 180), clamp(b.getNorth(), 90)].map((v) => v.toFixed(5)).join(',');
+  }
+
   async function load() {
-    const res = await api('GET', `/hikes?sort=${$('hikes-sort').value}`);
+    const request = (loadRequest += 1);
+    const area = zoneOnly && map ? `&area=${areaParam()}` : '';
+    const res = await api('GET', `/hikes?sort=${$('hikes-sort').value}${area}`);
+    if (request !== loadRequest) return; // une réponse plus récente arrive (carte déplacée)
     if (failed(res)) return;
     hikes = res.data.hikes;
     loaded = true;
@@ -192,8 +217,26 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   // date fait remonter la randonnée en tête, les autres tris rechargent la liste dans l'ordre.
   function upsert(hike) {
     hikes = [hike, ...hikes.filter((h) => h.id !== hike.id)];
-    if ($('hikes-sort').value !== 'updated') load();
+    // Avec le filtre de zone, le serveur seul sait si sa trace passe dans la zone.
+    if ($('hikes-sort').value !== 'updated' || zoneOnly) load();
   }
+
+  // Filtre « zone visible » : la liste suit les déplacements de la carte.
+  const zoneBox = $('hikes-zone');
+  zoneBox.checked = zoneOnly;
+  zoneBox.addEventListener('change', () => {
+    zoneOnly = zoneBox.checked;
+    try {
+      localStorage.setItem(ZONE_KEY, String(zoneOnly));
+    } catch {
+      // navigateur sans stockage : le filtre vaut pour cette visite seulement
+    }
+    load();
+  });
+  map?.on('moveend', () => {
+    clearTimeout(zoneTimer);
+    if (zoneOnly && loaded) zoneTimer = setTimeout(load, ZONE_DELAY_MS);
+  });
 
   async function open(hike) {
     const res = await api('GET', `/hikes/${encodeURIComponent(hike.id)}`);
