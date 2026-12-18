@@ -277,6 +277,15 @@ test('règle des 50 m : création refusée, en traçant le bivouac existant est 
   assert.equal(created['new:1'], lac._id.toString());
   assert.deepEqual([hike.waypoints[1].lat, hike.waypoints[1].lon], [45, 6]);
   assert.equal(hike.bivouacs[0].canMove, false);
+
+  // Point d'un bivouac verrouillé déplacé dans la trace : le bivouac ne bouge pas, le point revient.
+  const moved = await call('PUT', `/hikes/${hike.id}/track`, {
+    token: bob,
+    body: trackOf([{ lat: 44.99, lon: 6 }, { lat: 45.0005, lon: 6.0005, stop: 'bivouac', bivouac: lac._id.toString() }]),
+  });
+  assert.equal(moved.status, 200);
+  assert.deepEqual([moved.body.hike.waypoints[1].lat, moved.body.hike.waypoints[1].lon], [45, 6]);
+  assert.deepEqual([(await Bivouac.findById(lac._id)).lat], [45]);
 });
 
 test('export : mes créations et les bivouacs de mes randonnées, photos des autres comprises', { skip }, async () => {

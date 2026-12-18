@@ -1,16 +1,18 @@
 // Écran d'administration (lot 11), visible et utilisable par l'administrateur seul : les routes
 // /api/admin sont de toute façon refusées côté serveur à tout autre utilisateur.
 // Une page opaque par-dessus la carte (choix de Claude, à valider), ouverte par le menu hamburger,
-// en cinq onglets à icônes :
+// en six onglets à icônes :
 //   - utilisateurs (ADM-03) : liste, logs d'un utilisateur, suppression confirmée (ADM-04) ;
 //   - randonnées (ADM-09) : liste globale, privées comprises ; toucher = l'ouvrir sur la carte ;
 //     menu ⋯ : renommer, dupliquer, exporter, supprimer (dialogues de « Mes randonnées ») ;
 //   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
+//   - demandes (18/12/2026) : déplacer, supprimer un bivouac / POI communautaire, retirer la photo
+//     d'un autre ; accepter (exécutée) ou refuser (sans motif) ; toucher = la fiche du point ;
 //   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
 //   - routage (ADM-13) : paramètres du profil BRouter hiking-mountain.
 
 import { api } from './api.js';
-import { kindIcon } from './places.js';
+import { kindIcon, placeIcon } from './places.js';
 
 const $ = (id) => document.getElementById(id);
 const BOOLEAN_SETTINGS = ['consider_elevation', 'consider_noise', 'consider_river', 'consider_forest', 'consider_town', 'iswet', 'allow_steps', 'allow_ferries'];
@@ -22,12 +24,14 @@ function normalize(text) {
 // onOpenHike(id) : ouvrir une randonnée sur la carte ; onOpenPlace(kind, id) : la fiche d'un bivouac
 // ou d'un POI ; onHikeAction(action, hike, done) : renommer, dupliquer, exporter ou supprimer avec
 // les dialogues de « Mes randonnées » (menu ⋯, choix 15 de Gregory, 16/12/2026).
-export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose }) {
+// onPlacesChanged() : une demande acceptée a déplacé ou supprimé un point (couche de la carte à jour).
+export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose, onPlacesChanged }) {
   const view = $('admin-view');
   let tab = 'users';
   let users = null;
   let hikes = null;
   let places = null;
+  let requests = null;
   let logs = [];
   let logsNext = null;
   let logsLoaded = false;
@@ -82,6 +86,8 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     pois: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/>',
     stages: '<path d="M2 20h20M5 20l7-13 7 13M10 20l2-4 2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     user: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    cross: '<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     more: '<g fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></g>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     logs: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
@@ -119,6 +125,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     if (name === 'users') loadUsers();
     if (name === 'hikes') loadHikes();
     if (name === 'places') loadPlaces();
+    if (name === 'requests') loadRequests();
     if (name === 'logs') {
       if (!users) loadUsers();
       if (!logsLoaded) loadLogs();
@@ -330,6 +337,68 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
   $('admin-places-filter').addEventListener('change', renderPlaces);
   $('admin-places-search').addEventListener('input', renderPlaces);
 
+  // ---- Demandes (décisions de Gregory, 18/12/2026) -------------------------------------------
+
+  function renderBadge() {
+    const badge = $('admin-requests-badge');
+    const n = requests?.length ?? 0;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.hidden = !n;
+  }
+
+  async function loadRequests() {
+    if (!requests) setStatus('admin-requests-status', 'app.loading');
+    const res = await api('GET', '/admin/requests');
+    if (failed(res)) return;
+    requests = res.data.requests;
+    renderRequests();
+  }
+
+  function renderRequests() {
+    const list = $('admin-requests');
+    list.replaceChildren();
+    renderBadge();
+    if (!requests) return;
+    setStatus('admin-requests-status', requests.length ? '' : 'admin.requests.empty');
+    for (const r of requests) {
+      const li = el('li', 'admin-row');
+      const open = el('button', 'admin-row__body admin-row__open admin-row__open--place');
+      open.type = 'button';
+      open.title = t('admin.places.open');
+      const iconBox = el('span', `place-card__icon place-marker--${r.place.kind}`);
+      iconBox.innerHTML = placeIcon(r.place, 18);
+      const text = el('span', 'place-card__body');
+      text.append(el('span', 'admin-row__title', t(`admin.requests.kind.${r.kind}`, { name: r.place.name || t(`places.kind.${r.place.kind}`) })));
+      const meta = el('span', 'admin-row__meta admin-owner');
+      meta.innerHTML = icon('user', 14);
+      meta.append(el('span', '', ownerName(r.requester)));
+      meta.append(el('span', '', `· ${formatDateTime(r.createdAt)}`));
+      text.append(meta);
+      if (r.comment) text.append(el('span', 'admin-row__meta admin-request__comment', `« ${r.comment} »`));
+      open.append(iconBox, text);
+      open.addEventListener('click', () => {
+        close();
+        onOpenPlace(r.place.kind, r.place.id);
+      });
+      li.append(open);
+      li.append(iconButton('check', 'admin.requests.accept', () => decide(r, 'accept')));
+      li.append(iconButton('cross', 'admin.requests.refuse', () => decide(r, 'refuse'), 'admin-row__action--danger'));
+      list.append(li);
+    }
+  }
+
+  // Accepter (exécuter) ou refuser une demande ; sans confirmation (choix de Claude, à valider).
+  async function decide(request, action) {
+    const res = await api('POST', `/admin/requests/${encodeURIComponent(request.id)}/${action}`);
+    // Déjà traitée, ou point supprimé entre-temps : la demande disparaît aussi.
+    if (res.status !== 404 && failed(res)) return;
+    requests = requests.filter((r) => r.id !== request.id);
+    places = null;
+    renderRequests();
+    onMessage(res.status === 404 ? 'admin.requests.gone' : action === 'accept' ? 'admin.requests.accepted' : 'admin.requests.refused');
+    onPlacesChanged?.();
+  }
+
   // ---- Suppression (utilisateur, randonnée) ------------------------------------------
 
   const deleteDialog = $('admin-delete-dialog');
@@ -344,7 +413,8 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     pendingDelete = { item: user };
     deleteError.hidden = true;
     $('admin-delete-text').textContent = t('admin.users.deleteQuestion', { login: user.login });
-    $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs, pois: f.pois });
+    $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs })
+      + (f.kept ? ` ${t('admin.users.deleteKept', { count: f.kept })}` : '');
     $('admin-delete-extra').textContent = f.otherHikes ? t('admin.users.deleteShared', { count: f.otherHikes }) : '';
     $('admin-delete-extra').hidden = !f.otherHikes;
     deleteDialog.showModal();
@@ -555,8 +625,10 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     users = null;
     hikes = null;
     places = null;
+    requests = null;
     logsLoaded = false;
     showTab(name);
+    if (name !== 'requests') loadRequests(); // nombre de demandes en attente sur l'onglet
   }
 
   function close() {
@@ -573,6 +645,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     renderUsers();
     renderHikes();
     renderPlaces();
+    renderRequests();
     renderUserFilter();
     $('admin-logs').replaceChildren();
     if (logsLoaded) renderLogs(logs);
@@ -589,12 +662,14 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
       users = null;
       hikes = null;
       places = null;
+      requests = null;
+      renderBadge();
       logs = [];
       logsNext = null;
       logsLoaded = false;
       tab = 'users';
       $('admin-logs-form').reset();
-      for (const id of ['admin-users', 'admin-hikes', 'admin-places', 'admin-logs']) $(id).replaceChildren();
+      for (const id of ['admin-users', 'admin-hikes', 'admin-places', 'admin-requests', 'admin-logs']) $(id).replaceChildren();
     },
   };
 }

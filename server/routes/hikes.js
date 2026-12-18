@@ -194,7 +194,10 @@ async function linkBivouacs(hike, waypoints, user) {
     const doc = docs.get(id);
     if (created[key] === id && !moved.has(id)) snap(w, doc); // bivouac existant repris
     // La position du bivouac suit son point, si l'utilisateur a le droit de le déplacer directement.
-    if (!moved.has(id) && doc.canActDirectly(user) && (doc.lat !== w.lat || doc.lon !== w.lon)) {
+    const differs = doc.lat !== w.lat || doc.lon !== w.lon;
+    // Bivouac verrouillé (communautaire, d'un autre ou après 24 h) : son point reste sur lui.
+    if (!moved.has(id) && differs && !doc.canActDirectly(user)) snap(w, doc);
+    if (!moved.has(id) && differs && doc.canActDirectly(user)) {
       const near = await findNearPlace('bivouac', w, ownerUser, { exceptId: doc._id });
       if (near) {
         // Déplacé près d'un autre : ce point rejoint l'existant.

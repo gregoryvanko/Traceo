@@ -9,6 +9,9 @@
 //     puis affichées depuis la mémoire du navigateur (URL blob:, libérée en quittant la fiche) ;
 //   - le serveur réduit l'image, retire toutes ses métadonnées (GPS compris) et l'enregistre en JPEG.
 // Une photo s'envoie tout de suite, sans attendre « Enregistrer » de la fiche.
+// Bivouacs et POI communautaires (décisions de Gregory, 18/12/2026) : tout utilisateur connecté
+// ajoute des photos (limite partagée) ; chacun retire les siennes ; celle d'un autre fait l'objet
+// d'une demande de retrait validée par l'administrateur (onRequestRemoval).
 
 import { apiBlob, apiUpload, api } from './api.js';
 
@@ -18,7 +21,8 @@ const TYPES = ['image/jpeg', 'image/png'];
 const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 
 // t : traduction. onUnauthorized() : jeton refusé. errorKey(code) : clé de message d'erreur.
-export function setupPhotos({ t, onUnauthorized, errorKey }) {
+// onRequestRemoval(photo) : demander le retrait d'une photo envoyée par un autre.
+export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
   const box = $('place-photos');
   const list = $('place-photos-list');
   const addButton = $('place-photo-add');
@@ -136,6 +140,10 @@ export function setupPhotos({ t, onUnauthorized, errorKey }) {
     $('photo-viewer-position').textContent = t('places.photos.position', { n: index + 1, total: photos.length });
     $('photo-viewer-prev').disabled = index === 0;
     $('photo-viewer-next').disabled = index === photos.length - 1;
+    const remove = $('photo-viewer-delete');
+    const label = t(photo.canDelete ? 'places.photos.delete' : 'places.photos.requestRemoval');
+    remove.title = label;
+    remove.setAttribute('aria-label', label);
     // La vignette, déjà chargée, s'affiche en attendant la grande image.
     viewerImage.src = urls.get(`${photo.id}/thumb`) ?? '';
     const url = await imageUrl(photo.id, 'full');
@@ -179,6 +187,11 @@ export function setupPhotos({ t, onUnauthorized, errorKey }) {
   // Suppression, après confirmation (dialogue d'action, décision de Gregory, 15/12/2026).
   $('photo-viewer-delete').addEventListener('click', () => {
     if (viewing < 0) return;
+    const photo = photos[viewing];
+    if (!photo.canDelete) {
+      onRequestRemoval?.(photo);
+      return;
+    }
     deleteDialog.querySelector('[data-role="error"]').hidden = true;
     deleteDialog.showModal();
   });

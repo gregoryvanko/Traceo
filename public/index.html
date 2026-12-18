@@ -60,8 +60,10 @@
         <div id="app-menu" class="app-menu__list" hidden>
           <p class="user-login"><span id="user-login"></span><span id="admin-badge" class="admin-badge" role="img" data-i18n-attr="aria-label:app.admin;title:app.admin" aria-label="Administrateur" title="Administrateur" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></p>
           <button type="button" id="panel-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myHikes">Mes randonnées</button>
-          <!-- Lot 8 : « Mes bivouacs » (bivouacs et POI), dans le même panneau (option choisie par Gregory, 15/12/2026). -->
-          <button type="button" id="places-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myPlaces">Mes bivouacs et POI</button>
+          <!-- Lot 8 : bivouacs et POI (de la zone visible depuis le 18/12/2026), dans le même panneau. -->
+          <button type="button" id="places-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myPlaces">Bivouacs et POI</button>
+          <!-- 18/12/2026 : créer un bivouac ou un POI hors édition (choisir le type, toucher la carte, remplir la fiche). -->
+          <button type="button" id="place-add-toggle" class="button button--secondary button--small menu-toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="places.new">Ajouter un bivouac ou un POI</span></button>
           <!-- Lot 8 : montrer / cacher mes bivouacs et POI sur la carte (décision de Gregory, 15/12/2026). -->
           <button type="button" id="places-layer-toggle" class="button button--secondary button--small menu-toggle" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="places-layer-label">Masquer mes bivouacs et POI</span></button>
           <!-- Lot 12 : mon compte (export de mes données, suppression du compte, T-07). -->
@@ -273,6 +275,8 @@
         <!-- Lot 8 : choix de la position d'un nouveau bivouac / POI (ou d'un déplacement) : toucher la carte. -->
         <p id="place-hint" class="place-hint" role="status" hidden>
           <span id="place-hint-text"></span>
+          <!-- Création (menu) : type à créer (bivouac, eau, point de vue, danger), puis toucher la carte. -->
+          <span id="place-kinds" class="place-kinds" role="group" data-i18n-attr="aria-label:places.new" hidden></span>
           <button type="button" id="place-hint-close" class="icon-button" data-i18n-attr="aria-label:places.cancelPlacing;title:places.cancelPlacing" aria-label="Annuler" title="Annuler">×</button>
         </p>
         <!-- Lot 5 : randonnée ouverte. Barre de la trace ; les outils d'édition n'apparaissent
@@ -404,10 +408,13 @@
                   <option value="danger" data-i18n="places.filter.danger">Dangers</option>
                 </select>
               </label>
-              <button type="button" id="place-new" class="button button--small button--icon" aria-expanded="false" aria-controls="place-kinds" data-i18n-attr="aria-label:places.new;title:places.new" aria-label="Ajouter un bivouac ou un POI" title="Ajouter un bivouac ou un POI"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+              <!-- Filtre « créés par moi » (décision de Gregory, 18/12/2026). -->
+              <label class="places-mine">
+                <input type="checkbox" id="places-mine">
+                <span data-i18n="places.mine">Créés par moi</span>
+              </label>
             </div>
-            <!-- Type à créer (bivouac, eau, point de vue, danger), puis toucher la carte. -->
-            <div id="place-kinds" class="place-kinds" role="group" data-i18n-attr="aria-label:places.new" hidden></div>
+            <p class="hint places-zone" data-i18n="places.zone">Bivouacs et POI de la zone visible de la carte.</p>
             <p id="places-status" class="status" role="status"></p>
             <ul id="places-list" class="places-list"></ul>
           </div>
@@ -418,6 +425,10 @@
               <span id="place-form-icon" class="place-card__icon"></span>
               <span id="place-form-title" class="stages-head__hike"></span>
             </div>
+            <!-- Créateur, bivouac privé, délai de 24 h du créateur (décisions de Gregory, 18/12/2026). -->
+            <p id="place-creator" class="hint place-creator"></p>
+            <!-- Demandes en attente sur ce point (suivi sur la fiche, décision de Gregory, 18/12/2026). -->
+            <ul id="place-requests" class="place-requests" hidden></ul>
             <label class="field" data-for="poi">
               <span data-i18n="places.type">Type</span>
               <select name="type">
@@ -427,8 +438,9 @@
               </select>
             </label>
             <label class="field">
-              <span data-i18n="places.name">Nom (facultatif)</span>
+              <span id="place-name-label">Nom</span>
               <input name="name" type="text" maxlength="120">
+              <small id="place-name-hint" class="hint"></small>
             </label>
             <!-- Photos en haut de la fiche, sous le nom (décision de Gregory, 16/12/2026). -->
             <div id="place-photos" class="place-photos" hidden>
@@ -533,6 +545,7 @@
             <button type="button" class="admin-tab" role="tab" data-admin-tab="users" aria-selected="true" data-i18n-attr="aria-label:admin.tab.users;title:admin.tab.users"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.4-5.6 6.5-5.6s5.7 1.8 6.5 5.6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.6c2 .6 3.4 2.3 4 5.4"/></g></svg></button>
             <button type="button" class="admin-tab" role="tab" data-admin-tab="hikes" aria-selected="false" data-i18n-attr="aria-label:admin.tab.hikes;title:admin.tab.hikes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg></button>
             <button type="button" class="admin-tab" role="tab" data-admin-tab="places" aria-selected="false" data-i18n-attr="aria-label:admin.tab.places;title:admin.tab.places"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-admin-tab="requests" aria-selected="false" data-i18n-attr="aria-label:admin.tab.requests;title:admin.tab.requests"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 4h16v12H8l-4 4V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.5v3.5M12 13.5v.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span id="admin-requests-badge" class="admin-tab__badge" hidden></span></button>
             <button type="button" class="admin-tab" role="tab" data-admin-tab="logs" aria-selected="false" data-i18n-attr="aria-label:admin.tab.logs;title:admin.tab.logs"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
             <button type="button" class="admin-tab" role="tab" data-admin-tab="routing" aria-selected="false" data-i18n-attr="aria-label:admin.tab.routing;title:admin.tab.routing"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></svg></button>
           </div>
@@ -576,6 +589,13 @@
             </div>
             <p id="admin-places-status" class="status" role="status"></p>
             <ul id="admin-places" class="admin-list"></ul>
+          </div>
+
+          <!-- Demandes sur les bivouacs et POI communautaires : déplacer, supprimer, retirer une photo
+               (décisions de Gregory, 18/12/2026). -->
+          <div data-admin-pane="requests" hidden>
+            <p id="admin-requests-status" class="status" role="status"></p>
+            <ul id="admin-requests" class="admin-list"></ul>
           </div>
 
           <!-- Logs (ADM-05, ADM-06) : filtres type, utilisateur, période. -->
@@ -775,6 +795,20 @@
       <ul id="place-delete-hikes" class="place-hikes" hidden></ul>
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
+    </form>
+  </dialog>
+  <!-- 18/12/2026 : demande à l'administrateur (déplacer, supprimer, retirer une photo d'un autre). -->
+  <dialog id="place-request-dialog" class="dialog dialog--action">
+    <form method="dialog" class="form">
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="place-request-title" class="dialog__title" tabindex="-1" autofocus></p>
+      <p data-i18n="places.request.explain">L'administrateur valide la demande ; rien ne change avant.</p>
+      <label class="field">
+        <span data-i18n="places.request.comment">Commentaire (facultatif)</span>
+        <textarea name="comment" rows="3" maxlength="500"></textarea>
+      </label>
+      <p class="error-box" data-role="error" role="alert" hidden></p>
+      <button type="submit" class="button dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 12 20 4l-6 16-3-7-7-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="places.request.send">Envoyer la demande</span></button>
     </form>
   </dialog>
   <!-- Lot 11 : suppression d'un utilisateur ou de la randonnée d'un autre, depuis l'administration. -->

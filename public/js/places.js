@@ -1,18 +1,22 @@
-// « Mes bivouacs » et POI (lot 8) : couche de la carte, liste dans le panneau, fiche, création.
+// Bivouacs et POI (lot 8, communautaires depuis le 18/12/2026) : couche de la carte, liste de la zone
+// visible dans le panneau, fiche, création, demandes à l'administrateur.
 //
-// Décisions de Gregory (15/12/2026) :
-//   - bivouacs et POI (eau, point de vue, danger) sont indépendants des randonnées et privés en
-//     phase A : chacun ne voit que les siens (A-53) ; sur la carte, l'administrateur voit ceux de
-//     tous, comme les traces (décision de Gregory, 17/12/2026), sa liste ne montrant que les siens ;
+// Décisions de Gregory (15/12/2026, lot 8) :
 //   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition) ; une
 //     entrée du menu hamburger les montre ou les cache (choix gardé dans le navigateur) ;
-//   - « Mes bivouacs » est une liste dans le panneau (tiroir sur téléphone), filtrable par type ;
-//     toucher un élément centre la carte et ouvre sa fiche dans le panneau ;
-//   - un bivouac isolé ou un POI se crée par le bouton « + » de la liste : choisir le type, puis
-//     toucher la carte ;
-//   - l'altitude vient de BRouter (calculée par le serveur) ;
-//   - supprimer un bivouac encore utilisé : confirmation qui nomme les randonnées, puis son point
-//     devient une fin d'étape sans bivouac dans chacune.
+//   - la liste est dans le panneau (tiroir sur téléphone), filtrable par type ; toucher un élément
+//     centre la carte et ouvre sa fiche dans le panneau ;
+//   - l'altitude vient de BRouter (calculée par le serveur).
+// Décisions de Gregory (18/12/2026, bivouacs et POI communautaires) :
+//   - un bivouac sans nom est privé (son créateur seul, cadenas sur son icône) ; nommé, il devient
+//     communautaire, définitivement ; un POI est toujours communautaire et a un nom ;
+//   - toute la communauté modifie la fiche ; déplacer ou supprimer un point communautaire est une
+//     DEMANDE validée par l'administrateur (sauf le créateur pendant 24 h, et l'administrateur) ;
+//     les demandes en attente se suivent sur la fiche ;
+//   - création par le MENU seulement : choisir le type, toucher la carte, remplir la fiche ; rien
+//     n'est créé avant « Enregistrer » ; les photos s'ajoutent après ce premier enregistrement ;
+//   - la liste montre ceux de la zone visible de la carte, avec un filtre « créés par moi » ;
+//   - pas deux points du même type à moins de 50 m (409 PLACE_TOO_CLOSE).
 // En mode édition d'une randonnée, toucher un bivouac l'ajoute à la fin de la trace (lot 7) :
 // l'éditeur le demande par setInterceptor.
 
@@ -32,6 +36,8 @@ const VISIBLE_KEY = 'traceo.placesVisible';
 // Ancienne clé du lot 7 (couche « mes bivouacs » en édition), reprise comme valeur par défaut.
 const OLD_VISIBLE_KEY = 'traceo.bivouacLayerVisible';
 const FILTER_KEY = 'traceo.placesFilter';
+const MINE_KEY = 'traceo.placesMine';
+const CREATOR_FREE_MS = 24 * 3600 * 1000; // délai du créateur (serveur : place-rights.js)
 const LAYER_DELAY_MS = 300;
 const PLACE_ZOOM = 15;
 // Regroupement des marqueurs proches, avec les icônes des randonnées : marker-groups.js
@@ -47,6 +53,9 @@ export const KIND_ICONS = Object.freeze({
   danger: `<path d="M12 3.5 2.5 20h19L12 3.5z" ${stroke}/><path d="M12 10v4.5M12 17.2v.3" ${stroke}/>`,
 });
 export const kindIcon = (kind, size) => svg(KIND_ICONS[kind] ?? KIND_ICONS.bivouac, size);
+// Petit cadenas d'un bivouac privé (décision de Gregory, 18/12/2026).
+const LOCK = '<span class="place-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="3"/></svg></span>';
+export const placeIcon = (item, size) => kindIcon(item.kind, size) + (item.private ? LOCK : '');
 
 function readStored(key, fallback) {
   try {
@@ -71,11 +80,12 @@ const toPoint = (latlng) => {
 const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 
 // mapView : carte (map.js). onUnauthorized() : jeton refusé. onMessage(key, kind) : message global.
-// onShowPanel() : montre la vue « Mes bivouacs » dans le panneau (et l'ouvre).
+// getUser() : utilisateur connecté ({ id, role }).
+// onShowPanel() : montre la vue « Bivouacs et POI » dans le panneau (et l'ouvre).
 // onPlacing(on) : début / fin du choix d'une position sur la carte (sur téléphone, le tiroir se
 // referme pour libérer la carte). onBivouacChanged({ type: 'moved' | 'deleted' | 'renamed', ... }) :
 // pour la randonnée ouverte. markerGroup : groupe d'icônes commun (marker-groups.js).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged }) {
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -92,19 +102,28 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
   let filter = readStored(FILTER_KEY, 'all');
   if (filter !== 'all' && !KINDS.includes(filter)) filter = 'all';
   let active = false; // utilisateur connecté, application affichée
-  let layerItems = []; // zone visible
+  let mine = readStored(MINE_KEY, 'false') === 'true';
+  let layerItems = []; // zone visible (couche et liste)
+  let layerLoaded = false;
   let layerTimer = null;
   let layerRequest = 0;
-  let listItems = null; // liste complète (null : pas encore chargée)
+  let listShown = false; // liste affichée dans le panneau : la zone visible se charge même couche cachée
   let hidden = new Set(); // bivouacs dessinés par la randonnée ouverte
   let interceptor = null; // (place) => true si l'éditeur a pris le toucher
-  let current = null; // fiche ouverte : { kind, data }
-  let placing = null; // { kind, id? } : choix d'une position en cours (création ou déplacement)
+  let current = null; // fiche ouverte : { kind, data, draft } (draft : pas encore enregistrée)
+  let placing = null; // { kind, id?, request? } : choix d'une position (création, déplacement, demande)
+  let choosingKind = false; // création : choix du type en cours
   let truncatedShown = false;
   let placedAt = 0; // heure du dernier toucher pris pour placer (l'éditeur ne doit pas l'utiliser)
 
   // Photos de la fiche ouverte (lot 9).
-  const photos = setupPhotos({ t, onUnauthorized, errorKey: (code) => errorKey(code) });
+  const photos = setupPhotos({
+    t,
+    onUnauthorized,
+    errorKey: (code) => errorKey(code),
+    // Photo d'un autre : demande de retrait à l'administrateur (décision de Gregory, 18/12/2026).
+    onRequestRemoval: (photo) => openRequest({ kind: 'photo', photo: photo.id }),
+  });
 
   // ---- Entrée du menu hamburger (décision de Gregory, 15/12/2026) -----------------------------
 
@@ -132,25 +151,29 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     return [clamp(b.getWest(), 180), clamp(b.getSouth(), 90), clamp(b.getEast(), 180), clamp(b.getNorth(), 90)].map((v) => v.toFixed(5)).join(',');
   }
 
+  const wanted = () => active && (visible || listShown);
+
   function scheduleLayer() {
     clearTimeout(layerTimer);
-    if (!active || !visible) return;
+    if (!wanted()) return;
     layerTimer = setTimeout(loadLayer, LAYER_DELAY_MS);
   }
 
   async function loadLayer() {
-    if (!active || !visible) return;
+    if (!wanted()) return;
     const bbox = bboxParam();
     const request = (layerRequest += 1);
     const [bivs, pois] = await Promise.all([api('GET', `/bivouacs?bbox=${bbox}`), api('GET', `/pois?bbox=${bbox}`)]);
     if (request !== layerRequest || !active) return; // une demande plus récente est partie
     if (bivs.status === 401 || pois.status === 401) return onUnauthorized();
     if (!bivs.ok || !pois.ok) return; // couche d'aide : sans elle, le reste continue
-    layerItems = [...bivs.data.bivouacs, ...pois.data.pois];
+    layerItems = [...bivs.data.bivouacs, ...pois.data.pois].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    layerLoaded = true;
     const truncated = bivs.data.truncated || pois.data.truncated;
     if (truncated && !truncatedShown) onMessage('places.truncated');
     truncatedShown = truncated;
     renderLayer();
+    if (listShown) renderList();
   }
 
   function placeName(item) {
@@ -162,17 +185,17 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     if (!active || !visible) return;
     const grouped = [];
     const size = isCoarsePointer() ? [34, 34] : [28, 28];
-    // Fiche ouverte d'un contenu absent de la couche (celui d'un autre, ouvert par l'administrateur,
-    // lot 11) : son marqueur est ajouté.
-    const items = current && !layerItems.some((i) => i.id === current.data.id)
+    // Fiche ouverte d'un contenu absent de la couche (hors de la zone chargée, ou pas encore créé) :
+    // son marqueur est ajouté.
+    const items = current && (current.draft || !layerItems.some((i) => i.id === current.data.id))
       ? [...layerItems, { ...current.data }]
       : layerItems;
     for (const item of items) {
       if (item.kind === 'bivouac' && hidden.has(item.id)) continue;
-      const selected = current?.data.id === item.id;
+      const selected = current ? (current.draft ? !item.id : current.data.id === item.id) : false;
       const icon = L.divIcon({
-        className: `place-marker place-marker--${item.kind}${selected ? ' is-selected' : ''}`,
-        html: kindIcon(item.kind, 18),
+        className: `place-marker place-marker--${item.kind}${selected ? ' is-selected' : ''}${item.private ? ' is-private' : ''}`,
+        html: placeIcon(item, 18),
         iconSize: size,
       });
       // Fiche ouverte : son marqueur se glisse aussi (en plus du bouton « déplacer », choix de Gregory, 15/12/2026).
@@ -182,16 +205,18 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
       });
       if (selected) {
         marker.on('dragend', () => {
-          if (current?.data.id !== item.id) return;
+          if (!current) return;
           const point = toPoint(marker.getLatLng());
-          savePlace({ lat: point.lat, lon: point.lon }, { moved: true });
+          moveTo(point);
         });
       }
       marker.on('click', (e) => {
         L.DomEvent.stop(e);
-        if (placing) return;
-        if (interceptor?.(item)) return;
-        openPlace(item.kind, item.id, { center: false });
+        // Position choisie sur un marqueur existant : vaut un toucher de la carte à cet endroit.
+        if (placing) return placeAt(e.latlng);
+        if (choosingKind || !item.id) return undefined;
+        if (interceptor?.(item)) return undefined;
+        return openPlace(item.kind, item.id, { center: false });
       });
       if (selected) marker.addTo(single);
       else grouped.push(marker);
@@ -207,25 +232,15 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
   const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
   const meters = (value) => t('hikes.meters', { value: number(Math.round(value)) });
 
-  async function loadList() {
-    const [bivs, pois] = await Promise.all([api('GET', '/bivouacs'), api('GET', '/pois')]);
-    if (bivs.status === 401 || pois.status === 401) return onUnauthorized();
-    if (!bivs.ok || !pois.ok) {
-      onMessage(errorKey(bivs.ok ? pois.code : bivs.code), 'error');
-      return undefined;
-    }
-    listItems = [...bivs.data.bivouacs, ...pois.data.pois].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
-    renderList();
-    return undefined;
-  }
-
   function renderList() {
     const list = $('places-list');
     list.replaceChildren();
     $('places-filter').value = filter;
+    $('places-mine').checked = mine;
     const status = $('places-status');
-    const items = (listItems ?? []).filter((item) => filter === 'all' || item.kind === filter);
-    status.textContent = !listItems ? t('app.loading') : items.length ? '' : t(listItems.length ? 'places.emptyFilter' : 'places.empty');
+    const me = getUser?.()?.id;
+    const items = layerItems.filter((item) => (filter === 'all' || item.kind === filter) && (!mine || item.owner === me));
+    status.textContent = !layerLoaded ? t('app.loading') : items.length ? '' : t(layerItems.length ? 'places.emptyFilter' : 'places.empty');
     status.hidden = !status.textContent;
     for (const item of items) {
       const li = document.createElement('li');
@@ -236,7 +251,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
       open.title = t('places.open');
       const icon = document.createElement('span');
       icon.className = `place-card__icon place-marker--${item.kind}`;
-      icon.innerHTML = kindIcon(item.kind, 16);
+      icon.innerHTML = placeIcon(item, 16);
       icon.title = t(`places.kind.${item.kind}`);
       const body = document.createElement('span');
       body.className = 'place-card__body';
@@ -247,10 +262,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
       meta.className = 'place-card__meta';
       const parts = [];
       if (item.elevation !== null && item.elevation !== undefined) parts.push(meters(item.elevation));
-      if (item.kind === 'bivouac') {
-        const n = item.hikes?.length ?? 0;
-        parts.push(n ? t(n === 1 ? 'places.usedBy.one' : 'places.usedBy.many', { n }) : t('places.usedBy.none'));
-      }
+      if (item.private) parts.push(t('places.private'));
       meta.textContent = parts.join(' · ');
       body.append(name, meta);
       open.append(icon, body);
@@ -265,8 +277,13 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     store(FILTER_KEY, filter);
     renderList();
   });
+  $('places-mine').addEventListener('change', (event) => {
+    mine = event.target.checked;
+    store(MINE_KEY, String(mine));
+    renderList();
+  });
 
-  // ---- Création : « + », type, toucher la carte ---------------------------------------------
+  // ---- Création (menu) : type, toucher la carte, fiche ---------------------------------------
 
   const kindsBox = $('place-kinds');
   for (const kind of KINDS) {
@@ -276,6 +293,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     button.dataset.kind = kind;
     button.innerHTML = kindIcon(kind, 20);
     button.addEventListener('click', () => {
+      choosingKind = false;
       kindsBox.hidden = true;
       startPlacing({ kind });
     });
@@ -290,17 +308,33 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     }
   }
 
-  $('place-new').addEventListener('click', () => {
-    if (placing) stopPlacing();
-    kindsBox.hidden = !kindsBox.hidden;
-    $('place-new').setAttribute('aria-expanded', String(!kindsBox.hidden));
-  });
+  function hintKey() {
+    if (choosingKind) return 'places.chooseKind';
+    if (!placing) return '';
+    if (placing.request) return 'places.request.moveHint';
+    return placing.id ? 'places.moveHint' : `places.placeHint.${placing.kind}`;
+  }
 
-  // Choix d'une position sur la carte : nouveau bivouac / POI, ou déplacement (id).
+  function renderHint() {
+    $('place-hint-text').textContent = hintKey() ? t(hintKey()) : '';
+    $('place-hint').hidden = !choosingKind && !placing;
+    kindsBox.hidden = !choosingKind;
+  }
+
+  // Entrée du menu : un brouillon ouvert est abandonné (rien n'était créé).
+  function startCreate() {
+    if (current?.draft) closeForm();
+    if (placing) stopPlacing();
+    choosingKind = true;
+    renderHint();
+    onPlacing?.(true);
+  }
+
+  // Choix d'une position sur la carte : nouveau bivouac / POI, ou déplacement (id), direct ou demandé.
   function startPlacing(target) {
     placing = target;
-    $('place-hint-text').textContent = t(target.id ? 'places.moveHint' : `places.placeHint.${target.kind}`);
-    $('place-hint').hidden = false;
+    choosingKind = false;
+    renderHint();
     map.getContainer().classList.add('is-placing');
     onPlacing?.(true);
     renderLayer();
@@ -308,7 +342,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
 
   function stopPlacing() {
     placing = null;
-    $('place-hint').hidden = true;
+    choosingKind = false;
+    renderHint();
     map.getContainer().classList.remove('is-placing');
     onPlacing?.(false);
     renderLayer();
@@ -316,23 +351,38 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
 
   $('place-hint-close').addEventListener('click', () => stopPlacing());
 
-  map.on('click', async (e) => {
-    if (!placing) return;
+  map.on('click', (e) => placeAt(e.latlng));
+
+  function placeAt(latlng) {
+    if (!placing) return undefined;
     const target = placing;
     placedAt = Date.now();
     stopPlacing();
-    const point = toPoint(e.latlng);
-    if (target.id) return savePlace({ lat: point.lat, lon: point.lon }, { moved: true });
-    const body = target.kind === 'bivouac' ? point : { type: target.kind, ...point };
-    const res = await api('POST', `/${pathOf(target.kind)}`, body);
-    if (res.status === 401) return onUnauthorized();
-    if (!res.ok) return onMessage(errorKey(res.code), 'error');
-    const data = res.data.bivouac ?? res.data.poi;
-    showForm(target.kind, data);
+    const point = toPoint(latlng);
+    if (target.id) return moveTo(point);
+    // Rien n'est créé avant « Enregistrer » (décision de Gregory, 18/12/2026) : fiche vide.
+    const draft = { kind: target.kind, name: '', lat: point.lat, lon: point.lon, elevation: null, private: target.kind === 'bivouac', attributes: {}, remarks: '', description: '' };
+    showForm(target.kind === 'bivouac' ? 'bivouac' : 'poi', draft, { draft: true });
     onShowPanel?.();
-    refresh();
+    // Le panneau (tiroir sur téléphone) s'ouvre : le point reste visible à côté.
+    mapView.centerOn([point.lat, point.lon], map.getZoom());
+    form.name.focus({ preventScroll: true });
     return undefined;
-  });
+  }
+
+  // Nouvelle position (bouton « déplacer » puis toucher, ou marqueur glissé) : brouillon mis à jour,
+  // déplacement direct si permis, sinon demande à l'administrateur.
+  function moveTo(point) {
+    if (!current) return undefined;
+    if (current.draft) {
+      current.data = { ...current.data, ...point };
+      renderLayer();
+      return undefined;
+    }
+    if (current.data.canMove) return savePlace({ lat: point.lat, lon: point.lon }, { moved: true });
+    renderLayer(); // le marqueur glissé revient à sa place en attendant la validation
+    return openRequest({ kind: 'move', ...point });
+  }
 
   // ---- Fiche --------------------------------------------------------------------------------
 
@@ -343,11 +393,20 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     return t(key) === key ? 'error.UNKNOWN' : key;
   }
 
-  function showError(key) {
+  function showError(key, params = {}) {
     const box = form.querySelector('[data-role="error"]');
     box.dataset.key = key;
-    box.textContent = t(key);
+    box.textContent = t(key, params);
     box.hidden = false;
+  }
+
+  // Erreur d'API, avec le nom du point trop proche (409 PLACE_TOO_CLOSE).
+  function apiErrorText(res) {
+    const near = res.data?.error?.near;
+    if (res.code === 'PLACE_TOO_CLOSE' && near) {
+      return { key: 'error.PLACE_TOO_CLOSE_NAMED', params: { name: near.name || t(`places.unnamed.${near.kind}`) } };
+    }
+    return { key: errorKey(res.code), params: {} };
   }
 
   function clearError() {
@@ -365,15 +424,16 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
       return undefined;
     }
     const data = res.data.bivouac ?? res.data.poi;
+    if (placing) stopPlacing();
     showForm(kind, data);
     onShowPanel?.();
     if (center) mapView.centerOn([data.lat, data.lon], Math.max(map.getZoom(), PLACE_ZOOM));
     return undefined;
   }
 
-  function showForm(kind, data) {
-    current = { kind, data };
-    kindsBox.hidden = true;
+  function showForm(kind, data, { draft = false } = {}) {
+    current = { kind, data, draft };
+    listShown = true; // le panneau montre la vue « Bivouacs et POI » : retour à la liste à jour
     $('places-list-view').hidden = true;
     form.hidden = false;
     clearError();
@@ -393,18 +453,84 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
       form.type.value = data.kind;
     }
     renderFormInfo();
-    photos.show(kind, data);
+    if (draft) {
+      photos.clear();
+      $('place-photos').hidden = true;
+    } else photos.show(kind, data);
     renderLayer();
+  }
+
+  const dateTime = (value) => new Date(value).toLocaleString(getLanguage(), { dateStyle: 'short', timeStyle: 'short' });
+
+  function renderCreator() {
+    const { data, draft } = current;
+    const isBivouac = current.kind === 'bivouac';
+    const parts = [];
+    if (!draft) {
+      parts.push(data.creator?.login ? t('places.creator', { login: data.creator.login }) : t('places.creatorDeleted'));
+      if (data.private) parts.push(t('places.privateNote'));
+      // Créateur : libre pendant 24 h après le passage en communautaire (décision de Gregory, 18/12/2026).
+      else if (data.canMove && data.communityAt && getUser?.()?.role !== 'admin') {
+        parts.push(t('places.freeUntil', { date: dateTime(new Date(data.communityAt).getTime() + CREATOR_FREE_MS) }));
+      }
+    }
+    $('place-creator').textContent = parts.join(' ');
+    $('place-creator').hidden = !parts.length;
+    // Nom : obligatoire pour un POI ; pour un bivouac, le nommer le rend communautaire, définitivement.
+    $('place-name-label').textContent = t(!isBivouac ? 'places.name.required' : data.private ? 'places.name.optional' : 'places.name.community');
+    const hint = isBivouac && data.private ? t('places.name.hint') : '';
+    $('place-name-hint').textContent = hint;
+    $('place-name-hint').hidden = !hint;
+  }
+
+  const REQUEST_LABELS = { move: 'places.request.pending.move', delete: 'places.request.pending.delete', photo: 'places.request.pending.photo' };
+
+  function renderRequests() {
+    const box = $('place-requests');
+    box.replaceChildren();
+    const requests = current.draft ? [] : current.data.requests ?? [];
+    box.hidden = !requests.length;
+    for (const r of requests) {
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      text.textContent = t(REQUEST_LABELS[r.kind]) + (r.mine ? ` ${t('places.request.mine')}` : '');
+      li.append(text);
+      if (r.mine) {
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'icon-button';
+        cancel.textContent = '×';
+        cancel.title = t('places.request.cancel');
+        cancel.setAttribute('aria-label', t('places.request.cancel'));
+        cancel.addEventListener('click', () => cancelRequest(r.id));
+        li.append(cancel);
+      }
+      box.append(li);
+    }
   }
 
   function renderFormInfo() {
     if (!current) return;
-    const { data } = current;
+    const { data, draft } = current;
+    renderCreator();
+    renderRequests();
+    // Pas encore créé : ni déplacer (glisser le marqueur suffit), ni supprimer (fermer = annuler).
+    $('place-delete').hidden = draft;
+    $('place-move').hidden = draft;
+    const labelKey = (direct, base) => (direct ? base : `${base}Request`);
+    for (const [id, key, direct] of [['place-move', 'places.move', data.canMove], ['place-delete', 'places.delete', data.canDelete]]) {
+      const label = t(labelKey(direct, key));
+      $(id).title = label;
+      $(id).setAttribute('aria-label', label);
+    }
+    $('place-back').title = t(draft ? 'places.cancelCreate' : 'places.back');
+    $('place-back').setAttribute('aria-label', $('place-back').title);
     // Altitude : calculée par BRouter, corrigeable à la main ; un déplacement la recalcule.
     form.elevation.value = data.elevation ?? '';
     const hikes = $('place-hikes');
     hikes.replaceChildren();
     const usedBy = data.hikes ?? [];
+    $('place-hikes-title').closest('.place-info').hidden = draft || current.kind !== 'bivouac';
     $('place-hikes-title').textContent = usedBy.length ? t('places.hikes') : t('places.usedBy.none');
     for (const h of usedBy) {
       const li = document.createElement('li');
@@ -415,11 +541,13 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
 
   function closeForm() {
     current = null;
+    if (requestDialog.open) requestDialog.close();
     photos.clear();
     form.hidden = true;
     $('places-list-view').hidden = false;
     if (placing?.id) stopPlacing();
     renderLayer();
+    if (listShown) renderList();
   }
 
   function readForm() {
@@ -449,12 +577,14 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
   // Enregistre la fiche (ou seulement la position, moved). Un POI qui change de type reste un POI.
   async function savePlace(body, { moved = false } = {}) {
     if (!current) return;
-    const { kind, data } = current;
+    const { kind, data, draft } = current;
+    if (draft) return createPlace(body);
     const res = await api('PATCH', `/${pathOf(kind)}/${encodeURIComponent(data.id)}`, body);
     if (res.status === 401) return onUnauthorized();
     if (!res.ok) {
       if (moved) renderLayer(); // le marqueur glissé revient à sa place
-      return showError(errorKey(res.code));
+      const { key, params } = apiErrorText(res);
+      return showError(key, params);
     }
     const next = res.data.bivouac ?? res.data.poi;
     if (current?.data.id === data.id) {
@@ -470,12 +600,32 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     return undefined;
   }
 
+  // Premier « Enregistrer » d'une fiche nouvelle : le point est créé, la fiche reste ouverte pour
+  // ajouter des photos (choix de Claude, à valider).
+  async function createPlace(body) {
+    const { kind, data } = current;
+    const res = await api('POST', `/${pathOf(kind)}`, { ...body, lat: data.lat, lon: data.lon });
+    if (res.status === 401) return onUnauthorized();
+    if (!current?.draft) return undefined; // fiche abandonnée pendant l'envoi
+    if (!res.ok) {
+      const { key, params } = apiErrorText(res);
+      return showError(key, params);
+    }
+    const created = res.data.bivouac ?? res.data.poi;
+    showForm(kind, created);
+    onMessage('places.created');
+    refresh();
+    return undefined;
+  }
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!current) return;
     clearError();
     const body = readForm();
     if (body.error) return showError(body.error);
+    if (current.kind !== 'bivouac' && !body.name.trim()) return showError('error.NAME_REQUIRED');
+    if (current.kind === 'bivouac' && !current.data.private && !body.name.trim()) return showError('error.NAME_REQUIRED');
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     return savePlace(body).finally(() => {
@@ -485,14 +635,15 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
 
   $('place-back').addEventListener('click', () => closeForm());
   $('place-move').addEventListener('click', () => {
-    if (current) startPlacing({ kind: current.kind, id: current.data.id });
+    if (current && !current.draft) startPlacing({ kind: current.kind, id: current.data.id, request: !current.data.canMove });
   });
 
   // Suppression : confirmation qui nomme les randonnées qui utilisent le bivouac.
   const deleteDialog = $('place-delete-dialog');
   $('place-delete').addEventListener('click', () => {
-    if (!current) return;
+    if (!current || current.draft) return;
     const { data, kind } = current;
+    if (!data.canDelete) return openRequest({ kind: 'delete' });
     const usedBy = data.hikes ?? [];
     $('place-delete-text').textContent = t(`places.delete.confirm.${kind === 'bivouac' ? 'bivouac' : 'poi'}`, { name: placeName(data) });
     const list = $('place-delete-hikes');
@@ -530,23 +681,77 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     return undefined;
   });
 
+  // ---- Demandes à l'administrateur (décisions de Gregory, 18/12/2026) ---------------------------
+
+  const requestDialog = $('place-request-dialog');
+  let pendingRequest = null; // { kind: 'move' | 'delete' | 'photo', lat?, lon?, photo? }
+
+  function openRequest(request) {
+    if (!current || current.draft) return;
+    pendingRequest = request;
+    $('place-request-title').textContent = t(`places.request.title.${request.kind}`, { name: placeName(current.data) });
+    requestDialog.querySelector('[name="comment"]').value = '';
+    requestDialog.querySelector('[data-role="error"]').hidden = true;
+    requestDialog.showModal();
+  }
+
+  requestDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => requestDialog.close());
+  requestDialog.querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!current || !pendingRequest) return requestDialog.close();
+    const { kind, data } = current;
+    const comment = requestDialog.querySelector('[name="comment"]').value;
+    const res = await api('POST', `/${pathOf(kind)}/${encodeURIComponent(data.id)}/requests`, { ...pendingRequest, comment });
+    if (res.status === 401) {
+      requestDialog.close();
+      return onUnauthorized();
+    }
+    if (!res.ok) {
+      const box = requestDialog.querySelector('[data-role="error"]');
+      const { key, params } = apiErrorText(res);
+      box.textContent = t(key, params);
+      box.hidden = false;
+      return undefined;
+    }
+    requestDialog.close();
+    if (current?.data.id === data.id) {
+      current.data = { ...current.data, requests: res.data.requests };
+      renderRequests();
+    }
+    onMessage('places.request.sent');
+    return undefined;
+  });
+
+  async function cancelRequest(requestId) {
+    if (!current) return undefined;
+    const { kind, data } = current;
+    const res = await api('DELETE', `/${pathOf(kind)}/${encodeURIComponent(data.id)}/requests/${encodeURIComponent(requestId)}`);
+    if (res.status === 401) return onUnauthorized();
+    if (!res.ok && res.status !== 404) return showError(errorKey(res.code));
+    if (current?.data.id === data.id) {
+      const requests = res.ok ? res.data.requests : (data.requests ?? []).filter((r) => r.id !== requestId);
+      current.data = { ...current.data, requests };
+      renderRequests();
+    }
+    return undefined;
+  }
+
   // ---- Interface publique -------------------------------------------------------------------
 
-  // Recharge la couche, et la liste si elle a déjà été affichée.
+  // Recharge la zone visible (couche et liste).
   function refresh() {
     loadLayer();
-    if (listItems) loadList();
   }
 
   function relocalize() {
     renderToggle();
     relabelKinds();
     translatePage(form);
-    if (listItems) renderList();
+    renderList();
     renderFormInfo();
     photos.relocalize();
     renderLayer();
-    if (placing) $('place-hint-text').textContent = t(placing.id ? 'places.moveHint' : `places.placeHint.${placing.kind}`);
+    renderHint();
   }
 
   renderToggle();
@@ -562,30 +767,39 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
       active = false;
       clearTimeout(layerTimer);
       layerItems = [];
-      listItems = null;
+      layerLoaded = false;
+      listShown = false;
       hidden = new Set();
       current = null;
       photos.clear();
-      if (placing) stopPlacing();
+      if (placing || choosingKind) stopPlacing();
+      if (requestDialog.open) requestDialog.close();
       form.hidden = true;
-      kindsBox.hidden = true;
       $('places-list-view').hidden = false;
       layer.clearLayers();
     },
-    // Vue « Mes bivouacs » montrée dans le panneau : liste chargée (ou rechargée).
+    // Vue « Bivouacs et POI » montrée dans le panneau : zone visible chargée (ou rechargée).
     showList() {
+      listShown = true;
       if (!current) {
         form.hidden = true;
         $('places-list-view').hidden = false;
       }
       renderList();
-      loadList();
+      loadLayer();
     },
+    // Le panneau montre une autre vue (ou se ferme) : la liste ne demande plus la zone visible.
+    hideList() {
+      listShown = false;
+    },
+    // Entrée du menu « Ajouter un bivouac ou un POI ».
+    create: startCreate,
     refresh,
     relocalize,
-    // Lot 11 : fiche d'un bivouac ou d'un POI (celui d'un autre, depuis l'administration), carte centrée.
-    open(kind, id) {
-      return openPlace(kind, id, { center: true });
+    // Fiche d'un bivouac ou d'un POI : depuis l'administration (carte centrée), ou après la conversion
+    // d'un point en bivouac dans l'éditeur (center false : le point est déjà sous les yeux).
+    open(kind, id, { center = true } = {}) {
+      return openPlace(kind, id, { center });
     },
     // Bivouacs dessinés par la randonnée ouverte (points de sa trace) : pas en double dans la couche.
     setHidden(ids) {
@@ -600,7 +814,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, onUnauthoriz
     },
     // Vrai si le toucher en cours sert à placer un bivouac ou un POI : l'éditeur de trace l'ignore.
     takesMapClick() {
-      return Boolean(placing) || Date.now() - placedAt < 400;
+      return Boolean(placing) || choosingKind || Date.now() - placedAt < 400;
     },
   };
 }

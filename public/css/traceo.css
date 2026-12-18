@@ -840,6 +840,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-marker--water { --place-color: #0288d1; }
 .place-marker--viewpoint { --place-color: #111111; }
 .place-marker--danger { --place-color: #e65100; }
+/* Bivouac privé (sans nom) : petit cadenas sur l'icône (décision de Gregory, 18/12/2026). */
+.place-marker, .place-card__icon { position: relative; }
+.place-lock { position: absolute; right: -5px; bottom: -5px; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #ffffff; color: #111111; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35); }
+.place-marker .place-lock svg, .place-card__icon .place-lock svg { width: 10px; height: 10px; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
 .menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
 .map.is-placing, .map.is-placing .leaflet-interactive { cursor: crosshair; }
@@ -865,6 +869,12 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-hint[hidden] { display: none; }
 .place-hint > span { flex: 1; }
 .place-hint .icon-button { min-width: 2.25rem; min-height: 2.25rem; font-size: 1.2rem; }
+/* Création (menu, 18/12/2026) : choix du type dans le bandeau. */
+.place-hint { flex-wrap: wrap; }
+.place-hint > #place-hint-text { order: 1; }
+.place-hint > #place-hint-close { order: 2; }
+.place-hint > .place-kinds { order: 3; flex: 1 0 100%; justify-content: center; margin: 0 0 var(--space-1); }
+.place-hint .place-kind { min-width: 2.5rem; min-height: 2.5rem; width: 2.5rem; height: 2.5rem; font-size: inherit; }
 
 /* « Mes bivouacs » dans le panneau. */
 .place-kinds { display: flex; gap: var(--space-2); justify-content: flex-end; margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
@@ -888,6 +898,14 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-info p { margin: 0; }
 .place-hikes { margin: var(--space-1) 0 0; padding-left: 1.25rem; }
 .place-delete { margin-right: auto; color: var(--color-error); border-color: var(--color-error); }
+/* Bivouacs et POI communautaires (18/12/2026) : filtre « créés par moi », créateur, demandes. */
+.places-mine { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; cursor: pointer; }
+.places-zone { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font-size: 0.85rem; color: var(--color-grey); }
+.place-creator { margin: calc(-1 * var(--space-2)) 0 0; color: var(--color-grey); font-size: 0.9rem; }
+.place-creator[hidden] { display: none; }
+.place-requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.place-requests li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border: 1px solid var(--color-blue); border-radius: var(--radius); background: var(--color-blue-light); color: var(--color-blue-dark); font-size: 0.9rem; }
+.place-form small.hint { display: block; margin-top: var(--space-1); color: var(--color-grey); font-size: 0.85rem; }
 
 /* Étape mise en évidence sur la carte (A-44). */
 .track-stage-highlight { stroke: #111111; stroke-width: 9; stroke-opacity: 0.35; stroke-linecap: round; stroke-linejoin: round; fill: none; }
@@ -1075,6 +1093,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 }
 .admin-tab:hover { color: var(--color-blue); }
 .admin-tab[aria-selected="true"] { color: var(--color-blue); border-bottom-color: var(--color-blue); }
+.admin-tab { position: relative; }
+.admin-tab__badge { position: absolute; top: 2px; right: 2px; min-width: 1.1rem; height: 1.1rem; padding: 0 3px; border-radius: 0.55rem; background: var(--color-error); color: #ffffff; font-size: 0.7rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+.admin-tab__badge[hidden] { display: none; }
+.admin-request__comment { font-style: italic; white-space: normal; }
 #admin-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
 
 .admin-search {

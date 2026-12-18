@@ -214,7 +214,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     stageList = stagesWithStats(track, prof).map((stage) => ({
       ...stage,
       bivouacName: stage.stop === 'bivouac' ? info(stage.bivouac).name : '',
-      canRenameBivouac: stage.stop === 'bivouac' && info(stage.bivouac).canMove,
+      // Toute la communauté modifie la fiche d'un bivouac (décision de Gregory, 18/12/2026).
+      canRenameBivouac: stage.stop === 'bivouac',
       points: prof.points,
     }));
     $('stages-hike').textContent = hike?.title ?? '';
@@ -274,12 +275,16 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   // Décision de Gregory (15/12/2026) : en édition, toucher un de mes bivouacs l'ajoute directement à
   // la fin de la trace. Hors édition (ou pour un POI), la couche ouvre sa fiche.
-  // L'administrateur voit aussi les bivouacs des autres (décision de Gregory, 17/12/2026) : seul un
-  // bivouac du propriétaire de la randonnée s'ajoute ; celui d'un autre ouvre sa fiche.
+  // Bivouacs communautaires (décision de Gregory, 18/12/2026) : tout bivouac communautaire s'ajoute,
+  // son point verrouillé sauf pour son créateur pendant 24 h et l'administrateur ; un bivouac privé
+  // seulement s'il est au propriétaire de la randonnée (l'administrateur voit ceux de tous : celui
+  // d'un autre ouvre sa fiche).
   places?.setInterceptor((item) => {
     if (!editing || !history || item.kind !== 'bivouac') return false;
-    if (item.owner && hike?.owner && item.owner !== hike.owner) return false;
-    if (!bivouacInfo.has(item.id)) bivouacInfo.set(item.id, { name: item.name, canMove: true, otherHikes: 0 });
+    if (item.private && item.owner && hike?.owner && item.owner !== hike.owner) return false;
+    // Droit de déplacer : connu après l'enregistrement (fiche de la randonnée) ; d'ici là, verrouillé
+    // s'il est communautaire.
+    if (!bivouacInfo.has(item.id)) bivouacInfo.set(item.id, { name: item.name, canMove: Boolean(item.private), otherHikes: 0 });
     commit(Track.addPoint(current(), { lat: item.lat, lon: item.lon, stop: 'bivouac', bivouac: item.id }, defaultMode));
     return true;
   });
@@ -513,6 +518,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       for (const [key, id] of Object.entries(res.data.created ?? {})) keyMap.set(key, id);
       storeBivouacs(res.data.hike.bivouacs);
       renderTrack();
+      snapToBivouacs(res.data.hike.bivouacs);
     }
     // Lot 8 : bivouacs créés, déplacés ou supprimés → couche et liste « Mes bivouacs » à jour.
     const signature = JSON.stringify((res.data.hike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
@@ -572,11 +578,37 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // Lot 7 (A-41) : bivouac, fin d'étape sans bivouac ou point simple, sur tout point (décision
     // de Gregory, 15/12/2026). Le menu propose les deux autres états que l'état actuel.
     const stop = current().waypoints[index].stop ?? null;
-    if (stop !== 'bivouac') buttons.push(menuButton('bivouac', 'track.point.toBivouac', () => commit(Track.setStop(current(), index, 'bivouac', newKey()))));
+    if (stop !== 'bivouac') buttons.push(menuButton('bivouac', 'track.point.toBivouac', () => toBivouac(index)));
     if (stop !== 'end') buttons.push(menuButton('end', 'track.point.toEnd', () => commit(Track.setStop(current(), index, 'end'))));
     if (stop) buttons.push(menuButton('plain', 'track.point.toPlain', () => commit(Track.setStop(current(), index, null))));
     buttons.push(menuButton('trash', 'track.point.delete', () => commit(Track.removePoint(current(), index)), 'track-menu__button--danger'));
     openMenu(latlng, buttons);
+  }
+
+  // Convertir un point en bivouac ouvre sa fiche (décision de Gregory, 18/12/2026) : le bivouac est
+  // créé (privé, sans nom) par un enregistrement immédiat, puis sa fiche s'ouvre ; la fermer sans
+  // enregistrer le laisse privé et sans nom. Un bivouac existant à moins de 50 m est repris à la
+  // place (décision de Gregory, 18/12/2026) : c'est sa fiche qui s'ouvre.
+  async function toBivouac(index) {
+    const key = newKey();
+    commit(Track.setStop(current(), index, 'bivouac', key));
+    const hikeId = hike?.id;
+    await save();
+    const id = resolve(key);
+    if (id !== key && hike?.id === hikeId) places?.open('bivouac', id, { center: false });
+  }
+
+  // Après l'enregistrement : un point de bivouac rejoint la position de son bivouac quand le serveur
+  // en a repris un existant (moins de 50 m) ou n'a pas pu le déplacer (bivouac verrouillé).
+  function snapToBivouacs(bivouacs) {
+    const positions = new Map((bivouacs ?? []).map((b) => [b.id, b]));
+    let next = current();
+    next.waypoints.forEach((w, i) => {
+      if (w.stop !== 'bivouac') return;
+      const b = positions.get(resolve(w.bivouac));
+      if (b && (b.lat !== w.lat || b.lon !== w.lon)) next = Track.movePoint(next, i, { lat: b.lat, lon: b.lon });
+    });
+    if (next !== current()) commit(next);
   }
 
   // Lot 7 : seul le propriétaire d'un bivouac (ou l'admin) le déplace, et alors pour toutes les

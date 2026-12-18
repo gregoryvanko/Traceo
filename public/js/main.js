@@ -139,6 +139,7 @@ function showPanelView(view) {
   $('hikes-list-view').hidden = view !== 'hikes';
   $('stages-view').hidden = view !== 'stages';
   $('places-view').hidden = view !== 'places';
+  if (view !== 'places') places?.hideList();
   const title = $('panel-title');
   title.dataset.i18n = PANEL_TITLES[view];
   title.textContent = t(title.dataset.i18n);
@@ -201,6 +202,7 @@ function ensureMap() {
     markerGroup,
     t,
     getLanguage,
+    getUser: () => currentUser,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onShowPanel: () => {
@@ -345,6 +347,9 @@ function setupAdminView() {
     },
     // Bivouac ou POI d'un autre : sa fiche dans le panneau, la carte centrée dessus.
     onOpenPlace: (kind, id) => places?.open(kind, id),
+    onPlacesChanged: () => {
+      places?.refresh();
+    },
     // Renommer, dupliquer, exporter, supprimer : mêmes dialogues que « Mes randonnées »
     // (choix 15, Gregory, 16/12/2026) ; hikes.js prévient déjà l'éditeur et les traces.
     onHikeAction: (action, hike, done) => hikesPanel?.act(action, hike, done),
@@ -566,6 +571,12 @@ $('places-toggle').addEventListener('click', () => {
   showPlacesPanel();
   places?.showList();
   return undefined;
+});
+// Création d'un bivouac ou d'un POI hors édition (décision de Gregory, 18/12/2026).
+$('place-add-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  admin?.close();
+  places?.create();
 });
 $('track-stages-toggle').addEventListener('click', () => {
   const shown = panelView === 'stages' && $('view-app').classList.contains('panel-open');
