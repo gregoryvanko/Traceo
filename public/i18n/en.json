@@ -160,7 +160,7 @@
   "stages.delete.title": "Delete stage “{name}”?",
   "stages.delete.confirm": "Delete stage",
   "stages.delete.first": "Its points are removed; the hike starts where this stage ended.",
-  "stages.delete.middle": "Its points are removed; a dotted straight line joins the previous stage to the next one.",
+  "stages.delete.middle": "Its points are removed; a jump (dashed, not counted in distance or ascent) joins the previous stage to the next one.",
   "stages.delete.last": "Its points are removed; the hike ends where the previous stage ended.",
   "stages.delete.undo": "In edit mode, the Undo button brings it back.",
   "stages.name": "Stage name",

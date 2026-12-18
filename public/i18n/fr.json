@@ -160,7 +160,7 @@
   "stages.delete.title": "Supprimer l'étape « {name} » ?",
   "stages.delete.confirm": "Supprimer l'étape",
   "stages.delete.first": "Ses points sont retirés ; la randonnée part de la fin de cette étape.",
-  "stages.delete.middle": "Ses points sont retirés ; une ligne droite en pointillé relie l'étape précédente à la suivante.",
+  "stages.delete.middle": "Ses points sont retirés ; un saut (en tirets, hors distance et D+) relie l'étape précédente à la suivante.",
   "stages.delete.last": "Ses points sont retirés ; la randonnée s'arrête à la fin de l'étape précédente.",
   "stages.delete.undo": "En mode édition, le bouton Annuler la rétablit.",
   "stages.name": "Nom de l'étape",

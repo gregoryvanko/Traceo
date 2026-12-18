@@ -52,7 +52,7 @@ const ICONS = {
   trash: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   insert: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   routed: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20c5 0 2-7 8-7s3-7 8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="6" r="1.8" fill="currentColor"/></svg>',
-  free: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 19 19 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="4" r="1.8" fill="currentColor"/></svg>',
+  free: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 19 19 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="4" r="1.8" fill="currentColor"/></svg>',
   bivouac: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   end: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   plain: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
@@ -173,11 +173,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   function segmentClass(seg) {
     if (seg.status === 'not_found') return 'track-seg track-seg--not-found';
     if (seg.status === 'pending') return 'track-seg track-seg--pending';
-    // Pointillé : ligne droite choisie (2 points). Un segment libre de plus de 2 points garde une
-    // géométrie dessinée ailleurs, une trace GPX importée (montre, GPS) : trait plein, comme une trace
-    // routée (demande de Gregory, 18/12/2026).
-    if (seg.mode === 'jump') return 'track-seg track-seg--jump'; // saut, hors distance et D+
-    return seg.mode === 'free' && seg.coordinates.length <= 2 ? 'track-seg track-seg--free' : 'track-seg';
+    // Seul le saut (transport, hors distance et D+) est en tirets ; un segment libre, ligne droite
+    // comprise, est en trait plein comme une trace routée (demandes de Gregory, 18/12/2026).
+    if (seg.mode === 'jump') return 'track-seg track-seg--jump';
+    return 'track-seg';
   }
 
   function renderTrack() {
