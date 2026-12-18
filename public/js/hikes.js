@@ -324,11 +324,8 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     const params = new URLSearchParams({ name: file.name, lang: getLanguage() });
     if (tracks !== undefined) params.set('tracks', tracks);
     $('hike-import').disabled = true;
-    // Le serveur retrace la trace par BRouter : l'import peut prendre quelques secondes.
-    onMessage('gpx.importing', 'ok');
     try {
       const res = await apiUpload(`/hikes/import?${params}`, file);
-      if (res.code === 'GPX_CHOICE_REQUIRED' || !res.ok) onMessage(null);
       if (res.code === 'GPX_CHOICE_REQUIRED') return openChoice(res.data.tracks);
       if (failed(res, box)) return undefined;
       $('gpx-choice-dialog').close();

@@ -127,7 +127,7 @@ test('aller-retour : export (une trk par jour) puis import → randonnée équiv
   // Distance à peu près conservée (simplification à 5 m).
   const dist = (segs) => segs.reduce((sum, s) => sum + s.coordinates.reduce((d, c, i) => (i ? d + haversine(s.coordinates[i - 1], c) : 0), 0), 0);
   assert.ok(Math.abs(dist(plan.segments) - dist(hike.segments)) / dist(hike.segments) < 0.02);
-  // Points de passage tous les ~1 km.
+  // Points de passage tous les ~500 m.
   for (const s of plan.segments) assert.ok(dist([s]) < 2000);
   assert.ok(plan.waypoints.length > 10);
 });

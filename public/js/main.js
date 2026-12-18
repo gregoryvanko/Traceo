@@ -59,8 +59,20 @@ function renderNotice() {
   el.className = `notice notice--${notice.kind}`;
 }
 
+// Les messages d'information s'effacent seuls après NOTICE_TIMEOUT_MS (demande de Gregory, 18/12/2026) ;
+// les erreurs et l'avis des textes juridiques (liens à suivre) restent jusqu'au ×.
+const NOTICE_TIMEOUT_MS = 5000;
+let noticeTimer = null;
+
 function setNotice(key, kind = 'ok', { legalLinks = false } = {}) {
   notice = key ? { key, kind, legalLinks } : null;
+  clearTimeout(noticeTimer);
+  if (notice && kind === 'ok' && !legalLinks) {
+    const shown = notice;
+    noticeTimer = setTimeout(() => {
+      if (notice === shown) setNotice(null);
+    }, NOTICE_TIMEOUT_MS);
+  }
   renderNotice();
 }
 
