@@ -16,8 +16,11 @@
 
 import { haversine } from './track-stats.js';
 
-export const MODES = Object.freeze(['routed', 'free']); // modes au choix de l'utilisateur
+export const MODES = Object.freeze(['routed', 'free']); // mode par défaut des nouveaux segments
 export const JUMP = 'jump';
+// Modes qu'un segment existant peut prendre par ses menus (le saut se choisit à la main, Gregory,
+// 18/12/2026).
+export const SEGMENT_MODES = Object.freeze(['routed', 'free', JUMP]);
 
 // Lot 7 : un point de passage peut porter un arrêt (voir stages.js) :
 //   { lat, lon, stop: null | 'bivouac' | 'end', bivouac: clé du bivouac (id, ou clé temporaire tant
