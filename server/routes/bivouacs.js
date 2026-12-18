@@ -75,11 +75,12 @@ function plainAttributes(doc) {
 
 // Modifie la fiche selon le corps (création ou PATCH). Renvoie la nouvelle position demandée, ou null
 // si elle ne change pas : le déplacement est fait à part (droits, règle des 50 m, altitude).
-// Un bivouac communautaire garde un nom, définitivement (décision de Gregory, 18/12/2026).
-function applyBody(doc, body) {
+// Un bivouac communautaire garde un nom, définitivement, sauf pour l'administrateur ; il reste alors
+// communautaire (décision de Gregory, 18/12/2026, Q1bis).
+function applyBody(doc, body, user) {
   if (body.name !== undefined) {
     const name = readName(body.name);
-    if (!name && doc.communityAt) throw new ApiError(400, 'NAME_REQUIRED', 'Un bivouac communautaire garde son nom');
+    if (!name && doc.communityAt && user?.role !== 'admin') throw new ApiError(400, 'NAME_REQUIRED', 'Un bivouac communautaire garde son nom');
     doc.name = name;
   }
   if (body.description !== undefined) doc.description = readText(body.description, BIVOUAC_TEXT_MAX_LENGTH, 'INVALID_TEXT', 'description');
@@ -137,7 +138,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
     const body = req.body ?? {};
     const position = readPosition(body);
     const doc = new Bivouac({ owner: req.user.id, origin: 'list', ...position });
-    applyBody(doc, body);
+    applyBody(doc, body, req.user);
     await assertNotTooClose('bivouac', position, req.user);
     doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
     await doc.save();
@@ -148,7 +149,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   router.patch('/:id', async (req, res) => {
     const doc = await load(req);
     const wasCommunity = doc.isCommunity;
-    const position = applyBody(doc, req.body ?? {});
+    const position = applyBody(doc, req.body ?? {}, req.user);
     await checkNaming(doc, wasCommunity, req.user);
     if (position) {
       if (!doc.canActDirectly(req.user)) throw placeLocked();

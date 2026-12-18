@@ -122,17 +122,21 @@ test('bivouac : privé sans nom, communautaire une fois nommé, nom gardé pour 
   assert.ok(named.body.bivouac.communityAt);
   assert.ok(logs.some((l) => l.action === 'update' && l.details?.community === true));
 
-  // Visible et modifiable par toute la communauté ; le nom ne peut plus être vidé, même par l'admin.
+  // Visible et modifiable par toute la communauté ; le nom ne peut plus être vidé, sauf par l'admin.
   const seen = await call('GET', `/bivouacs/${created.id}`, { token: bob });
   assert.equal(seen.status, 200);
   assert.equal(seen.body.bivouac.canMove, false);
   const edited = await call('PATCH', `/bivouacs/${created.id}`, { token: bob, body: { remarks: 'Source à 200 m', attributes: { water: 'yes' } } });
   assert.equal(edited.status, 200);
   assert.equal(edited.body.bivouac.remarks, 'Source à 200 m');
-  for (const token of [alice, bob, await adminToken()]) {
+  for (const token of [alice, bob]) {
     const res = await call('PATCH', `/bivouacs/${created.id}`, { token, body: { name: '' } });
     assert.equal(res.body.error.code, 'NAME_REQUIRED');
   }
+  const cleared = await call('PATCH', `/bivouacs/${created.id}`, { token: await adminToken(), body: { name: '' } });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.body.bivouac.name, '');
+  assert.equal(cleared.body.bivouac.private, false); // reste communautaire
 });
 
 test('déplacer et supprimer : créateur libre 24 h, puis demande ; jamais directement pour un autre', { skip }, async () => {

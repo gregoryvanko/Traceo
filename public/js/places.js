@@ -625,7 +625,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const body = readForm();
     if (body.error) return showError(body.error);
     if (current.kind !== 'bivouac' && !body.name.trim()) return showError('error.NAME_REQUIRED');
-    if (current.kind === 'bivouac' && !current.data.private && !body.name.trim()) return showError('error.NAME_REQUIRED');
+    // Un bivouac communautaire garde son nom, sauf pour l'administrateur (décision de Gregory, 18/12/2026).
+    if (current.kind === 'bivouac' && !current.data.private && !body.name.trim() && getUser?.()?.role !== 'admin') return showError('error.NAME_REQUIRED');
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     return savePlace(body).finally(() => {
