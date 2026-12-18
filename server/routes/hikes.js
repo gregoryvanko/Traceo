@@ -48,7 +48,7 @@
 // Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK, INVALID_BBOX ; 404 HIKE_NOT_FOUND.
-// Forme complète : bivouacs = [{ id, name, lat, lon, creator, private, canMove, otherHikes }] (lot 7).
+// Forme complète : bivouacs = [{ id, name, lat, lon, creator, pending, communityAt, canMove, otherHikes }] (lot 7).
 
 import express, { Router } from 'express';
 import mongoose from 'mongoose';
@@ -69,11 +69,24 @@ import { createZip } from '../services/zip.js';
 // Lot 10 : taille maximale d'un fichier GPX importé (choix de Claude, à valider) : une trace de montre
 // de plusieurs jours, un point par seconde, pèse 10 à 15 Mo.
 export const GPX_BODY_LIMIT = '25mb';
-// Un bivouac importé réutilise un bivouac existant (communautaire ou un des miens) à moins de 50 m
+// Un bivouac importé réutilise un bivouac existant (même caché d'un autre, N7) à moins de 50 m
 // (décisions de Gregory, 16/12/2026 pour la réutilisation, 18/12/2026 pour 50 m et la communauté).
 export const BIVOUAC_REUSE_M = PLACE_MIN_DISTANCE_M;
 const IMPORTED_TITLE = { fr: 'Randonnée importée', en: 'Imported hike' };
 const readLang = (value) => (value === 'en' ? 'en' : 'fr');
+
+// Nom automatique d'un bivouac qui n'en a pas (le nom est obligatoire, décision de Gregory,
+// 18/12/2026, N4) : import GPX d'un point sans nom, ou clé temporaire envoyée sans fiche.
+// « <titre de la randonnée> – étape <n> », n = numéro de l'étape qui finit à ce bivouac.
+const STAGE_WORD = { fr: 'étape', en: 'stage' };
+function autoBivouacName(title, waypoints, w, lang) {
+  let n = 0;
+  for (const p of waypoints) {
+    if (p.stop) n += 1;
+    if (p === w) break;
+  }
+  return `${title} – ${STAGE_WORD[lang]} ${Math.max(1, n)}`.slice(0, 120);
+}
 
 // Au-delà, la réponse de la zone visible est tronquée (truncated: true).
 export const HIKES_BBOX_LIMIT = 200;
@@ -119,8 +132,8 @@ async function loadHike(req) {
   throw notFound();
 }
 
-// Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, privé ou communautaire, droit de
-// les déplacer (canMove : bivouac privé de son créateur, créateur pendant 24 h, admin ; sinon le
+// Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, encore dans ses 24 h (pending) ou
+// communautaire, droit de les déplacer (canMove : son créateur pendant 24 h, admin ; sinon le
 // déplacement se demande à l'administrateur, décisions de Gregory, 18/12/2026) et nombre d'AUTRES
 // randonnées qui les utilisent (otherHikes).
 async function bivouacDetails(hike, user) {
@@ -145,7 +158,7 @@ async function fullJSON(hike, user) {
 
 const invalidTrack = (message) => new ApiError(400, 'INVALID_TRACK', message);
 
-// Le propriétaire de la randonnée, pour la règle des 50 m : ses bivouacs privés et les communautaires
+// Le propriétaire de la randonnée, pour la règle des 50 m
 // (même quand l'administrateur modifie la randonnée d'un autre).
 const hikeOwnerUser = (hike) => ({ id: hike.owner.toString(), role: 'user' });
 
@@ -154,12 +167,12 @@ const hikeOwnerUser = (hike) => ({ id: hike.owner.toString(), role: 'user' });
 // l'altitude est à demander à BRouter, lot 8) et removed (bivouacs que la randonnée n'utilise plus).
 // Règle des 50 m (décision de Gregory, 18/12/2026) : un bivouac créé, ou déplacé, à moins de 50 m d'un
 // bivouac existant est remplacé d'office par l'existant (le point de la trace le rejoint).
-async function linkBivouacs(hike, waypoints, user) {
+async function linkBivouacs(hike, waypoints, user, lang = 'fr') {
   const keys = [...new Set(waypoints.filter((w) => w.bivouacKey).map((w) => w.bivouacKey))];
   const lookup = keys.filter((k) => mongoose.isValidObjectId(k));
   const docs = new Map((await Bivouac.find({ _id: { $in: lookup } })).map((b) => [b._id.toString(), b]));
   const known = new Set((hike.bivouacs ?? []).map((id) => id.toString()));
-  // Un bivouac communautaire (B-23), ou un bivouac privé du propriétaire de la randonnée.
+  // Un bivouac communautaire (B-23), déjà dans la randonnée, ou créé par son propriétaire.
   const allowed = (b) => b.isCommunity || known.has(b._id.toString()) || b.creator.toString() === hike.owner.toString();
   const ownerUser = hikeOwnerUser(hike);
 
@@ -181,9 +194,16 @@ async function linkBivouacs(hike, waypoints, user) {
         id = key;
       } else {
         // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : le bivouac existant à
-        // moins de 50 m, sinon un nouveau bivouac privé (sans nom), créé par le propriétaire.
+        // moins de 50 m (même encore caché d'un autre, N7), sinon un nouveau bivouac au nom automatique,
+        // créé par le propriétaire (le site, lui, crée le bivouac par sa fiche avant d'enregistrer).
         const near = await findNearPlace('bivouac', w, ownerUser);
-        const doc2 = near ?? await Bivouac.create({ creator: hike.owner, origin: 'track', lat: w.lat, lon: w.lon });
+        const doc2 = near ?? await Bivouac.create({
+          creator: hike.owner,
+          origin: 'track',
+          lat: w.lat,
+          lon: w.lon,
+          name: autoBivouacName(hike.title, waypoints, w, lang),
+        });
         id = doc2._id.toString();
         docs.set(id, doc2);
         if (!near) moved.add(id);
@@ -233,8 +253,8 @@ async function afterMove(hike, docs, elevationOf, req) {
 }
 
 // Supprime les bivouacs retirés de la randonnée (point redevenu simple ou supprimé) qui ne servent à
-// aucune autre randonnée (décision de Gregory, 15/12/2026). Seulement un bivouac PRIVÉ (sans nom) que
-// l'utilisateur peut supprimer directement : un bivouac communautaire n'est jamais supprimé
+// aucune autre randonnée (décision de Gregory, 15/12/2026). Seulement un bivouac encore dans ses 24 h
+// que l'utilisateur peut supprimer directement : un bivouac communautaire n'est jamais supprimé
 // automatiquement (décisions de Gregory, 18/12/2026). Jamais un bivouac isolé, créé par le menu
 // (origin 'list') : il reste, comme quand on supprime une randonnée.
 async function cleanBivouacs(ids, user) {
@@ -353,7 +373,7 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
   router.put('/:id/track', express.json({ limit: TRACK_BODY_LIMIT }), async (req, res) => {
     const hike = await loadHike(req);
     const { waypoints, segments, finalStage } = readTrack(req.body);
-    const { created, removed, moved } = await linkBivouacs(hike, waypoints, req.user);
+    const { created, removed, moved } = await linkBivouacs(hike, waypoints, req.user, readLang(req.query.lang));
     hike.waypoints = waypoints;
     hike.segments = segments;
     hike.finalStage = finalStage;
@@ -437,8 +457,9 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
       throw err;
     }
 
-    // Bivouacs : un bivouac existant à moins de BIVOUAC_REUSE_M du wpt (communautaire ou un des miens),
-    // sinon un nouveau, posé sur le point de la trace. Un wpt nommé donne un bivouac communautaire.
+    // Bivouacs : un bivouac existant à moins de BIVOUAC_REUSE_M du wpt (même encore caché d'un autre,
+    // N7), sinon un nouveau, posé sur le point de la trace ; sans nom dans le GPX, nom automatique (N4).
+    const importTitle = plan.title || IMPORTED_TITLE[lang];
     const created = [];
     for (const w of plan.waypoints) {
       if (w.bivouacWpt === undefined) continue;
@@ -450,7 +471,7 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
           origin: 'track',
           lat: w.lat,
           lon: w.lon,
-          name: source.name,
+          name: source.name || autoBivouacName(importTitle, plan.waypoints, w, lang),
           description: source.description,
           remarks: source.remarks,
         });
@@ -462,7 +483,7 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
 
     const hike = new Hike({
       owner: req.user.id,
-      title: plan.title || IMPORTED_TITLE[lang],
+      title: importTitle,
       description: plan.description,
       waypoints: plan.waypoints,
       segments: plan.segments,

@@ -1,7 +1,8 @@
 // Demandes à l'administrateur sur un bivouac ou un POI communautaire (décisions de Gregory,
 // 18/12/2026), montées sur leurs routes (bivouacs.js, pois.js) :
 //
-//   POST   /api/<bivouacs|pois>/:id/requests               { kind: 'move', lat, lon, comment? }
+//   POST   /api/<bivouacs|pois>/:id/requests               { kind: 'edit', changes: { name?, … }, comment? }
+//                                                         { kind: 'move', lat, lon, comment? }
 //                                                         { kind: 'delete', comment? }
 //                                                         { kind: 'photo', photo: <id>, comment? }
 //                                                         → 201 { request, requests }
@@ -24,8 +25,25 @@ import { readPosition, readText } from './place-fields.js';
 
 const notNeeded = () => new ApiError(400, 'REQUEST_NOT_NEEDED', 'Vous pouvez faire ce changement directement');
 
+// Modification proposée : les champs de la fiche (sheetFields) validés par applySheet sur une copie ;
+// seuls ceux qui changent sont gardés. Renvoie { changes, draft }.
+export function readChanges(doc, value, { applySheet, sheetFields }) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApiError(400, 'INVALID_REQUEST', 'changes attendu');
+  const picked = Object.fromEntries(sheetFields.filter((f) => value[f] !== undefined).map((f) => [f, value[f]]));
+  const draft = doc.constructor.hydrate(doc.toObject());
+  applySheet(draft, picked);
+  const plain = (v) => JSON.stringify(v && typeof v.toObject === 'function' ? v.toObject() : v ?? null);
+  const changes = {};
+  for (const f of Object.keys(picked)) {
+    if (plain(draft[f]) !== plain(doc[f])) changes[f] = JSON.parse(plain(draft[f]));
+  }
+  if (!Object.keys(changes).length) throw new ApiError(400, 'INVALID_REQUEST', 'Aucun changement proposé');
+  return { changes, draft };
+}
+
 // kind : 'bivouac' | 'poi' ; load(req) : charge le point visible par l'utilisateur, ou son 404.
-export function mountRequestRoutes(router, { kind, load, logger }) {
+// applySheet(doc, body) / sheetFields : champs de la fiche (bivouacs.js, pois.js).
+export function mountRequestRoutes(router, { kind, load, logger, applySheet, sheetFields }) {
   const activity = (req, action, doc, request) =>
     logger.activity(action, {
       req,
@@ -48,6 +66,13 @@ export function mountRequestRoutes(router, { kind, load, logger }) {
       request.photo = photo._id;
     } else {
       if (doc.canActDirectly(req.user)) throw notNeeded();
+      if (body.kind === 'edit') {
+        const { changes, draft } = readChanges(doc, body.changes, { applySheet, sheetFields });
+        // Un POI qui change de type : règle des 50 m pour le nouveau type.
+        if (changes.type) await assertNotTooClose(draft.type, doc, req.user, { exceptId: doc._id });
+        request.changes = changes;
+        request.markModified('changes');
+      }
       if (body.kind === 'move') {
         const { lat, lon } = readPosition(body);
         await assertNotTooClose(proximityKind(kind, doc), { lat, lon }, req.user, { exceptId: doc._id });

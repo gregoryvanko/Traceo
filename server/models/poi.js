@@ -1,7 +1,8 @@
 // POI (A-54) : point d'eau, point de vue ou danger. Comme un bivouac, un POI est INDÉPENDANT des
 // randonnées (décision de Gregory, 15/12/2026) : il n'appartient à aucune trace, s'affiche sur la
 // carte dans la zone visible, et se liste avec les bivouacs (filtrable par type).
-// Un POI est TOUJOURS COMMUNAUTAIRE et son NOM est OBLIGATOIRE (décision de Gregory, 18/12/2026) ;
+// Un POI a TOUJOURS UN NOM et devient communautaire 24 h après sa création (décisions de Gregory,
+// 18/12/2026) ;
 // droits communs aux bivouacs : place-rights.js. Photos (lot 9) : collection « photos »
 // (server/models/photo.js), supprimées avec leur contenu.
 
@@ -17,7 +18,7 @@ const poiSchema = new mongoose.Schema(
   {
     // Créateur (le POI n'appartient à personne, décision de Gregory, 18/12/2026).
     creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    // Passage en communautaire : à la création, le nom étant obligatoire.
+    // Passage en communautaire : création + 24 h (place-rights.js).
     communityAt: { type: Date, default: null },
     type: { type: String, enum: POI_TYPES, required: true },
 
@@ -47,7 +48,8 @@ poiSchema.methods.toSummaryJSON = function toSummaryJSON() {
     lon: this.lon,
     elevation: this.elevation ?? null,
     creator: { id: this.creator.toString() },
-    private: false,
+    pending: !this.isCommunity,
+    communityAt: this.communityAt ?? null,
   };
 };
 

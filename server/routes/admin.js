@@ -45,6 +45,11 @@ import { Photo } from '../models/photo.js';
 import { PlaceRequest } from '../models/place-request.js';
 import { PLACE_MODELS, proximityKind, movePlace, deletePlace, deletePhoto } from '../services/place-actions.js';
 import { assertNotTooClose } from '../services/place-proximity.js';
+import { applyBivouacSheet } from './bivouacs.js';
+import { applyPoiSheet } from './pois.js';
+
+// Modification de fiche acceptée : mêmes règles que la fiche elle-même.
+const APPLY_SHEET = { bivouac: applyBivouacSheet, poi: applyPoiSheet };
 
 // Logs : 100 par page par défaut, 500 au plus (choix de Claude).
 export const LOGS_PAGE = 100;
@@ -305,13 +310,16 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
       Poi.find({ _id: { $in: byKind.poi } }),
       loginsOf(requests.map((r) => r.requester)),
     ]);
-    const places = new Map([...bivs, ...pois].map((p) => [p._id.toString(), p.toSummaryJSON()]));
+    const docs = new Map([...bivs, ...pois].map((p) => [p._id.toString(), p]));
+    const places = new Map([...docs].map(([id, p]) => [id, p.toSummaryJSON()]));
     res.json({
       requests: requests
         .filter((r) => places.has(r.place.toString()))
         .map((r) => ({
           ...r.toSummaryJSON(req.user),
           place: places.get(r.place.toString()),
+          // Modification : la fiche actuelle, pour comparer avec la proposition.
+          ...(r.kind === 'edit' ? { current: docs.get(r.place.toString()).toFullJSON() } : {}),
           requester: ownerOf(r.requester, logins),
         })),
     });
@@ -331,7 +339,17 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
       await request.deleteOne(); // point supprimé entre-temps : la demande n'a plus d'objet
       throw requestNotFound();
     }
-    if (request.kind === 'move') {
+    if (request.kind === 'edit') {
+      // Les champs proposés remplacent les valeurs actuelles, même si la fiche a changé depuis la
+      // demande : l'admin compare avec la fiche actuelle avant d'accepter (choix de Claude).
+      const previousType = place.type;
+      APPLY_SHEET[request.placeKind](place, request.changes ?? {});
+      if (request.placeKind === 'poi' && place.type !== previousType) {
+        await assertNotTooClose(place.type, place, req.user, { exceptId: place._id });
+      }
+      await place.save();
+      await request.deleteOne();
+    } else if (request.kind === 'move') {
       const target = { lat: request.lat, lon: request.lon };
       // Un autre point a pu être créé à côté depuis la demande. Comparé du point de vue du demandeur.
       await assertNotTooClose(proximityKind(request.placeKind, place), target, { id: request.requester.toString(), role: 'user' }, { exceptId: place._id });

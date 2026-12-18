@@ -1,7 +1,6 @@
 // Bivouac (A-50 à A-53) : collection séparée des randonnées (décision de Gregory, 14/12/2026).
-// Bivouacs COMMUNAUTAIRES (décisions de Gregory, 18/12/2026, voir place-rights.js) : sans nom, il est
-// privé (son créateur seul) ; nommé, il appartient à la communauté, définitivement, et toute
-// randonnée peut l'utiliser (B-23). Une randonnée le désigne (champ bivouacs de la randonnée) ;
+// Bivouacs COMMUNAUTAIRES (décisions de Gregory, 18/12/2026, voir place-rights.js) : toujours nommé,
+// visible de son créateur seul pendant 24 h, puis de tous, et toute randonnée peut l'utiliser (B-23). Une randonnée le désigne (champ bivouacs de la randonnée) ;
 // dupliquer une randonnée PARTAGE ses bivouacs entre l'original et la copie (décision de Gregory,
 // 14/12/2026) : un même bivouac peut donc servir à plusieurs randonnées.
 // Le lot 4 pose le modèle. Lot 7 : un point de passage converti en bivouac crée le bivouac (à
@@ -20,7 +19,7 @@ export const BIVOUAC_NAME_MAX_LENGTH = 120;
 export const BIVOUAC_TEXT_MAX_LENGTH = 5000;
 export const TENT_CAPACITY_MAX = 999;
 // Origine (lot 8) : 'track' = créé en convertissant un point de la trace (lot 7) ou à l'import GPX ;
-// 'list' = bivouac isolé, créé par le menu (A-57). Seul un bivouac 'track' PRIVÉ (sans nom) est
+// 'list' = bivouac isolé, créé par le menu (A-57). Seul un bivouac 'track' encore dans ses 24 h est
 // supprimé automatiquement quand plus aucune randonnée ne l'utilise ; un bivouac communautaire ne
 // l'est jamais (sa suppression passe par l'administrateur).
 export const BIVOUAC_ORIGINS = Object.freeze(['track', 'list']);
@@ -29,7 +28,7 @@ const bivouacSchema = new mongoose.Schema(
   {
     // Créateur (le bivouac n'appartient à personne, décision de Gregory, 18/12/2026).
     creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    // Passage en communautaire (premier enregistrement avec un nom) ; null = privé.
+    // Passage en communautaire : création + 24 h (place-rights.js).
     communityAt: { type: Date, default: null },
 
     lat: { type: Number, required: true, min: -90, max: 90 },
@@ -66,7 +65,8 @@ bivouacSchema.methods.toSummaryJSON = function toSummaryJSON() {
     lon: this.lon,
     elevation: this.elevation ?? null,
     creator: { id: this.creator.toString() },
-    private: !this.communityAt,
+    pending: !this.isCommunity,
+    communityAt: this.communityAt ?? null,
   };
 };
 

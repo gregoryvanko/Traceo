@@ -2,20 +2,21 @@
 // randonnées : il est créé en convertissant un point de la trace (PUT /api/hikes/:id/track, lot 7),
 // à l'import GPX, ou seul, par le menu (bivouac isolé, A-57).
 // Bivouacs COMMUNAUTAIRES (décisions de Gregory, 18/12/2026, règles dans models/place-rights.js) :
-// sans nom, il est privé (son créateur seul, et l'admin) ; nommé, il appartient à la communauté,
-// définitivement. Tout connecté modifie la fiche d'un bivouac communautaire ; le déplacer ou le
-// supprimer est une demande à l'administrateur (sauf créateur pendant 24 h, et l'admin).
+// toujours nommé ; pendant 24 h, visible de son créateur seul, qui en fait ce qu'il veut ; ensuite
+// communautaire : toute modification, tout déplacement, toute suppression est une demande à
+// l'administrateur (l'admin agit directement).
 //
 //   GET    /api/bivouacs?bbox=ouest,sud,est,nord  bivouacs de la zone visible (carte et liste) :
-//                                                  communautaires et mes privés ; tous pour l'admin
+//                                                  communautaires, les miens, ceux de mes
+//                                                  randonnées ; tous pour l'admin
 //                                                  → { bivouacs, truncated }
 //   GET    /api/bivouacs/:id                       fiche → { bivouac } (voir place-sheet.js), avec
 //                                                  hikes : MES randonnées qui l'utilisent (toutes
 //                                                  pour l'admin)
-//   POST   /api/bivouacs                           bivouac isolé { lat, lon, name?, description?,
+//   POST   /api/bivouacs                           bivouac isolé { lat, lon, name, description?,
 //                                                  attributes?, remarks? } → 201 { bivouac }
-//   PATCH  /api/bivouacs/:id                       modifier les mêmes champs ; lat + lon le déplacent,
-//                                                  pour toutes ses randonnées (canMove) → { bivouac }
+//   PATCH  /api/bivouacs/:id                       modifier les mêmes champs (canEdit) ; lat + lon le
+//                                                  déplacent, pour toutes ses randonnées → { bivouac }
 //   DELETE /api/bivouacs/:id                       supprimer (canDelete) → { detached: [{ id, title }] } :
 //                                                  dans chaque randonnée qui l'utilisait, son point
 //                                                  devient une fin d'étape sans bivouac (décision de
@@ -45,8 +46,11 @@ import { BBOX_LIMIT, readBbox, bboxFilter, readPosition, readText, readElevation
 export { BBOX_LIMIT };
 export const NAME_MAX_LENGTH = BIVOUAC_NAME_MAX_LENGTH;
 
+// Nom obligatoire (décision de Gregory, 18/12/2026, règle simplifiée).
 function readName(value) {
-  return readText(value, BIVOUAC_NAME_MAX_LENGTH, 'INVALID_NAME', 'nom');
+  const name = readText(value, BIVOUAC_NAME_MAX_LENGTH, 'INVALID_NAME', 'nom');
+  if (!name) throw new ApiError(400, 'NAME_REQUIRED', 'Nom obligatoire');
+  return name;
 }
 
 // Attributs (A-51) : eau, abri, terrain plat en oui / non / inconnu ; capacité en tentes, entier ou
@@ -74,20 +78,20 @@ function plainAttributes(doc) {
   return { water: a.water ?? 'unknown', shelter: a.shelter ?? 'unknown', flat: a.flat ?? 'unknown', tentCapacity: a.tentCapacity ?? null };
 }
 
-// Modifie la fiche selon le corps (création ou PATCH). Renvoie la nouvelle position demandée, ou null
-// si elle ne change pas : le déplacement est fait à part (droits, règle des 50 m, altitude).
-// Un bivouac communautaire garde un nom, définitivement, sauf pour l'administrateur ; il reste alors
-// communautaire (décision de Gregory, 18/12/2026, Q1bis).
-function applyBody(doc, body, user) {
-  if (body.name !== undefined) {
-    const name = readName(body.name);
-    if (!name && doc.communityAt && user?.role !== 'admin') throw new ApiError(400, 'NAME_REQUIRED', 'Un bivouac communautaire garde son nom');
-    doc.name = name;
-  }
+// Champs de la fiche (sans la position), aussi appliqués par une demande de modification acceptée.
+export const BIVOUAC_SHEET_FIELDS = Object.freeze(['name', 'description', 'remarks', 'attributes', 'elevation']);
+export function applyBivouacSheet(doc, body) {
+  if (body.name !== undefined || !doc.name) doc.name = readName(body.name);
   if (body.description !== undefined) doc.description = readText(body.description, BIVOUAC_TEXT_MAX_LENGTH, 'INVALID_TEXT', 'description');
   if (body.remarks !== undefined) doc.remarks = readText(body.remarks, BIVOUAC_TEXT_MAX_LENGTH, 'INVALID_TEXT', 'remarques');
   if (body.attributes !== undefined) doc.attributes = readAttributes(body.attributes, plainAttributes(doc));
   if (body.elevation !== undefined) doc.elevation = readElevation(body.elevation);
+}
+
+// Modifie la fiche selon le corps (création ou PATCH). Renvoie la nouvelle position demandée, ou null
+// si elle ne change pas : le déplacement est fait à part (règle des 50 m, altitude).
+function applyBody(doc, body) {
+  applyBivouacSheet(doc, body);
   if (body.lat === undefined && body.lon === undefined) return null;
   const { lat, lon } = readPosition(body);
   if (lat === doc.lat && lon === doc.lon) return null;
@@ -102,11 +106,13 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   const activity = (req, action, doc, extra = {}) =>
     logger.activity(action, { req, details: { object: 'bivouac', bivouacId: doc._id.toString(), ...extra } });
 
-  // Bivouac que l'utilisateur voit (communautaire, ou son bivouac privé), sinon 404.
+  // Bivouac que l'utilisateur voit (communautaire, le sien, ou repris dans une de ses randonnées),
+  // sinon 404.
   async function load(req) {
     if (!mongoose.isValidObjectId(req.params.id)) throw notFound();
     const doc = await Bivouac.findById(req.params.id);
-    if (!doc || !doc.canView(req.user)) throw notFound();
+    if (!doc) throw notFound();
+    if (!doc.canView(req.user) && !(await Hike.exists({ owner: req.user.id, bivouacs: doc._id }))) throw notFound();
     return doc;
   }
 
@@ -118,14 +124,12 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
     return placeSheet(doc, user, { maxPhotos, extra: { hikes, otherHikes: Math.max(0, total - hikes.length) } });
   }
 
-  // Nom donné à un bivouac privé : il devient communautaire, sauf si un autre est à moins de 50 m.
-  async function checkNaming(doc, wasCommunity, user) {
-    if (!wasCommunity && doc.name) await assertNotTooClose('bivouac', doc, user, { exceptId: doc._id });
-  }
-
   // Zone visible (carte et liste, décision de Gregory, 18/12/2026).
   router.get('/', async (req, res) => {
-    const filter = { ...bboxFilter(readBbox(req.query.bbox)), ...visibleFilter(req.user) };
+    const bbox = bboxFilter(readBbox(req.query.bbox));
+    // Bivouacs encore cachés repris dans mes randonnées (N7).
+    const mine = req.user.role === 'admin' ? [] : await Hike.distinct('bivouacs', { owner: req.user.id });
+    const filter = { ...bbox, ...visibleFilter(req.user, mine) };
     const docs = await Bivouac.find(filter).sort({ updatedAt: -1 }).limit(BBOX_LIMIT + 1);
     res.json({
       bivouacs: docs.slice(0, BBOX_LIMIT).map((b) => ({ ...b.toSummaryJSON(), updatedAt: b.updatedAt })),
@@ -142,30 +146,26 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
     const body = req.body ?? {};
     const position = readPosition(body);
     const doc = new Bivouac({ creator: req.user.id, origin: 'list', ...position });
-    applyBody(doc, body, req.user);
+    applyBody(doc, body);
     await assertNotTooClose('bivouac', position, req.user);
     doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
     await doc.save();
-    activity(req, ACTIVITIES.CREATE, doc, { community: doc.isCommunity });
+    activity(req, ACTIVITIES.CREATE, doc);
     res.status(201).json({ bivouac: await fullJSON(doc, req.user) });
   });
 
   router.patch('/:id', async (req, res) => {
     const doc = await load(req);
-    const wasCommunity = doc.isCommunity;
-    const position = applyBody(doc, req.body ?? {}, req.user);
-    await checkNaming(doc, wasCommunity, req.user);
+    // Après 24 h, toute modification se demande à l'administrateur (N2).
+    if (!doc.canActDirectly(req.user)) throw placeLocked();
+    const position = applyBody(doc, req.body ?? {});
     if (position) {
-      if (!doc.canActDirectly(req.user)) throw placeLocked();
       await assertNotTooClose('bivouac', position, req.user, { exceptId: doc._id });
       await movePlace('bivouac', doc, position, { elevationOf, req });
     } else {
       await doc.save();
     }
-    const extra = {};
-    if (position) extra.moved = true;
-    if (!wasCommunity && doc.isCommunity) extra.community = true;
-    activity(req, ACTIVITIES.UPDATE, doc, extra);
+    activity(req, ACTIVITIES.UPDATE, doc, position ? { moved: true } : {});
     res.json({ bivouac: await fullJSON(doc, req.user) });
   });
 
@@ -178,7 +178,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   });
 
   mountPhotoRoutes(router, { kind: 'bivouac', load, logger, maxPhotos });
-  mountRequestRoutes(router, { kind: 'bivouac', load, logger });
+  mountRequestRoutes(router, { kind: 'bivouac', load, logger, applySheet: applyBivouacSheet, sheetFields: BIVOUAC_SHEET_FIELDS });
 
   return router;
 }

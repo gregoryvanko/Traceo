@@ -2,9 +2,10 @@
 // (ou déplacé) à moins de PLACE_MIN_DISTANCE_M d'un autre point du MÊME TYPE. Hors édition, c'est
 // refusé (409 PLACE_TOO_CLOSE) ; en traçant une randonnée ou à l'import GPX, le bivouac existant est
 // utilisé d'office, sans question.
-// Les points comparés sont ceux que l'utilisateur voit : tous les points communautaires et ses
-// propres bivouacs privés, jamais les bivouacs privés des autres (choix de Claude, à valider) ; même
-// règle pour l'administrateur.
+// TOUS les points sont comparés, y compris ceux encore cachés des autres (dans leurs 24 h) : le refus
+// ne dit alors rien du point (ni nom, ni position), seulement qu'un point est en cours de création
+// (décision de Gregory, 18/12/2026, N6). En traçant et à l'import, un point caché proche est repris
+// quand même (N7).
 
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
@@ -34,12 +35,11 @@ function nearest(docs, point, meters) {
 
 // Point du même type le plus proche à moins de PLACE_MIN_DISTANCE_M, ou null.
 //   kind : 'bivouac' ou un type de POI ; exceptId : le point lui-même (déplacement).
-export async function findNearPlace(kind, point, user, { exceptId = null, meters = PLACE_MIN_DISTANCE_M } = {}) {
+export async function findNearPlace(kind, point, _user, { exceptId = null, meters = PLACE_MIN_DISTANCE_M } = {}) {
   const filter = boxAround(point, meters);
   if (exceptId) filter._id = { $ne: exceptId };
   let docs;
   if (kind === 'bivouac') {
-    filter.$or = [{ communityAt: { $ne: null } }, { creator: user.id }];
     docs = await Bivouac.find(filter);
   } else {
     filter.type = kind;
@@ -48,8 +48,12 @@ export async function findNearPlace(kind, point, user, { exceptId = null, meters
   return nearest(docs, point, meters);
 }
 
-export function tooCloseError(doc) {
+// user : qui reçoit le refus ; un point qu'il ne voit pas reste anonyme (hidden: true, sans near).
+export function tooCloseError(doc, user) {
   const kind = doc.type ?? 'bivouac';
+  if (user && !doc.canView(user)) {
+    return new ApiError(409, 'PLACE_TOO_CLOSE', `Un point du même type est en cours de création à moins de ${PLACE_MIN_DISTANCE_M} m`, { hidden: true });
+  }
   return new ApiError(409, 'PLACE_TOO_CLOSE', `Un point du même type existe déjà à moins de ${PLACE_MIN_DISTANCE_M} m`, {
     near: { id: doc._id.toString(), kind, name: doc.name, lat: doc.lat, lon: doc.lon },
   });
@@ -58,5 +62,5 @@ export function tooCloseError(doc) {
 // Refuse si un point du même type est trop proche.
 export async function assertNotTooClose(kind, point, user, options) {
   const near = await findNearPlace(kind, point, user, options);
-  if (near) throw tooCloseError(near);
+  if (near) throw tooCloseError(near, user);
 }

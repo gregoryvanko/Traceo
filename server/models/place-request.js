@@ -1,6 +1,7 @@
 // Demandes à l'administrateur sur un bivouac ou un POI communautaire (décisions de Gregory,
-// 18/12/2026) : n'importe quel utilisateur connecté DEMANDE de déplacer le point, de le supprimer, ou
-// de retirer la photo d'un autre ; rien ne change avant que l'administrateur ne valide. La fiche
+// 18/12/2026) : n'importe quel utilisateur connecté DEMANDE de modifier la fiche (règle simplifiée du
+// 18/12/2026 : après 24 h, toute modification), de déplacer le point, de le supprimer, ou de retirer
+// la photo d'un autre ; rien ne change avant que l'administrateur ne valide. La fiche
 // montre « demande en attente » ; acceptée, le changement se voit ; refusée, la mention disparaît
 // (pas d'e-mail ni de motif). Une demande traitée (acceptée, refusée, annulée par son auteur) est
 // effacée : le journal d'activité en garde la trace.
@@ -10,7 +11,7 @@
 
 import mongoose from 'mongoose';
 
-export const REQUEST_KINDS = Object.freeze(['move', 'delete', 'photo']);
+export const REQUEST_KINDS = Object.freeze(['edit', 'move', 'delete', 'photo']);
 export const REQUEST_PLACE_KINDS = Object.freeze(['bivouac', 'poi']);
 export const REQUEST_COMMENT_MAX_LENGTH = 500;
 
@@ -21,6 +22,8 @@ const requestSchema = new mongoose.Schema(
     place: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     // Retrait d'une photo : la photo visée.
     photo: { type: mongoose.Schema.Types.ObjectId, default: null },
+    // Modification : les champs proposés (seulement ceux qui changent), déjà validés.
+    changes: { type: mongoose.Schema.Types.Mixed, default: null },
     // Déplacement : la position proposée.
     lat: { type: Number, default: null, min: -90, max: 90 },
     lon: { type: Number, default: null, min: -180, max: 180 },
@@ -41,6 +44,7 @@ requestSchema.methods.toSummaryJSON = function toSummaryJSON(user) {
     place: this.place.toString(),
     photo: this.photo?.toString() ?? null,
     ...(this.kind === 'move' ? { lat: this.lat, lon: this.lon } : {}),
+    ...(this.kind === 'edit' ? { changes: this.changes ?? {} } : {}),
     comment: this.comment,
     createdAt: this.createdAt,
     mine: Boolean(user?.id) && this.requester.toString() === user.id,

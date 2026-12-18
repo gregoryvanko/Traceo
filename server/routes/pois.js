@@ -1,14 +1,14 @@
 // API des POI (lot 8, A-54) : point d'eau, point de vue, danger. Réservée aux connectés. Un POI est
-// indépendant des randonnées. Il est TOUJOURS COMMUNAUTAIRE et son NOM est OBLIGATOIRE (décisions de
-// Gregory, 18/12/2026, règles dans models/place-rights.js) : tout connecté le voit et modifie sa fiche ;
-// le déplacer ou le supprimer est une demande à l'administrateur (sauf créateur pendant 24 h, et
-// l'admin).
+// indépendant des randonnées. Son NOM est OBLIGATOIRE ; mêmes règles que les bivouacs (décisions de
+// Gregory, 18/12/2026, models/place-rights.js) : 24 h visible de son créateur seul, puis
+// communautaire ; toute modification, tout déplacement, toute suppression se demande alors à
+// l'administrateur.
 //
 //   GET    /api/pois?bbox=ouest,sud,est,nord   POI de la zone visible (carte et liste) → { pois, truncated }
 //   GET    /api/pois/:id                        fiche → { poi } (voir place-sheet.js)
 //   POST   /api/pois                            { type, lat, lon, name, remarks? } → 201 { poi }
 //   PATCH  /api/pois/:id                        { type?, name?, remarks?, elevation?, lat?, lon? } → { poi }
-//                                               (lat + lon : canMove)
+//                                               (canEdit)
 //   DELETE /api/pois/:id                        → 204 (canDelete ; ses photos sont supprimées avec lui)
 //   …/:id/photos…                               photos (lot 9) : voir routes/photos.js
 //   …/:id/requests…                             demandes à l'admin : voir routes/place-requests.js
@@ -22,6 +22,7 @@ import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Poi, POI_TYPES, POI_NAME_MAX_LENGTH, POI_REMARKS_MAX_LENGTH } from '../models/poi.js';
+import { visibleFilter } from '../models/place-rights.js';
 import { assertNotTooClose } from '../services/place-proximity.js';
 import { movePlace, deletePlace } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
@@ -41,12 +42,18 @@ function readName(value) {
   return name;
 }
 
-// Modifie la fiche ; renvoie la nouvelle position demandée, ou null.
-function applyBody(doc, body) {
+// Champs de la fiche (sans la position), aussi appliqués par une demande de modification acceptée.
+export const POI_SHEET_FIELDS = Object.freeze(['type', 'name', 'remarks', 'elevation']);
+export function applyPoiSheet(doc, body) {
   if (body.type !== undefined) doc.type = readType(body.type);
   if (body.name !== undefined || !doc.name) doc.name = readName(body.name);
   if (body.remarks !== undefined) doc.remarks = readText(body.remarks, POI_REMARKS_MAX_LENGTH, 'INVALID_TEXT', 'remarques');
   if (body.elevation !== undefined) doc.elevation = readElevation(body.elevation);
+}
+
+// Modifie la fiche ; renvoie la nouvelle position demandée, ou null.
+function applyBody(doc, body) {
+  applyPoiSheet(doc, body);
   if (body.lat === undefined && body.lon === undefined) return null;
   const { lat, lon } = readPosition(body);
   if (lat === doc.lat && lon === doc.lon) return null;
@@ -69,7 +76,7 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
   }
 
   router.get('/', async (req, res) => {
-    const filter = bboxFilter(readBbox(req.query.bbox));
+    const filter = { ...bboxFilter(readBbox(req.query.bbox)), ...visibleFilter(req.user) };
     const docs = await Poi.find(filter).sort({ updatedAt: -1 }).limit(BBOX_LIMIT + 1);
     res.json({
       pois: docs.slice(0, BBOX_LIMIT).map((p) => ({ ...p.toSummaryJSON(), updatedAt: p.updatedAt })),
@@ -95,9 +102,10 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
 
   router.patch('/:id', async (req, res) => {
     const doc = await load(req);
+    // Après 24 h, toute modification se demande à l'administrateur (N2).
+    if (!doc.canActDirectly(req.user)) throw placeLocked();
     const previousType = doc.type;
     const position = applyBody(doc, req.body ?? {});
-    if (position && !doc.canActDirectly(req.user)) throw placeLocked();
     if (position || doc.type !== previousType) {
       await assertNotTooClose(doc.type, position ?? doc, req.user, { exceptId: doc._id });
     }
@@ -116,7 +124,7 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
   });
 
   mountPhotoRoutes(router, { kind: 'poi', load, logger, maxPhotos });
-  mountRequestRoutes(router, { kind: 'poi', load, logger });
+  mountRequestRoutes(router, { kind: 'poi', load, logger, applySheet: applyPoiSheet, sheetFields: POI_SHEET_FIELDS });
 
   return router;
 }

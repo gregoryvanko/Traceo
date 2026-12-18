@@ -1,18 +1,16 @@
-// Bivouacs et POI communautaires (décisions de Gregory, 18/12/2026) : règles communes aux deux
-// modèles, ajoutées par le plugin placeRights.
+// Bivouacs et POI communautaires (décisions de Gregory, 18/12/2026, puis règle simplifiée du même jour,
+// 13 h 35) : règles communes aux deux modèles, ajoutées par le plugin placeRights.
 //
 //   - un bivouac ou un POI n'appartient à personne : il appartient à la communauté, et on garde
 //     seulement son CRÉATEUR (champ creator, renommé depuis owner le 18/12/2026) ;
-//   - un bivouac SANS NOM est privé : seul son créateur le voit (l'administrateur aussi). Dès qu'il est
-//     NOMMÉ, il devient communautaire, DÉFINITIVEMENT : son nom ne peut plus être vidé (communityAt
-//     garde le moment du passage) ;
-//   - un POI est toujours communautaire, et son nom est obligatoire ;
-//   - toute la communauté (utilisateurs connectés) modifie la fiche d'un point communautaire ; pas
-//     d'historique (journal seul), le dernier enregistrement gagne ;
-//   - DÉPLACER ou SUPPRIMER un point communautaire est une DEMANDE validée par l'administrateur
-//     (server/models/place-request.js). Exceptions : l'administrateur agit directement, et le créateur
-//     aussi pendant CREATOR_FREE_MS après la CRÉATION du point (pas après son nommage : décision de
-//     Gregory, 18/12/2026, choix 1 de la PR 64). Un bivouac privé reste libre pour son créateur.
+//   - un bivouac comme un POI a TOUJOURS UN NOM ;
+//   - pendant CREATOR_FREE_MS (24 h) après sa création, le point n'est visible QUE de son créateur (et
+//     de l'admin ; et de qui l'a repris dans sa randonnée en traçant ou à l'import, N7), marqué d'un
+//     sablier ; le créateur le modifie, le déplace, le supprime librement ;
+//   - ensuite il est COMMUNAUTAIRE (communityAt = création + 24 h, posé à la création) : tout le
+//     monde le voit ; TOUTE modification de la fiche, tout déplacement et toute suppression passent par
+//     une DEMANDE validée par l'administrateur (server/models/place-request.js) ; l'administrateur agit
+//     toujours directement. Ajouter une photo reste libre (N3).
 
 export const CREATOR_FREE_MS = 24 * 60 * 60 * 1000;
 
@@ -20,32 +18,29 @@ const isAdmin = (user) => user?.role === 'admin';
 const isCreator = (doc, user) => Boolean(user?.id) && doc.creator?.toString() === user.id;
 
 export function placeRights(schema) {
-  // Passage en communautaire au premier enregistrement avec un nom (création comprise).
-  schema.pre('save', function markCommunity() {
-    if (!this.communityAt && this.name) this.communityAt = new Date();
+  // Passage en communautaire 24 h après la création, fixé une fois pour toutes.
+  schema.pre('validate', function setCommunityAt() {
+    if (this.communityAt) return;
+    if (!this.createdAt) this.createdAt = new Date(); // gardée par les timestamps de Mongoose
+    this.communityAt = new Date(this.createdAt.getTime() + CREATOR_FREE_MS);
   });
 
   schema.virtual('isCommunity').get(function isCommunity() {
-    return Boolean(this.communityAt);
+    return Boolean(this.communityAt) && this.communityAt.getTime() <= Date.now();
   });
 
-  // Voir (fiche, carte) : tout point communautaire ; un bivouac privé, son créateur et l'admin.
+  // Voir (fiche, carte) : tout point communautaire ; pendant ses 24 h, son créateur et l'admin.
+  // Une randonnée qui l'utilise le rend aussi visible de son auteur : vérifié par les routes (N7).
   schema.methods.canView = function canView(user) {
     return this.isCommunity || isAdmin(user) || isCreator(this, user);
   };
 
-  // Modifier la fiche (nom, textes, attributs, altitude) et ajouter des photos : qui peut la voir.
-  schema.methods.canEditSheet = function canEditSheet(user) {
-    return Boolean(user) && this.canView(user);
-  };
-
-  // Déplacer ou supprimer directement, sans demande à l'administrateur.
-  schema.methods.canActDirectly = function canActDirectly(user, now = Date.now()) {
+  // Modifier la fiche, déplacer ou supprimer directement, sans demande à l'administrateur.
+  schema.methods.canActDirectly = function canActDirectly(user) {
     if (isAdmin(user)) return true;
-    if (!isCreator(this, user)) return false;
-    if (!this.communityAt) return true;
-    return now - (this.createdAt ?? this.communityAt).getTime() < CREATOR_FREE_MS;
+    return isCreator(this, user) && !this.isCommunity;
   };
+  schema.methods.canEditSheet = schema.methods.canActDirectly;
 
   // Créateur affiché sur la fiche : { id, login } ; login null pour un compte supprimé
   // (« Utilisateur supprimé »). logins : Map(id → pseudo).
@@ -55,8 +50,16 @@ export function placeRights(schema) {
   };
 }
 
-// Filtre MongoDB des points qu'un utilisateur voit (bivouacs) : communautaires et les siens.
-export function visibleFilter(user) {
+// Filtre MongoDB des points communautaires (à cet instant).
+export const communityFilter = () => ({ communityAt: { $lte: new Date() } });
+// … et des points encore dans leurs 24 h.
+export const pendingFilter = () => ({ communityAt: { $gt: new Date() } });
+
+// Filtre MongoDB des points qu'un utilisateur voit : communautaires, les siens, et extraIds (points
+// repris dans ses randonnées). Tous pour l'admin.
+export function visibleFilter(user, extraIds = []) {
   if (isAdmin(user)) return {};
-  return { $or: [{ communityAt: { $ne: null } }, { creator: user.id }] };
+  const or = [communityFilter(), { creator: user.id }];
+  if (extraIds.length) or.push({ _id: { $in: extraIds } });
+  return { $or: or };
 }

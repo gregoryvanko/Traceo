@@ -28,12 +28,12 @@ import { deleteRequestsOf } from '../models/place-request.js';
 import { deleteLogsOfUser } from '../models/log.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { detachFromHikes } from './bivouac-hikes.js';
+import { communityFilter, pendingFilter } from '../models/place-rights.js';
 
 // Contenu conservé à la suppression du compte : randonnées publiées (phase B), bivouacs et POI
-// communautaires.
+// communautaires. Un point encore dans ses 24 h part avec le compte (décision de Gregory, 18/12/2026,
+// N8).
 const PRIVATE_HIKE = { visibility: { $ne: 'public' } };
-const PRIVATE_PLACE = { communityAt: null };
-const COMMUNITY = { communityAt: { $ne: null } };
 
 export class AccountDeletionError extends Error {
   constructor(code) {
@@ -43,20 +43,21 @@ export class AccountDeletionError extends Error {
   }
 }
 
-// Ce que la suppression effacerait : nombre de randonnées et de bivouacs privés, randonnées d'autres
-// utilisateurs qui perdraient un bivouac, et ce qui reste : bivouacs et POI communautaires créés
-// (kept). pois : POI supprimés, toujours 0 (un POI est communautaire). Sert au dialogue de confirmation.
+// Ce que la suppression effacerait : nombre de randonnées, de bivouacs et de POI encore dans leurs
+// 24 h, randonnées d'autres utilisateurs qui perdraient un bivouac, et ce qui reste : bivouacs et POI
+// communautaires créés (kept). Sert au dialogue de confirmation.
 export async function accountFootprint(userId) {
-  const [hikes, bivouacIds, keptBivouacs, keptPois] = await Promise.all([
+  const [hikes, bivouacIds, pois, keptBivouacs, keptPois] = await Promise.all([
     Hike.countDocuments({ owner: userId, ...PRIVATE_HIKE }),
-    Bivouac.distinct('_id', { creator: userId, ...PRIVATE_PLACE }),
-    Bivouac.countDocuments({ creator: userId, ...COMMUNITY }),
-    Poi.countDocuments({ creator: userId }),
+    Bivouac.distinct('_id', { creator: userId, ...pendingFilter() }),
+    Poi.countDocuments({ creator: userId, ...pendingFilter() }),
+    Bivouac.countDocuments({ creator: userId, ...communityFilter() }),
+    Poi.countDocuments({ creator: userId, ...communityFilter() }),
   ]);
   const otherHikes = bivouacIds.length
     ? await Hike.countDocuments({ owner: { $ne: userId }, bivouacs: { $in: bivouacIds } })
     : 0;
-  return { hikes, bivouacs: bivouacIds.length, pois: 0, otherHikes, kept: keptBivouacs + keptPois };
+  return { hikes, bivouacs: bivouacIds.length, pois, otherHikes, kept: keptBivouacs + keptPois };
 }
 
 // by : 'admin' (lot 11) ou 'self' (lot 12). req : requête en cours, pour journaliser la suppression
@@ -74,8 +75,9 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   // 2. Randonnées privées. Ses bivouacs ne sont pas encore touchés.
   const hikes = await Hike.deleteMany({ owner: id, ...PRIVATE_HIKE });
 
-  // 3. Bivouacs privés : retirés des randonnées d'autres utilisateurs qui les utilisent encore.
-  const bivouacs = await Bivouac.find({ creator: id, ...PRIVATE_PLACE }).select('_id');
+  // 3. Bivouacs encore dans leurs 24 h : retirés des randonnées d'autres utilisateurs qui les
+  // utilisent (repris en traçant, N7).
+  const bivouacs = await Bivouac.find({ creator: id, ...pendingFilter() }).select('_id');
   const bivouacIds = bivouacs.map((b) => b._id);
   const detached = new Set();
   for (const bivouacId of bivouacIds) {
@@ -83,14 +85,15 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   }
   await Bivouac.deleteMany({ _id: { $in: bivouacIds } });
 
-  // 4. POI : tous communautaires, conservés.
-  const poiIds = [];
+  // 4. POI encore dans leurs 24 h ; les communautaires sont conservés.
+  const poiIds = (await Poi.find({ creator: id, ...pendingFilter() }).select('_id')).map((p) => p._id);
+  await Poi.deleteMany({ _id: { $in: poiIds } });
 
   // 5. Photos des bivouacs supprimés, et demandes sur ces bivouacs. Les demandes qu'il a faites sur
   // des points communautaires sont GARDÉES, anonymes (« Utilisateur supprimé ») : l'admin peut encore
   // les traiter (décision de Gregory, 18/12/2026, choix 13 de la PR 64).
-  const photos = await deletePhotosOf(bivouacIds);
-  await deleteRequestsOf({ places: bivouacIds });
+  const photos = await deletePhotosOf([...bivouacIds, ...poiIds]);
+  await deleteRequestsOf({ places: [...bivouacIds, ...poiIds] });
 
   // 6. Le compte, puis ses logs (ADM-11).
   await User.deleteOne({ _id: id });

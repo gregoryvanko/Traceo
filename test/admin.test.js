@@ -129,7 +129,7 @@ test('liste des utilisateurs : dates et nombre de randonnées, bivouacs, POI', {
   const admin = await adminToken();
   await call('POST', '/hikes', { token: anna.token, body: { title: 'A' } });
   await call('POST', '/hikes', { token: anna.token, body: { title: 'B' } });
-  await call('POST', '/bivouacs', { token: anna.token, body: { lat: 45, lon: 6 } });
+  await call('POST', '/bivouacs', { token: anna.token, body: { lat: 45, lon: 6, name: 'Lac' } });
   await call('POST', '/pois', { token: anna.token, body: { lat: 45, lon: 6, type: 'water', name: 'Source' } });
 
   const res = await call('GET', '/admin/users', { token: admin });
@@ -157,8 +157,11 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
   const saved = await call('PUT', `/hikes/${hike.id}/track`, { token: anna.token, body: track });
   assert.equal(saved.status, 200);
   const bivouacId = saved.body.created.tmp;
-  const isolated = (await call('POST', '/bivouacs', { token: anna.token, body: { lat: 46, lon: 7 } })).body.bivouac;
+  const isolated = (await call('POST', '/bivouacs', { token: anna.token, body: { lat: 46, lon: 7, name: 'Isolé' } })).body.bivouac;
   const poi = (await call('POST', '/pois', { token: anna.token, body: { lat: 46, lon: 7, type: 'danger', name: 'Éboulis' } })).body.poi;
+  // Le POI a plus de 24 h : communautaire, il reste ; les bivouacs, récents, partent (N8).
+  const past = new Date(Date.now() - 25 * 3600 * 1000);
+  await Poi.collection.updateOne({ _id: new mongoose.Types.ObjectId(poi.id) }, { $set: { createdAt: past, communityAt: new Date(past.getTime() + 24 * 3600 * 1000) } });
   const img = Buffer.from('x');
   await Photo.create([
     { owner: anna.id, parentKind: 'bivouac', parent: bivouacId, image: img, thumb: img, width: 1, height: 1 },
@@ -214,7 +217,7 @@ test('le contenu publié (phase B) et les bivouacs communautaires sont conservé
   const admin = await adminToken();
   const hike = (await call('POST', '/hikes', { token: anna.token, body: { title: 'Publique' } })).body.hike;
   await Hike.updateOne({ _id: hike.id }, { visibility: 'public' });
-  const biv = await Bivouac.create({ creator: anna.id, lat: 45, lon: 6, name: 'Lac' });
+  const biv = await Bivouac.create({ creator: anna.id, lat: 45, lon: 6, name: 'Lac', createdAt: new Date(Date.now() - 25 * 3600 * 1000) });
   await call('DELETE', `/admin/users/${anna.id}`, { token: admin });
   assert.equal(await Hike.countDocuments({ owner: anna.id }), 1);
   assert.equal(await Bivouac.countDocuments({ creator: anna.id }), 1);
