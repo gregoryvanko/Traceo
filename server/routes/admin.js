@@ -336,7 +336,8 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
       // Un autre point a pu être créé à côté depuis la demande. Comparé du point de vue du demandeur.
       await assertNotTooClose(proximityKind(request.placeKind, place), target, { id: request.requester.toString(), role: 'user' }, { exceptId: place._id });
       await movePlace(request.placeKind, place, target, { elevationOf, req });
-      await request.deleteOne();
+      // Les autres positions proposées pour ce point n'ont plus d'objet (choix de Claude).
+      await PlaceRequest.deleteMany({ place: place._id, kind: 'move' });
     } else if (request.kind === 'delete') {
       await deletePlace(request.placeKind, place); // efface aussi cette demande
     } else {

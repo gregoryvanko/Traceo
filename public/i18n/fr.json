@@ -407,7 +407,7 @@
   "error.PLACE_TOO_CLOSE_NAMED": "Un point du même type existe déjà à moins de 50 m : « {name} ».",
   "error.PLACE_LOCKED": "Ce point est partagé : le déplacer ou le supprimer passe par une demande à l'administrateur.",
   "error.PHOTO_LOCKED": "Cette photo a été envoyée par un autre utilisateur : demandez son retrait à l'administrateur.",
-  "error.REQUEST_PENDING": "Une demande de ce type est déjà en attente.",
+  "error.REQUEST_PENDING": "Vous avez déjà une demande de ce type en attente.",
   "error.REQUEST_NOT_NEEDED": "Vous pouvez faire ce changement vous-même.",
   "error.REQUEST_NOT_FOUND": "Cette demande n'existe plus.",
   "error.INVALID_REQUEST": "Demande invalide.",

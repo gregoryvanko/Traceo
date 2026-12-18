@@ -4,8 +4,9 @@
 // montre « demande en attente » ; acceptée, le changement se voit ; refusée, la mention disparaît
 // (pas d'e-mail ni de motif). Une demande traitée (acceptée, refusée, annulée par son auteur) est
 // effacée : le journal d'activité en garde la trace.
-// Une seule demande en attente par action : un déplacement et une suppression par point, un retrait
-// par photo (choix de Claude, à valider).
+// PLUSIEURS demandes par action, une par utilisateur (décision de Gregory, 18/12/2026, choix 2 de la
+// PR 64 ; « une par utilisateur » : choix de Claude). Un déplacement accepté clôt les autres demandes
+// de déplacement du même point (devenues sans objet).
 
 import mongoose from 'mongoose';
 
@@ -29,8 +30,8 @@ const requestSchema = new mongoose.Schema(
   { collection: 'placerequests', timestamps: { createdAt: true, updatedAt: false } },
 );
 
-// Une seule demande en attente par action (photo null pour un déplacement ou une suppression).
-requestSchema.index({ place: 1, kind: 1, photo: 1 }, { unique: true });
+// Une demande en attente par action et par utilisateur (photo null pour un déplacement ou une suppression).
+requestSchema.index({ place: 1, kind: 1, photo: 1, requester: 1 }, { unique: true });
 
 requestSchema.methods.toSummaryJSON = function toSummaryJSON(user) {
   return {

@@ -407,7 +407,7 @@
   "error.PLACE_TOO_CLOSE_NAMED": "A point of the same type already exists less than 50 m away: “{name}”.",
   "error.PLACE_LOCKED": "This point is shared: moving or deleting it goes through a request to the administrator.",
   "error.PHOTO_LOCKED": "This photo was uploaded by another user: ask the administrator to remove it.",
-  "error.REQUEST_PENDING": "A request of this type is already pending.",
+  "error.REQUEST_PENDING": "You already have a pending request of this type.",
   "error.REQUEST_NOT_NEEDED": "You can make this change yourself.",
   "error.REQUEST_NOT_FOUND": "This request no longer exists.",
   "error.INVALID_REQUEST": "Invalid request.",

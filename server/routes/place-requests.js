@@ -59,7 +59,7 @@ export function mountRequestRoutes(router, { kind, load, logger }) {
     try {
       await request.save();
     } catch (err) {
-      if (err?.code === 11000) throw new ApiError(409, 'REQUEST_PENDING', 'Une demande est déjà en attente');
+      if (err?.code === 11000) throw new ApiError(409, 'REQUEST_PENDING', 'Vous avez déjà une demande de ce type en attente');
       throw err;
     }
     activity(req, ACTIVITIES.REQUEST, doc, request);

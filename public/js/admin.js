@@ -392,9 +392,13 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     const res = await api('POST', `/admin/requests/${encodeURIComponent(request.id)}/${action}`);
     // Déjà traitée, ou point supprimé entre-temps : la demande disparaît aussi.
     if (res.status !== 404 && failed(res)) return;
-    requests = requests.filter((r) => r.id !== request.id);
     places = null;
-    renderRequests();
+    // Une acceptation peut en clore d'autres (même point supprimé, autres déplacements) : liste rechargée.
+    if (action === 'accept') await loadRequests();
+    else {
+      requests = requests.filter((r) => r.id !== request.id);
+      renderRequests();
+    }
     onMessage(res.status === 404 ? 'admin.requests.gone' : action === 'accept' ? 'admin.requests.accepted' : 'admin.requests.refused');
     onPlacesChanged?.();
   }

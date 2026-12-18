@@ -194,10 +194,12 @@ test('demandes : déplacement et suppression validés par l\'administrateur', { 
   assert.equal(asked.status, 201, JSON.stringify(asked.body));
   assert.equal(asked.body.request.mine, true);
   assert.equal((await Bivouac.findById(biv.id)).lat, 50.01);
-  assert.equal((await call('POST', `/bivouacs/${biv.id}/requests`, { token: alice, body: { kind: 'move', lat: 50.02, lon: 5 } })).body.error.code, 'REQUEST_PENDING');
-  // La fiche montre la demande en attente, à tous.
+  // Une par utilisateur et par action ; un autre utilisateur ajoute la sienne (choix 2 de la PR 64).
+  assert.equal((await call('POST', `/bivouacs/${biv.id}/requests`, { token: bob, body: { kind: 'move', lat: 50.02, lon: 5 } })).body.error.code, 'REQUEST_PENDING');
+  assert.equal((await call('POST', `/bivouacs/${biv.id}/requests`, { token: alice, body: { kind: 'move', lat: 50.02, lon: 5 } })).status, 201);
+  // La fiche montre les demandes en attente, à tous.
   const sheet = (await call('GET', `/bivouacs/${biv.id}`, { token: alice })).body.bivouac;
-  assert.deepEqual(sheet.requests.map((r) => [r.kind, r.mine, r.comment]), [['move', false, 'Le pré est plus haut']]);
+  assert.deepEqual(sheet.requests.map((r) => [r.kind, r.mine, r.comment]), [['move', false, 'Le pré est plus haut'], ['move', true, '']]);
   // Les randonnées listées sur la fiche : celles du lecteur seulement.
   assert.deepEqual(sheet.hikes, []);
   assert.deepEqual((await call('GET', `/bivouacs/${biv.id}`, { token: bob })).body.bivouac.hikes.map((h) => h.title), ['Boucle de Bob']);
@@ -205,11 +207,11 @@ test('demandes : déplacement et suppression validés par l\'administrateur', { 
   // Réservé à l'admin.
   assert.equal((await call('GET', '/admin/requests', { token: bob })).status, 403);
   const list = await call('GET', '/admin/requests', { token: admin });
-  assert.equal(list.body.requests.length, 1);
+  assert.equal(list.body.requests.length, 2);
   const request = list.body.requests[0];
   assert.deepEqual([request.kind, request.place.name, request.requester.login, request.lat], ['move', 'Clairière', 'bob', 50.012]);
 
-  // Acceptée : déplacé, pour la randonnée de Bob aussi ; la demande disparaît.
+  // Acceptée : déplacé, pour la randonnée de Bob aussi ; les demandes de déplacement disparaissent.
   const accepted = await call('POST', `/admin/requests/${request.id}/accept`, { token: admin });
   assert.equal(accepted.status, 200);
   assert.equal((await Bivouac.findById(biv.id)).lat, 50.012);
