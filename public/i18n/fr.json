@@ -255,6 +255,7 @@
   "gpx.import": "Importer un GPX",
   "gpx.import.confirm": "Importer",
   "gpx.imported": "Randonnée importée.",
+  "gpx.importing": "Import en cours : la trace est recalculée sur les sentiers…",
   "gpx.choice.title": "Ce fichier contient {count} traces.",
   "gpx.choice.merge": "Les fusionner : une trace devient une étape",
   "gpx.choice.one": "N'en garder qu'une",

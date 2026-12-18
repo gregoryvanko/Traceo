@@ -7,8 +7,9 @@
 //     bivouacs des étapes, en wpt marqués <type>bivouac</type> ;
 //   - import : un wpt « bivouac » proche d'une fin d'étape y devient le bivouac de l'étape ; tous les
 //     autres wpt sont ignorés ;
-//   - import d'une trace (trk) : simplifiée à ~5 m, puis coupée en points de passage tous les ~1 km,
-//     segments libres gardant la géométrie (A-61) ; les trkseg d'une même trk sont mis bout à bout ;
+//   - import d'une trace (trk) : retracée par BRouter paire de points par paire, ligne droite là où
+//     BRouter s'en écarte trop (18/12/2026, services/gpx-routing.js), points de passage tous les
+//     ~500 m (A-61) ; les trkseg d'une même trk sont mis bout à bout ;
 //   - import d'une route (rte) : ses points deviennent des points de passage reliés par des segments
 //     routés, calculés par BRouter à l'ouverture de la randonnée.
 
@@ -27,7 +28,10 @@ export const OSM_NOTICE = '© contributeurs OpenStreetMap (ODbL)';
 export const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/';
 
 export const IMPORT_SIMPLIFY_M = 5; // Q8
-export const IMPORT_WAYPOINT_SPACING_M = 1000; // Q6
+// Import routé par BRouter (18/12/2026) : « chacun des points du GPX doit être retracé » (Gregory) ;
+// seuls les points à moins de 1 m de la ligne de leurs voisins (doublons, alignés) sont retirés.
+export const IMPORT_ROUTE_SIMPLIFY_M = 1;
+export const IMPORT_WAYPOINT_SPACING_M = 500; // Q6 (1 km), ramené à 500 m par Gregory le 18/12/2026
 export const BIVOUAC_MATCH_M = 50; // distance d'un wpt « bivouac » à une fin d'étape (choix de Claude)
 // Types (ou symboles) reconnus comme bivouac à l'import : celui de l'export Traceo et ceux des
 // applications et GPS courants (Garmin : symbole « Campground ») (décision de Gregory, 16/12/2026).
@@ -297,14 +301,59 @@ function cutLine(points, spacing) {
 
 const toLatLon = (p) => ({ lat: p[1], lon: p[0] });
 
-// Plan de la randonnée à créer : { title, description, waypoints, segments, finalStage, bivouacs }.
-// choice : 'all' (fusion, une ligne = une étape) ou l'index de la ligne à garder (A-62).
-// waypoints[i].bivouacWpt : index dans bivouacs (wpt à rattacher), résolu par la route.
-export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) {
+function selectLines(parsed, choice) {
   const { kind, lines: all } = importableLines(parsed);
   if (!kind) throw new GpxError('GPX_EMPTY', 'Le fichier ne contient ni trace ni route');
   const lines = choice === 'all' ? all : [all[choice]].filter(Boolean);
   if (!lines.length) throw new GpxError('GPX_EMPTY', 'Trace choisie introuvable');
+  return { kind, lines };
+}
+
+// Traces (trk) à importer, simplifiées (~5 m, Q8), relâchées si elles restent au-delà de la limite de
+// points : [[lon, lat, ele?], …] par ligne ; null pour un fichier de routes (rte). Ce sont les points
+// que l'import route par BRouter, paire par paire (services/gpx-routing.js).
+// tolerance : IMPORT_SIMPLIFY_M par défaut ; l'import routé passe IMPORT_ROUTE_SIMPLIFY_M pour garder
+// presque tous les points du fichier.
+export function importTrackLines(parsed, { choice = 'all', tolerance: start = IMPORT_SIMPLIFY_M } = {}) {
+  const { kind, lines } = selectLines(parsed, choice);
+  if (kind !== 'track') return null;
+  let tolerance = start;
+  let simplified = lines.map((l) => simplifyLine(l.points, tolerance));
+  while (simplified.reduce((n, pts) => n + pts.length, 0) > MAX_TRACK_POINTS - lines.length * 2) {
+    tolerance *= 2;
+    simplified = lines.map((l) => simplifyLine(l.points, tolerance));
+  }
+  return simplified;
+}
+
+// Morceaux d'une ligne dont chaque paire de points a été routée (legs[i] : coordonnées BRouter entre
+// pts[i] et pts[i + 1], ou null = ligne droite) : une suite de paires de même sorte forme un
+// segment (routé ou libre), coupé aussi tous les ~spacing mètres. Le segment routé met bout à bout
+// les chemins BRouter ; le segment libre garde les points du fichier.
+function routedPieces(pts, legs, spacing) {
+  const pieces = [];
+  let current = null;
+  for (let i = 0; i < legs.length; i += 1) {
+    const routed = Boolean(legs[i]);
+    const step = routed ? legs[i] : [pts[i], pts[i + 1]];
+    if (!current || current.routed !== routed || current.run >= spacing) {
+      current = { routed, run: 0, coords: [], end: null };
+      pieces.push(current);
+    }
+    current.coords.push(...(current.coords.length ? step.slice(1) : step).map((p) => [...p]));
+    current.run += lineLength(step);
+    current.end = pts[i + 1];
+  }
+  return pieces;
+}
+
+// Plan de la randonnée à créer : { title, description, waypoints, segments, finalStage, bivouacs }.
+// choice : 'all' (fusion, une ligne = une étape) ou l'index de la ligne à garder (A-62).
+// legs : résultat de routeLines (services/gpx-routing.js) sur lines (importTrackLines), ou null :
+// sans routage, la trace est faite de segments libres (lignes droites) coupés tous les ~500 m.
+// waypoints[i].bivouacWpt : index dans bivouacs (wpt à rattacher), résolu par la route.
+export function planImport(parsed, { choice = 'all', fallbackTitle = '', legs = null, lines: routedLines = null } = {}) {
+  const { kind, lines } = selectLines(parsed, choice);
 
   const waypoints = [];
   const segments = [];
@@ -312,17 +361,16 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) 
   const push = (p) => waypoints.push({ ...toLatLon(p), stop: null, stageName: '', stageNote: '' });
 
   if (kind === 'track') {
-    // Simplification (~5 m), relâchée si la trace reste au-delà de la limite de points.
-    let tolerance = IMPORT_SIMPLIFY_M;
-    let simplified = lines.map((l) => simplifyLine(l.points, tolerance));
-    while (simplified.reduce((n, pts) => n + pts.length, 0) > MAX_TRACK_POINTS - lines.length * 2) {
-      tolerance *= 2;
-      simplified = lines.map((l) => simplifyLine(l.points, tolerance));
-    }
+    const simplified = (legs && routedLines) || importTrackLines(parsed, { choice });
     // Espacement des points de passage : ~1 km, élargi pour rester sous la limite de 500.
     const total = simplified.reduce((n, pts) => n + lineLength(pts), 0);
     const budget = MAX_WAYPOINTS - lines.length * 2 - 1;
     const spacing = Math.max(IMPORT_WAYPOINT_SPACING_M, total / Math.max(1, budget) * 1.2);
+    // Avec le routage, un point de passage s'ajoute à chaque passage routé / ligne droite : si la
+    // limite de 500 est dépassée, la trace reste en lignes droites.
+    let pieces = simplified.map((pts, li) => (legs ? routedPieces(pts, legs[li], spacing) : null));
+    const count = pieces.reduce((n, p) => n + (p ? p.length : 0), 0);
+    if (legs && count + lines.length * 2 + 1 > MAX_WAYPOINTS) pieces = simplified.map(() => null);
     simplified.forEach((pts, li) => {
       const start = pts[0];
       if (!waypoints.length) push(start);
@@ -334,9 +382,16 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) 
           push(start);
         }
       }
-      for (const piece of cutLine(pts, spacing)) {
-        segments.push({ mode: 'free', status: 'computed', coordinates: piece.map((p) => [...p]) });
-        push(piece[piece.length - 1]);
+      if (pieces[li]) {
+        for (const piece of pieces[li]) {
+          segments.push({ mode: piece.routed ? 'routed' : 'free', status: 'computed', coordinates: piece.coords });
+          push(piece.end);
+        }
+      } else {
+        for (const piece of cutLine(pts, spacing)) {
+          segments.push({ mode: 'free', status: 'computed', coordinates: piece.map((p) => [...p]) });
+          push(piece[piece.length - 1]);
+        }
       }
       stageEnds.push({ index: waypoints.length - 1, line: lines[li] });
     });
