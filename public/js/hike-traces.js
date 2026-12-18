@@ -4,19 +4,13 @@
 //   - à partir du zoom 12, la carte montre les traces des randonnées dont une partie passe dans la
 //     zone visible : les siennes, celles de tous pour l'administrateur ;
 //   - toucher une trace OUVRE la randonnée (barre du bas complète), sans recadrer la carte ;
-//   - en arrivant au zoom 12, la PREMIÈRE trace APPARUE À L'ÉCRAN s'ouvre toute seule (ex æquo :
-//     la plus ancienne créée), une seule fois : après ×, rien ne se rouvre avant de repasser sous
-//     le zoom 12 ; rien ne s'ouvre pendant l'édition ;
+//   - zoomer ne sélectionne AUCUNE trace et ne touche pas au panneau : l'ouverture automatique de
+//     la première trace apparue (15/12/2026) est retirée (demande de Gregory, 18/12/2026) ;
 //   - les autres traces restent visibles et touchables quand une randonnée est ouverte.
 // Validé par Gregory (15/12/2026) : traces en violet vif (noir translucide d'abord,
 // jugé trop discret) sous la trace ouverte (bleue),
 // bleues au survol, titre en info-bulle ; en édition, elles restent visibles mais ne se touchent
-// plus (le toucher ajoute un point, comme ailleurs sur la carte). L'ouverture automatique referme
-// le panneau comme une ouverture depuis la liste, sauf qu'elle attend tant que « Mes bivouacs et
-// POI » est affiché.
-// Au lancement de l'application, rien ne s'ouvre tout seul, même si la carte reprend une vue au
-// zoom 12 ou plus : l'ouverture automatique attend le passage du zoom 12 (décision de Gregory,
-// 15/12/2026 ; « Mes randonnées » reste l'écran d'arrivée, LP-12).
+// plus (le toucher ajoute un point, comme ailleurs sur la carte).
 //
 // Sous le zoom 12, une ICÔNE au point de départ de chaque randonnée signale qu'il y a quelque chose
 // à cet endroit (demande de Gregory, 17/12/2026) ; elle disparaît dès que la trace s'affiche.
@@ -56,8 +50,7 @@ const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 // jeton refusé. onMessage(key) : message global. isBusy() : vrai si un toucher de la carte sert à
 // autre chose (placer un bivouac ou un POI).
 // markerGroup : groupe d'icônes commun (marker-groups.js).
-// holdAutoOpen() : vrai si l'ouverture automatique doit attendre (« Mes bivouacs et POI » affiché).
-export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, onMessage, isBusy = () => false, holdAutoOpen = () => false }) {
+export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, onMessage, isBusy = () => false }) {
   const { map } = mapView;
   // Sous la trace ouverte (overlayPane, 400) et les marqueurs, au-dessus des fonds.
   map.createPane(PANE).style.zIndex = 390;
@@ -76,11 +69,8 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   let active = false; // utilisateur connecté, application affichée
   let items = []; // [{ id, title, line }] de la zone visible
   let markers = []; // [{ id, title, point }] sous le zoom 12
-  const seen = new Map(); // id → rang d'apparition à l'écran (« la première apparue »)
-  let seenCounter = 0;
   let openId = null;
   let editing = false;
-  let armed = true; // ouverture automatique possible (réarmée sous le zoom 12)
   let timer = null;
   let request = 0;
   let truncatedShown = false;
@@ -93,7 +83,6 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
 
   function clear() {
     items = [];
-    seen.clear();
     layer.clearLayers();
   }
 
@@ -105,11 +94,10 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   function schedule() {
     clearTimeout(timer);
     if (!active) return;
-    // Sous le seuil : plus rien d'affiché, et l'ouverture automatique est réarmée.
+    // Sous le seuil : plus de traces, les icônes de départ à la place.
     if (map.getZoom() < TRACES_MIN_ZOOM) {
       request += 1;
       clear();
-      armed = true;
       timer = setTimeout(loadMarkers, LOAD_DELAY_MS);
       return;
     }
@@ -161,23 +149,9 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     if (res.status === 401) return onUnauthorized();
     if (!res.ok) return; // couche d'aide : sans elle, le reste continue
     items = res.data.hikes;
-    // Rang d'apparition : les nouvelles à la suite, dans l'ordre de la réponse (plus anciennes
-    // créées d'abord) ; une trace sortie de l'écran puis revenue compte comme nouvelle.
-    const ids = new Set(items.map((h) => h.id));
-    for (const id of [...seen.keys()]) if (!ids.has(id)) seen.delete(id);
-    for (const h of items) if (!seen.has(h.id)) seen.set(h.id, (seenCounter += 1));
     if (res.data.truncated && !truncatedShown) onMessage('traces.truncated');
     truncatedShown = res.data.truncated;
     render();
-    autoOpen();
-  }
-
-  function autoOpen() {
-    // Retenue (Mes bivouacs et POI affiché) : reste armée, et partira au prochain déplacement.
-    if (!armed || openId || editing || isBusy() || holdAutoOpen() || items.length === 0) return;
-    armed = false;
-    const first = items.reduce((a, b) => (seen.get(b.id) < seen.get(a.id) ? b : a));
-    onOpen(first.id);
   }
 
   // Départ et arrivée d'une trace ([lon, lat]) : deux pastilles, ou une seule pour une boucle.
@@ -228,7 +202,6 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   return {
     start() {
       active = true;
-      armed = map.getZoom() < TRACES_MIN_ZOOM;
       schedule();
     },
     reset() {
@@ -244,7 +217,6 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     // Randonnée ouverte (ou null) et mode édition, dits par l'éditeur.
     setState({ openId: id, editing: on }) {
       const closed = openId && !id;
-      if (id) armed = false; // une randonnée ouverte, même depuis la liste, désarme l'ouverture auto
       if (id === openId && on === editing) return;
       openId = id;
       editing = on;
