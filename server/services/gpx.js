@@ -62,7 +62,8 @@ function stagePoints(segments) {
   return points;
 }
 
-// Étapes d'une randonnée pour l'export : [{ index, name, note, points, bivouacs: [start, end] }].
+// Étapes d'une randonnée pour l'export : [{ index, name, note, pieces, start, end }] ; pieces :
+// les portions de points de l'étape, séparées par les sauts.
 // bivouacsById : Map id → bivouac ({ name, description, remarks, elevation }).
 export function exportStages(hike, bivouacsById, lang = 'fr') {
   const labels = labelsFor(lang);
@@ -80,13 +81,25 @@ export function exportStages(hike, bivouacsById, lang = 'fr') {
     const first = profile.segmentRanges[stage.startWaypoint];
     const last = profile.segmentRanges[stage.endWaypoint - 1];
     if (!first || !last) return stagePoints((hike.segments ?? []).slice(stage.startWaypoint, stage.endWaypoint));
-    return profile.points.slice(first.from, last.to + 1).map((p) => (p.elevation === null ? [p.lon, p.lat] : [p.lon, p.lat, p.elevation]));
+    return profile.points.slice(first.from, last.to + 1);
+  };
+  // Un saut (transport…) coupe la trace : un trkseg par portion, pour que l'appli qui ouvre le
+  // fichier ne compte pas la ligne droite du saut (Gregory, 18/12/2026).
+  const pieces = (points) => {
+    const out = [[]];
+    points.forEach((p, i) => {
+      if (Array.isArray(p)) return out[0].push(p);
+      if (p.jump && i > 0) out.push([]);
+      out[out.length - 1].push(p.elevation === null ? [p.lon, p.lat] : [p.lon, p.lat, p.elevation]);
+      return undefined;
+    });
+    return out.filter((piece) => piece.length);
   };
   return listStages({ waypoints, finalStage: hike.finalStage }).map((stage) => ({
     index: stage.index,
     name: stage.name || labels.stage(stage.index + 1),
     note: stage.note ?? '',
-    points: profilePoints(stage),
+    pieces: pieces(profilePoints(stage)),
     start: bivouacAt(stage.startWaypoint),
     end: bivouacAt(stage.endWaypoint),
   }));
@@ -167,19 +180,19 @@ export function buildGpxFiles(hike, bivouacsById, { format = DEFAULT_GPX_FORMAT,
   if (stage !== null) {
     const s = stages[stage];
     if (!s) return null;
-    return [{ name: `${base}-${String(stage + 1).padStart(2, '0')}.gpx`, content: doc(`${title} : ${s.name}`, s.note, [s.start, s.end], trkXml(s.name, s.note, [s.points])) }];
+    return [{ name: `${base}-${String(stage + 1).padStart(2, '0')}.gpx`, content: doc(`${title} : ${s.name}`, s.note, [s.start, s.end], trkXml(s.name, s.note, s.pieces)) }];
   }
   const allBivouacs = stages.flatMap((s) => [s.start, s.end]);
   if (format === 'segments') {
-    return [{ name: `${base}.gpx`, content: doc(title, hike.description, allBivouacs, trkXml(title, hike.description, stages.map((s) => s.points))) }];
+    return [{ name: `${base}.gpx`, content: doc(title, hike.description, allBivouacs, trkXml(title, hike.description, stages.flatMap((s) => s.pieces))) }];
   }
   if (format === 'files') {
     return stages.map((s) => ({
       name: `${base}-${String(s.index + 1).padStart(2, '0')}.gpx`,
-      content: doc(`${title} : ${s.name}`, s.note, [s.start, s.end], trkXml(s.name, s.note, [s.points])),
+      content: doc(`${title} : ${s.name}`, s.note, [s.start, s.end], trkXml(s.name, s.note, s.pieces)),
     }));
   }
-  return [{ name: `${base}.gpx`, content: doc(title, hike.description, allBivouacs, stages.map((s) => trkXml(s.name, s.note, [s.points])).join('\n')) }];
+  return [{ name: `${base}.gpx`, content: doc(title, hike.description, allBivouacs, stages.map((s) => trkXml(s.name, s.note, s.pieces)).join('\n')) }];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -221,7 +234,11 @@ export function parseGpx(text) {
   const line = (element, points) => ({ name: childText(element, 'name'), description: childText(element, 'desc'), points });
   const tracks = childrenNamed(root, 'trk')
     // Les trkseg d'une même trace sont mis bout à bout (décision de Gregory, 16/12/2026, Q9).
-    .map((trk) => line(trk, childrenNamed(trk, 'trkseg').flatMap((seg) => pointsOf(childrenNamed(seg, 'trkpt')))))
+    // parts : les trkseg séparés, pour retrouver les sauts d'un export Traceo (Gregory, 18/12/2026).
+    .map((trk) => {
+      const parts = childrenNamed(trk, 'trkseg').map((seg) => pointsOf(childrenNamed(seg, 'trkpt'))).filter((pts) => pts.length);
+      return { ...line(trk, parts.flat()), parts };
+    })
     .filter((t) => t.points.length >= 2);
   const routes = childrenNamed(root, 'rte')
     .map((rte) => line(rte, pointsOf(childrenNamed(rte, 'rtept'))))
@@ -297,6 +314,19 @@ function cutLine(points, spacing) {
 
 const toLatLon = (p) => ({ lat: p[1], lon: p[0] });
 
+// trkseg d'une trace exportée par Traceo → portions : deux trkseg qui se touchent (même point, comme
+// deux jours du format « segments ») sont recollés ; sinon un saut les sépare.
+function jumpParts(parts) {
+  const out = [];
+  for (const pts of parts) {
+    const prev = out[out.length - 1];
+    const last = prev?.[prev.length - 1];
+    if (last && last[0] === pts[0][0] && last[1] === pts[0][1]) prev.push(...pts.slice(1));
+    else out.push([...pts]);
+  }
+  return out.filter((pts) => pts.length >= 2);
+}
+
 // Plan de la randonnée à créer : { title, description, waypoints, segments, finalStage, bivouacs }.
 // choice : 'all' (fusion, une ligne = une étape) ou l'index de la ligne à garder (A-62).
 // waypoints[i].bivouacWpt : index dans bivouacs (wpt à rattacher), résolu par la route.
@@ -314,31 +344,42 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '', waypoin
   const push = (p) => waypoints.push({ ...toLatLon(p), stop: null, stageName: '', stageNote: '' });
 
   if (kind === 'track') {
+    // Portions de chaque ligne, séparées par un saut : les trkseg d'un export Traceo qui ne se
+    // touchent pas (un saut y sépare deux trkseg, Gregory, 18/12/2026) ; ailleurs, les trkseg sont
+    // mis bout à bout (Q9).
+    const traceo = parsed.creator === GPX_CREATOR;
+    const portions = lines.map((l) => (traceo && l.parts?.length ? jumpParts(l.parts) : [l.points]));
+    const count = portions.reduce((n, ps) => n + ps.length, 0);
     // Simplification (~5 m), relâchée si la trace reste au-delà de la limite de points.
     let tolerance = IMPORT_SIMPLIFY_M;
-    let simplified = lines.map((l) => simplifyLine(l.points, tolerance));
-    while (simplified.reduce((n, pts) => n + pts.length, 0) > pointBudget - lines.length * 2) {
+    const simplifyAll = () => portions.map((ps) => ps.map((pts) => simplifyLine(pts, tolerance)));
+    let simplified = simplifyAll();
+    const pointsIn = () => simplified.reduce((n, ps) => n + ps.reduce((m, pts) => m + pts.length, 0), 0);
+    while (pointsIn() > pointBudget - count * 2) {
       tolerance *= 2;
-      simplified = lines.map((l) => simplifyLine(l.points, tolerance));
+      simplified = simplifyAll();
     }
     // Espacement des points de passage : ~1 km, élargi pour rester sous la limite de 500.
-    const total = simplified.reduce((n, pts) => n + lineLength(pts), 0);
-    const budget = waypointBudget - lines.length * 2 - 1;
+    const total = simplified.reduce((n, ps) => n + ps.reduce((m, pts) => m + lineLength(pts), 0), 0);
+    const budget = waypointBudget - count * 2 - 1;
     const spacing = Math.max(IMPORT_WAYPOINT_SPACING_M, total / Math.max(1, budget) * 1.2);
-    simplified.forEach((pts, li) => {
-      const start = pts[0];
-      if (!waypoints.length) push(start);
-      else {
-        const prev = waypoints[waypoints.length - 1];
-        // Trou entre deux traces : ligne droite (segment libre).
-        if (prev.lat !== start[1] || prev.lon !== start[0]) {
-          segments.push({ mode: 'free', status: 'computed', coordinates: [[prev.lon, prev.lat], [start[0], start[1]]] });
-          push(start);
+    simplified.forEach((ps, li) => {
+      for (const pts of ps) {
+        const start = pts[0];
+        if (!waypoints.length) push(start);
+        else {
+          const prev = waypoints[waypoints.length - 1];
+          // Trou entre deux traces, ou saut d'un export Traceo : SAUT, hors distance et D+
+          // (Gregory, 18/12/2026, qui remplace la ligne droite comptée).
+          if (prev.lat !== start[1] || prev.lon !== start[0]) {
+            segments.push({ mode: 'jump', status: 'computed', coordinates: [[prev.lon, prev.lat], [start[0], start[1]]] });
+            push(start);
+          }
         }
-      }
-      for (const piece of cutLine(pts, spacing)) {
-        segments.push({ mode: 'free', status: 'computed', coordinates: piece.map((p) => [...p]) });
-        push(piece[piece.length - 1]);
+        for (const piece of cutLine(pts, spacing)) {
+          segments.push({ mode: 'free', status: 'computed', coordinates: piece.map((p) => [...p]) });
+          push(piece[piece.length - 1]);
+        }
       }
       stageEnds.push({ index: waypoints.length - 1, line: lines[li] });
     });
@@ -441,8 +482,8 @@ export function appendBudget(existing) {
 
 // Ajoute le plan d'un GPX (planImport) à la fin d'une trace existante { waypoints, segments,
 // finalStage } : la fin de la trace devient une fin d'étape (sauf si c'est déjà un arrêt), le GPX
-// forme une ou plusieurs étapes de plus. Départ du GPX à plus de APPEND_JOIN_M : raccord en ligne
-// droite (segment libre, comme le trou entre deux traces d'un même fichier). Renvoie
+// forme une ou plusieurs étapes de plus. Départ du GPX à plus de APPEND_JOIN_M : raccord par un
+// saut (ligne droite hors distance et D+). Renvoie
 // { waypoints, segments, finalStage, bivouacs } ; les bivouacs du GPX restent à résoudre
 // (bivouacWpt), comme pour un import. Trace existante vide : le plan tel quel.
 export function appendPlan(existing, plan, { stageName = '' } = {}) {
@@ -487,7 +528,8 @@ export function appendPlan(existing, plan, { stageName = '' } = {}) {
     if (first) segments.push({ ...first, coordinates: [[...joint], ...first.coordinates.slice(1)] });
     segments.push(...rest);
   } else {
-    segments.push({ mode: 'free', status: 'computed', coordinates: [[last.lon, last.lat], [start.lon, start.lat]] });
+    // Raccord = SAUT (transport…), hors distance et D+ (choix de Claude, à valider, 18/12/2026).
+    segments.push({ mode: 'jump', status: 'computed', coordinates: [[last.lon, last.lat], [start.lon, start.lat]] });
     // Le départ du GPX n'est pas un arrêt : son bivouac éventuel est ignoré.
     delete start.bivouacWpt;
     start.stop = null;

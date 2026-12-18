@@ -251,6 +251,7 @@ test('appendPlan : fin existante → fin d\'étape, raccord, nom de l\'étape, b
   const linked = appendPlan(existing, far, { stageName: far.title });
   assert.equal(linked.waypoints[1].stop, 'end');
   assert.equal(linked.segments[1].coordinates.length, 2);
+  assert.equal(linked.segments[1].mode, 'jump');
   assert.equal(linked.waypoints[2].stop, null);
   assert.equal(linked.waypoints[2].bivouacWpt, undefined);
 
@@ -258,4 +259,45 @@ test('appendPlan : fin existante → fin d\'étape, raccord, nom de l\'étape, b
   assert.equal(appendPlan({ waypoints: [], segments: [] }, far).waypoints.length, far.waypoints.length);
   // Budgets : la place restante.
   assert.deepEqual(appendBudget(existing), { waypointBudget: 497, pointBudget: 99995 });
+});
+
+test('export : un saut sépare deux trkseg', () => {
+  const hike = {
+    title: 'Saut',
+    waypoints: [{ lat: 45, lon: 6 }, { lat: 45, lon: 6.01 }, { lat: 45.2, lon: 6.5 }, { lat: 45.2, lon: 6.51 }],
+    segments: [
+      { mode: 'free', status: 'computed', coordinates: [[6, 45, 1000], [6.01, 45, 1100]] },
+      { mode: 'jump', status: 'computed', coordinates: [[6.01, 45], [6.5, 45.2]] },
+      { mode: 'free', status: 'computed', coordinates: [[6.5, 45.2, 400], [6.51, 45.2, 450]] },
+    ],
+  };
+  const [file] = buildGpxFiles(hike, new Map());
+  assert.equal(file.content.match(/<trkseg>/g).length, 2);
+  assert.equal(file.content.match(/<trkpt /g).length, 4);
+});
+
+test('import : trou entre deux traces = saut ; un saut exporté par Traceo reste un saut', () => {
+  const pts = (lon, lat) => Array.from({ length: 30 }, (_, i) => `<trkpt lat="${lat}" lon="${(lon + i * 0.001).toFixed(4)}"><ele>${500 + i}</ele></trkpt>`).join('');
+  const two = parseGpx(`<gpx><trk><name>A</name><trkseg>${pts(6, 45)}</trkseg></trk><trk><name>B</name><trkseg>${pts(6.2, 45.1)}</trkseg></trk></gpx>`);
+  const plan = planImport(two);
+  assert.equal(plan.segments.filter((s) => s.mode === 'jump').length, 1);
+
+  // Aller-retour : export d'une randonnée avec un saut, puis réimport.
+  const hike = {
+    title: 'Saut',
+    waypoints: [{ lat: 45, lon: 6 }, { lat: 45, lon: 6.01 }, { lat: 45.2, lon: 6.5 }, { lat: 45.2, lon: 6.51 }],
+    segments: [
+      { mode: 'free', status: 'computed', coordinates: [[6, 45, 1000], [6.005, 45.001, 1050], [6.01, 45, 1100]] },
+      { mode: 'jump', status: 'computed', coordinates: [[6.01, 45], [6.5, 45.2]] },
+      { mode: 'free', status: 'computed', coordinates: [[6.5, 45.2, 400], [6.505, 45.201, 420], [6.51, 45.2, 450]] },
+    ],
+  };
+  for (const format of ['tracks', 'segments']) {
+    const [file] = buildGpxFiles(hike, new Map(), { format });
+    const back = planImport(parseGpx(file.content));
+    assert.deepEqual(back.segments.map((s) => s.mode), ['free', 'jump', 'free'], format);
+  }
+  // Un autre logiciel : trkseg mis bout à bout (Q9), pas de saut.
+  const other = parseGpx(`<gpx creator="Montre"><trk><trkseg>${pts(6, 45)}</trkseg><trkseg>${pts(6.2, 45.1)}</trkseg></trk></gpx>`);
+  assert.equal(planImport(other).segments.filter((s) => s.mode === 'jump').length, 0);
 });

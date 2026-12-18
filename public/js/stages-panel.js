@@ -10,11 +10,13 @@ const END_ICONS = {
   end: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   plain: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>',
 };
+const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
 // onSelect(index | null) : étape mise en évidence. onEdit(index, { name, note, bivouacName? }) :
-// enregistre (renvoie une promesse { ok, code? }).
-export function createStagesPanel({ t, getLanguage, onSelect, onEdit }) {
+// enregistre (renvoie une promesse { ok, code? }). onDelete(index) : supprime l'étape entière
+// (demande de Gregory, 18/12/2026), après confirmation.
+export function createStagesPanel({ t, getLanguage, onSelect, onEdit, onDelete }) {
   const list = $('stages-list');
   const dialog = $('stage-edit-dialog');
   const form = dialog.querySelector('form');
@@ -99,7 +101,22 @@ export function createStagesPanel({ t, getLanguage, onSelect, onEdit }) {
       edit.title = t('stages.edit');
       edit.addEventListener('click', () => openDialog(stage));
 
-      li.append(open, edit);
+      const actions = document.createElement('span');
+      actions.className = 'stage-card__actions';
+      actions.append(edit);
+      // Une seule étape : rien à supprimer (supprimer la randonnée se fait dans « Mes randonnées »).
+      if (stages.length > 1) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'icon-button stage-card__delete';
+        del.innerHTML = TRASH;
+        del.setAttribute('aria-label', t('stages.delete'));
+        del.title = t('stages.delete');
+        del.addEventListener('click', () => openDelete(stage));
+        actions.append(del);
+      }
+
+      li.append(open, actions);
       list.append(li);
     }
   }
@@ -124,6 +141,32 @@ export function createStagesPanel({ t, getLanguage, onSelect, onEdit }) {
   }
 
   form.querySelector('[data-action="cancel"]').addEventListener('click', () => dialog.close());
+
+  // Suppression d'une étape : la phrase dit ce que devient la trace (première, milieu, dernière).
+  const deleteDialog = $('stage-delete-dialog');
+  let deleting = null;
+  function openDelete(stage) {
+    deleting = stage;
+    $('stage-delete-text').textContent = t('stages.delete.title', { name: stageName(stage) });
+    let where = 'middle';
+    if (stage.index === 0) where = 'first';
+    else if (stage.index === stages.length - 1) where = 'last';
+    $('stage-delete-note').textContent = `${t(`stages.delete.${where}`)} ${t('stages.delete.undo')}`;
+    deleteDialog.showModal();
+  }
+  deleteDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => deleteDialog.close());
+  deleteDialog.querySelector('form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    deleteDialog.close();
+    if (!deleting) return;
+    const { index } = deleting;
+    deleting = null;
+    if (selected !== null) {
+      selected = null;
+      onSelect(null);
+    }
+    onDelete(index);
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!editing) return;
@@ -150,6 +193,7 @@ export function createStagesPanel({ t, getLanguage, onSelect, onEdit }) {
       stages = [];
       selected = null;
       if (dialog.open) dialog.close();
+      if (deleteDialog.open) deleteDialog.close();
       render();
     },
     get selected() {

@@ -266,7 +266,8 @@ test('étape ajoutée : départ éloigné → ligne droite, fin existante = fin 
   assert.equal(hike.waypoints[n - 1].stop, 'end');
   assert.equal(hike.waypoints[n].stop, null); // départ du GPX : point simple, bivouac ignoré
   assert.deepEqual(hike.segments[n - 1].coordinates.length, 2); // raccord en ligne droite
-  assert.equal(hike.segments[n - 1].mode, 'free');
+  assert.equal(hike.segments[n - 1].mode, 'jump');
+  assert.ok(Math.abs(hike.distance - 2 * before.distance) < 50); // le saut ne compte pas
   assert.equal(hike.bivouacs.length, 0);
   assert.equal(hike.stageCount, 2);
 

@@ -20,7 +20,9 @@ export const DESCRIPTION_MAX_LENGTH = 5000;
 // Visibilité (A-53, publication en phase B) : tout est privé en phase A.
 export const VISIBILITIES = Object.freeze(['private', 'public']);
 // Mode d'un segment (A-12, A-13) et état de son calcul (A-21, T-09).
-export const SEGMENT_MODES = Object.freeze(['routed', 'free']);
+// 'jump' : saut (transport…), ligne droite qui ne compte ni dans la distance ni dans le D+ / D-
+// (décision de Gregory, 18/12/2026).
+export const SEGMENT_MODES = Object.freeze(['routed', 'free', 'jump']);
 export const SEGMENT_STATUSES = Object.freeze(['computed', 'not_found', 'pending']);
 // Arrêt porté par un point de passage (lot 7, A-41) : une coupure d'étape EST un point de passage
 // (décision de Gregory, 15/12/2026). 'bivouac' : le point est un bivouac (collection « bivouacs ») ;

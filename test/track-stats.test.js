@@ -92,3 +92,19 @@ test('statistiques d\'une portion (étapes, lot 7)', () => {
   assert.deepEqual([second.ascent, second.descent, second.minElevation, second.maxElevation], [0, 50, 150, 200]);
   near(second.distance, 1112, 1, 'distance');
 });
+
+// Saut (Gregory, 18/12/2026) : ni distance ni D+ / D-.
+test('saut : hors distance et hors dénivelé, il coupe le calcul du D+', () => {
+  const segments = [
+    { mode: 'free', status: 'computed', coordinates: [[6, 45, 1000], [6.01, 45, 1100]] },
+    { mode: 'jump', status: 'computed', coordinates: [[6.01, 45], [6.5, 45.2]] },
+    { mode: 'free', status: 'computed', coordinates: [[6.5, 45.2, 400], [6.51, 45.2, 450]] },
+  ];
+  const leg = haversine([6, 45], [6.01, 45]) + haversine([6.5, 45.2], [6.51, 45.2]);
+  const stats = trackStats(segments);
+  assert.equal(stats.distance, Math.round(leg));
+  assert.equal(stats.ascent, 150); // 100 + 50, la descente de 700 m du saut ne compte pas
+  assert.equal(stats.descent, 0);
+  const profile = buildProfile(segments);
+  assert.deepEqual(profile.points.map((p) => p.jump), [false, false, true, false]);
+});

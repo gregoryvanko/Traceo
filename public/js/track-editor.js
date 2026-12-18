@@ -40,11 +40,19 @@ const PROFILE_KEY = 'traceo.profileVisible';
 // Distance (pixels) au-delà de laquelle un appui sur la trace devient un glisser (insertion).
 const DRAG_THRESHOLD_PX = 6;
 
+// Libellés des menus qui changent le mode d'un segment.
+const MODE_KEYS = {
+  point: { routed: 'track.point.toRouted', free: 'track.point.toFree', jump: 'track.point.toJump' },
+  segment: { routed: 'track.segment.toRouted', free: 'track.segment.toFree', jump: 'track.segment.toJump' },
+};
+
 const ICONS = {
+  // Saut (transport…) : deux points reliés par des tirets et une flèche en arc.
+  jump: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 17C7 7 17 7 19 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/><path d="m16 14.5 3 2.5 1.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="19" r="1.8" fill="currentColor"/></svg>',
   trash: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   insert: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   routed: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20c5 0 2-7 8-7s3-7 8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="6" r="1.8" fill="currentColor"/></svg>',
-  free: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 19 19 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="4" r="1.8" fill="currentColor"/></svg>',
+  free: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 19 19 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><circle cx="20" cy="4" r="1.8" fill="currentColor"/></svg>',
   bivouac: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   end: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   plain: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
@@ -125,6 +133,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     getLanguage,
     onSelect: (index) => highlightStage(index),
     onEdit: (index, values) => editStage(index, values),
+    onDelete: (index) => commit(Track.removeStage(current(), index)),
   });
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
@@ -164,10 +173,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   function segmentClass(seg) {
     if (seg.status === 'not_found') return 'track-seg track-seg--not-found';
     if (seg.status === 'pending') return 'track-seg track-seg--pending';
-    // Pointillé : ligne droite choisie (2 points). Un segment libre de plus de 2 points garde une
-    // géométrie dessinée ailleurs, une trace GPX importée (montre, GPS) : trait plein, comme une trace
-    // routée (demande de Gregory, 18/12/2026).
-    return seg.mode === 'free' && seg.coordinates.length <= 2 ? 'track-seg track-seg--free' : 'track-seg';
+    // Seul le saut (transport, hors distance et D+) est en tirets ; un segment libre, ligne droite
+    // comprise, est en trait plein comme une trace routée (demandes de Gregory, 18/12/2026).
+    if (seg.mode === 'jump') return 'track-seg track-seg--jump';
+    return 'track-seg';
   }
 
   function renderTrack() {
@@ -582,9 +591,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // Changer le mode du segment qui arrive à ce point (A-14, plus facile à trouver que le menu du
     // segment, décision de Gregory). Le point de départ n'a pas de segment avant lui.
     if (index > 0) {
-      const other = current().segments[index - 1].mode === 'routed' ? 'free' : 'routed';
-      const key = other === 'routed' ? 'track.point.toRouted' : 'track.point.toFree';
-      buttons.push(menuButton(other, key, () => commit(Track.setSegmentMode(current(), index - 1, other))));
+      // Saut compris (Gregory, 18/12/2026) : par exemple le segment qui commence une étape.
+      for (const other of Track.SEGMENT_MODES.filter((m) => m !== current().segments[index - 1].mode)) {
+        buttons.push(menuButton(other, MODE_KEYS.point[other], () => commit(Track.setSegmentMode(current(), index - 1, other))));
+      }
     }
     // Lot 7 (A-41) : bivouac, fin d'étape sans bivouac ou point simple, sur tout point (décision
     // de Gregory, 15/12/2026). Le menu propose les deux autres états que l'état actuel.
@@ -637,10 +647,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   function openSegmentMenu(index, latlng) {
     const seg = current().segments[index];
-    const other = seg.mode === 'routed' ? 'free' : 'routed';
     const buttons = [
       menuButton('insert', 'track.segment.insert', () => commit(Track.insertPoint(current(), index, toPoint(latlng)))),
-      menuButton(other, other === 'routed' ? 'track.segment.toRouted' : 'track.segment.toFree', () => commit(Track.setSegmentMode(current(), index, other))),
+      ...Track.SEGMENT_MODES.filter((m) => m !== seg.mode).map((other) => menuButton(other, MODE_KEYS.segment[other], () => commit(Track.setSegmentMode(current(), index, other)))),
     ];
     openMenu(latlng, buttons);
   }

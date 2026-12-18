@@ -4,6 +4,8 @@
 // { mode, status, coordinates } (coordonnées [lon, lat, altitude?], ordre GeoJSON, comme l'API).
 //   - mode 'routed' (A-12) : géométrie calculée par BRouter, via l'API Traceo ;
 //   - mode 'free' (A-13) : ligne droite entre les deux points.
+//   - mode 'jump' : SAUT (transport…), ligne droite qui ne compte ni dans la distance ni dans le
+//     D+ / D- (décision de Gregory, 18/12/2026) ; créé en supprimant une étape du milieu.
 //   - status 'computed' : géométrie à jour ; 'pending' : segment routé en attente de calcul, tracé
 //     provisoirement en ligne droite (calcul en cours, ou BRouter ne répond pas, T-09) ;
 //     'not_found' : BRouter n'a trouvé aucun chemin, le segment est passé en mode libre (A-21).
@@ -14,7 +16,11 @@
 
 import { haversine } from './track-stats.js';
 
-export const MODES = Object.freeze(['routed', 'free']);
+export const MODES = Object.freeze(['routed', 'free']); // mode par défaut des nouveaux segments
+export const JUMP = 'jump';
+// Modes qu'un segment existant peut prendre par ses menus (le saut se choisit à la main, Gregory,
+// 18/12/2026).
+export const SEGMENT_MODES = Object.freeze(['routed', 'free', JUMP]);
 
 // Lot 7 : un point de passage peut porter un arrêt (voir stages.js) :
 //   { lat, lon, stop: null | 'bivouac' | 'end', bivouac: clé du bivouac (id, ou clé temporaire tant
@@ -234,6 +240,34 @@ export function setStageMeta(track, stageIndex, meta) {
   if (!metas[stageIndex]) return track;
   metas[stageIndex] = { name: meta.name ?? '', note: meta.note ?? '' };
   return setStageMetas(track, metas);
+}
+
+// Supprimer une étape entière (demande de Gregory, 18/12/2026). Sans effet s'il n'y a qu'une étape.
+//   - Première étape : ses points disparaissent ; son point de fin devient le départ et garde son
+//     bivouac (bivouac de la veille), pas une simple fin d'étape.
+//   - Dernière étape : ses points disparaissent ; la fin de l'étape précédente devient l'arrivée,
+//     avec son arrêt, son nom et sa note.
+//   - Étape du milieu : ses points intermédiaires disparaissent ; la fin de l'étape précédente est
+//     reliée par un SAUT (ligne droite en pointillé, hors distance et D+, Gregory 18/12/2026) au
+//     point de fin de l'étape supprimée,
+//     qui redevient un point simple : l'étape suivante commence donc par cette ligne droite.
+export function removeStage(track, stageIndex) {
+  const ends = stageEndIndexes(track);
+  if (ends.length < 2 || stageIndex < 0 || stageIndex >= ends.length) return track;
+  const { waypoints: wps, segments: segs } = track;
+  const start = stageIndex === 0 ? 0 : ends[stageIndex - 1];
+  const end = ends[stageIndex];
+  if (stageIndex === 0) {
+    const first = wps[end];
+    const departure = { ...first, stop: first.stop === 'bivouac' ? 'bivouac' : null, bivouac: first.stop === 'bivouac' ? first.bivouac : null, stageName: '', stageNote: '' };
+    return keep(track, [departure, ...wps.slice(end + 1)], segs.slice(end));
+  }
+  if (stageIndex === ends.length - 1) {
+    return keep(track, wps.slice(0, start + 1), segs.slice(0, start));
+  }
+  const joint = { ...wps[end], stop: null, bivouac: null, stageName: '', stageNote: '' };
+  const link = { mode: JUMP, status: 'computed', coordinates: straight(wps[start], joint) };
+  return keep(track, [...wps.slice(0, start + 1), joint, ...wps.slice(end + 1)], [...segs.slice(0, start), link, ...segs.slice(end)]);
 }
 
 // Clés de bivouac utilisées par la trace.

@@ -48,8 +48,10 @@ export function buildProfile(segments) {
         if (last.elevation === null && hasAltitude(c)) last.elevation = c[2];
         continue;
       }
-      if (prev) distance += haversine(prev, c);
-      points.push({ lon: c[0], lat: c[1], distance, elevation: hasAltitude(c) ? c[2] : null, interpolated: false });
+      // Saut (transport…) : ni distance ni dénivelé ; le point d'arrivée commence une nouvelle portion.
+      const jump = s.mode === 'jump' && Boolean(prev);
+      if (prev && !jump) distance += haversine(prev, c);
+      points.push({ lon: c[0], lat: c[1], distance, elevation: hasAltitude(c) ? c[2] : null, interpolated: false, jump });
       prev = c;
     }
     segmentRanges.push({ from: Math.max(0, from), to: Math.max(0, points.length - 1) });
@@ -112,7 +114,22 @@ export function profileStats(profile, from = 0, to = profile.points.length - 1) 
     return { distance: Math.round(distance), ascent: 0, descent: 0, minElevation: null, maxElevation: null };
   }
   const elevations = pts.map((p) => p.elevation);
-  const { ascent, descent } = climb(elevations);
+  // D+ / D- par portion : un saut coupe le calcul (la différence d'altitude du saut ne compte pas).
+  let ascent = 0;
+  let descent = 0;
+  let run = [];
+  pts.forEach((p, i) => {
+    if (p.jump && i > 0) {
+      const c = climb(run);
+      ascent += c.ascent;
+      descent += c.descent;
+      run = [];
+    }
+    run.push(p.elevation);
+  });
+  const c = climb(run);
+  ascent += c.ascent;
+  descent += c.descent;
   return {
     distance: Math.round(distance),
     ascent: Math.round(ascent),
