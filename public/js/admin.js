@@ -84,7 +84,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     hikes: '<path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     bivouacs: '<path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     pois: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/>',
-    stages: '<path d="M2 20h20M5 20l7-13 7 13M10 20l2-4 2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    stages: '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     user: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
     cross: '<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
@@ -210,7 +210,9 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
       open.type = 'button';
       open.title = t('hikes.open');
       const stats = el('span', 'hike-stats');
-      stats.append(stat('hikes', formatKm(hike.distance), 'hikes.stat.distance'), stat('stages', hike.stageCount, 'hikes.stat.stages'));
+      stats.append(stat('hikes', formatKm(hike.distance), 'hikes.stat.distance'));
+      // Randonnée sans trace : pas d'étapes affichées (A-70, 18/12/2026).
+      if (hike.stageCount) stats.append(stat('stages', hike.stageCount, 'hikes.stat.stages'));
       const owner = el('span', 'admin-row__meta admin-owner');
       owner.innerHTML = icon('user', 14);
       owner.append(el('span', '', ownerName(hike.owner)), el('span', '', `· ${formatDate(hike.updatedAt)}`));

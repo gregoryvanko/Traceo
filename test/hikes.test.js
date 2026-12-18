@@ -104,7 +104,7 @@ test('créer, lister, ouvrir, renommer, supprimer', { skip }, async () => {
   assert.equal(hike.title, 'Tour du Mont Blanc');
   assert.equal(hike.description, 'En 7 jours');
   assert.equal(hike.visibility, 'private');
-  assert.deepEqual([hike.distance, hike.ascent, hike.stageCount], [0, 0, 1]);
+  assert.deepEqual([hike.distance, hike.ascent, hike.stageCount], [0, 0, 0]);
   assert.deepEqual(hike.waypoints, []);
 
   await create(token, { title: 'GR 20' });
@@ -217,6 +217,7 @@ test('dupliquer : nouvelle randonnée, bivouacs partagés ; supprimer garde les 
     { mode: 'free', status: 'computed', coordinates: [[6.8, 45.9], [6.9, 46]] },
   ];
   hikeDoc.stats.stageCount = 2;
+  hikeDoc.stats.distance = 25000;
   hikeDoc.bivouacs = [shared._id];
   await hikeDoc.save();
 
