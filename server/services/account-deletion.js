@@ -24,7 +24,7 @@ import { Hike } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { deletePhotosOf } from '../models/photo.js';
-import { PlaceRequest, deleteRequestsOf } from '../models/place-request.js';
+import { deleteRequestsOf } from '../models/place-request.js';
 import { deleteLogsOfUser } from '../models/log.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { detachFromHikes } from './bivouac-hikes.js';
@@ -86,10 +86,11 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   // 4. POI : tous communautaires, conservés.
   const poiIds = [];
 
-  // 5. Photos des bivouacs supprimés, et demandes : sur ces bivouacs, et celles qu'il a faites.
+  // 5. Photos des bivouacs supprimés, et demandes sur ces bivouacs. Les demandes qu'il a faites sur
+  // des points communautaires sont GARDÉES, anonymes (« Utilisateur supprimé ») : l'admin peut encore
+  // les traiter (décision de Gregory, 18/12/2026, choix 13 de la PR 64).
   const photos = await deletePhotosOf(bivouacIds);
   await deleteRequestsOf({ places: bivouacIds });
-  await PlaceRequest.deleteMany({ requester: id });
 
   // 6. Le compte, puis ses logs (ADM-11).
   await User.deleteOne({ _id: id });

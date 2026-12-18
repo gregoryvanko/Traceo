@@ -318,3 +318,17 @@ test('export : mes créations et les bivouacs de mes randonnées, photos des aut
   assert.equal(data.bivouacs[0].photos[0].mine, false);
   assert.ok(files.some((f) => f.name === `photos/bivouac-${biv.id}/1.jpg`));
 });
+
+test('compte supprimé : ses demandes en attente restent, anonymes (choix 13 de la PR 64)', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const admin = await adminToken();
+  const poi = (await call('POST', '/pois', { token: alice, body: { type: 'water', lat: 44, lon: 5, name: 'Source' } })).body.poi;
+  await age(Poi, poi.id);
+  assert.equal((await call('POST', `/pois/${poi.id}/requests`, { token: bob, body: { kind: 'delete', comment: 'Tarie' } })).status, 201);
+  assert.equal((await call('POST', '/account/delete', { token: bob, body: { login: 'bob' } })).status, 200);
+  const list = (await call('GET', '/admin/requests', { token: admin })).body.requests;
+  assert.deepEqual(list.map((r) => [r.kind, r.comment, r.requester.login]), [['delete', 'Tarie', null]]);
+  assert.equal((await call('POST', `/admin/requests/${list[0].id}/accept`, { token: admin })).status, 200);
+  assert.equal(await Poi.countDocuments({ _id: poi.id }), 0);
+});
