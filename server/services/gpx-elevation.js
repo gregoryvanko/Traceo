@@ -5,7 +5,7 @@
 // BRouter ne donne pas l'altitude d'un point seul : on lui demande un très court trajet qui part du
 // point (comme pour un bivouac, services/routing.js, elevation) et on lit l'altitude du premier point,
 // là où BRouter accroche le départ sur le sentier le plus proche. Choix de Claude :
-//   - un point tous les ~ELEVATION_SAMPLE_M mètres au moins (plus le premier et le dernier) ; les
+//   - un point tous les ~ELEVATION_SAMPLE_M mètres au moins (20 m, Gregory) (plus le premier et le dernier) ; les
 //     autres sont interpolés par track-stats.js (A-35), comme toute ligne sans altitude ;
 //   - au plus MAX_ELEVATION_CALLS appels (échantillonnage élargi au-delà), un appel à la fois ;
 //   - altitude ignorée si BRouter accroche le point à plus de ELEVATION_MAX_SNAP_M (point hors
@@ -18,7 +18,7 @@ import { haversine } from '../../public/js/track-stats.js';
 import { RoutingError } from './routing.js';
 import { loadRoutingSettings } from '../models/routing-settings.js';
 
-export const ELEVATION_SAMPLE_M = 50;
+export const ELEVATION_SAMPLE_M = 20; // Gregory, 18/12/2026 (50 m proposé)
 export const MAX_ELEVATION_CALLS = 1000;
 export const ELEVATION_MAX_SNAP_M = 30;
 // Écart du point d'arrivée du court trajet : environ 20 m vers le nord (même valeur que routing.js).

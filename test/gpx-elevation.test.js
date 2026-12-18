@@ -10,13 +10,13 @@ const segs = (pts) => [{ mode: 'free', status: 'computed', coordinates: pts.map(
 // BRouter simulé : accroche le point sur place, altitude = 100 + index du point.
 const flat = async (from) => [[from.lon, from.lat, 100 + Math.round((from.lon - 6) / 0.0002)], [from.lon, from.lat + 0.0002, 0]];
 
-test('trace sans altitude : altitudes BRouter tous les ~50 m, géométrie inchangée', async () => {
+test('trace sans altitude : altitudes BRouter tous les ~20 m, géométrie inchangée', async () => {
   const s = segs(line(30));
   const before = s[0].coordinates.map((c) => [c[0], c[1]]);
   const calls = [];
   const n = await addElevations(s, async (from, to) => { calls.push(from); return flat(from, to); });
   assert.equal(n, calls.length);
-  assert.ok(calls.length >= 8 && calls.length <= 12, `${calls.length} appels`);
+  assert.ok(calls.length >= 14 && calls.length <= 16, `${calls.length} appels`);
   assert.deepEqual(s[0].coordinates.map((c) => [c[0], c[1]]), before);
   assert.equal(s[0].coordinates[0][2], 100);
   assert.equal(s[0].coordinates.at(-1)[2], 129);
