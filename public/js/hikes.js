@@ -311,8 +311,15 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   const importInput = $('hike-import-file');
   const choiceForm = $('gpx-choice-dialog').querySelector('form');
   let importFile = null;
+  // Destination de l'import : null = nouvelle randonnée ; { hikeId, prepare, done } = étape(s)
+  // ajoutée(s) à la fin d'une randonnée (bouton du panneau des étapes, Gregory, 18/12/2026).
+  let importTarget = null;
+  const importButtons = () => [$('hike-import'), $('stages-import')].filter(Boolean);
 
-  $('hike-import').addEventListener('click', () => importInput.click());
+  $('hike-import').addEventListener('click', () => {
+    importTarget = null;
+    importInput.click();
+  });
   importInput.addEventListener('change', () => {
     const [file] = importInput.files;
     importInput.value = ''; // le même fichier pourra être choisi à nouveau
@@ -321,20 +328,29 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
 
   async function sendImport(file, tracks, box) {
     importFile = file;
+    const target = importTarget;
     const params = new URLSearchParams({ name: file.name, lang: getLanguage() });
     if (tracks !== undefined) params.set('tracks', tracks);
-    $('hike-import').disabled = true;
+    for (const button of importButtons()) button.disabled = true;
     try {
-      const res = await apiUpload(`/hikes/import?${params}`, file);
+      // Étape ajoutée : ce qui reste à enregistrer de la trace ouverte part d'abord.
+      if (target) await target.prepare?.();
+      const path = target ? `/hikes/${encodeURIComponent(target.hikeId)}/import` : '/hikes/import';
+      const res = await apiUpload(`${path}?${params}`, file);
       if (res.code === 'GPX_CHOICE_REQUIRED') return openChoice(res.data.tracks);
       if (failed(res, box)) return undefined;
       $('gpx-choice-dialog').close();
       upsert(res.data.hike);
       renderList();
-      onMessage('gpx.imported', 'ok');
-      onOpen?.(res.data.hike);
+      if (target) {
+        onMessage('gpx.appended', 'ok');
+        await target.done?.(res.data.hike);
+      } else {
+        onMessage('gpx.imported', 'ok');
+        onOpen?.(res.data.hike);
+      }
     } finally {
-      $('hike-import').disabled = false;
+      for (const button of importButtons()) button.disabled = false;
     }
     return undefined;
   }
@@ -459,6 +475,12 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       closeMenu();
       externalDone = done ?? null;
       runAction(action, hike);
+    },
+    // Panneau des étapes : choisir un GPX à ajouter à la fin de la randonnée hikeId.
+    // prepare() : avant l'envoi (enregistrer la trace) ; done(randonnée) : après l'ajout.
+    importInto(target) {
+      importTarget = target;
+      importInput.click();
     },
     // Menu hamburger : ouvre le formulaire de création (18/12/2026).
     startCreate() {

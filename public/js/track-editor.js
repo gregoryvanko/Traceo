@@ -858,8 +858,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   return {
     // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: false : la carte ne bouge pas
     // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
-    async open(fullHike, { fit: fitMap = true } = {}) {
-      if (hike) await close({ silent: true });
+    // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
+    // discard : la trace ouverte est remplacée sans enregistrer ce qui restait.
+    async open(fullHike, { fit: fitMap = true, keepEditing = false, discard = false } = {}) {
+      const wasEditing = editing;
+      if (hike) await close({ silent: true, discard });
       hike = { id: fullHike.id, title: fullHike.title, owner: fullHike.owner };
       storeBivouacs(fullHike.bivouacs);
       bivouacSignature = JSON.stringify((fullHike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
@@ -882,7 +885,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       }
       history = Track.createHistory(initial);
       // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
-      editing = fullHike.waypoints.length === 0;
+      editing = (keepEditing && wasEditing) || fullHike.waypoints.length === 0;
       saveState = 'saved';
       dirty = false;
       $('track-toolbar').hidden = false;
@@ -893,6 +896,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       if (snapped) scheduleSave();
     },
     close,
+    // Enregistre tout de suite ce qui reste à enregistrer (avant l'ajout d'un GPX côté serveur).
+    async flush() {
+      if (hike && dirty) await save();
+      else if (saving) await saving;
+    },
     // Recadre la trace ouverte dans la partie visible de la carte (panneau des étapes ouvert).
     fit() {
       if (hike) fit();

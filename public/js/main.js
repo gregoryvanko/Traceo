@@ -616,6 +616,22 @@ $('track-stages-toggle').addEventListener('click', () => {
   return undefined;
 });
 $('stages-back').addEventListener('click', () => showPanelView('hikes'));
+// Ajouter un GPX en étape(s) supplémentaire(s) à la fin de la randonnée ouverte (Gregory,
+// 18/12/2026) : la trace est enregistrée, le serveur ajoute le GPX, la randonnée est rechargée
+// (même mode, panneau des étapes gardé, trace recadrée en entier).
+$('stages-import').addEventListener('click', () => {
+  const hikeId = trackEditor?.openHikeId;
+  if (!hikeId || !hikesPanel) return;
+  hikesPanel.importInto({
+    hikeId,
+    prepare: () => trackEditor.flush(),
+    done: async (hike) => {
+      if (trackEditor.openHikeId !== hikeId) return;
+      await trackEditor.open(hike, { keepEditing: true, discard: true });
+      hikeTraces?.refresh();
+    },
+  });
+});
 setupHelpBubbles();
 // La croix quitte aussi la fiche ouverte d'un bivouac ou d'un POI (demande de Gregory, 18/12/2026).
 $('panel-close').addEventListener('click', () => {
