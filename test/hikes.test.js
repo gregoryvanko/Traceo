@@ -375,33 +375,40 @@ test('étapes : un point bivouac crée le bivouac, coupe la randonnée, garde no
   assert.equal(await Bivouac.countDocuments({ _id: newId }), 0);
 });
 
-test('bivouacs : gardés tant qu\'une randonnée les utilise, protégés des autres, renommables', { skip }, async () => {
+test('bivouacs : privés tant que sans nom, communautaires une fois nommés, gardés tant qu\'une randonnée les utilise', { skip }, async () => {
   const token = await signup('bivouaqueur');
   const other = await signup('voisin');
   const { id } = (await create(token, { title: 'A' })).body.hike;
   const pts = [{ lat: 50, lon: 5 }, { lat: 50.01, lon: 5, stop: 'bivouac', bivouac: 'tmp' }];
   const bivId = (await call('PUT', `/hikes/${id}/track`, { token, body: trackOf(pts) })).body.created.tmp;
 
-  // Renommer : propriétaire seulement (404 pour un autre).
+  // Privé (sans nom) : invisible et inutilisable pour un autre.
   assert.equal((await call('PATCH', `/bivouacs/${bivId}`, { token: other, body: { name: 'X' } })).status, 404);
-  const renamed = await call('PATCH', `/bivouacs/${bivId}`, { token, body: { name: '  Lac Noir ' } });
-  assert.equal(renamed.body.bivouac.name, 'Lac Noir');
-
-  // Un autre utilisateur ne peut pas utiliser mon bivouac dans sa randonnée.
   const theirs = (await create(other, { title: 'B' })).body.hike;
   const stolen = await call('PUT', `/hikes/${theirs.id}/track`, { token: other, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], bivouac: bivId }]) });
   assert.equal(stolen.status, 400);
 
-  // Utilisé par une copie : gardé quand le point redevient simple. Le déplacer depuis la copie le déplace pour toutes.
+  // Nommé : communautaire (décision de Gregory, 18/12/2026) ; un autre peut l'utiliser (B-23).
+  const renamed = await call('PATCH', `/bivouacs/${bivId}`, { token, body: { name: '  Lac Noir ' } });
+  assert.equal(renamed.body.bivouac.name, 'Lac Noir');
+  assert.equal(renamed.body.bivouac.private, false);
+  const used = await call('PUT', `/hikes/${theirs.id}/track`, { token: other, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], bivouac: bivId }]) });
+  assert.equal(used.status, 200, JSON.stringify(used.body));
+  assert.equal(used.body.hike.bivouacs[0].canMove, false, 'un autre ne le déplace pas directement');
+
+  // Utilisé par une copie : gardé quand le point redevient simple. Le déplacer depuis la copie (créateur,
+  // moins de 24 h) le déplace pour toutes.
   const copy = (await call('POST', `/hikes/${id}/duplicate`, { token })).body.hike;
   await call('PUT', `/hikes/${id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { lat: 50.01, lon: 5 }]) });
   assert.equal(await Bivouac.countDocuments({ _id: bivId }), 1, 'la copie l\'utilise encore');
   await call('PUT', `/hikes/${copy.id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], lat: 50.02, bivouac: bivId }]) });
   assert.equal((await Bivouac.findById(bivId)).lat, 50.02, 'déplacé pour toutes');
+  assert.equal((await call('GET', `/hikes/${theirs.id}`, { token: other })).body.hike.waypoints[1].lat, 50.02);
 
-  // Plus aucune randonnée ne l'utilise : supprimé, même nommé (décision de Gregory, 15/12/2026).
+  // Communautaire : jamais supprimé automatiquement, même quand plus aucune randonnée ne l'utilise.
   await call('PUT', `/hikes/${copy.id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }]) });
-  assert.equal(await Bivouac.countDocuments({ _id: bivId }), 0);
+  await call('PUT', `/hikes/${theirs.id}/track`, { token: other, body: trackOf([{ lat: 50, lon: 5 }]) });
+  assert.equal(await Bivouac.countDocuments({ _id: bivId }), 1);
 
   // Clé invalide, arrêt inconnu, nom trop long : refusés.
   for (const w of [{ stop: 'bivouac' }, { stop: 'hotel' }, { stageName: 'x'.repeat(121) }]) {

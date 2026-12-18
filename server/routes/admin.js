@@ -16,9 +16,17 @@
 //   GET    /api/admin/hikes                   liste globale des randonnées, privées comprises (ADM-09)
 //                                            → { hikes: [{ …résumé, owner: { id, login } }], truncated }
 //   GET    /api/admin/places                  liste globale des bivouacs et POI → { places, truncated }
+//   GET    /api/admin/requests                demandes en attente sur les bivouacs et POI communautaires
+//                                            (décisions de Gregory, 18/12/2026), plus anciennes d'abord
+//                                            → { requests: [{ …demande, place: { id, kind, name, lat,
+//                                            lon }, requester: { id, login } }] }
+//   POST   /api/admin/requests/:id/accept     l'exécuter (déplacer, supprimer, retirer la photo) puis
+//                                            l'effacer → { done: kind }
+//   POST   /api/admin/requests/:id/refuse     l'effacer sans rien changer → 204
 // Ouvrir, modifier ou supprimer une randonnée, un bivouac ou un POI d'autrui passe par leurs API
 // habituelles (/api/hikes, /api/bivouacs, /api/pois), où l'administrateur a tous les droits.
-// Erreurs : 400 INVALID_LOG_FILTER, INVALID_ROUTING_SETTINGS, CANNOT_DELETE_ADMIN ; 404 USER_NOT_FOUND.
+// Erreurs : 400 INVALID_LOG_FILTER, INVALID_ROUTING_SETTINGS, CANNOT_DELETE_ADMIN ; 404 USER_NOT_FOUND,
+//           REQUEST_NOT_FOUND ; 409 PLACE_TOO_CLOSE (déplacement accepté trop près d'un autre point).
 
 import { Router } from 'express';
 import mongoose from 'mongoose';
@@ -33,6 +41,10 @@ import { Log, LOG_TYPES } from '../models/log.js';
 import { RoutingSettings, ROUTING_DEFAULTS, loadRoutingSettings } from '../models/routing-settings.js';
 import { deleteAccount, accountFootprint, AccountDeletionError } from '../services/account-deletion.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
+import { Photo } from '../models/photo.js';
+import { PlaceRequest } from '../models/place-request.js';
+import { PLACE_MODELS, proximityKind, movePlace, deletePlace, deletePhoto } from '../services/place-actions.js';
+import { assertNotTooClose } from '../services/place-proximity.js';
 
 // Logs : 100 par page par défaut, 500 au plus (choix de Claude).
 export const LOGS_PAGE = 100;
@@ -145,7 +157,8 @@ function readSettings(body, current) {
   return next;
 }
 
-export function adminRouter({ logger }) {
+// elevationOf(point, req) : altitude BRouter d'un point déplacé (services/elevation.js).
+export function adminRouter({ logger, elevationOf = async () => null }) {
   const router = Router();
 
   // ---- Utilisateurs (ADM-03, ADM-04) ----
@@ -265,6 +278,81 @@ export function adminRouter({ logger }) {
       }))
       .sort((a, b) => b.updatedAt - a.updatedAt);
     res.json({ places, truncated: bivs.length > ADMIN_LIST_LIMIT || pois.length > ADMIN_LIST_LIMIT });
+  });
+
+  // ---- Demandes sur les bivouacs et POI communautaires (décisions de Gregory, 18/12/2026) ----
+
+  const requestNotFound = () => new ApiError(404, 'REQUEST_NOT_FOUND', 'Demande introuvable');
+  const requestActivity = (req, action, request) =>
+    logger.activity(action, {
+      req,
+      details: {
+        object: 'request',
+        requestKind: request.kind,
+        placeKind: request.placeKind,
+        placeId: request.place.toString(),
+        requestId: request._id.toString(),
+        requesterId: request.requester.toString(),
+      },
+    });
+
+  router.get('/requests', async (req, res) => {
+    const requests = await PlaceRequest.find().sort({ createdAt: 1, _id: 1 }).limit(ADMIN_LIST_LIMIT);
+    const byKind = { bivouac: [], poi: [] };
+    for (const r of requests) byKind[r.placeKind].push(r.place);
+    const [bivs, pois, logins] = await Promise.all([
+      Bivouac.find({ _id: { $in: byKind.bivouac } }),
+      Poi.find({ _id: { $in: byKind.poi } }),
+      loginsOf(requests.map((r) => r.requester)),
+    ]);
+    const places = new Map([...bivs, ...pois].map((p) => [p._id.toString(), p.toSummaryJSON()]));
+    res.json({
+      requests: requests
+        .filter((r) => places.has(r.place.toString()))
+        .map((r) => ({
+          ...r.toSummaryJSON(req.user),
+          place: places.get(r.place.toString()),
+          requester: ownerOf(r.requester, logins),
+        })),
+    });
+  });
+
+  async function loadRequest(req) {
+    if (!mongoose.isValidObjectId(req.params.id)) throw requestNotFound();
+    const request = await PlaceRequest.findById(req.params.id);
+    if (!request) throw requestNotFound();
+    return request;
+  }
+
+  router.post('/requests/:id/accept', async (req, res) => {
+    const request = await loadRequest(req);
+    const place = await PLACE_MODELS[request.placeKind].findById(request.place);
+    if (!place) {
+      await request.deleteOne(); // point supprimé entre-temps : la demande n'a plus d'objet
+      throw requestNotFound();
+    }
+    if (request.kind === 'move') {
+      const target = { lat: request.lat, lon: request.lon };
+      // Un autre point a pu être créé à côté depuis la demande. Comparé du point de vue du demandeur.
+      await assertNotTooClose(proximityKind(request.placeKind, place), target, { id: request.requester.toString(), role: 'user' }, { exceptId: place._id });
+      await movePlace(request.placeKind, place, target, { elevationOf, req });
+      await request.deleteOne();
+    } else if (request.kind === 'delete') {
+      await deletePlace(request.placeKind, place); // efface aussi cette demande
+    } else {
+      const photo = await Photo.findOne({ _id: request.photo, parent: place._id }, { _id: 1 });
+      if (photo) await deletePhoto(photo); // efface aussi cette demande
+      else await request.deleteOne();
+    }
+    requestActivity(req, ACTIVITIES.REQUEST_ACCEPTED, request);
+    res.json({ done: request.kind });
+  });
+
+  router.post('/requests/:id/refuse', async (req, res) => {
+    const request = await loadRequest(req);
+    await request.deleteOne();
+    requestActivity(req, ACTIVITIES.REQUEST_REFUSED, request);
+    res.status(204).end();
   });
 
   return router;

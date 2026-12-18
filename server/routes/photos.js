@@ -7,17 +7,21 @@
 //   GET    /api/<bivouacs|pois>/:id/photos/:photoId/thumb        vignette (JPEG)
 //   DELETE /api/<bivouacs|pois>/:id/photos/:photoId              → { photos, limit }
 //
-// Mêmes droits que le contenu (auteur ou administrateur, sinon 404 du contenu). Les images exigent le
+// Bivouacs et POI communautaires (décisions de Gregory, 18/12/2026) : qui voit le contenu voit ses
+// photos et peut en AJOUTER (dans la limite partagée MAX_PHOTOS) ; une photo appartient à celui qui
+// l'envoie. La RETIRER : son auteur ou l'administrateur ; pour la photo d'un autre, c'est une demande à
+// l'administrateur (403 PHOTO_LOCKED ici, voir place-requests.js). Contenu invisible : 404. Les images exigent le
 // jeton comme toute l'API : le navigateur les télécharge par fetch (décision de Gregory, 16/12/2026).
 // Le corps n'est lu qu'après le contrôle d'accès. Les images ne sont pas mises en cache (no-store).
-// Erreurs : 400 EMPTY_PHOTO, INVALID_PHOTO ; 404 PHOTO_NOT_FOUND ; 409 PHOTO_LIMIT_REACHED ;
+// Erreurs : 400 EMPTY_PHOTO, INVALID_PHOTO ; 403 PHOTO_LOCKED ; 404 PHOTO_NOT_FOUND ; 409 PHOTO_LIMIT_REACHED ;
 //           413 PHOTO_TOO_LARGE ; 415 UNSUPPORTED_PHOTO_FORMAT.
 
 import express from 'express';
 import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
-import { Photo, photosOf } from '../models/photo.js';
+import { Photo, photosFor } from '../models/photo.js';
+import { deletePhoto } from '../services/place-actions.js';
 import { PHOTO_MAX_BYTES, processPhoto } from '../services/photos.js';
 
 // Aucun cache : rien ne reste sur l'appareil (décision de Gregory, 16/12/2026). La fiche ouverte garde
@@ -36,8 +40,8 @@ function readRaw(req, res) {
   });
 }
 
-// router : routeur du contenu ; kind : 'bivouac' | 'poi' ; load(req) : charge le contenu (droits
-// compris) ou lève son 404 ; maxPhotos : MAX_PHOTOS ; process : traitement (injectable pour les tests).
+// router : routeur du contenu ; kind : 'bivouac' | 'poi' ; load(req) : charge le contenu visible par
+// l'utilisateur ou lève son 404 ; maxPhotos : MAX_PHOTOS ; process : traitement (injectable pour les tests).
 export function mountPhotoRoutes(router, { kind, load, logger, maxPhotos, process = processPhoto }) {
   const notFound = () => new ApiError(404, 'PHOTO_NOT_FOUND', 'Photo introuvable');
   const activity = (req, action, parent, photoId) =>
@@ -52,7 +56,7 @@ export function mountPhotoRoutes(router, { kind, load, logger, maxPhotos, proces
 
   router.get('/:id/photos', async (req, res) => {
     const parent = await load(req);
-    res.json({ photos: await photosOf(parent._id), limit: maxPhotos });
+    res.json({ photos: await photosFor(parent._id, req.user), limit: maxPhotos });
   });
 
   router.post('/:id/photos', async (req, res) => {
@@ -60,9 +64,9 @@ export function mountPhotoRoutes(router, { kind, load, logger, maxPhotos, proces
     const count = await Photo.countDocuments({ parent: parent._id });
     if (count >= maxPhotos) throw new ApiError(409, 'PHOTO_LIMIT_REACHED', `${maxPhotos} photos au plus`);
     const processed = await process(await readRaw(req, res));
-    const photo = await Photo.create({ owner: parent.owner, parentKind: kind, parent: parent._id, ...processed });
+    const photo = await Photo.create({ owner: req.user.id, parentKind: kind, parent: parent._id, ...processed });
     activity(req, ACTIVITIES.CREATE, parent, photo._id.toString());
-    res.status(201).json({ photo: photo.toSummaryJSON(), photos: await photosOf(parent._id), limit: maxPhotos });
+    res.status(201).json({ photo: photo.toSummaryJSON(), photos: await photosFor(parent._id, req.user), limit: maxPhotos });
   });
 
   for (const size of ['full', 'thumb']) {
@@ -76,9 +80,12 @@ export function mountPhotoRoutes(router, { kind, load, logger, maxPhotos, proces
 
   router.delete('/:id/photos/:photoId', async (req, res) => {
     const parent = await load(req);
-    const photo = await loadPhoto(req, parent, { _id: 1 });
-    await photo.deleteOne();
+    const photo = await loadPhoto(req, parent, { _id: 1, owner: 1 });
+    if (photo.owner.toString() !== req.user.id && req.user.role !== 'admin') {
+      throw new ApiError(403, 'PHOTO_LOCKED', 'Retrait à demander à l\'administrateur');
+    }
+    await deletePhoto(photo);
     activity(req, ACTIVITIES.DELETE, parent, photo._id.toString());
-    res.json({ photos: await photosOf(parent._id), limit: maxPhotos });
+    res.json({ photos: await photosFor(parent._id, req.user), limit: maxPhotos });
   });
 }

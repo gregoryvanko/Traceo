@@ -1,8 +1,9 @@
-// Bivouac (A-50 à A-53) : collection séparée des randonnées (décision de Gregory, 14/12/2026),
-// pour pouvoir, en phase B, publier un bivouac seul (B-04) et l'ajouter à une autre randonnée (B-23).
-// En phase A, un bivouac est privé. Une randonnée le désigne (champ bivouacs de la randonnée) ;
+// Bivouac (A-50 à A-53) : collection séparée des randonnées (décision de Gregory, 14/12/2026).
+// Bivouacs COMMUNAUTAIRES (décisions de Gregory, 18/12/2026, voir place-rights.js) : sans nom, il est
+// privé (son créateur seul) ; nommé, il appartient à la communauté, définitivement, et toute
+// randonnée peut l'utiliser (B-23). Une randonnée le désigne (champ bivouacs de la randonnée) ;
 // dupliquer une randonnée PARTAGE ses bivouacs entre l'original et la copie (décision de Gregory,
-// 14/12/2026) : un même bivouac peut donc servir à plusieurs randonnées de son auteur.
+// 14/12/2026) : un même bivouac peut donc servir à plusieurs randonnées.
 // Le lot 4 pose le modèle. Lot 7 : un point de passage converti en bivouac crée le bivouac (à
 // l'enregistrement de la trace), le déplacer déplace le bivouac, et un bivouac retiré qui ne sert plus
 // à aucune randonnée est supprimé (décision de Gregory, 15/12/2026). Photos (lot 9) :
@@ -11,23 +12,25 @@
 // bivouac isolé créé depuis « Mes bivouacs » (A-57), écran « Mes bivouacs » (A-55).
 
 import mongoose from 'mongoose';
-import { VISIBILITIES } from './hike.js';
+import { placeRights } from './place-rights.js';
 
 // Eau, abri, terrain plat : oui / non / inconnu (A-51).
 export const TRISTATE = Object.freeze(['yes', 'no', 'unknown']);
 export const BIVOUAC_NAME_MAX_LENGTH = 120;
 export const BIVOUAC_TEXT_MAX_LENGTH = 5000;
 export const TENT_CAPACITY_MAX = 999;
-// Origine (lot 8) : 'track' = créé en convertissant un point de la trace (lot 7) ; 'list' = bivouac
-// isolé créé depuis « Mes bivouacs » (A-57). Seul un bivouac 'track' est supprimé automatiquement
-// quand plus aucune randonnée ne l'utilise : un bivouac isolé reste dans la liste (choix de Claude,
-// à valider par Gregory).
+// Origine (lot 8) : 'track' = créé en convertissant un point de la trace (lot 7) ou à l'import GPX ;
+// 'list' = bivouac isolé, créé par le menu (A-57). Seul un bivouac 'track' PRIVÉ (sans nom) est
+// supprimé automatiquement quand plus aucune randonnée ne l'utilise ; un bivouac communautaire ne
+// l'est jamais (sa suppression passe par l'administrateur).
 export const BIVOUAC_ORIGINS = Object.freeze(['track', 'list']);
 
 const bivouacSchema = new mongoose.Schema(
   {
+    // Créateur (le bivouac n'appartient à personne, décision de Gregory, 18/12/2026).
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    visibility: { type: String, enum: VISIBILITIES, default: 'private' },
+    // Passage en communautaire (premier enregistrement avec un nom) ; null = privé.
+    communityAt: { type: Date, default: null },
 
     lat: { type: Number, required: true, min: -90, max: 90 },
     lon: { type: Number, required: true, min: -180, max: 180 },
@@ -49,14 +52,10 @@ const bivouacSchema = new mongoose.Schema(
   { collection: 'bivouacs', timestamps: true },
 );
 
-// Couche « mes bivouacs » de la zone visible (lot 7).
-bivouacSchema.index({ owner: 1, lat: 1, lon: 1 });
+// Couche de la zone visible, et recherche des voisins (règle des 50 m).
+bivouacSchema.index({ lat: 1, lon: 1 });
 
-// Seul le propriétaire déplace ou modifie un bivouac ; l'administrateur a tous les droits (décisions
-// de Gregory, 15/12/2026).
-bivouacSchema.methods.canEdit = function canEdit(user) {
-  return user?.role === 'admin' || this.owner.toString() === user?.id;
-};
+placeRights(bivouacSchema);
 
 bivouacSchema.methods.toSummaryJSON = function toSummaryJSON() {
   return {
@@ -67,10 +66,11 @@ bivouacSchema.methods.toSummaryJSON = function toSummaryJSON() {
     lon: this.lon,
     elevation: this.elevation ?? null,
     owner: this.owner.toString(),
+    private: !this.communityAt,
   };
 };
 
-// Forme complète (fiche de « Mes bivouacs »).
+// Forme complète (fiche), sans ce qui dépend de l'utilisateur (droits, créateur : routes/bivouacs.js).
 bivouacSchema.methods.toFullJSON = function toFullJSON() {
   const a = this.attributes ?? {};
   return {
@@ -83,6 +83,7 @@ bivouacSchema.methods.toFullJSON = function toFullJSON() {
       tentCapacity: a.tentCapacity ?? null,
     },
     remarks: this.remarks,
+    communityAt: this.communityAt ?? null,
     updatedAt: this.updatedAt,
   };
 };

@@ -5,13 +5,14 @@
 // Règles (docs/administration.md, ADM-04) :
 //   - ses connexions et ses liens envoyés par e-mail sont révoqués EN PREMIER, pour qu'aucune nouvelle
 //     requête ne crée de contenu pendant la suppression ;
-//   - ses randonnées, bivouacs et POI PRIVÉS sont supprimés, avec leurs photos (les photos suivent leur
-//     contenu, lot 9). En phase A tout est privé : tout est donc supprimé (choix de Claude, à valider) ;
-//   - ses contenus PUBLIÉS (phase B) sont conservés tels quels : leur auteur n'existant plus, ils
-//     s'afficheront « Utilisateur supprimé » ;
-//   - un de ses bivouacs utilisé par la randonnée d'un AUTRE (en phase A : une copie faite par
-//     l'administrateur) suit la règle de « Mes bivouacs » : dans cette randonnée, son point devient une
-//     fin d'étape sans bivouac (choix de Claude, à valider) ;
+//   - ses randonnées PRIVÉES sont supprimées ; ses randonnées PUBLIÉES (phase B) sont conservées ;
+//   - ses bivouacs PRIVÉS (sans nom) sont supprimés avec leurs photos ; un de ces bivouacs utilisé par
+//     la randonnée d'un AUTRE (copie faite par l'administrateur) : dans cette randonnée, son point
+//     devient une fin d'étape sans bivouac (décision de Gregory, 16/12/2026) ;
+//   - bivouacs et POI COMMUNAUTAIRES qu'il a créés, et toutes les photos qu'il a envoyées sur des
+//     points communautaires, sont CONSERVÉS : ils appartiennent à la communauté et s'affichent
+//     « Utilisateur supprimé » (décision de Gregory, 18/12/2026) ;
+//   - ses demandes en attente auprès de l'administrateur sont effacées (choix de Claude, à valider) ;
 //   - ses logs sont supprimés ; la suppression elle-même est journalisée sans pseudo ni e-mail, mais
 //     avec l'identifiant interne du compte (deletedUserId), pour la relier plus tard à ses contenus
 //     publiés conservés (décision de Gregory, 16/12/2026).
@@ -23,12 +24,16 @@ import { Hike } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { deletePhotosOf } from '../models/photo.js';
+import { PlaceRequest, deleteRequestsOf } from '../models/place-request.js';
 import { deleteLogsOfUser } from '../models/log.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { detachFromHikes } from './bivouac-hikes.js';
 
-// Contenu conservé à la suppression du compte : ce qui est publié (phase B).
-const PRIVATE = { visibility: { $ne: 'public' } };
+// Contenu conservé à la suppression du compte : randonnées publiées (phase B), bivouacs et POI
+// communautaires.
+const PRIVATE_HIKE = { visibility: { $ne: 'public' } };
+const PRIVATE_PLACE = { communityAt: null };
+const COMMUNITY = { communityAt: { $ne: null } };
 
 export class AccountDeletionError extends Error {
   constructor(code) {
@@ -38,18 +43,20 @@ export class AccountDeletionError extends Error {
   }
 }
 
-// Ce que la suppression effacerait : nombre de randonnées, bivouacs, POI et photos privés, et
-// randonnées d'autres utilisateurs qui perdraient un bivouac. Sert au dialogue de confirmation.
+// Ce que la suppression effacerait : nombre de randonnées et de bivouacs privés, randonnées d'autres
+// utilisateurs qui perdraient un bivouac, et ce qui reste : bivouacs et POI communautaires créés
+// (kept). pois : POI supprimés, toujours 0 (un POI est communautaire). Sert au dialogue de confirmation.
 export async function accountFootprint(userId) {
-  const [hikes, bivouacIds, pois] = await Promise.all([
-    Hike.countDocuments({ owner: userId, ...PRIVATE }),
-    Bivouac.distinct('_id', { owner: userId, ...PRIVATE }),
-    Poi.countDocuments({ owner: userId, ...PRIVATE }),
+  const [hikes, bivouacIds, keptBivouacs, keptPois] = await Promise.all([
+    Hike.countDocuments({ owner: userId, ...PRIVATE_HIKE }),
+    Bivouac.distinct('_id', { owner: userId, ...PRIVATE_PLACE }),
+    Bivouac.countDocuments({ owner: userId, ...COMMUNITY }),
+    Poi.countDocuments({ owner: userId }),
   ]);
   const otherHikes = bivouacIds.length
     ? await Hike.countDocuments({ owner: { $ne: userId }, bivouacs: { $in: bivouacIds } })
     : 0;
-  return { hikes, bivouacs: bivouacIds.length, pois, otherHikes };
+  return { hikes, bivouacs: bivouacIds.length, pois: 0, otherHikes, kept: keptBivouacs + keptPois };
 }
 
 // by : 'admin' (lot 11) ou 'self' (lot 12). req : requête en cours, pour journaliser la suppression
@@ -65,10 +72,10 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   await Promise.all([AuthToken.deleteMany({ userId: id }), EmailToken.deleteMany({ userId: id })]);
 
   // 2. Randonnées privées. Ses bivouacs ne sont pas encore touchés.
-  const hikes = await Hike.deleteMany({ owner: id, ...PRIVATE });
+  const hikes = await Hike.deleteMany({ owner: id, ...PRIVATE_HIKE });
 
   // 3. Bivouacs privés : retirés des randonnées d'autres utilisateurs qui les utilisent encore.
-  const bivouacs = await Bivouac.find({ owner: id, ...PRIVATE }).select('_id');
+  const bivouacs = await Bivouac.find({ owner: id, ...PRIVATE_PLACE }).select('_id');
   const bivouacIds = bivouacs.map((b) => b._id);
   const detached = new Set();
   for (const bivouacId of bivouacIds) {
@@ -76,12 +83,13 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   }
   await Bivouac.deleteMany({ _id: { $in: bivouacIds } });
 
-  // 4. POI privés.
-  const poiIds = await Poi.distinct('_id', { owner: id, ...PRIVATE });
-  await Poi.deleteMany({ _id: { $in: poiIds } });
+  // 4. POI : tous communautaires, conservés.
+  const poiIds = [];
 
-  // 5. Photos des contenus supprimés.
-  const photos = await deletePhotosOf([...bivouacIds, ...poiIds]);
+  // 5. Photos des bivouacs supprimés, et demandes : sur ces bivouacs, et celles qu'il a faites.
+  const photos = await deletePhotosOf(bivouacIds);
+  await deleteRequestsOf({ places: bivouacIds });
+  await PlaceRequest.deleteMany({ requester: id });
 
   // 6. Le compte, puis ses logs (ADM-11).
   await User.deleteOne({ _id: id });

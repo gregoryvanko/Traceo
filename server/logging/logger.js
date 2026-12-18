@@ -30,6 +30,11 @@ export const ACTIVITIES = Object.freeze({
   PUBLISH: 'publish',
   IMPORT: 'import',
   EXPORT: 'export',
+  // Demandes à l'administrateur sur un bivouac ou un POI communautaire (18/12/2026).
+  REQUEST: 'request.create',
+  REQUEST_CANCELLED: 'request.cancel',
+  REQUEST_ACCEPTED: 'request.accept',
+  REQUEST_REFUSED: 'request.refuse',
 });
 
 function truncate(text, max) {

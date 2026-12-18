@@ -23,9 +23,11 @@
 //                                     recalcule les statistiques. Corps limité à TRACK_BODY_LIMIT (5 Mo).
 //                                     Lot 7 : un point { stop: 'bivouac', bivouac: <clé> } désigne un
 //                                     bivouac existant (son id) ou à créer (clé temporaire) ; la
-//                                     réponse donne created { clé: id }. La position d'un bivouac suit
-//                                     son point, pour toutes ses randonnées (propriétaire ou admin) ;
-//                                     un bivouac retiré et inutilisé ailleurs est supprimé.
+//                                     réponse donne created { clé ou id envoyé: id retenu }. La position
+//                                     d'un bivouac suit son point, pour toutes ses randonnées (si on peut
+//                                     le déplacer directement) ; un bivouac créé ou déplacé à moins de
+//                                     50 m d'un autre est remplacé par l'existant ; un bivouac PRIVÉ
+//                                     retiré et inutilisé ailleurs est supprimé.
 //   GET    /api/hikes/:id/gpx?format=&stage=&lang=  export GPX (lot 10, A-64) : format tracks (une
 //                                     trk par jour, défaut), segments (une trk, un trkseg par jour) ou
 //                                     files (un fichier par jour, en ZIP) ; stage=<n> (à partir de 0) :
@@ -37,7 +39,7 @@
 //                                     distance }] ; tracks=all (fusion, une trace = une étape) ou
 //                                     tracks=<index> (une seule). → 201 { hike }.
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
-//                                     Gregory, 14/12/2026), gérés dans « Mes bivouacs »
+//                                     Gregory, 14/12/2026)
 //
 // Droits : l'auteur et l'administrateur font tout, sur toutes les randonnées (ADM-09 ; décision de
 // Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
@@ -46,7 +48,7 @@
 // Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK, INVALID_BBOX ; 404 HIKE_NOT_FOUND.
-// Forme complète : bivouacs = [{ id, name, lat, lon, owner, canMove, otherHikes }] (lot 7).
+// Forme complète : bivouacs = [{ id, name, lat, lon, owner, private, canMove, otherHikes }] (lot 7).
 
 import express, { Router } from 'express';
 import mongoose from 'mongoose';
@@ -59,16 +61,17 @@ import { stageCount } from '../../public/js/stages.js';
 import { moveInHikes } from '../services/bivouac-hikes.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
-import { deletePhotosOf } from '../models/photo.js';
-import { haversine } from '../../public/js/track-stats.js';
+import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity.js';
+import { deletePlace } from '../services/place-actions.js';
 import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
 import { createZip } from '../services/zip.js';
 
 // Lot 10 : taille maximale d'un fichier GPX importé (choix de Claude, à valider) : une trace de montre
 // de plusieurs jours, un point par seconde, pèse 10 à 15 Mo.
 export const GPX_BODY_LIMIT = '25mb';
-// Un bivouac importé réutilise un de MES bivouacs à moins de 20 m (décision de Gregory, 16/12/2026).
-export const BIVOUAC_REUSE_M = 20;
+// Un bivouac importé réutilise un bivouac existant (communautaire ou un des miens) à moins de 50 m
+// (décisions de Gregory, 16/12/2026 pour la réutilisation, 18/12/2026 pour 50 m et la communauté).
+export const BIVOUAC_REUSE_M = PLACE_MIN_DISTANCE_M;
 const IMPORTED_TITLE = { fr: 'Randonnée importée', en: 'Imported hike' };
 const readLang = (value) => (value === 'en' ? 'en' : 'fr');
 
@@ -116,9 +119,10 @@ async function loadHike(req) {
   throw notFound();
 }
 
-// Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, droit de les déplacer (canMove :
-// propriétaire ou admin, qui le déplace alors pour toutes ses randonnées, sans question, décision de
-// Gregory, 15/12/2026) et nombre d'AUTRES randonnées qui les utilisent (otherHikes).
+// Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, privé ou communautaire, droit de
+// les déplacer (canMove : bivouac privé de son créateur, créateur pendant 24 h, admin ; sinon le
+// déplacement se demande à l'administrateur, décisions de Gregory, 18/12/2026) et nombre d'AUTRES
+// randonnées qui les utilisent (otherHikes).
 async function bivouacDetails(hike, user) {
   const ids = hike.bivouacs ?? [];
   if (!ids.length) return [];
@@ -132,7 +136,7 @@ async function bivouacDetails(hike, user) {
     ]),
   ]);
   const counts = new Map(usage.map((u) => [u._id.toString(), u.count]));
-  return docs.map((b) => ({ ...b.toSummaryJSON(), canMove: b.canEdit(user), otherHikes: counts.get(b._id.toString()) ?? 0 }));
+  return docs.map((b) => ({ ...b.toSummaryJSON(), canMove: b.canActDirectly(user), otherHikes: counts.get(b._id.toString()) ?? 0 }));
 }
 
 async function fullJSON(hike, user) {
@@ -141,18 +145,31 @@ async function fullJSON(hike, user) {
 
 const invalidTrack = (message) => new ApiError(400, 'INVALID_TRACK', message);
 
-// Rattache les points bivouac de la trace à leurs bivouacs (lot 7). Renvoie { created, removed, moved }
-// (moved : bivouacs créés ou déplacés, dont l'altitude est à demander à BRouter, lot 8).
+// Le propriétaire de la randonnée, pour la règle des 50 m : ses bivouacs privés et les communautaires
+// (même quand l'administrateur modifie la randonnée d'un autre).
+const hikeOwnerUser = (hike) => ({ id: hike.owner.toString(), role: 'user' });
+
+// Rattache les points bivouac de la trace à leurs bivouacs (lot 7). Renvoie { created, moved }
+// (created : clé ou id envoyé → id du bivouac retenu ; moved : bivouacs créés ou déplacés, dont
+// l'altitude est à demander à BRouter, lot 8) et removed (bivouacs que la randonnée n'utilise plus).
+// Règle des 50 m (décision de Gregory, 18/12/2026) : un bivouac créé, ou déplacé, à moins de 50 m d'un
+// bivouac existant est remplacé d'office par l'existant (le point de la trace le rejoint).
 async function linkBivouacs(hike, waypoints, user) {
   const keys = [...new Set(waypoints.filter((w) => w.bivouacKey).map((w) => w.bivouacKey))];
   const lookup = keys.filter((k) => mongoose.isValidObjectId(k));
   const docs = new Map((await Bivouac.find({ _id: { $in: lookup } })).map((b) => [b._id.toString(), b]));
   const known = new Set((hike.bivouacs ?? []).map((id) => id.toString()));
-  const allowed = (b) => b.canEdit(user) || known.has(b._id.toString()) || b.owner.toString() === hike.owner.toString();
+  // Un bivouac communautaire (B-23), ou un bivouac privé du propriétaire de la randonnée.
+  const allowed = (b) => b.isCommunity || known.has(b._id.toString()) || b.owner.toString() === hike.owner.toString();
+  const ownerUser = hikeOwnerUser(hike);
 
   const created = {};
   const idByKey = new Map();
   const moved = new Set();
+  const snap = (w, doc) => {
+    w.lat = doc.lat;
+    w.lon = doc.lon;
+  };
   for (const w of waypoints) {
     if (!w.bivouacKey) continue;
     const key = w.bivouacKey;
@@ -163,19 +180,31 @@ async function linkBivouacs(hike, waypoints, user) {
         if (!allowed(doc)) throw invalidTrack('bivouac inaccessible');
         id = key;
       } else {
-        // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : nouveau bivouac,
-        // au propriétaire de la randonnée.
-        const doc2 = await Bivouac.create({ owner: hike.owner, origin: 'track', lat: w.lat, lon: w.lon });
+        // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : le bivouac existant à
+        // moins de 50 m, sinon un nouveau bivouac privé (sans nom), créé par le propriétaire.
+        const near = await findNearPlace('bivouac', w, ownerUser);
+        const doc2 = near ?? await Bivouac.create({ owner: hike.owner, origin: 'track', lat: w.lat, lon: w.lon });
         id = doc2._id.toString();
         docs.set(id, doc2);
-        moved.add(id);
+        if (!near) moved.add(id);
         created[key] = id;
       }
       idByKey.set(key, id);
     }
-    // La position du bivouac suit son point, si l'utilisateur a le droit de le déplacer.
     const doc = docs.get(id);
-    if (!moved.has(id) && doc.canEdit(user) && (doc.lat !== w.lat || doc.lon !== w.lon)) {
+    if (created[key] === id && !moved.has(id)) snap(w, doc); // bivouac existant repris
+    // La position du bivouac suit son point, si l'utilisateur a le droit de le déplacer directement.
+    if (!moved.has(id) && doc.canActDirectly(user) && (doc.lat !== w.lat || doc.lon !== w.lon)) {
+      const near = await findNearPlace('bivouac', w, ownerUser, { exceptId: doc._id });
+      if (near) {
+        // Déplacé près d'un autre : ce point rejoint l'existant.
+        docs.set(near._id.toString(), near);
+        created[id] = near._id.toString();
+        snap(w, near);
+        w.bivouac = near._id.toString();
+        delete w.bivouacKey;
+        continue;
+      }
       doc.lat = w.lat;
       doc.lon = w.lon;
       await doc.save();
@@ -184,7 +213,7 @@ async function linkBivouacs(hike, waypoints, user) {
     w.bivouac = id;
     delete w.bivouacKey;
   }
-  const refs = [...new Set(idByKey.values())];
+  const refs = [...new Set(waypoints.filter((w) => w.stop === 'bivouac' && w.bivouac).map((w) => w.bivouac.toString()))];
   const removed = [...known].filter((id) => !refs.includes(id));
   hike.bivouacs = refs;
   return { created, removed, moved: [...moved].map((id) => docs.get(id)) };
@@ -201,17 +230,16 @@ async function afterMove(hike, docs, elevationOf, req) {
 }
 
 // Supprime les bivouacs retirés de la randonnée (point redevenu simple ou supprimé) qui ne servent à
-// aucune autre randonnée, MÊME s'ils contiennent des informations (décision de Gregory, 15/12/2026,
-// qui remplace « seulement s'ils sont vides »). Jamais le bivouac d'un autre (sauf pour l'admin).
-// Lot 8 : jamais un bivouac isolé, créé depuis « Mes bivouacs » (origin 'list', choix de Claude à
-// valider) : il reste dans la liste, comme quand on supprime une randonnée.
+// aucune autre randonnée (décision de Gregory, 15/12/2026). Seulement un bivouac PRIVÉ (sans nom) que
+// l'utilisateur peut supprimer directement : un bivouac communautaire n'est jamais supprimé
+// automatiquement (décisions de Gregory, 18/12/2026). Jamais un bivouac isolé, créé par le menu
+// (origin 'list') : il reste, comme quand on supprime une randonnée.
 async function cleanBivouacs(ids, user) {
   for (const id of ids) {
     const doc = await Bivouac.findById(id);
-    if (!doc || !doc.canEdit(user) || doc.origin === 'list') continue;
+    if (!doc || doc.isCommunity || doc.origin === 'list' || !doc.canActDirectly(user)) continue;
     if (await Hike.exists({ bivouacs: doc._id })) continue;
-    await deletePhotosOf(doc._id); // les photos suivent leur contenu (lot 9)
-    await doc.deleteOne();
+    await deletePlace('bivouac', doc); // avec ses photos (lot 9) et ses demandes
   }
 }
 
@@ -406,26 +434,13 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
       throw err;
     }
 
-    // Bivouacs : un de MES bivouacs à moins de BIVOUAC_REUSE_M du wpt, sinon un nouveau, posé sur
-    // le point de la trace.
+    // Bivouacs : un bivouac existant à moins de BIVOUAC_REUSE_M du wpt (communautaire ou un des miens),
+    // sinon un nouveau, posé sur le point de la trace. Un wpt nommé donne un bivouac communautaire.
     const created = [];
     for (const w of plan.waypoints) {
       if (w.bivouacWpt === undefined) continue;
       const source = plan.bivouacs[w.bivouacWpt];
-      const near = await Bivouac.find({
-        owner: req.user.id,
-        lat: { $gte: source.lat - 0.001, $lte: source.lat + 0.001 },
-        lon: { $gte: source.lon - 0.002, $lte: source.lon + 0.002 },
-      });
-      let best = null;
-      let bestDist = BIVOUAC_REUSE_M;
-      for (const b of near) {
-        const d = haversine([b.lon, b.lat], [source.lon, source.lat]);
-        if (d <= bestDist) {
-          best = b;
-          bestDist = d;
-        }
-      }
+      let best = await findNearPlace('bivouac', source, req.user, { meters: BIVOUAC_REUSE_M });
       if (!best) {
         best = await Bivouac.create({
           owner: req.user.id,
@@ -463,8 +478,8 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
 
   router.delete('/:id', async (req, res) => {
     const hike = await loadHike(req);
-    // Les bivouacs sont gardés, même s'ils ne servent plus à aucune randonnée : l'utilisateur les
-    // gère dans « Mes bivouacs » (décision de Gregory, 14/12/2026).
+    // Les bivouacs sont gardés, même s'ils ne servent plus à aucune randonnée (décision de Gregory,
+    // 14/12/2026).
     await hike.deleteOne();
     activity(req, ACTIVITIES.DELETE, hike);
     res.status(204).end();
