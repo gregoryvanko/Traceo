@@ -95,3 +95,16 @@ test('trop de paires : pas de routage', async () => {
   assert.equal(await routeLines(lines, async () => { calls += 1; return []; }), null);
   assert.equal(calls, 0);
 });
+
+test('plus de 500 points de passage : poignées espacées, routage gardé', async () => {
+  // 600 paires d'environ 70 m, routées une sur deux : 600 passages routé / ligne droite → trop ;
+  // puis toutes routées sur 42 km → poignées espacées.
+  const parsed = parseGpx(gpx(zigzag(601)));
+  const lines = importTrackLines(parsed, { tolerance: 1 });
+  const alternate = [lines[0].slice(1).map((p, i) => (i % 2 ? null : [lines[0][i], p]))];
+  assert.ok(planImport(parsed, { legs: alternate, lines }).segments.every((s) => s.mode === 'free'));
+  const all = [lines[0].slice(1).map((p, i) => [lines[0][i], p])];
+  const plan = planImport(parsed, { legs: all, lines });
+  assert.ok(plan.segments.every((s) => s.mode === 'routed'));
+  assert.ok(plan.waypoints.length <= 500);
+});

@@ -366,11 +366,18 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '', legs = 
     const total = simplified.reduce((n, pts) => n + lineLength(pts), 0);
     const budget = MAX_WAYPOINTS - lines.length * 2 - 1;
     const spacing = Math.max(IMPORT_WAYPOINT_SPACING_M, total / Math.max(1, budget) * 1.2);
-    // Avec le routage, un point de passage s'ajoute à chaque passage routé / ligne droite : si la
-    // limite de 500 est dépassée, la trace reste en lignes droites.
-    let pieces = simplified.map((pts, li) => (legs ? routedPieces(pts, legs[li], spacing) : null));
-    const count = pieces.reduce((n, p) => n + (p ? p.length : 0), 0);
-    if (legs && count + lines.length * 2 + 1 > MAX_WAYPOINTS) pieces = simplified.map(() => null);
+    // Avec le routage, un point de passage s'ajoute à chaque passage routé / ligne droite : au-delà
+    // de la limite de 500, les poignées sont espacées davantage ; si les seuls passages la dépassent
+    // encore, la trace reste en lignes droites.
+    const piecesFor = (gap) => simplified.map((pts, li) => (legs ? routedPieces(pts, legs[li], gap) : null));
+    const tooMany = (list) => list.reduce((n, p) => n + (p ? p.length : 0), 0) + lines.length * 2 + 1 > MAX_WAYPOINTS;
+    let routedSpacing = spacing;
+    let pieces = piecesFor(routedSpacing);
+    while (legs && tooMany(pieces) && routedSpacing < total) {
+      routedSpacing *= 1.5;
+      pieces = piecesFor(routedSpacing);
+    }
+    if (legs && tooMany(pieces)) pieces = simplified.map(() => null);
     simplified.forEach((pts, li) => {
       const start = pts[0];
       if (!waypoints.length) push(start);
