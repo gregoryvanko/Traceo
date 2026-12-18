@@ -300,7 +300,9 @@ const toLatLon = (p) => ({ lat: p[1], lon: p[0] });
 // Plan de la randonnée à créer : { title, description, waypoints, segments, finalStage, bivouacs }.
 // choice : 'all' (fusion, une ligne = une étape) ou l'index de la ligne à garder (A-62).
 // waypoints[i].bivouacWpt : index dans bivouacs (wpt à rattacher), résolu par la route.
-export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) {
+// waypointBudget / pointBudget : place laissée par la trace existante quand le GPX est ajouté en
+// étape supplémentaire (appendPlan) ; par défaut, les limites d'une randonnée entière.
+export function planImport(parsed, { choice = 'all', fallbackTitle = '', waypointBudget = MAX_WAYPOINTS, pointBudget = MAX_TRACK_POINTS } = {}) {
   const { kind, lines: all } = importableLines(parsed);
   if (!kind) throw new GpxError('GPX_EMPTY', 'Le fichier ne contient ni trace ni route');
   const lines = choice === 'all' ? all : [all[choice]].filter(Boolean);
@@ -315,13 +317,13 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) 
     // Simplification (~5 m), relâchée si la trace reste au-delà de la limite de points.
     let tolerance = IMPORT_SIMPLIFY_M;
     let simplified = lines.map((l) => simplifyLine(l.points, tolerance));
-    while (simplified.reduce((n, pts) => n + pts.length, 0) > MAX_TRACK_POINTS - lines.length * 2) {
+    while (simplified.reduce((n, pts) => n + pts.length, 0) > pointBudget - lines.length * 2) {
       tolerance *= 2;
       simplified = lines.map((l) => simplifyLine(l.points, tolerance));
     }
     // Espacement des points de passage : ~1 km, élargi pour rester sous la limite de 500.
     const total = simplified.reduce((n, pts) => n + lineLength(pts), 0);
-    const budget = MAX_WAYPOINTS - lines.length * 2 - 1;
+    const budget = waypointBudget - lines.length * 2 - 1;
     const spacing = Math.max(IMPORT_WAYPOINT_SPACING_M, total / Math.max(1, budget) * 1.2);
     simplified.forEach((pts, li) => {
       const start = pts[0];
@@ -343,7 +345,7 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) 
   } else {
     // Route : points de passage reliés par des segments routés, à calculer par BRouter (Q7).
     // Le segment porte une ligne droite provisoire (état « à calculer »).
-    const budget = MAX_WAYPOINTS;
+    const budget = waypointBudget;
     lines.forEach((l) => {
       for (const p of l.points) {
         const prev = waypoints[waypoints.length - 1];
@@ -419,4 +421,78 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '' } = {}) 
     finalStage,
     bivouacs,
   };
+}
+
+// ---- Étape supplémentaire (demande de Gregory, 18/12/2026) --------------------------------------
+
+// Distance sous laquelle le départ du GPX est confondu avec la fin de la trace existante : pas de
+// ligne droite de raccord, et un wpt « bivouac » du départ devient le bivouac de la coupure.
+export const APPEND_JOIN_M = BIVOUAC_MATCH_M;
+
+// Place laissée par une trace existante pour le GPX ajouté (points de passage, points de trace) ;
+// un point de passage de plus pour l'éventuel raccord.
+export function appendBudget(existing) {
+  const points = (existing.segments ?? []).reduce((n, s) => n + s.coordinates.length, 0);
+  return {
+    waypointBudget: MAX_WAYPOINTS - (existing.waypoints ?? []).length - 1,
+    pointBudget: MAX_TRACK_POINTS - points - 2,
+  };
+}
+
+// Ajoute le plan d'un GPX (planImport) à la fin d'une trace existante { waypoints, segments,
+// finalStage } : la fin de la trace devient une fin d'étape (sauf si c'est déjà un arrêt), le GPX
+// forme une ou plusieurs étapes de plus. Départ du GPX à plus de APPEND_JOIN_M : raccord en ligne
+// droite (segment libre, comme le trou entre deux traces d'un même fichier). Renvoie
+// { waypoints, segments, finalStage, bivouacs } ; les bivouacs du GPX restent à résoudre
+// (bivouacWpt), comme pour un import. Trace existante vide : le plan tel quel.
+export function appendPlan(existing, plan, { stageName = '' } = {}) {
+  const old = existing.waypoints ?? [];
+  // Une seule étape ajoutée : elle prend le nom de la trace du GPX (sinon « Étape N »).
+  // Nom de l'étape : sur le dernier point s'il est un arrêt, sinon dans finalStage (comme partout).
+  const added = plan.waypoints.map((w) => ({ ...w }));
+  const end = added[added.length - 1];
+  let planFinal = plan.finalStage;
+  const single = !added.some((w, i) => w.stop && i > 0 && i < added.length - 1);
+  if (single && stageName) {
+    if (end.stop && !end.stageName) end.stageName = stageName.slice(0, 120);
+    else if (!end.stop && !planFinal.name) planFinal = { ...planFinal, name: stageName.slice(0, 120) };
+  }
+  if (!old.length) return { waypoints: added, segments: plan.segments, finalStage: planFinal, bivouacs: plan.bivouacs };
+
+  const waypoints = old.map((w) => ({ ...w }));
+  const segments = [...(existing.segments ?? [])];
+  const last = waypoints[waypoints.length - 1];
+  const finalStage = existing.finalStage ?? { name: '', note: '' };
+  const start = added[0];
+  const joined = haversine([last.lon, last.lat], [start.lon, start.lat]) <= APPEND_JOIN_M;
+
+  // Fin de la trace existante = fin d'étape ; elle garde le nom et la note de la dernière étape.
+  if (!last.stop) {
+    last.stop = 'end';
+    last.stageName = finalStage.name ?? '';
+    last.stageNote = finalStage.note ?? '';
+  }
+  // Bivouac du GPX posé au départ : il devient celui de la coupure si les deux points se touchent
+  // et que la fin existante n'a pas déjà son bivouac.
+  if (start.bivouacWpt !== undefined && joined && last.stop !== 'bivouac') {
+    last.stop = 'bivouac';
+    last.bivouacWpt = start.bivouacWpt;
+  }
+
+  if (joined) {
+    // Départ du GPX confondu avec la fin : son premier segment part de la fin existante.
+    added.shift();
+    const [first, ...rest] = plan.segments;
+    const joint = segments.at(-1)?.coordinates.at(-1) ?? [last.lon, last.lat]; // avec son altitude
+    if (first) segments.push({ ...first, coordinates: [[...joint], ...first.coordinates.slice(1)] });
+    segments.push(...rest);
+  } else {
+    segments.push({ mode: 'free', status: 'computed', coordinates: [[last.lon, last.lat], [start.lon, start.lat]] });
+    // Le départ du GPX n'est pas un arrêt : son bivouac éventuel est ignoré.
+    delete start.bivouacWpt;
+    start.stop = null;
+    segments.push(...plan.segments);
+  }
+  waypoints.push(...added);
+  return { waypoints, segments, finalStage: planFinal, bivouacs: plan.bivouacs };
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
 import { parseXml, XmlError } from '../server/services/xml.js';
-import { buildGpxFiles, parseGpx, planImport, importableLines, linesSummary, GpxError, OSM_NOTICE, fileSlug } from '../server/services/gpx.js';
+import { buildGpxFiles, parseGpx, planImport, appendPlan, appendBudget, importableLines, linesSummary, GpxError, OSM_NOTICE, fileSlug } from '../server/services/gpx.js';
 import { createZip, crc32 } from '../server/services/zip.js';
 import { haversine } from '../public/js/track-stats.js';
 import { listStages } from '../public/js/stages.js';
@@ -221,4 +221,41 @@ test('ZIP : archive lisible (en-têtes, CRC, contenu décompressé)', () => {
   assert.equal(data.toString(), 'bonjour');
   assert.equal(zip.readUInt32LE(14), crc32(Buffer.from('bonjour')));
   assert.equal(crc32(Buffer.from('123456789')), 0xcbf43926);
+});
+
+// Étape supplémentaire (demande de Gregory, 18/12/2026).
+test('appendPlan : fin existante → fin d\'étape, raccord, nom de l\'étape, bivouac du départ', () => {
+  const existing = {
+    waypoints: [{ lat: 45, lon: 6, stop: null, stageName: '', stageNote: '' }, { lat: 45, lon: 6.01, stop: null, stageName: '', stageNote: '' }],
+    segments: [{ mode: 'free', status: 'computed', coordinates: [[6, 45, 400], [6.005, 45, 450], [6.01, 45, 500]] }],
+    finalStage: { name: 'Montée', note: 'Belle vue' },
+  };
+  const gpx = (lon) => `<gpx><wpt lat="45" lon="${lon}"><name>Pré</name><type>bivouac</type></wpt><trk><name>Descente</name><trkseg><trkpt lat="45" lon="${lon}"/><trkpt lat="45" lon="${lon + 0.005}"/><trkpt lat="45" lon="${lon + 0.01}"/></trkseg></trk></gpx>`;
+
+  // Départ confondu avec la fin (≤ 50 m) : pas de raccord, le bivouac du départ va à la coupure.
+  const near = planImport(parseGpx(gpx(6.0102)));
+  const joined = appendPlan(existing, near, { stageName: near.title });
+  assert.equal(joined.waypoints.length, 2 + near.waypoints.length - 1);
+  assert.equal(joined.segments.length, joined.waypoints.length - 1);
+  assert.deepEqual(joined.segments[1].coordinates[0], [6.01, 45, 500]);
+  assert.equal(joined.waypoints[1].stop, 'bivouac');
+  assert.equal(joined.waypoints[1].bivouacWpt, 0);
+  assert.equal(joined.waypoints[1].stageName, 'Montée');
+  assert.equal(joined.waypoints[1].stageNote, 'Belle vue');
+  assert.deepEqual(joined.finalStage, { name: 'Descente', note: '' });
+  assert.equal(listStages(joined).length, 2);
+  assert.equal(existing.waypoints[1].stop, null); // la trace reçue n'est pas modifiée
+
+  // Départ éloigné : ligne droite, point simple, bivouac du départ ignoré.
+  const far = planImport(parseGpx(gpx(6.05)));
+  const linked = appendPlan(existing, far, { stageName: far.title });
+  assert.equal(linked.waypoints[1].stop, 'end');
+  assert.equal(linked.segments[1].coordinates.length, 2);
+  assert.equal(linked.waypoints[2].stop, null);
+  assert.equal(linked.waypoints[2].bivouacWpt, undefined);
+
+  // Trace vide : le plan tel quel.
+  assert.equal(appendPlan({ waypoints: [], segments: [] }, far).waypoints.length, far.waypoints.length);
+  // Budgets : la place restante.
+  assert.deepEqual(appendBudget(existing), { waypointBudget: 497, pointBudget: 99995 });
 });

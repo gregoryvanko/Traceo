@@ -214,3 +214,71 @@ test('import : fichier vide, invalide, sans trace, titre par défaut', { skip },
   assert.equal(res.body.hike.title, 'Imported hike');
   assert.deepEqual(res.body.hike.segments.map((s) => [s.mode, s.status]), [['routed', 'pending']]);
 });
+
+// Demande de Gregory (18/12/2026) : ajouter un GPX en étape supplémentaire depuis le panneau des
+// étapes d'une randonnée qui a déjà une étape.
+const trk = (name, points, extra = '') => `<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">${extra}<trk><name>${name}</name><trkseg>${points.map((p) => `<trkpt lat="${p[1]}" lon="${p[0]}"><ele>${p[2]}</ele></trkpt>`).join('')}</trkseg></trk></gpx>`;
+
+test('étape ajoutée : GPX collé à la fin d\'une randonnée importée', { skip }, async () => {
+  const token = await signup('ajouteur');
+  const day1 = line(6, 45, 200);
+  const first = await call('POST', '/hikes/import', { token, raw: trk('Jour un', day1) });
+  assert.equal(first.status, 201);
+  const id = first.body.hike.id;
+  const before = first.body.hike;
+
+  // Départ du jour 2 à ~10 m de l'arrivée du jour 1, bivouac au départ.
+  const start = [day1.at(-1)[0] + 0.0001, day1.at(-1)[1], 500];
+  const day2 = line(start[0], start[1], 200);
+  const camp = `<wpt lat="${start[1]}" lon="${start[0]}"><name>Prairie</name><type>bivouac</type></wpt>`;
+  const res = await call('POST', `/hikes/${id}/import?name=jour2.gpx`, { token, raw: trk('Jour deux', day2, camp) });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const hike = res.body.hike;
+  assert.equal(hike.title, before.title); // titre inchangé
+  assert.equal(hike.stageCount, 2);
+  // Pas de point de départ du GPX en plus : la fin du jour 1 devient le bivouac.
+  const cut = hike.waypoints[before.waypoints.length - 1];
+  assert.equal(cut.stop, 'bivouac');
+  assert.equal(cut.stageName, ''); // la 1re étape garde son nom (vide : « Étape 1 »)
+  assert.equal(hike.finalStage.name, 'Jour deux');
+  assert.deepEqual(hike.bivouacs.map((b) => b.name), ['Prairie']);
+  assert.equal(hike.segments.length, hike.waypoints.length - 1);
+  assert.ok(hike.distance > before.distance * 1.8);
+  // Les segments du jour 1 n'ont pas bougé.
+  assert.deepEqual(hike.segments.slice(0, before.segments.length), before.segments);
+  // Le 1er segment ajouté part exactement de la fin du jour 1.
+  const join = hike.segments[before.segments.length].coordinates[0];
+  assert.deepEqual(join.slice(0, 2), before.segments.at(-1).coordinates.at(-1).slice(0, 2));
+  assert.ok(logs.some((l) => l.action === 'import' && l.details?.appended === true));
+});
+
+test('étape ajoutée : départ éloigné → ligne droite, fin existante = fin d\'étape ; refus', { skip }, async () => {
+  const token = await signup('raccordeur');
+  const day1 = line(6, 45, 100);
+  const id = (await call('POST', '/hikes/import', { token, raw: trk('A', day1) })).body.hike.id;
+  const before = (await call('GET', `/hikes/${id}`, { token })).body.hike;
+  const day2 = line(6.05, 45.02, 100);
+  const camp = `<wpt lat="${day2[0][1]}" lon="${day2[0][0]}"><type>bivouac</type></wpt>`;
+  const res = await call('POST', `/hikes/${id}/import`, { token, raw: trk('B', day2, camp) });
+  assert.equal(res.status, 200);
+  const hike = res.body.hike;
+  const n = before.waypoints.length;
+  assert.equal(hike.waypoints[n - 1].stop, 'end');
+  assert.equal(hike.waypoints[n].stop, null); // départ du GPX : point simple, bivouac ignoré
+  assert.deepEqual(hike.segments[n - 1].coordinates.length, 2); // raccord en ligne droite
+  assert.equal(hike.segments[n - 1].mode, 'free');
+  assert.equal(hike.bivouacs.length, 0);
+  assert.equal(hike.stageCount, 2);
+
+  // Plusieurs traces : même choix que l'import.
+  const two = `<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>X</name><trkseg>${line(6.2, 45, 50).map((p) => `<trkpt lat="${p[1]}" lon="${p[0]}"/>`).join('')}</trkseg></trk><trk><name>Y</name><trkseg>${line(6.3, 45, 50).map((p) => `<trkpt lat="${p[1]}" lon="${p[0]}"/>`).join('')}</trkseg></trk></gpx>`;
+  assert.equal((await call('POST', `/hikes/${id}/import`, { token, raw: two })).status, 409);
+  const merged = await call('POST', `/hikes/${id}/import?tracks=all`, { token, raw: two });
+  assert.equal(merged.body.hike.stageCount, 4);
+
+  // Randonnée d'un autre : introuvable ; fichier vide refusé.
+  const other = await signup('intrus');
+  assert.equal((await call('POST', `/hikes/${id}/import`, { token: other, raw: trk('Z', day2) })).status, 404);
+  assert.equal((await call('POST', `/hikes/${id}/import`, { token, raw: '' })).body.error.code, 'GPX_EMPTY');
+  assert.equal((await call('POST', `/hikes/${id}/import`, { raw: trk('Z', day2) })).status, 401);
+});

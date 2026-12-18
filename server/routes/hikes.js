@@ -38,6 +38,9 @@
 //                                     GPX_CHOICE_REQUIRED avec la liste tracks: [{ index, name,
 //                                     distance }] ; tracks=all (fusion, une trace = une étape) ou
 //                                     tracks=<index> (une seule). → 201 { hike }.
+//   POST   /api/hikes/:id/import?tracks=&name=&lang=  GPX ajouté en étape(s) supplémentaire(s) à la
+//                                     fin de la randonnée (Gregory, 18/12/2026) : mêmes règles et
+//                                     même 409 que l'import ; → 200 { hike }.
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026)
 //
@@ -56,7 +59,7 @@ import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
-import { readTrack, trackStats, TRACK_BODY_LIMIT } from '../models/track.js';
+import { readTrack, trackStats, TRACK_BODY_LIMIT, MAX_WAYPOINTS, MAX_TRACK_POINTS } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
 import { haversine } from '../../public/js/track-stats.js';
 import { moveInHikes } from '../services/bivouac-hikes.js';
@@ -64,7 +67,7 @@ import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
 import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity.js';
 import { deletePlace } from '../services/place-actions.js';
-import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
+import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, appendPlan, appendBudget, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
 import { createZip } from '../services/zip.js';
 
 // Lot 10 : taille maximale d'un fichier GPX importé (choix de Claude, à valider) : une trace de montre
@@ -422,10 +425,9 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     activity(req, ACTIVITIES.EXPORT, hike, { format: stage === null ? format : 'stage', stage });
   });
 
-  // Corps = le fichier GPX brut, quel que soit son type déclaré (les navigateurs en donnent de
-  // toutes sortes, ou aucun).
-  router.post('/import', express.text({ type: () => true, limit: GPX_BODY_LIMIT }), async (req, res) => {
-    const lang = readLang(req.query.lang);
+  // Fichier GPX reçu (corps brut) → plan d'import (planImport), ou null si la réponse 409
+  // « plusieurs traces » est déjà partie. options : budgets de planImport (étape supplémentaire).
+  function readImport(req, res, options = {}) {
     const text = typeof req.body === 'string' ? req.body : '';
     if (!text.trim()) throw new ApiError(400, 'GPX_EMPTY', 'Fichier vide');
     let parsed;
@@ -450,29 +452,26 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
         error: { code: 'GPX_CHOICE_REQUIRED', message: 'Plusieurs traces : les fusionner ou en choisir une' },
         tracks: linesSummary(lines),
       });
-      return;
+      return null;
     }
 
     const fallbackTitle = typeof req.query.name === 'string' ? req.query.name.replace(/\.gpx$/i, '').trim() : '';
-    let plan;
     try {
-      plan = planImport(parsed, { choice, fallbackTitle });
+      return planImport(parsed, { choice, fallbackTitle, ...options });
     } catch (err) {
       if (err instanceof GpxError) throw new ApiError(400, err.code, err.message);
       throw err;
     }
+  }
 
-    // Trace sans altitude (montre, planificateur) : altitudes demandées à BRouter, sans toucher à la
-    // géométrie (demande de Gregory, 18/12/2026). Les routes (rte) seront calculées à l'ouverture.
-    const elevated = plan.kind === 'track' ? await elevateImport(plan.segments, req) : 0;
-
-    // Bivouacs : un bivouac existant à moins de BIVOUAC_REUSE_M du wpt (même encore caché d'un autre,
-    // N7), sinon un nouveau, posé sur le point de la trace ; sans nom dans le GPX, nom automatique (N4).
-    const importTitle = plan.title || IMPORTED_TITLE[lang];
+  // Bivouacs d'un import : un bivouac existant à moins de BIVOUAC_REUSE_M du wpt (même encore caché
+  // d'un autre, N7), sinon un nouveau, posé sur le point de la trace ; sans nom dans le GPX, nom
+  // automatique (N4). Les points sont complétés sur place (bivouac) ; renvoie les bivouacs créés.
+  async function importBivouacs(waypoints, sources, title, lang, req) {
     const created = [];
-    for (const w of plan.waypoints) {
+    for (const w of waypoints) {
       if (w.bivouacWpt === undefined) continue;
-      const source = plan.bivouacs[w.bivouacWpt];
+      const source = sources[w.bivouacWpt];
       let best = await findNearPlace('bivouac', source, req.user, { meters: BIVOUAC_REUSE_M });
       if (!best) {
         best = await Bivouac.create({
@@ -480,7 +479,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
           origin: 'track',
           lat: w.lat,
           lon: w.lon,
-          name: source.name || autoBivouacName(importTitle, plan.waypoints, w, lang),
+          name: source.name || autoBivouacName(title, waypoints, w, lang),
           description: source.description,
           remarks: source.remarks,
         });
@@ -489,6 +488,27 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
       w.bivouac = best._id;
       delete w.bivouacWpt;
     }
+    return created;
+  }
+
+  const elevateCreated = (created, req) => Promise.all(created.map(async (doc) => {
+    const elevation = await elevationOf({ lat: doc.lat, lon: doc.lon }, req);
+    await Bivouac.updateOne({ _id: doc._id }, { elevation });
+  }));
+
+  // Corps = le fichier GPX brut, quel que soit son type déclaré (les navigateurs en donnent de
+  // toutes sortes, ou aucun).
+  router.post('/import', express.text({ type: () => true, limit: GPX_BODY_LIMIT }), async (req, res) => {
+    const lang = readLang(req.query.lang);
+    const plan = readImport(req, res);
+    if (!plan) return;
+
+    // Trace sans altitude (montre, planificateur) : altitudes demandées à BRouter, sans toucher à la
+    // géométrie (demande de Gregory, 18/12/2026). Les routes (rte) seront calculées à l'ouverture.
+    const elevated = plan.kind === 'track' ? await elevateImport(plan.segments, req) : 0;
+
+    const importTitle = plan.title || IMPORTED_TITLE[lang];
+    const created = await importBivouacs(plan.waypoints, plan.bivouacs, importTitle, lang, req);
 
     const hike = new Hike({
       owner: req.user.id,
@@ -501,12 +521,51 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
       stats: { ...trackStats(plan.segments), stageCount: stageCount(plan.waypoints) },
     });
     await hike.save();
-    await Promise.all(created.map(async (doc) => {
-      const elevation = await elevationOf({ lat: doc.lat, lon: doc.lon }, req);
-      await Bivouac.updateOne({ _id: doc._id }, { elevation });
-    }));
+    await elevateCreated(created, req);
     activity(req, ACTIVITIES.IMPORT, hike, { kind: plan.kind, stages: hike.stats.stageCount, bivouacs: hike.bivouacs.length, elevated });
     res.status(201).json({ hike: await fullJSON(hike, req.user) });
+  });
+
+  // GPX ajouté en étape(s) supplémentaire(s) à la fin d'une randonnée existante (demande de
+  // Gregory, 18/12/2026) : mêmes règles qu'un import (trace d'origine, altitudes, bivouacs, choix
+  // entre plusieurs traces) ; le titre et la description de la randonnée ne changent pas.
+  router.post('/:id/import', express.text({ type: () => true, limit: GPX_BODY_LIMIT }), async (req, res) => {
+    const hike = await loadHike(req);
+    const lang = readLang(req.query.lang);
+    const existing = {
+      waypoints: (hike.waypoints ?? []).map((w) => ({
+        lat: w.lat, lon: w.lon, stop: w.stop ?? null, bivouac: w.bivouac ?? undefined, stageName: w.stageName ?? '', stageNote: w.stageNote ?? '',
+      })),
+      segments: (hike.segments ?? []).map(({ mode, status, coordinates }) => ({ mode, status, coordinates })),
+      finalStage: { name: hike.finalStage?.name ?? '', note: hike.finalStage?.note ?? '' },
+    };
+    const budget = appendBudget(existing);
+    if (budget.waypointBudget < 3 || budget.pointBudget < 1000) throw new ApiError(400, 'GPX_TOO_LARGE', 'La randonnée est déjà à sa taille maximale');
+    const plan = readImport(req, res, budget);
+    if (!plan) return;
+
+    const elevated = plan.kind === 'track' ? await elevateImport(plan.segments, req) : 0;
+    // Une seule étape ajoutée : elle prend le nom du GPX (même règle que le titre d'un import).
+    const { waypoints, segments, finalStage, bivouacs } = appendPlan(existing, plan, { stageName: plan.title });
+    const points = segments.reduce((n, seg) => n + seg.coordinates.length, 0);
+    if (waypoints.length > MAX_WAYPOINTS || points > MAX_TRACK_POINTS) throw new ApiError(400, 'GPX_TOO_LARGE', 'Randonnée trop grande une fois le GPX ajouté');
+    const created = await importBivouacs(waypoints, bivouacs, hike.title, lang, req);
+    const before = new Set((hike.bivouacs ?? []).map(String));
+    hike.waypoints = waypoints;
+    hike.segments = segments;
+    hike.finalStage = finalStage;
+    hike.bivouacs = [...new Set(waypoints.filter((w) => w.bivouac).map((w) => w.bivouac.toString()))];
+    hike.stats = { ...trackStats(segments), stageCount: stageCount(waypoints) };
+    await hike.save();
+    await elevateCreated(created, req);
+    activity(req, ACTIVITIES.IMPORT, hike, {
+      kind: plan.kind,
+      appended: true,
+      stages: hike.stats.stageCount,
+      bivouacs: hike.bivouacs.filter((id) => !before.has(String(id))).length,
+      elevated,
+    });
+    res.json({ hike: await fullJSON(hike, req.user) });
   });
 
   router.delete('/:id', async (req, res) => {
