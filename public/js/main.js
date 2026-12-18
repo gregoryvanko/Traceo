@@ -139,7 +139,10 @@ function showPanelView(view) {
   $('hikes-list-view').hidden = view !== 'hikes';
   $('stages-view').hidden = view !== 'stages';
   $('places-view').hidden = view !== 'places';
-  if (view !== 'places') places?.hideList();
+  if (view !== 'places') {
+    places?.hideList();
+    places?.closeSheet();
+  }
   const title = $('panel-title');
   title.dataset.i18n = PANEL_TITLES[view];
   title.textContent = t(title.dataset.i18n);
@@ -576,7 +579,10 @@ $('hike-add-toggle').addEventListener('click', () => {
 $('places-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
   admin?.close();
-  if (panelView === 'places' && $('view-app').classList.contains('panel-open')) return setPanelOpen(false);
+  if (panelView === 'places' && $('view-app').classList.contains('panel-open')) {
+    places?.closeSheet();
+    return setPanelOpen(false);
+  }
   showPlacesPanel();
   places?.showList();
   return undefined;
@@ -599,7 +605,11 @@ $('track-stages-toggle').addEventListener('click', () => {
 });
 $('stages-back').addEventListener('click', () => showPanelView('hikes'));
 setupHelpBubbles();
-$('panel-close').addEventListener('click', () => setPanelOpen(false));
+// La croix quitte aussi la fiche ouverte d'un bivouac ou d'un POI (demande de Gregory, 18/12/2026).
+$('panel-close').addEventListener('click', () => {
+  if (panelView === 'places') places?.closeSheet();
+  setPanelOpen(false);
+});
 $('notice-close').addEventListener('click', () => setNotice(null));
 
 // Lot 13 : bouton « Se connecter » de l'en-tête (téléphone) : amène au formulaire de connexion.
