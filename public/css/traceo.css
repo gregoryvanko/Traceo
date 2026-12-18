@@ -902,6 +902,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-delete { margin-right: auto; color: var(--color-error); border-color: var(--color-error); }
 /* Bivouacs et POI communautaires (18/12/2026) : filtre « créés par moi », créateur, demandes. */
 .places-mine { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; cursor: pointer; }
+.hikes-zone { display: flex; width: fit-content; margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
 .places-zone { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font-size: 0.85rem; color: var(--color-grey); }
 .place-creator { margin: calc(-1 * var(--space-2)) 0 0; color: var(--color-grey); font-size: 0.9rem; }
 .place-creator[hidden] { display: none; }

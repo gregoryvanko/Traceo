@@ -478,6 +478,16 @@ test('traces de la zone visible : les miennes, toutes pour l\'admin, seulement c
   assert.deepEqual((await call('GET', '/hikes?bbox=5.09,50.05,5.2,50.2&markers=1', { token })).body.hikes, []);
   assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.9,49.9,5.05,50.05&markers=1', { token: admin })), [mine, later, theirs]);
 
+  // Filtre « zone visible » de « Mes randonnées » (18/12/2026) : forme courte, tri gardé, les
+  // siennes seulement (admin compris), sans les randonnées vides.
+  const area = await call('GET', '/hikes?sort=title&area=4.99,49.99,5.11,50.005', { token });
+  assert.equal(area.status, 200);
+  assert.deepEqual(ids(area), [later, mine]); // Droite, En L
+  assert.equal(area.body.hikes[0].line, undefined);
+  assert.equal(typeof area.body.hikes[0].distance, 'number');
+  assert.deepEqual((await call('GET', '/hikes?area=5.05,50.05,5.08,50.08', { token })).body.hikes, []);
+  assert.deepEqual((await call('GET', '/hikes?area=4.99,49.99,5.11,50.005', { token: admin })).body.hikes, []);
+  assert.equal((await call('GET', '/hikes?area=1,2,3', { token })).body.error.code, 'INVALID_BBOX');
   assert.equal((await call('GET', '/hikes?bbox=1,2,3', { token })).status, 400);
   assert.equal((await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005')).status, 401);
 

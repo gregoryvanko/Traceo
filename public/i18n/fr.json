@@ -86,6 +86,8 @@
   "hikes.delete.question": "Supprimer la randonnée « {title} » ?",
   "hikes.delete.note": "Ses bivouacs sont conservés.",
   "hikes.empty": "Aucune randonnée pour l'instant. Créez-en une avec le bouton +.",
+  "hikes.emptyZone": "Aucune de vos randonnées ne passe dans la zone visible de la carte.",
+  "hikes.zone": "Seulement celles de la zone visible",
   "hikes.km": "{value} km",
   "hikes.updated": "modifiée le {date}",
   "hikes.actions": "Actions",

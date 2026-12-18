@@ -321,6 +321,7 @@ function enterApp(user, token) {
   places?.start();
   hikeTraces?.start();
   hikesPanel ??= setupHikes({
+    map: mapView.map,
     t,
     getLanguage,
     onUnauthorized: sessionExpired,
