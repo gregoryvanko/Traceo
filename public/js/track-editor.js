@@ -186,8 +186,16 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       // Hors édition : le départ, l'arrivée et les arrêts (bivouacs, fins d'étape, lot 7).
       const start = waypoints[0];
       const end = waypoints[waypoints.length - 1];
-      L.circleMarker([start.lat, start.lon], { radius: 7, className: 'track-end track-end--start', interactive: false }).addTo(endsLayer);
-      if (waypoints.length > 1) L.circleMarker([end.lat, end.lon], { radius: 7, className: 'track-end track-end--finish', interactive: false }).addTo(endsLayer);
+      // Boucle fermée (« Boucler », A-20 : l'arrivée est exactement le départ) : une seule pastille
+      // mi-verte mi-noire ; sinon deux, même proches (décision de Gregory, 18/12/2026).
+      const closed = waypoints.length > 1 && !Track.canLoop(current());
+      if (closed) {
+        const icon = L.divIcon({ className: 'track-end-loop', iconSize: [18, 18] });
+        L.marker([start.lat, start.lon], { icon, pane: 'overlayPane', interactive: false, keyboard: false }).addTo(endsLayer);
+      } else {
+        L.circleMarker([start.lat, start.lon], { radius: 7, className: 'track-end track-end--start', interactive: false }).addTo(endsLayer);
+        if (waypoints.length > 1) L.circleMarker([end.lat, end.lon], { radius: 7, className: 'track-end track-end--finish', interactive: false }).addTo(endsLayer);
+      }
       waypoints.forEach((w) => {
         if (!w.stop) return;
         const icon = L.divIcon({ className: `track-stop track-stop--${w.stop}`, html: ICONS[w.stop], iconSize: [28, 28] });
