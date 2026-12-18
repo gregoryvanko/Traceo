@@ -308,7 +308,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     const kind = $('admin-places-filter').value;
     const query = normalize($('admin-places-search').value.trim());
     const shown = places.filter((p) => (kind === 'all' || p.kind === kind)
-      && (!query || normalize(p.name).includes(query) || normalize(ownerName(p.owner)).includes(query)));
+      && (!query || normalize(p.name).includes(query) || normalize(ownerName(p.creator)).includes(query)));
     setStatus('admin-places-status', shown.length ? 'admin.places.count' : 'admin.empty', { count: shown.length, total: places.length });
     for (const place of shown) {
       const li = el('li', 'admin-row');
@@ -321,7 +321,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
       text.append(el('span', 'admin-row__title', place.name || t(`places.kind.${place.kind}`)));
       const owner = el('span', 'admin-row__meta admin-owner');
       owner.innerHTML = icon('user', 14);
-      owner.append(el('span', '', ownerName(place.owner)));
+      owner.append(el('span', '', ownerName(place.creator)));
       if (place.kind === 'bivouac') owner.append(el('span', '', `· ${t('admin.places.usedBy', { count: place.hikes ?? 0 })}`));
       owner.append(el('span', '', `· ${formatDate(place.updatedAt)}`));
       text.append(owner);

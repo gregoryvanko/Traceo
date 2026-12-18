@@ -49,9 +49,9 @@ export class AccountDeletionError extends Error {
 export async function accountFootprint(userId) {
   const [hikes, bivouacIds, keptBivouacs, keptPois] = await Promise.all([
     Hike.countDocuments({ owner: userId, ...PRIVATE_HIKE }),
-    Bivouac.distinct('_id', { owner: userId, ...PRIVATE_PLACE }),
-    Bivouac.countDocuments({ owner: userId, ...COMMUNITY }),
-    Poi.countDocuments({ owner: userId }),
+    Bivouac.distinct('_id', { creator: userId, ...PRIVATE_PLACE }),
+    Bivouac.countDocuments({ creator: userId, ...COMMUNITY }),
+    Poi.countDocuments({ creator: userId }),
   ]);
   const otherHikes = bivouacIds.length
     ? await Hike.countDocuments({ owner: { $ne: userId }, bivouacs: { $in: bivouacIds } })
@@ -75,7 +75,7 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   const hikes = await Hike.deleteMany({ owner: id, ...PRIVATE_HIKE });
 
   // 3. Bivouacs privés : retirés des randonnées d'autres utilisateurs qui les utilisent encore.
-  const bivouacs = await Bivouac.find({ owner: id, ...PRIVATE_PLACE }).select('_id');
+  const bivouacs = await Bivouac.find({ creator: id, ...PRIVATE_PLACE }).select('_id');
   const bivouacIds = bivouacs.map((b) => b._id);
   const detached = new Set();
   for (const bivouacId of bivouacIds) {

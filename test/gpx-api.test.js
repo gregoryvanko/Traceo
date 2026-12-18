@@ -172,7 +172,7 @@ test('aller-retour : export puis import → randonnée équivalente, bivouacs r�
   const res2 = await call('POST', '/hikes/import?tracks=all', { token: other, raw: gpx });
   assert.equal(res2.status, 201);
   assert.equal(await Bivouac.countDocuments(), 4);
-  const lac = await Bivouac.findOne({ owner: res2.body.hike.owner, name: 'Lac' });
+  const lac = await Bivouac.findOne({ creator: res2.body.hike.owner, name: 'Lac' });
   assert.equal(lac.remarks, 'Eau');
 });
 

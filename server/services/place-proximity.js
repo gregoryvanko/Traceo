@@ -39,7 +39,7 @@ export async function findNearPlace(kind, point, user, { exceptId = null, meters
   if (exceptId) filter._id = { $ne: exceptId };
   let docs;
   if (kind === 'bivouac') {
-    filter.$or = [{ communityAt: { $ne: null } }, { owner: user.id }];
+    filter.$or = [{ communityAt: { $ne: null } }, { creator: user.id }];
     docs = await Bivouac.find(filter);
   } else {
     filter.type = kind;

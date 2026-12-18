@@ -2,7 +2,7 @@
 // modèles, ajoutées par le plugin placeRights.
 //
 //   - un bivouac ou un POI n'appartient à personne : il appartient à la communauté, et on garde
-//     seulement son CRÉATEUR (champ owner, gardé sous ce nom dans la base) ;
+//     seulement son CRÉATEUR (champ creator, renommé depuis owner le 18/12/2026) ;
 //   - un bivouac SANS NOM est privé : seul son créateur le voit (l'administrateur aussi). Dès qu'il est
 //     NOMMÉ, il devient communautaire, DÉFINITIVEMENT : son nom ne peut plus être vidé (communityAt
 //     garde le moment du passage) ;
@@ -17,7 +17,7 @@
 export const CREATOR_FREE_MS = 24 * 60 * 60 * 1000;
 
 const isAdmin = (user) => user?.role === 'admin';
-const isCreator = (doc, user) => Boolean(user?.id) && doc.owner?.toString() === user.id;
+const isCreator = (doc, user) => Boolean(user?.id) && doc.creator?.toString() === user.id;
 
 export function placeRights(schema) {
   // Passage en communautaire au premier enregistrement avec un nom (création comprise).
@@ -50,7 +50,7 @@ export function placeRights(schema) {
   // Créateur affiché sur la fiche : { id, login } ; login null pour un compte supprimé
   // (« Utilisateur supprimé »). logins : Map(id → pseudo).
   schema.methods.creatorJSON = function creatorJSON(logins) {
-    const id = this.owner?.toString() ?? null;
+    const id = this.creator?.toString() ?? null;
     return { id, login: (id && logins?.get(id)) ?? null };
   };
 }
@@ -58,5 +58,5 @@ export function placeRights(schema) {
 // Filtre MongoDB des points qu'un utilisateur voit (bivouacs) : communautaires et les siens.
 export function visibleFilter(user) {
   if (isAdmin(user)) return {};
-  return { $or: [{ communityAt: { $ne: null } }, { owner: user.id }] };
+  return { $or: [{ communityAt: { $ne: null } }, { creator: user.id }] };
 }

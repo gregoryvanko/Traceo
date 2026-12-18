@@ -16,7 +16,7 @@ export const POI_REMARKS_MAX_LENGTH = 5000;
 const poiSchema = new mongoose.Schema(
   {
     // Créateur (le POI n'appartient à personne, décision de Gregory, 18/12/2026).
-    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     // Passage en communautaire : à la création, le nom étant obligatoire.
     communityAt: { type: Date, default: null },
     type: { type: String, enum: POI_TYPES, required: true },
@@ -46,7 +46,7 @@ poiSchema.methods.toSummaryJSON = function toSummaryJSON() {
     lat: this.lat,
     lon: this.lon,
     elevation: this.elevation ?? null,
-    owner: this.owner.toString(),
+    creator: { id: this.creator.toString() },
     private: false,
   };
 };

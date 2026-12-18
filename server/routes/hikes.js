@@ -48,7 +48,7 @@
 // Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK, INVALID_BBOX ; 404 HIKE_NOT_FOUND.
-// Forme complète : bivouacs = [{ id, name, lat, lon, owner, private, canMove, otherHikes }] (lot 7).
+// Forme complète : bivouacs = [{ id, name, lat, lon, creator, private, canMove, otherHikes }] (lot 7).
 
 import express, { Router } from 'express';
 import mongoose from 'mongoose';
@@ -160,7 +160,7 @@ async function linkBivouacs(hike, waypoints, user) {
   const docs = new Map((await Bivouac.find({ _id: { $in: lookup } })).map((b) => [b._id.toString(), b]));
   const known = new Set((hike.bivouacs ?? []).map((id) => id.toString()));
   // Un bivouac communautaire (B-23), ou un bivouac privé du propriétaire de la randonnée.
-  const allowed = (b) => b.isCommunity || known.has(b._id.toString()) || b.owner.toString() === hike.owner.toString();
+  const allowed = (b) => b.isCommunity || known.has(b._id.toString()) || b.creator.toString() === hike.owner.toString();
   const ownerUser = hikeOwnerUser(hike);
 
   const created = {};
@@ -183,7 +183,7 @@ async function linkBivouacs(hike, waypoints, user) {
         // Clé temporaire, ou bivouac supprimé entre-temps (annuler / rétablir) : le bivouac existant à
         // moins de 50 m, sinon un nouveau bivouac privé (sans nom), créé par le propriétaire.
         const near = await findNearPlace('bivouac', w, ownerUser);
-        const doc2 = near ?? await Bivouac.create({ owner: hike.owner, origin: 'track', lat: w.lat, lon: w.lon });
+        const doc2 = near ?? await Bivouac.create({ creator: hike.owner, origin: 'track', lat: w.lat, lon: w.lon });
         id = doc2._id.toString();
         docs.set(id, doc2);
         if (!near) moved.add(id);
@@ -446,7 +446,7 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
       let best = await findNearPlace('bivouac', source, req.user, { meters: BIVOUAC_REUSE_M });
       if (!best) {
         best = await Bivouac.create({
-          owner: req.user.id,
+          creator: req.user.id,
           origin: 'track',
           lat: w.lat,
           lon: w.lon,

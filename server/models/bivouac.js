@@ -28,7 +28,7 @@ export const BIVOUAC_ORIGINS = Object.freeze(['track', 'list']);
 const bivouacSchema = new mongoose.Schema(
   {
     // Créateur (le bivouac n'appartient à personne, décision de Gregory, 18/12/2026).
-    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     // Passage en communautaire (premier enregistrement avec un nom) ; null = privé.
     communityAt: { type: Date, default: null },
 
@@ -65,7 +65,7 @@ bivouacSchema.methods.toSummaryJSON = function toSummaryJSON() {
     lat: this.lat,
     lon: this.lon,
     elevation: this.elevation ?? null,
-    owner: this.owner.toString(),
+    creator: { id: this.creator.toString() },
     private: !this.communityAt,
   };
 };

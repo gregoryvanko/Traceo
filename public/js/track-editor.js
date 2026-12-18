@@ -281,7 +281,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   // d'un autre ouvre sa fiche).
   places?.setInterceptor((item) => {
     if (!editing || !history || item.kind !== 'bivouac') return false;
-    if (item.private && item.owner && hike?.owner && item.owner !== hike.owner) return false;
+    if (item.private && item.creator?.id && hike?.owner && item.creator.id !== hike.owner) return false;
     // Droit de déplacer : connu après l'enregistrement (fiche de la randonnée) ; d'ici là, verrouillé
     // s'il est communautaire.
     if (!bivouacInfo.has(item.id)) bivouacInfo.set(item.id, { name: item.name, canMove: Boolean(item.private), otherHikes: 0 });

@@ -84,7 +84,7 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
   router.post('/', async (req, res) => {
     const body = req.body ?? {};
     const position = readPosition(body);
-    const doc = new Poi({ owner: req.user.id, type: readType(body.type), ...position });
+    const doc = new Poi({ creator: req.user.id, type: readType(body.type), ...position });
     applyBody(doc, body);
     await assertNotTooClose(doc.type, position, req.user);
     doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;

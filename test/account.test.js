@@ -263,8 +263,8 @@ test('suppression : pseudo exigé, puis plus rien du compte en base', { skip }, 
   assert.equal(await AuthToken.countDocuments({ userId: id }), 0);
   assert.equal(await EmailToken.countDocuments({ userId: id }), 0);
   assert.equal(await Hike.countDocuments({ owner: id }), 0);
-  assert.equal(await Bivouac.countDocuments({ owner: id }), 0);
-  assert.equal(await Poi.countDocuments({ owner: id }), 1, 'POI communautaire conservé');
+  assert.equal(await Bivouac.countDocuments({ creator: id }), 0);
+  assert.equal(await Poi.countDocuments({ creator: id }), 1, 'POI communautaire conservé');
   assert.equal(await Photo.countDocuments({ owner: id }), 1, 'sa photo du POI conservée');
   assert.equal(await Log.countDocuments({ userId: id }), 0, 'plus aucun log rattaché au compte');
 

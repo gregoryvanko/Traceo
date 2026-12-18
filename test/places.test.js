@@ -300,5 +300,5 @@ test('carte : points communautaires pour tous, bivouacs privés pour leur créat
   assert.deepEqual(names(await call('GET', `/pois?${bbox}`, { token: bob }), 'pois'), ['Source Alice']);
   const own = (await call('GET', `/bivouacs?${bbox}`, { token: alice })).body.bivouacs.find((b) => !b.name);
   assert.equal(own.private, true, 'cadenas sur la carte');
-  assert.ok(own.owner, 'créateur renvoyé (filtre « créés par moi »)');
+  assert.ok(own.creator?.id, 'créateur renvoyé (filtre « créés par moi »)');
 });

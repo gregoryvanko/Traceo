@@ -57,8 +57,8 @@ const badFilter = (message) => new ApiError(400, 'INVALID_LOG_FILTER', message);
 const badSettings = (message) => new ApiError(400, 'INVALID_ROUTING_SETTINGS', message);
 
 // Nombre de documents par propriétaire : Map(id → n).
-async function countByOwner(model) {
-  const rows = await model.aggregate([{ $group: { _id: '$owner', n: { $sum: 1 } } }]);
+async function countByOwner(model, field = 'owner') {
+  const rows = await model.aggregate([{ $group: { _id: `$${field}`, n: { $sum: 1 } } }]);
   return new Map(rows.map((r) => [String(r._id), r.n]));
 }
 
@@ -167,8 +167,8 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
     const [users, hikes, bivouacs, pois, seen] = await Promise.all([
       User.find().select('login role createdAt lastLoginAt').sort({ createdAt: -1 }),
       countByOwner(Hike),
-      countByOwner(Bivouac),
-      countByOwner(Poi),
+      countByOwner(Bivouac, 'creator'),
+      countByOwner(Poi, 'creator'),
       AuthToken.aggregate([{ $group: { _id: '$userId', last: { $max: '$lastUsedAt' } } }]),
     ]);
     const lastSeen = new Map(seen.map((s) => [String(s._id), s.last]));
@@ -267,12 +267,12 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
       Poi.find().sort({ updatedAt: -1 }).limit(ADMIN_LIST_LIMIT + 1),
     ]);
     const all = [...bivs.slice(0, ADMIN_LIST_LIMIT), ...pois.slice(0, ADMIN_LIST_LIMIT)];
-    const logins = await loginsOf(all.map((p) => p.owner));
+    const logins = await loginsOf(all.map((p) => p.creator));
     const usage = await hikesUsing(bivs.slice(0, ADMIN_LIST_LIMIT).map((b) => b._id));
     const places = all
       .map((p) => ({
         ...p.toSummaryJSON(),
-        owner: ownerOf(p.owner, logins),
+        creator: ownerOf(p.creator, logins),
         updatedAt: p.updatedAt,
         ...(p.toSummaryJSON().kind === 'bivouac' ? { hikes: (usage.get(p._id.toString()) ?? []).length } : {}),
       }))

@@ -114,7 +114,8 @@ test('bivouac : privé sans nom, communautaire une fois nommé, nom gardé pour 
   const created = (await call('POST', '/bivouacs', { token: alice, body: { lat: 45, lon: 6 } })).body.bivouac;
   assert.equal(created.private, true);
   assert.equal(created.communityAt, null);
-  assert.deepEqual(created.creator, { id: created.owner, login: 'alice' });
+  assert.equal(created.creator.login, 'alice');
+  assert.equal(typeof created.creator.id, 'string');
   assert.equal((await call('GET', `/bivouacs/${created.id}`, { token: bob })).status, 404);
 
   const named = await call('PATCH', `/bivouacs/${created.id}`, { token: alice, body: { name: 'Pré du lac' } });

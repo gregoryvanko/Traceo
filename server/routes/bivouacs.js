@@ -141,7 +141,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   router.post('/', async (req, res) => {
     const body = req.body ?? {};
     const position = readPosition(body);
-    const doc = new Bivouac({ owner: req.user.id, origin: 'list', ...position });
+    const doc = new Bivouac({ creator: req.user.id, origin: 'list', ...position });
     applyBody(doc, body, req.user);
     await assertNotTooClose('bivouac', position, req.user);
     doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;

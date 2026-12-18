@@ -239,7 +239,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     $('places-mine').checked = mine;
     const status = $('places-status');
     const me = getUser?.()?.id;
-    const items = layerItems.filter((item) => (filter === 'all' || item.kind === filter) && (!mine || item.owner === me));
+    const items = layerItems.filter((item) => (filter === 'all' || item.kind === filter) && (!mine || item.creator?.id === me));
     status.textContent = !layerLoaded ? t('app.loading') : items.length ? '' : t(layerItems.length ? 'places.emptyFilter' : 'places.empty');
     status.hidden = !status.textContent;
     for (const item of items) {

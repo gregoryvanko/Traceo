@@ -209,8 +209,8 @@ test('dupliquer : nouvelle randonnée, bivouacs partagés ; supprimer garde les 
 
   // Trace et bivouac posés directement en base (l'édition arrive aux lots 5 à 8).
   const hikeDoc = await Hike.findById(source.id);
-  const shared = await Bivouac.create({ owner: hikeDoc.owner, lat: 45.9, lon: 6.8, name: 'Lac' });
-  const own = await Bivouac.create({ owner: hikeDoc.owner, lat: 45.8, lon: 6.9, name: 'Col' });
+  const shared = await Bivouac.create({ creator: hikeDoc.owner, lat: 45.9, lon: 6.8, name: 'Lac' });
+  const own = await Bivouac.create({ creator: hikeDoc.owner, lat: 45.8, lon: 6.9, name: 'Col' });
   hikeDoc.waypoints = [{ lat: 45.8, lon: 6.7 }, { lat: 45.9, lon: 6.8, stop: 'bivouac', bivouac: shared._id, stageName: 'Jour 1' }, { lat: 46, lon: 6.9 }];
   hikeDoc.segments = [
     { mode: 'free', status: 'computed', coordinates: [[6.7, 45.8], [6.8, 45.9]] },
@@ -428,7 +428,7 @@ test('bivouacs : seul le propriétaire les déplace, l\'administrateur a tous le
   assert.equal((await Bivouac.findById(bivId)).lat, 50.05);
   // Copie faite par l'admin : elle lui appartient, le bivouac reste à l'auteur. L'admin le déplace quand même.
   const copy = (await call('POST', `/hikes/${id}/duplicate`, { token: admin })).body.hike;
-  assert.equal(copy.bivouacs[0].owner, opened.body.hike.owner);
+  assert.equal(copy.bivouacs[0].creator.id, opened.body.hike.owner);
 });
 
 test('paramètres de routage : valeurs par défaut, puis celles de l\'administrateur sans redémarrage', { skip }, async () => {

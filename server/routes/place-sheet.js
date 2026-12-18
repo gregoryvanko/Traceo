@@ -12,7 +12,7 @@ import { loginsOf } from '../services/place-actions.js';
 
 export async function placeSheet(doc, user, { maxPhotos, extra = {} } = {}) {
   const [photos, requests] = await Promise.all([photosFor(doc._id, user), requestsOf(doc._id)]);
-  const logins = await loginsOf([doc.owner]);
+  const logins = await loginsOf([doc.creator]);
   const direct = doc.canActDirectly(user);
   return {
     ...doc.toFullJSON(),

@@ -57,11 +57,11 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
   const [tokens, hikes, pois] = await Promise.all([
     AuthToken.find({ userId: id }).sort({ createdAt: 1 }),
     Hike.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
-    Poi.find({ owner: id }).sort({ createdAt: 1, _id: 1 }),
+    Poi.find({ creator: id }).sort({ createdAt: 1, _id: 1 }),
   ]);
   // Bivouacs : ceux qu'il a créés et ceux de ses randonnées.
   const usedIds = [...new Set(hikes.flatMap((h) => (h.bivouacs ?? []).map((b) => b.toString())))];
-  const bivouacs = await Bivouac.find({ $or: [{ owner: id }, { _id: { $in: usedIds } }] }).sort({ createdAt: 1, _id: 1 });
+  const bivouacs = await Bivouac.find({ $or: [{ creator: id }, { _id: { $in: usedIds } }] }).sort({ createdAt: 1, _id: 1 });
 
   const files = [];
 
@@ -102,7 +102,7 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
 
   const placeJSON = (doc) => ({
     ...doc.toFullJSON(),
-    createdByMe: doc.owner.toString() === id.toString(),
+    createdByMe: doc.creator.toString() === id.toString(),
     ...(doc.origin ? { origin: doc.origin } : {}),
     createdAt: iso(doc.createdAt),
     updatedAt: iso(doc.updatedAt),
