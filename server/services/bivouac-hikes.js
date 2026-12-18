@@ -18,7 +18,7 @@ const sameId = (a, b) => a && b && a.toString() === b.toString();
 
 function straightSegment(segment, from, to) {
   const coordinates = [[from.lon, from.lat], [to.lon, to.lat]];
-  if (segment.mode === 'free') return { mode: 'free', status: 'computed', coordinates };
+  if (segment.mode === 'free' || segment.mode === 'jump') return { mode: segment.mode, status: 'computed', coordinates };
   return { mode: 'routed', status: 'pending', coordinates };
 }
 

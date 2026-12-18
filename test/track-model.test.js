@@ -259,7 +259,7 @@ test('removeStage : première, milieu (ligne droite), dernière, étape unique',
   const middle = M.removeStage(t, 1);
   assert.equal(middle.waypoints.length, 6);
   assert.equal(middle.segments.length, 5);
-  assert.deepEqual(middle.segments[2], { mode: 'free', status: 'computed', coordinates: [[6.02, 45], [6.04, 45]] });
+  assert.deepEqual(middle.segments[2], { mode: 'jump', status: 'computed', coordinates: [[6.02, 45], [6.04, 45]] });
   assert.deepEqual([middle.waypoints[3].lon, middle.waypoints[3].stop], [6.04, null]);
   assert.deepEqual(M.stageMetas(middle).map((m) => m.name), ['J1', 'J3']);
   assert.equal(middle.segments[3], t.segments[4]); // la suite n'est pas touchée

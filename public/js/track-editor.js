@@ -168,6 +168,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // Pointillé : ligne droite choisie (2 points). Un segment libre de plus de 2 points garde une
     // géométrie dessinée ailleurs, une trace GPX importée (montre, GPS) : trait plein, comme une trace
     // routée (demande de Gregory, 18/12/2026).
+    if (seg.mode === 'jump') return 'track-seg track-seg--jump'; // saut, hors distance et D+
     return seg.mode === 'free' && seg.coordinates.length <= 2 ? 'track-seg track-seg--free' : 'track-seg';
   }
 
@@ -583,9 +584,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // Changer le mode du segment qui arrive à ce point (A-14, plus facile à trouver que le menu du
     // segment, décision de Gregory). Le point de départ n'a pas de segment avant lui.
     if (index > 0) {
-      const other = current().segments[index - 1].mode === 'routed' ? 'free' : 'routed';
-      const key = other === 'routed' ? 'track.point.toRouted' : 'track.point.toFree';
-      buttons.push(menuButton(other, key, () => commit(Track.setSegmentMode(current(), index - 1, other))));
+      // Un saut propose les deux autres modes.
+      for (const other of Track.MODES.filter((m) => m !== current().segments[index - 1].mode)) {
+        const key = other === 'routed' ? 'track.point.toRouted' : 'track.point.toFree';
+        buttons.push(menuButton(other, key, () => commit(Track.setSegmentMode(current(), index - 1, other))));
+      }
     }
     // Lot 7 (A-41) : bivouac, fin d'étape sans bivouac ou point simple, sur tout point (décision
     // de Gregory, 15/12/2026). Le menu propose les deux autres états que l'état actuel.
@@ -638,10 +641,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   function openSegmentMenu(index, latlng) {
     const seg = current().segments[index];
-    const other = seg.mode === 'routed' ? 'free' : 'routed';
     const buttons = [
       menuButton('insert', 'track.segment.insert', () => commit(Track.insertPoint(current(), index, toPoint(latlng)))),
-      menuButton(other, other === 'routed' ? 'track.segment.toRouted' : 'track.segment.toFree', () => commit(Track.setSegmentMode(current(), index, other))),
+      // Un saut propose les deux autres modes.
+      ...Track.MODES.filter((m) => m !== seg.mode).map((other) => menuButton(other, other === 'routed' ? 'track.segment.toRouted' : 'track.segment.toFree', () => commit(Track.setSegmentMode(current(), index, other)))),
     ];
     openMenu(latlng, buttons);
   }

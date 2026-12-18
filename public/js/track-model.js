@@ -4,6 +4,8 @@
 // { mode, status, coordinates } (coordonnées [lon, lat, altitude?], ordre GeoJSON, comme l'API).
 //   - mode 'routed' (A-12) : géométrie calculée par BRouter, via l'API Traceo ;
 //   - mode 'free' (A-13) : ligne droite entre les deux points.
+//   - mode 'jump' : SAUT (transport…), ligne droite qui ne compte ni dans la distance ni dans le
+//     D+ / D- (décision de Gregory, 18/12/2026) ; créé en supprimant une étape du milieu.
 //   - status 'computed' : géométrie à jour ; 'pending' : segment routé en attente de calcul, tracé
 //     provisoirement en ligne droite (calcul en cours, ou BRouter ne répond pas, T-09) ;
 //     'not_found' : BRouter n'a trouvé aucun chemin, le segment est passé en mode libre (A-21).
@@ -14,7 +16,8 @@
 
 import { haversine } from './track-stats.js';
 
-export const MODES = Object.freeze(['routed', 'free']);
+export const MODES = Object.freeze(['routed', 'free']); // modes au choix de l'utilisateur
+export const JUMP = 'jump';
 
 // Lot 7 : un point de passage peut porter un arrêt (voir stages.js) :
 //   { lat, lon, stop: null | 'bivouac' | 'end', bivouac: clé du bivouac (id, ou clé temporaire tant
@@ -242,7 +245,8 @@ export function setStageMeta(track, stageIndex, meta) {
 //   - Dernière étape : ses points disparaissent ; la fin de l'étape précédente devient l'arrivée,
 //     avec son arrêt, son nom et sa note.
 //   - Étape du milieu : ses points intermédiaires disparaissent ; la fin de l'étape précédente est
-//     reliée par une LIGNE DROITE (segment libre, en pointillé) au point de fin de l'étape supprimée,
+//     reliée par un SAUT (ligne droite en pointillé, hors distance et D+, Gregory 18/12/2026) au
+//     point de fin de l'étape supprimée,
 //     qui redevient un point simple : l'étape suivante commence donc par cette ligne droite.
 export function removeStage(track, stageIndex) {
   const ends = stageEndIndexes(track);
@@ -259,7 +263,7 @@ export function removeStage(track, stageIndex) {
     return keep(track, wps.slice(0, start + 1), segs.slice(0, start));
   }
   const joint = { ...wps[end], stop: null, bivouac: null, stageName: '', stageNote: '' };
-  const link = { mode: 'free', status: 'computed', coordinates: straight(wps[start], joint) };
+  const link = { mode: JUMP, status: 'computed', coordinates: straight(wps[start], joint) };
   return keep(track, [...wps.slice(0, start + 1), joint, ...wps.slice(end + 1)], [...segs.slice(0, start), link, ...segs.slice(end)]);
 }
 
