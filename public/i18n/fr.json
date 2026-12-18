@@ -414,5 +414,7 @@
   "error.INVALID_BBOX": "Zone de la carte invalide.",
   "places.otherHikes": "et {count} randonnée(s) d'autres utilisateurs",
   "places.hikesAll": "Utilisé par :",
-  "places.delete.others": "Il est aussi utilisé par {count} randonnée(s) d'autres utilisateurs : son point y deviendra une fin d'étape sans bivouac."
+  "places.delete.others": "Il est aussi utilisé par {count} randonnée(s) d'autres utilisateurs : son point y deviendra une fin d'étape sans bivouac.",
+  "admin.requests.deleteQuestion": "Supprimer « {name} » ?",
+  "admin.requests.deleteDetail": "Accepter la demande de {login} : le point est supprimé définitivement, avec ses photos ; dans les randonnées qui l'utilisent, il devient une fin d'étape sans bivouac."
 }

@@ -37,7 +37,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
   let logsLoaded = false;
   let settings = null;
   let defaults = null;
-  let pendingDelete = null; // { item } : utilisateur à supprimer
+  let pendingDelete = null; // { item } : utilisateur à supprimer ; { request } : suppression demandée à accepter
 
   // ---- Formats ----------------------------------------------------------------
 
@@ -381,7 +381,8 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
         onOpenPlace(r.place.kind, r.place.id);
       });
       li.append(open);
-      li.append(iconButton('check', 'admin.requests.accept', () => decide(r, 'accept')));
+      // Accepter une suppression : confirmation (geste irréversible, décision de Gregory, 18/12/2026).
+      li.append(iconButton('check', 'admin.requests.accept', () => (r.kind === 'delete' ? confirmAcceptDelete(r) : decide(r, 'accept'))));
       li.append(iconButton('cross', 'admin.requests.refuse', () => decide(r, 'refuse'), 'admin-row__action--danger'));
       list.append(li);
     }
@@ -424,10 +425,27 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     deleteDialog.showModal();
   }
 
+  function confirmAcceptDelete(request) {
+    pendingDelete = { request };
+    deleteError.hidden = true;
+    const name = request.place.name || t(`places.kind.${request.place.kind}`);
+    $('admin-delete-text').textContent = t('admin.requests.deleteQuestion', { name });
+    $('admin-delete-detail').textContent = t('admin.requests.deleteDetail', { login: ownerName(request.requester) });
+    $('admin-delete-extra').hidden = true;
+    deleteDialog.showModal();
+  }
+
   deleteDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => deleteDialog.close());
   deleteForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!pendingDelete) return;
+    if (pendingDelete.request) {
+      const { request } = pendingDelete;
+      pendingDelete = null;
+      deleteDialog.close();
+      await decide(request, 'accept');
+      return;
+    }
     const button = deleteForm.querySelector('button[type="submit"]');
     button.disabled = true;
     const { item } = pendingDelete;

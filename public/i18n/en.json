@@ -414,5 +414,7 @@
   "error.INVALID_BBOX": "Invalid map area.",
   "places.otherHikes": "and {count} hike(s) of other users",
   "places.hikesAll": "Used by:",
-  "places.delete.others": "It is also used by {count} hike(s) of other users: its point will become a stage end without a bivouac there."
+  "places.delete.others": "It is also used by {count} hike(s) of other users: its point will become a stage end without a bivouac there.",
+  "admin.requests.deleteQuestion": "Delete “{name}”?",
+  "admin.requests.deleteDetail": "Accept the request from {login}: the point is permanently deleted, with its photos; in the hikes that use it, it becomes a stage end without a bivouac."
 }
