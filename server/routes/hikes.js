@@ -270,7 +270,9 @@ async function cleanBivouacs(ids, user) {
 }
 
 // elevationOf(point, req) : altitude BRouter d'un bivouac (services/elevation.js), null si inconnue.
-export function hikesRouter({ logger, elevationOf = async () => null }) {
+// elevateImport(segments, req) : altitudes BRouter d'une trace importée sans altitude
+// (services/gpx-elevation.js), complétées sur place ; renvoie leur nombre.
+export function hikesRouter({ logger, elevationOf = async () => null, elevateImport = async () => 0 }) {
   const router = Router();
   const activity = (req, action, hike, extra = {}) =>
     logger.activity(action, { req, details: { object: 'hike', hikeId: hike._id.toString(), ...extra } });
@@ -460,6 +462,10 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
       throw err;
     }
 
+    // Trace sans altitude (montre, planificateur) : altitudes demandées à BRouter, sans toucher à la
+    // géométrie (demande de Gregory, 18/12/2026). Les routes (rte) seront calculées à l'ouverture.
+    const elevated = plan.kind === 'track' ? await elevateImport(plan.segments, req) : 0;
+
     // Bivouacs : un bivouac existant à moins de BIVOUAC_REUSE_M du wpt (même encore caché d'un autre,
     // N7), sinon un nouveau, posé sur le point de la trace ; sans nom dans le GPX, nom automatique (N4).
     const importTitle = plan.title || IMPORTED_TITLE[lang];
@@ -499,7 +505,7 @@ export function hikesRouter({ logger, elevationOf = async () => null }) {
       const elevation = await elevationOf({ lat: doc.lat, lon: doc.lon }, req);
       await Bivouac.updateOne({ _id: doc._id }, { elevation });
     }));
-    activity(req, ACTIVITIES.IMPORT, hike, { kind: plan.kind, stages: hike.stats.stageCount, bivouacs: hike.bivouacs.length });
+    activity(req, ACTIVITIES.IMPORT, hike, { kind: plan.kind, stages: hike.stats.stageCount, bivouacs: hike.bivouacs.length, elevated });
     res.status(201).json({ hike: await fullJSON(hike, req.user) });
   });
 
