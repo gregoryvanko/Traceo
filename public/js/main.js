@@ -564,6 +564,15 @@ $('panel-toggle').addEventListener('click', () => {
     setPanelOpen(true);
   } else setPanelOpen(!open);
 });
+// Nouvelle randonnée depuis le menu (demande de Gregory, 18/12/2026) : « Mes randonnées » ouvert,
+// formulaire de création prêt à remplir.
+$('hike-add-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  admin?.close();
+  showPanelView('hikes');
+  setPanelOpen(true);
+  hikesPanel?.startCreate();
+});
 $('places-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
   admin?.close();

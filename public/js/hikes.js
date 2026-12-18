@@ -457,6 +457,17 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       externalDone = done ?? null;
       runAction(action, hike);
     },
+    // Menu hamburger : ouvre le formulaire de création (18/12/2026).
+    startCreate() {
+      setCreateOpen(true);
+      // Panneau encore fermé à l'instant du clic (visibilité en transition, 0,2 s) : le champ
+      // Titre ne prend pas le focus tout de suite, on le lui redonne une fois le panneau ouvert.
+      if (document.activeElement !== createForm.title) {
+        setTimeout(() => {
+          if (!createForm.hidden) createForm.title.focus();
+        }, 250);
+      }
+    },
     // À l'entrée dans l'application.
     async show() {
       renderList();
