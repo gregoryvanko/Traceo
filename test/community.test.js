@@ -71,8 +71,8 @@ async function hikeWith(token, title, points) {
   assert.equal(res.status, 200, JSON.stringify(res.body));
   return res.body;
 }
-// Le créateur a dépassé ses 24 h de liberté.
-const age = (model, id) => model.updateOne({ _id: id }, { communityAt: new Date(Date.now() - CREATOR_FREE_MS - 1000) });
+// Le créateur a dépassé ses 24 h de liberté, comptées depuis la création (choix 1 de la PR 64).
+const age = (model, id) => model.collection.updateOne({ _id: new mongoose.Types.ObjectId(id) }, { $set: { createdAt: new Date(Date.now() - CREATOR_FREE_MS - 1000) } });
 
 before(async () => {
   if (skip) return;
@@ -165,6 +165,13 @@ test('déplacer et supprimer : créateur libre 24 h, puis demande ; jamais direc
   assert.equal((await call('PATCH', `/bivouacs/${biv.id}`, { token: alice, body: { lat: 45.02, lon: 6 } })).status, 403);
   const admin = await adminToken();
   assert.equal((await call('PATCH', `/bivouacs/${biv.id}`, { token: admin, body: { lat: 45.02, lon: 6 } })).status, 200);
+
+  // Bivouac privé créé il y a plus de 24 h puis nommé : le délai est déjà écoulé.
+  const old = (await call('POST', '/bivouacs', { token: alice, body: { lat: 46, lon: 6 } })).body.bivouac;
+  await age(Bivouac, old.id);
+  assert.equal((await call('GET', `/bivouacs/${old.id}`, { token: alice })).body.bivouac.canMove, true); // privé : libre
+  const named = await call('PATCH', `/bivouacs/${old.id}`, { token: alice, body: { name: 'Vieux pré' } });
+  assert.equal(named.body.bivouac.canMove, false);
 
   // POI : mêmes règles.
   const poi = (await call('POST', '/pois', { token: alice, body: { type: 'water', lat: 45, lon: 6, name: 'Source' } })).body.poi;

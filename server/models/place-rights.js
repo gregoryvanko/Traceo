@@ -11,8 +11,8 @@
 //     d'historique (journal seul), le dernier enregistrement gagne ;
 //   - DÉPLACER ou SUPPRIMER un point communautaire est une DEMANDE validée par l'administrateur
 //     (server/models/place-request.js). Exceptions : l'administrateur agit directement, et le créateur
-//     aussi pendant CREATOR_FREE_MS après le passage en communautaire. Un bivouac privé reste libre
-//     pour son créateur.
+//     aussi pendant CREATOR_FREE_MS après la CRÉATION du point (pas après son nommage : décision de
+//     Gregory, 18/12/2026, choix 1 de la PR 64). Un bivouac privé reste libre pour son créateur.
 
 export const CREATOR_FREE_MS = 24 * 60 * 60 * 1000;
 
@@ -44,7 +44,7 @@ export function placeRights(schema) {
     if (isAdmin(user)) return true;
     if (!isCreator(this, user)) return false;
     if (!this.communityAt) return true;
-    return now - this.communityAt.getTime() < CREATOR_FREE_MS;
+    return now - (this.createdAt ?? this.communityAt).getTime() < CREATOR_FREE_MS;
   };
 
   // Créateur affiché sur la fiche : { id, login } ; login null pour un compte supprimé

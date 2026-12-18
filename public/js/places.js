@@ -469,9 +469,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     if (!draft) {
       parts.push(data.creator?.login ? t('places.creator', { login: data.creator.login }) : t('places.creatorDeleted'));
       if (data.private) parts.push(t('places.privateNote'));
-      // Créateur : libre pendant 24 h après le passage en communautaire (décision de Gregory, 18/12/2026).
-      else if (data.canMove && data.communityAt && getUser?.()?.role !== 'admin') {
-        parts.push(t('places.freeUntil', { date: dateTime(new Date(data.communityAt).getTime() + CREATOR_FREE_MS) }));
+      // Créateur : libre pendant 24 h après la création (décisions de Gregory, 18/12/2026).
+      else if (data.canMove && data.createdAt && getUser?.()?.role !== 'admin') {
+        parts.push(t('places.freeUntil', { date: dateTime(new Date(data.createdAt).getTime() + CREATOR_FREE_MS) }));
       }
     }
     $('place-creator').textContent = parts.join(' ');

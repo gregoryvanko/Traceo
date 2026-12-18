@@ -53,7 +53,7 @@ poiSchema.methods.toSummaryJSON = function toSummaryJSON() {
 
 // Forme complète (fiche), sans ce qui dépend de l'utilisateur (droits, créateur : routes/pois.js).
 poiSchema.methods.toFullJSON = function toFullJSON() {
-  return { ...this.toSummaryJSON(), remarks: this.remarks, communityAt: this.communityAt ?? null, updatedAt: this.updatedAt };
+  return { ...this.toSummaryJSON(), remarks: this.remarks, communityAt: this.communityAt ?? null, createdAt: this.createdAt, updatedAt: this.updatedAt };
 };
 
 export const Poi = mongoose.models.Poi ?? mongoose.model('Poi', poiSchema);

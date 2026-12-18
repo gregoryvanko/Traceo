@@ -84,6 +84,7 @@ bivouacSchema.methods.toFullJSON = function toFullJSON() {
     },
     remarks: this.remarks,
     communityAt: this.communityAt ?? null,
+    createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };
 };
