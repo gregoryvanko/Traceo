@@ -784,6 +784,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-end { stroke: #ffffff; stroke-width: 3; fill-opacity: 1; }
 .track-end--start { fill: #2e7d32; }
 .track-end--finish { fill: #111111; }
+/* Boucle fermée (A-20) : une seule pastille, mi-verte mi-noire (décision de Gregory, 18/12/2026). */
+.track-end-loop { border: 3px solid #ffffff; border-radius: 50%; box-sizing: border-box; background: linear-gradient(90deg, #2e7d32 50%, #111111 50%); }
 
 /* Poignées des points de passage (Leaflet.Editable), plus grandes sur écran tactile (A-24). */
 .track-vertex { border: 3px solid #1a56db; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); cursor: move; }
