@@ -317,6 +317,23 @@
           <!-- Lot 7 : liste des étapes dans le panneau (option choisie par Gregory, 15/12/2026), icône liste numérotée (validée le 15/12/2026). -->
           <button type="button" id="track-stages-toggle" class="icon-button track-tool track-tool--toggle" aria-pressed="false" data-i18n-attr="aria-label:stages.show;title:stages.show" aria-label="Afficher les étapes" title="Afficher les étapes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 6h11M10 12h11M10 18h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 4.5 5 3.5v5M3 13.2c.3-.9 2.6-1.2 2.6.3 0 1.2-2.6 2-2.6 3h2.8M3 19.8c.4.6 2.7.7 2.7-.6 0-.8-1-1-1.6-1 .6 0 1.5-.3 1.5-1 0-1.2-2.1-1.1-2.5-.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="track-profile-toggle" class="icon-button track-tool track-tool--profile" aria-pressed="false" aria-controls="track-profile" data-i18n-attr="aria-label:profile.show;title:profile.show" aria-label="Afficher le profil" title="Afficher le profil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 19h18M3 16l5-7 4 4 3-5 6 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <!-- Aide « ? » : comment ajouter un bivouac à la trace (observation O3 de la recette, demande de
+               Gregory, 18/12/2026). Même bulle que l'aide des étapes (help-bubble.js), posée au-dessus de
+               la barre ; visible en consultation comme en édition, car la première étape est d'entrer en édition. -->
+          <button type="button" id="track-bivouac-help-button" class="icon-button track-tool help-button" data-help="track-bivouac-help" aria-expanded="false" aria-controls="track-bivouac-help" data-i18n-attr="aria-label:track.bivouacHelp" aria-label="Comment ajouter un bivouac ?"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
+          <div id="track-bivouac-help" class="help-bubble help-bubble--up" role="tooltip" hidden>
+            <p class="help-bubble__title" data-i18n="track.bivouacHelp.title">Ajouter un bivouac</p>
+            <ol class="help-bubble__steps">
+              <li data-i18n="track.bivouacHelp.step1">Passez en mode édition avec le crayon, à droite de cette barre.</li>
+              <li data-i18n="track.bivouacHelp.step2">Touchez (ou cliquez) le point de la trace où vous dormirez. Pas de point à cet endroit ? Touchez la trace et choisissez « Insérer un point ici ».</li>
+              <li><span data-i18n="track.bivouacHelp.step3">Dans le menu du point, choisissez :</span>
+                <ul class="help-bubble__choices">
+                  <li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="track.bivouacHelp.bivouac">« Faire de ce point un bivouac » (la tente).</span></li>
+                </ul>
+              </li>
+            </ol>
+            <p class="help-bubble__note" data-i18n="track.bivouacHelp.note">Le bivouac termine l'étape du jour. Pendant le tracé, toucher un de vos bivouacs déjà sur la carte l'ajoute au bout de la trace.</p>
+          </div>
           <button type="button" id="track-edit" class="icon-button track-tool track-tool--edit" data-i18n-attr="aria-label:track.edit.start;title:track.edit.start" aria-label="Modifier la trace" title="Modifier la trace"><svg class="track-tool__off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="track-tool__on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>

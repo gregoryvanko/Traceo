@@ -29,7 +29,7 @@ Vérification des 4 critères de fin de phase A ([README §8](README.md)) avant 
 
 - **O1** Sur ordinateur et iPad, ouvrir le panneau des étapes cachait le début de la trace. **Option A** : la trace est maintenant recadrée dans la partie visible de la carte quand on ouvre le panneau (téléphone compris, au-dessus du tiroir). Corrigé (`main.js`, `track-editor.js`).
 - **O2** Le bandeau « adresse e-mail non vérifiée » apparaissait coupé au-dessus des étapes sur téléphone. **Option A** : il n'est plus montré que dans « Mes randonnées ». Le panneau repart aussi du haut à chaque changement de vue, car c'était la vraie cause de l'effet « coupé ». Corrigé.
-- **O3** Pour créer un bivouac, il faut savoir qu'on touche un point en mode édition. Seule l'aide (?) du panneau des étapes l'explique. **Option A** : on attend le test « sans aide » (2.1) avant de décider.
+- **O3** Pour créer un bivouac, il faut savoir qu'on touche un point en mode édition. Seule l'aide (?) du panneau des étapes l'explique. **Tranchée le 18/12/2026** : sans attendre le test « sans aide », Gregory a demandé une aide « ? » sur le modèle de celle des étapes. Elle est dans la barre de la randonnée ouverte, juste avant le crayon, visible en consultation comme en édition ; sa bulle s'ouvre au-dessus de la barre et explique : passer en édition, toucher le point (ou insérer un point sur la trace), choisir « bivouac ».
 
 ### Hypothèses de cette vérification
 
@@ -66,6 +66,6 @@ Sur le serveur, avec l'image de `dev` (vrai BRouter, vraie MongoDB, HTTPS par Tr
 
 ### 2.5 Figer la phase A
 
-- [ ] Décider d'O3 après le test « sans aide » (2.1).
+- [x] Décider d'O3 : aide « ? » dans la barre de la randonnée (18/12/2026).
 - [ ] Fusionner `dev` dans `main` (push direct, image `DOCKERHUB_IMAGE_MAIN`).
 - [ ] Facultatif : poser une étiquette Git (par exemple `phase-a`) sur ce commit de `main`.
