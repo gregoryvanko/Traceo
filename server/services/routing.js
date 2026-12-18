@@ -63,9 +63,7 @@ export function createRouter({ url, fetchImpl = fetch }) {
         throw new RoutingError('unavailable', 'réponse illisible');
       }
       const coords = body?.features?.[0]?.geometry?.coordinates;
-      // Un seul point : les deux points sont accrochés au même endroit du sentier (points très
-      // proches, constaté avec un vrai BRouter le 18/12/2026) ; c'est un trajet de 0 m, pas une panne.
-      if (!Array.isArray(coords) || coords.length < 1) throw new RoutingError('unavailable', 'réponse inattendue');
+      if (!Array.isArray(coords) || coords.length < 2) throw new RoutingError('unavailable', 'réponse inattendue');
       const out = [];
       for (const c of coords) {
         if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) {
@@ -75,7 +73,6 @@ export function createRouter({ url, fetchImpl = fetch }) {
         if (Number.isFinite(c[2])) point.push(round(c[2], 1));
         out.push(point);
       }
-      if (out.length === 1) out.push([...out[0]]);
       return out;
     },
 

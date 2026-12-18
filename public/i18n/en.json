@@ -255,7 +255,6 @@
   "gpx.import": "Import a GPX",
   "gpx.import.confirm": "Import",
   "gpx.imported": "Hike imported.",
-  "gpx.importing": "Importing: the track is being matched to the trails…",
   "gpx.choice.title": "This file contains {count} tracks.",
   "gpx.choice.merge": "Merge them: each track becomes a stage",
   "gpx.choice.one": "Keep only one",

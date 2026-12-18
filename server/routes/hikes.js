@@ -64,9 +64,8 @@ import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
 import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity.js';
 import { deletePlace } from '../services/place-actions.js';
-import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, importTrackLines, IMPORT_ROUTE_SIMPLIFY_M, linesSummary, planImport, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
+import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
 import { createZip } from '../services/zip.js';
-import { MAX_ROUTED_LEGS, pairCount } from '../services/gpx-routing.js';
 
 // Lot 10 : taille maximale d'un fichier GPX importé (choix de Claude, à valider) : une trace de montre
 // de plusieurs jours, un point par seconde, pèse 10 à 15 Mo.
@@ -271,8 +270,7 @@ async function cleanBivouacs(ids, user) {
 }
 
 // elevationOf(point, req) : altitude BRouter d'un bivouac (services/elevation.js), null si inconnue.
-// routeImport(lines, req) : routage BRouter d'une trace importée (services/gpx-routing.js), null sans.
-export function hikesRouter({ logger, elevationOf = async () => null, routeImport = async () => null }) {
+export function hikesRouter({ logger, elevationOf = async () => null }) {
   const router = Router();
   const activity = (req, action, hike, extra = {}) =>
     logger.activity(action, { req, details: { object: 'hike', hikeId: hike._id.toString(), ...extra } });
@@ -456,13 +454,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, routeImpor
     const fallbackTitle = typeof req.query.name === 'string' ? req.query.name.replace(/\.gpx$/i, '').trim() : '';
     let plan;
     try {
-      // Trace (trk) : chaque paire de points est demandée à BRouter ; son chemin est gardé s'il ne
-      // dépasse pas la ligne droite de plus de 10 %, sinon la ligne droite reste (Gregory, 18/12/2026).
-      // Presque tous les points du fichier sont gardés (1 m) ; simplifiés à 5 m s'ils sont trop nombreux.
-      let routeLines = importTrackLines(parsed, { choice, tolerance: IMPORT_ROUTE_SIMPLIFY_M });
-      if (routeLines && pairCount(routeLines) > MAX_ROUTED_LEGS) routeLines = importTrackLines(parsed, { choice });
-      const legs = await routeImport(routeLines, req);
-      plan = planImport(parsed, { choice, fallbackTitle, legs, lines: routeLines });
+      plan = planImport(parsed, { choice, fallbackTitle });
     } catch (err) {
       if (err instanceof GpxError) throw new ApiError(400, err.code, err.message);
       throw err;
@@ -507,7 +499,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, routeImpor
       const elevation = await elevationOf({ lat: doc.lat, lon: doc.lon }, req);
       await Bivouac.updateOne({ _id: doc._id }, { elevation });
     }));
-    activity(req, ACTIVITIES.IMPORT, hike, { kind: plan.kind, stages: hike.stats.stageCount, bivouacs: hike.bivouacs.length, routed: plan.segments.filter((s) => s.mode === 'routed').length, free: plan.segments.filter((s) => s.mode === 'free').length });
+    activity(req, ACTIVITIES.IMPORT, hike, { kind: plan.kind, stages: hike.stats.stageCount, bivouacs: hike.bivouacs.length });
     res.status(201).json({ hike: await fullJSON(hike, req.user) });
   });
 

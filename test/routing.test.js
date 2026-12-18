@@ -152,12 +152,3 @@ test('altitude : ne lève jamais, journalise une panne mais pas « aucun chemin 
   assert.equal(errors.length, 1);
   assert.equal(await createElevation({ logger })({ lat: 50, lon: 5 }), null, 'sans BRouter');
 });
-
-test('le routeur accepte un trajet d\'un seul point (deux points accrochés au même endroit)', async () => {
-  // Réponse réelle de BRouter pour deux points à 1 m l'un de l'autre (18/12/2026).
-  const one = { features: [{ geometry: { coordinates: [[6.10861, 50.48634, 608.5]] } }] };
-  const router = createRouter({ url: 'http://b', fetchImpl: fakeFetch(() => json(200, one)) });
-  assert.deepEqual(await router.route(A, B), [[6.10861, 50.48634, 608.5], [6.10861, 50.48634, 608.5]]);
-  const none = createRouter({ url: 'http://b', fetchImpl: fakeFetch(() => json(200, { features: [{ geometry: { coordinates: [] } }] })) });
-  await assert.rejects(none.route(A, B), (err) => err.reason === 'unavailable');
-});
