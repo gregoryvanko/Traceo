@@ -90,6 +90,8 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     field('distance').textContent = formatDistance(hike.distance);
     field('ascent').textContent = formatMeters(hike.ascent);
     field('stages').textContent = String(hike.stageCount);
+    // Randonnée sans trace : pas d'étapes affichées (A-70, 18/12/2026).
+    field('stages').parentElement.hidden = !hike.stageCount;
     const isPublic = hike.visibility === 'public';
     field('visibility').textContent = t(isPublic ? 'hikes.visibility.public' : 'hikes.visibility.private');
     field('visibility').classList.toggle('hike-badge--public', isPublic);

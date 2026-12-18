@@ -118,8 +118,11 @@ hikeSchema.pre('save', function updateOutline() {
   if (this.isNew || this.isModified('segments')) this.outline = hikeOutline(this.segments);
 });
 
-// Nombre d'étapes affiché : une randonnée sans coupure a une étape (A-45).
+// Nombre d'étapes affiché : une randonnée sans coupure a une étape (A-45) ; une randonnée
+// encore sans trace (distance nulle) n'en a aucune : 0, rien n'est affiché (A-70, décision de
+// Gregory, 18/12/2026).
 function stageCount(hike) {
+  if (!(hike.stats?.distance > 0)) return 0;
   return Math.max(1, hike.stats?.stageCount ?? 1);
 }
 
