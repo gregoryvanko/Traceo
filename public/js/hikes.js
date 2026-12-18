@@ -405,6 +405,9 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       setCreateOpen(false);
       upsert(res.data.hike);
       renderList();
+      // La randonnée créée s'ouvre aussitôt, vide donc en mode « édition » (A-26), pour poser
+      // le premier point sans autre geste (décision de Gregory, 18/12/2026).
+      await open(res.data.hike);
     } finally {
       button.disabled = false;
     }
