@@ -411,5 +411,8 @@
   "error.REQUEST_NOT_NEEDED": "Vous pouvez faire ce changement vous-même.",
   "error.REQUEST_NOT_FOUND": "Cette demande n'existe plus.",
   "error.INVALID_REQUEST": "Demande invalide.",
-  "error.INVALID_BBOX": "Zone de la carte invalide."
+  "error.INVALID_BBOX": "Zone de la carte invalide.",
+  "places.otherHikes": "et {count} randonnée(s) d'autres utilisateurs",
+  "places.hikesAll": "Utilisé par :",
+  "places.delete.others": "Il est aussi utilisé par {count} randonnée(s) d'autres utilisateurs : son point y deviendra une fin d'étape sans bivouac."
 }

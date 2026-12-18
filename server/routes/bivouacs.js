@@ -32,6 +32,7 @@ import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Bivouac, TRISTATE, BIVOUAC_NAME_MAX_LENGTH, BIVOUAC_TEXT_MAX_LENGTH, TENT_CAPACITY_MAX } from '../models/bivouac.js';
+import { Hike } from '../models/hike.js';
 import { visibleFilter } from '../models/place-rights.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 import { assertNotTooClose } from '../services/place-proximity.js';
@@ -109,9 +110,12 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
     return doc;
   }
 
+  // hikes : MES randonnées qui l'utilisent ; otherHikes : NOMBRE de celles des autres, sans leurs
+  // titres (décision de Gregory, 18/12/2026, choix 10 de la PR 64).
   async function fullJSON(doc, user) {
-    const usage = await hikesUsing([doc._id], user);
-    return placeSheet(doc, user, { maxPhotos, extra: { hikes: usage.get(doc._id.toString()) ?? [] } });
+    const [usage, total] = await Promise.all([hikesUsing([doc._id], user), Hike.countDocuments({ bivouacs: doc._id })]);
+    const hikes = usage.get(doc._id.toString()) ?? [];
+    return placeSheet(doc, user, { maxPhotos, extra: { hikes, otherHikes: Math.max(0, total - hikes.length) } });
   }
 
   // Nom donné à un bivouac privé : il devient communautaire, sauf si un autre est à moins de 50 m.

@@ -411,5 +411,8 @@
   "error.REQUEST_NOT_NEEDED": "You can make this change yourself.",
   "error.REQUEST_NOT_FOUND": "This request no longer exists.",
   "error.INVALID_REQUEST": "Invalid request.",
-  "error.INVALID_BBOX": "Invalid map area."
+  "error.INVALID_BBOX": "Invalid map area.",
+  "places.otherHikes": "and {count} hike(s) of other users",
+  "places.hikesAll": "Used by:",
+  "places.delete.others": "It is also used by {count} hike(s) of other users: its point will become a stage end without a bivouac there."
 }

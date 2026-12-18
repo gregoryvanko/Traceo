@@ -537,6 +537,13 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       li.textContent = h.title;
       hikes.append(li);
     }
+    // Randonnées des autres : leur nombre seulement (décision de Gregory, 18/12/2026).
+    if (data.otherHikes) {
+      const li = document.createElement('li');
+      li.textContent = t('places.otherHikes', { count: data.otherHikes });
+      hikes.append(li);
+      if (!usedBy.length) $('place-hikes-title').textContent = t('places.hikesAll');
+    }
   }
 
   function closeForm() {
@@ -656,6 +663,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     }
     $('place-delete-used').hidden = !usedBy.length;
     list.hidden = !usedBy.length;
+    const others = data.otherHikes ?? 0;
+    $('place-delete-others').textContent = others ? t('places.delete.others', { count: others }) : '';
+    $('place-delete-others').hidden = !others;
     deleteDialog.querySelector('[data-role="error"]').hidden = true;
     deleteDialog.showModal();
   });

@@ -202,6 +202,7 @@ test('demandes : déplacement et suppression validés par l\'administrateur', { 
   assert.deepEqual(sheet.requests.map((r) => [r.kind, r.mine, r.comment]), [['move', false, 'Le pré est plus haut'], ['move', true, '']]);
   // Les randonnées listées sur la fiche : celles du lecteur seulement.
   assert.deepEqual(sheet.hikes, []);
+  assert.equal(sheet.otherHikes, 1); // celle de Bob : nombre seulement (choix 10)
   assert.deepEqual((await call('GET', `/bivouacs/${biv.id}`, { token: bob })).body.bivouac.hikes.map((h) => h.title), ['Boucle de Bob']);
 
   // Réservé à l'admin.
