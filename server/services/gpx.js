@@ -330,18 +330,6 @@ export function importTrackLines(parsed, { choice = 'all', tolerance: start = IM
 // pts[i] et pts[i + 1], ou null = ligne droite) : une suite de paires de même sorte forme un
 // segment (routé ou libre), coupé aussi tous les ~spacing mètres. Le segment routé met bout à bout
 // les chemins BRouter ; le segment libre garde les points du fichier.
-// Un segment routé commence et finit exactement sur le point du GPX (son point de passage) : BRouter
-// accroche les points au sentier, à quelques mètres ; sans ce raccord, la trace serait coupée entre
-// un segment routé et la ligne droite voisine (constaté le 18/12/2026).
-const SAME_POINT_M = 0.5;
-function closePiece(piece, pts) {
-  if (!piece?.routed) return;
-  const start = pts[piece.from];
-  const end = pts[piece.to];
-  if (haversine(start, piece.coords[0]) > SAME_POINT_M) piece.coords.unshift([...start]);
-  if (haversine(end, piece.coords[piece.coords.length - 1]) > SAME_POINT_M) piece.coords.push([...end]);
-}
-
 function routedPieces(pts, legs, spacing) {
   const pieces = [];
   let current = null;
@@ -349,16 +337,13 @@ function routedPieces(pts, legs, spacing) {
     const routed = Boolean(legs[i]);
     const step = routed ? legs[i] : [pts[i], pts[i + 1]];
     if (!current || current.routed !== routed || current.run >= spacing) {
-      closePiece(current, pts);
-      current = { routed, run: 0, coords: [], end: null, from: i, to: i };
+      current = { routed, run: 0, coords: [], end: null };
       pieces.push(current);
     }
     current.coords.push(...(current.coords.length ? step.slice(1) : step).map((p) => [...p]));
     current.run += lineLength(step);
     current.end = pts[i + 1];
-    current.to = i + 1;
   }
-  closePiece(current, pts);
   return pieces;
 }
 

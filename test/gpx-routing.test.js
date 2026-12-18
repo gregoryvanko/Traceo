@@ -108,24 +108,3 @@ test('plus de 500 points de passage : poignées espacées, routage gardé', asyn
   assert.ok(plan.segments.every((s) => s.mode === 'routed'));
   assert.ok(plan.waypoints.length <= 500);
 });
-
-test('point hors sentier : accroche trop loin → ligne droite ; trace toujours continue', async () => {
-  const parsed = parseGpx(gpx(zigzag(12)));
-  const lines = importTrackLines(parsed, { tolerance: 1 });
-  // BRouter accroche les points à 3 m au nord, sauf le point 5, accroché à 100 m (hors sentier).
-  const shift = (p, m) => [p.lon, p.lat + m / 111195, 500];
-  const route = async (from, to) => {
-    const off = (p) => (Math.round((p.lon - 6) / 0.001) === 5 ? 100 : 3);
-    return [shift(from, off(from)), shift(to, off(to))];
-  };
-  const legs = await routeLines(lines, route);
-  assert.deepEqual(legs[0].map((l) => (l ? 'r' : 'f')).join(''), 'rrrrffrrrrr');
-  const plan = planImport(parsed, { legs, lines });
-  // Chaque segment commence et finit sur son point de passage : aucun trou.
-  plan.segments.forEach((s, i) => {
-    const a = plan.waypoints[i];
-    const b = plan.waypoints[i + 1];
-    assert.ok(haversine([a.lon, a.lat], s.coordinates[0]) < 0.5);
-    assert.ok(haversine([b.lon, b.lat], s.coordinates.at(-1)) < 0.5);
-  });
-});

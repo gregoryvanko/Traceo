@@ -17,11 +17,6 @@ import { loadRoutingSettings } from '../models/routing-settings.js';
 
 export const ROUTE_MAX_EXCESS = 0.1; // 10 % (Gregory, 18/12/2026)
 export const ROUTE_MIN_MARGIN_M = 5; // « 10 % ou 5 m », le plus grand des deux (Gregory, 18/12/2026)
-// BRouter accroche chaque point au sentier le plus proche. Un point du GPX à plus de ROUTE_MAX_SNAP_M
-// de l'endroit où BRouter l'accroche (point hors sentier, GPS imprécis) : la paire reste en ligne
-// droite, sinon la trace serait déplacée et coupée (constaté le 18/12/2026 sur « Hautes Fagnes » :
-// points accrochés jusqu'à 115 m plus loin). Choix de Claude, à valider.
-export const ROUTE_MAX_SNAP_M = 15;
 // Un appel à la fois (décision de Gregory, 18/12/2026) : le BRouter de production a 2 fils
 // (BROUTER_MAXTHREADS) et ARRÊTE la requête la plus ancienne quand une de plus attend 2 s ; un import
 // laisse ainsi toujours un fil libre aux autres utilisateurs.
@@ -61,8 +56,7 @@ export async function routeLines(lines, route, { onUnavailable } = {}) {
       const straight = haversine(job.from, job.to);
       try {
         const coords = await route({ lat: job.from[1], lon: job.from[0] }, { lat: job.to[1], lon: job.to[0] });
-        const snapped = haversine(job.from, coords[0]) <= ROUTE_MAX_SNAP_M && haversine(job.to, coords[coords.length - 1]) <= ROUTE_MAX_SNAP_M;
-        if (snapped && acceptableLeg(straight, length(coords))) out[job.li][job.i - 1] = coords;
+        if (acceptableLeg(straight, length(coords))) out[job.li][job.i - 1] = coords;
       } catch (err) {
         if (err instanceof RoutingError && err.reason === 'not_found') continue; // ligne droite
         down = err;
