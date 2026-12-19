@@ -5,6 +5,11 @@
 //                                    donnees.json, gpx/, photos/. Un export par minute au plus
 //                                    (EXPORT_INTERVAL_S, décision de Gregory, 17/12/2026) : l'archive
 //                                    est construite en mémoire.
+//   GET  /api/account/places         bivouacs et POI que j'ai créés, partout (page « Mes
+//                                    enregistrements », demande de Gregory, 19/12/2026), plus
+//                                    récents d'abord, PLACES_LIMIT par sorte au plus
+//                                    → { places, truncated } ; bivouac : hikes = nombre de MES
+//                                    randonnées qui l'utilisent
 //   GET  /api/account/footprint      ce que la suppression effacerait { hikes, bivouacs, pois,
 //                                    otherHikes } (même calcul que pour l'admin, ADM-04)
 //   POST /api/account/delete { login }  supprime son compte, avec les règles de l'admin (ADM-08,
@@ -21,8 +26,12 @@ import { accountFootprint, deleteAccount, AccountDeletionError } from '../servic
 import { buildAccountExport } from '../services/account-export.js';
 import { createZip } from '../services/zip.js';
 import { User } from '../models/user.js';
+import { Bivouac } from '../models/bivouac.js';
+import { Poi } from '../models/poi.js';
+import { hikesUsing } from '../services/bivouac-hikes.js';
 
 export const EXPORT_INTERVAL_S = 60;
+export const PLACES_LIMIT = 2000;
 
 const readLang = (value) => (value === 'en' ? 'en' : 'fr');
 
@@ -48,6 +57,21 @@ export function accountRouter({ logger }) {
     res.set('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(createZip(files));
     logger.activity(ACTIVITIES.EXPORT, { req, details: { object: 'account', ...counts } });
+  });
+
+  router.get('/places', async (req, res) => {
+    const mine = { creator: req.user.id };
+    const [bivs, pois] = await Promise.all([
+      Bivouac.find(mine).sort({ updatedAt: -1 }).limit(PLACES_LIMIT + 1),
+      Poi.find(mine).sort({ updatedAt: -1 }).limit(PLACES_LIMIT + 1),
+    ]);
+    const bivouacs = bivs.slice(0, PLACES_LIMIT);
+    const usage = await hikesUsing(bivouacs.map((b) => b._id), req.user);
+    const places = [
+      ...bivouacs.map((b) => ({ ...b.toSummaryJSON(), updatedAt: b.updatedAt, hikes: (usage.get(b._id.toString()) ?? []).length })),
+      ...pois.slice(0, PLACES_LIMIT).map((p) => ({ ...p.toSummaryJSON(), updatedAt: p.updatedAt })),
+    ].sort((a, b) => b.updatedAt - a.updatedAt);
+    res.json({ places, truncated: bivs.length > PLACES_LIMIT || pois.length > PLACES_LIMIT });
   });
 
   router.get('/footprint', async (req, res) => {

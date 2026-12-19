@@ -327,7 +327,32 @@ body.is-app .app-logo {
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
 }
 body.is-app .menu-button { box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); border-color: var(--color-white); }
+/* Bouton du panneau de gauche (ce qui est sur la carte, 19/12/2026) : sous l'icône de l'application ;
+   le panneau ouvert le recouvre sur iPad et ordinateur. */
+.map-panel-toggle {
+  position: absolute;
+  z-index: 1000;
+  top: calc(var(--space-2) + var(--top-inset) + 2.75rem + var(--space-2));
+  left: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-white);
+  border-radius: var(--radius);
+  background: var(--color-white);
+  color: var(--color-blue);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+@media (min-width: 48rem) {
+  .map-panel-toggle { top: calc(var(--panel-gap) + var(--top-inset) + 2.75rem + var(--space-2)); left: var(--panel-gap); }
+}
 #panel-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
+#records-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
+.records-view .banner { margin-bottom: var(--space-3); }
 
 .app-view { position: absolute; inset: 0; }
 .map-area { position: absolute; inset: 0; }
@@ -470,9 +495,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-view.panel-open .app-panel { transform: none; visibility: visible; }
 .app-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
-.app-panel .banner { margin-bottom: var(--space-3); }
-/* Bandeau « e-mail non vérifié » : dans « Mes randonnées » seulement (recette du lot 14, point 2). */
-.app-panel[data-view="stages"] #verify-banner, .app-panel[data-view="places"] #verify-banner { display: none; }
+/* Bandeau « e-mail non vérifié » : en tête de « Mes enregistrements » depuis le 19/12/2026 (avant,
+   dans « Mes randonnées » seulement, recette du lot 14, point 2). */
 /* Panneau ouvert sur grand écran : la carte reste pleine largeur, la recherche se décale à droite
    du panneau (les boutons de la carte, en bas à droite, ne bougent pas). */
 @media (min-width: 48rem) {

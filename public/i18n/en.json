@@ -443,5 +443,18 @@
   "admin.requests.field.water": "Water",
   "admin.requests.field.shelter": "Shelter",
   "admin.requests.field.flat": "Flat ground",
-  "admin.requests.field.tentCapacity": "Tents"
+  "admin.requests.field.tentCapacity": "Tents",
+  "records.title": "My records",
+  "records.close": "Close “My records”",
+  "records.tab.hikes": "Hikes",
+  "records.tab.places": "Bivouacs and POIs",
+  "records.hikes.search": "Search a hike",
+  "records.places.search": "Search a bivouac or POI",
+  "records.places.empty": "You haven't created any bivouac or POI yet.",
+  "records.places.truncated": "Only the most recent are shown.",
+  "records.places.usedBy": "{count} of my hikes",
+  "records.places.open": "Show on the map",
+  "records.noMatch": "No results.",
+  "panel.show": "Map list",
+  "records.places.unused": "In none of my hikes"
 }

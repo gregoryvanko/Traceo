@@ -14,6 +14,7 @@ import { setupPlaces } from './places.js';
 import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 import { setupAdmin } from './admin.js';
+import { setupRecords } from './records.js';
 import { setupAccount } from './account.js';
 import { createMarkerGroup } from './marker-groups.js';
 
@@ -25,7 +26,8 @@ let resetToken = null;
 let notice = null; // { key, kind: 'ok' | 'error', legalLinks }
 let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
-let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
+let hikesPanel = null; // « Mes randonnées » (lot 4), onglet de « Mes enregistrements »
+let records = null; // page « Mes enregistrements » (19/12/2026)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 let hikeTraces = null; // traces des randonnées de la zone visible à partir du zoom 12, icônes en dessous
@@ -126,8 +128,9 @@ function clearNotice(key) {
   if (notice?.key === key) setNotice(null);
 }
 
-// Panneau « Mes randonnées » : ouvert à l'entrée dans l'application (LP-12), refermable pour
-// libérer la carte (tiroir sur téléphone, T-02).
+// Panneau de gauche : ce qui est sur la carte (bivouacs et POI de la zone visible) ou les étapes de la
+// randonnée ouverte ; refermable pour libérer la carte (tiroir sur téléphone, T-02). Depuis le
+// 19/12/2026, les listes de mes randonnées, bivouacs et POI sont dans « Mes enregistrements ».
 function setPanelOpen(open) {
   $('view-app').classList.toggle('panel-open', open);
   $('panel-toggle').setAttribute('aria-expanded', String(open));
@@ -138,23 +141,20 @@ function setPanelOpen(open) {
 // Lot 7 : le panneau montre « Mes randonnées » ou les étapes de la randonnée ouverte (option
 // choisie par Gregory, 15/12/2026), ouvertes par le bouton tente de la barre de la randonnée.
 // Lot 8 : ou « Mes bivouacs » (liste dans le panneau, option choisie par Gregory, 15/12/2026).
-const PANEL_TITLES = { hikes: 'app.myHikes', stages: 'stages.title', places: 'app.myPlaces' };
-let panelView = 'hikes';
+const PANEL_TITLES = { stages: 'stages.title', places: 'app.myPlaces' };
+let panelView = 'places';
 function showPanelView(view) {
   // Nouvelle vue : affichée depuis son début, pas à la hauteur où la précédente avait défilé
   // (téléphone : titre coupé en haut du tiroir, recette du lot 14, point 2).
   if (view !== panelView) $('app-panel').scrollTop = 0;
   panelView = view;
-  // Le bandeau « e-mail non vérifié » n'est montré que dans « Mes randonnées » (recette du lot 14,
-  // point 2, option A) : voir traceo.css.
   $('app-panel').dataset.view = view;
-  $('hikes-list-view').hidden = view !== 'hikes';
   $('stages-view').hidden = view !== 'stages';
   $('places-view').hidden = view !== 'places';
   if (view !== 'places') {
     places?.hideList();
     places?.closeSheet();
-  }
+  } else places?.showList();
   const title = $('panel-title');
   title.dataset.i18n = PANEL_TITLES[view];
   title.textContent = t(title.dataset.i18n);
@@ -316,17 +316,21 @@ function enterApp(user, token) {
   currentUser = user;
   renderUser();
   showView('view-app');
-  setPanelOpen(true); // LP-12 : après connexion ou inscription, « Mes randonnées »
   ensureMap();
   places?.start();
   hikeTraces?.start();
+  showPanelView('places');
   hikesPanel ??= setupHikes({
     map: mapView.map,
     t,
     getLanguage,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
-    onOpen: openHike,
+    // Randonnée touchée dans « Mes enregistrements » : la page se ferme, la carte s'ouvre dessus.
+    onOpen: (hike) => {
+      records?.close();
+      return openHike(hike);
+    },
     onChanged: (hike) => {
       trackEditor?.rename(hike.id, hike.title);
       hikeTraces?.refresh();
@@ -335,11 +339,23 @@ function enterApp(user, token) {
       hikeTraces?.refresh();
       if (trackEditor?.openHikeId === id) {
         trackEditor.close({ silent: true, discard: true });
-        showPanelView('hikes');
+        showPanelView('places');
       }
     },
   });
-  hikesPanel.show();
+  records ??= setupRecords({
+    t,
+    getLanguage,
+    onUnauthorized: sessionExpired,
+    onMessage: setNotice,
+    onShowHikes: () => hikesPanel?.show(),
+    // Bivouac ou POI : fiche dans le panneau, carte centrée dessus (comme depuis l'administration).
+    onOpenPlace: (kind, id) => places?.open(kind, id),
+    onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
+  });
+  // LP-12 : après connexion ou inscription, « Mes enregistrements » (avant le 19/12/2026, le panneau
+  // « Mes randonnées »).
+  openRecords('hikes');
   if (user.role === 'admin') setupAdminView();
   checkLegalUpdates(user);
 }
@@ -370,8 +386,16 @@ function setupAdminView() {
   });
 }
 
+function openRecords(tab) {
+  if (!records) return;
+  admin?.close();
+  records.open(tab);
+  $('records-toggle').setAttribute('aria-expanded', 'true');
+}
+
 function openAdmin() {
   if (!admin) return;
+  records?.close();
   admin.open();
   $('admin-toggle').setAttribute('aria-expanded', 'true');
 }
@@ -388,9 +412,12 @@ function openHike(hike, options) {
     getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
     onStateChange: (state) => hikeTraces?.setState(state),
+    // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
     onClose: () => {
-      showPanelView('hikes');
-      setPanelOpen(true);
+      if (panelView !== 'places') {
+        showPanelView('places');
+        setPanelOpen(false);
+      }
     },
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
@@ -402,7 +429,7 @@ function openHike(hike, options) {
       if (index !== null && window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
     },
   });
-  showPanelView('hikes');
+  showPanelView('places');
   setPanelOpen(false);
   trackEditor.open(hike, options);
   return undefined;
@@ -426,8 +453,10 @@ function leaveApp() {
   currentUser = null;
   placeSearch?.reset();
   trackEditor?.close({ silent: true, discard: true });
-  showPanelView('hikes');
+  setPanelOpen(false);
+  showPanelView('places');
   hikesPanel?.reset();
+  records?.reset();
   places?.reset();
   hikeTraces?.reset();
   admin?.reset();
@@ -568,39 +597,35 @@ $('admin-toggle').addEventListener('click', () => {
   if (admin?.isOpen()) admin.close();
   else openAdmin();
 });
+// « Mes enregistrements » (19/12/2026) : une seule entrée du menu, à la place de « Mes randonnées » et
+// de « Bivouacs et POI ».
+$('records-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  if (records?.isOpen()) records.close();
+  else openRecords();
+});
+// Bouton de la carte : panneau de la liste de la carte (bivouacs et POI de la zone visible).
 $('panel-toggle').addEventListener('click', () => {
-  setAppMenuOpen(false);
-  admin?.close();
   const open = $('view-app').classList.contains('panel-open');
-  if (panelView !== 'hikes') {
-    showPanelView('hikes');
-    setPanelOpen(true);
-  } else setPanelOpen(!open);
-});
-// Nouvelle randonnée depuis le menu (demande de Gregory, 18/12/2026) : « Mes randonnées » ouvert,
-// formulaire de création prêt à remplir.
-$('hike-add-toggle').addEventListener('click', () => {
-  setAppMenuOpen(false);
-  admin?.close();
-  showPanelView('hikes');
-  setPanelOpen(true);
-  hikesPanel?.startCreate();
-});
-$('places-toggle').addEventListener('click', () => {
-  setAppMenuOpen(false);
-  admin?.close();
-  if (panelView === 'places' && $('view-app').classList.contains('panel-open')) {
+  if (open && panelView === 'places') {
     places?.closeSheet();
     return setPanelOpen(false);
   }
   showPlacesPanel();
-  places?.showList();
   return undefined;
+});
+// Nouvelle randonnée depuis le menu (demande de Gregory, 18/12/2026) : « Mes enregistrements » ouvert
+// sur ses randonnées, formulaire de création prêt à remplir (19/12/2026 ; avant, dans le panneau).
+$('hike-add-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  openRecords('hikes');
+  hikesPanel?.startCreate();
 });
 // Création d'un bivouac ou d'un POI hors édition (décision de Gregory, 18/12/2026).
 $('place-add-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
   admin?.close();
+  records?.close();
   places?.create();
 });
 $('track-stages-toggle').addEventListener('click', () => {
@@ -613,7 +638,7 @@ $('track-stages-toggle').addEventListener('click', () => {
   trackEditor?.fit();
   return undefined;
 });
-$('stages-back').addEventListener('click', () => showPanelView('hikes'));
+$('stages-back').addEventListener('click', () => showPanelView('places'));
 // Ajouter un GPX en étape(s) supplémentaire(s) à la fin de la randonnée ouverte (Gregory,
 // 18/12/2026) : la trace est enregistrée, le serveur ajoute le GPX, la randonnée est rechargée
 // (même mode, panneau des étapes gardé, trace recadrée en entier).
@@ -667,6 +692,7 @@ onLanguageChange(() => {
   trackEditor?.relocalize();
   places?.relocalize();
   admin?.relocalize();
+  records?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------

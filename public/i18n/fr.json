@@ -443,5 +443,18 @@
   "admin.requests.field.water": "Eau",
   "admin.requests.field.shelter": "Abri",
   "admin.requests.field.flat": "Terrain plat",
-  "admin.requests.field.tentCapacity": "Tentes"
+  "admin.requests.field.tentCapacity": "Tentes",
+  "records.title": "Mes enregistrements",
+  "records.close": "Fermer « Mes enregistrements »",
+  "records.tab.hikes": "Randonnées",
+  "records.tab.places": "Bivouacs et POI",
+  "records.hikes.search": "Chercher une randonnée",
+  "records.places.search": "Chercher un bivouac ou un POI",
+  "records.places.empty": "Vous n'avez encore créé aucun bivouac ni POI.",
+  "records.places.truncated": "Seuls les plus récents sont affichés.",
+  "records.places.usedBy": "{count} de mes randonnées",
+  "records.places.open": "Voir sur la carte",
+  "records.noMatch": "Aucun résultat.",
+  "panel.show": "Liste de la carte",
+  "records.places.unused": "Dans aucune de mes randonnées"
 }
