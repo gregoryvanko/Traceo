@@ -825,8 +825,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   // gauche (ordinateur, iPad) ou son bas (tiroir du téléphone) : la trace se place dans le reste.
   function fitOptions() {
     const bar = $('track-toolbar').offsetHeight;
-    const { left, bottom } = covered();
-    return { paddingTopLeft: [40 + left, 40], paddingBottomRight: [40, 40 + Math.max(bar, bottom)], maxZoom: 15 };
+    const { left = 0, right = 0, bottom = 0 } = covered();
+    return { paddingTopLeft: [40 + left, 40], paddingBottomRight: [40 + right, 40 + Math.max(bar, bottom)], maxZoom: 15 };
   }
 
   function fit() {

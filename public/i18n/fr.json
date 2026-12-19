@@ -459,5 +459,14 @@
   "records.places.unused": "Dans aucune de mes randonnées",
   "panel.onMap": "Sur la carte",
   "panel.hike": "Randonnée",
-  "places.filter.hikes": "Randonnées"
+  "places.filter.hikes": "Randonnées",
+  "hikes.createAndTrace": "Créer et commencer à tracer",
+  "stages.close": "Fermer les étapes",
+  "places.edit": "Modifier",
+  "places.cancelEdit": "Annuler la modification",
+  "places.close": "Fermer la fiche",
+  "places.newKind.bivouac": "Nouveau bivouac",
+  "places.newKind.water": "Nouveau point d'eau",
+  "places.newKind.viewpoint": "Nouveau point de vue",
+  "places.newKind.danger": "Nouveau danger"
 }

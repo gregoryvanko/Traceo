@@ -126,7 +126,7 @@ function mapButton({ className, onClick }) {
 
 // container : élément de la carte. t : fonction de traduction.
 // onMessage(key, kind) : affiche un message à l'utilisateur (erreur de position…).
-// covered() : pixels de la carte cachés par le panneau flottant, { left, bottom } ; la carte reste
+// covered() : pixels de la carte cachés par le panneau et les cartes flottantes, { left, right, bottom } ; la carte reste
 // pleine largeur sous le panneau, et ce qu'elle centre doit tomber dans la partie visible.
 export function createMap(container, { t, onMessage, covered = () => ({ left: 0, bottom: 0 }) }) {
   const initialView = readView();
@@ -214,9 +214,9 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
 
   // Centre un point dans la partie visible de la carte (hors panneau).
   function centerOn(latlng, zoom) {
-    const { left, bottom } = covered();
+    const { left = 0, right = 0, bottom = 0 } = covered();
     map.setView(latlng, zoom, { animate: false });
-    if (left || bottom) map.panBy([-left / 2, bottom / 2], { animate: false });
+    if (left || right || bottom) map.panBy([(right - left) / 2, bottom / 2], { animate: false });
   }
 
   // Lieu trouvé par la recherche (A-02) : un repère, et la carte cadrée dessus.
@@ -226,8 +226,8 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     placeMarker = L.circleMarker([place.lat, place.lon], { radius: 8, className: 'map-place', interactive: false }).addTo(map);
     if (place.bbox && place.bbox[0] !== place.bbox[2]) {
       const [west, south, east, north] = place.bbox;
-      const { left, bottom } = covered();
-      map.fitBounds([[south, west], [north, east]], { maxZoom: POINT_ZOOM, paddingTopLeft: [left, 0], paddingBottomRight: [0, bottom] });
+      const { left = 0, right = 0, bottom = 0 } = covered();
+      map.fitBounds([[south, west], [north, east]], { maxZoom: POINT_ZOOM, paddingTopLeft: [left, 0], paddingBottomRight: [right, bottom] });
     } else {
       centerOn([place.lat, place.lon], POINT_ZOOM);
     }

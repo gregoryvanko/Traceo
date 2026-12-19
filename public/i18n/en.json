@@ -459,5 +459,14 @@
   "records.places.unused": "In none of my hikes",
   "panel.onMap": "On the map",
   "panel.hike": "Hike",
-  "places.filter.hikes": "Hikes"
+  "places.filter.hikes": "Hikes",
+  "hikes.createAndTrace": "Create and start tracing",
+  "stages.close": "Close stages",
+  "places.edit": "Edit",
+  "places.cancelEdit": "Cancel editing",
+  "places.close": "Close sheet",
+  "places.newKind.bivouac": "New bivouac",
+  "places.newKind.water": "New water point",
+  "places.newKind.viewpoint": "New viewpoint",
+  "places.newKind.danger": "New danger"
 }

@@ -327,12 +327,15 @@ body.is-app .app-logo {
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
 }
 body.is-app .menu-button { box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); border-color: var(--color-white); }
-/* Bouton du panneau de gauche (ce qui est sur la carte, 19/12/2026) : sous l'icône de l'application ;
-   le panneau ouvert le recouvre sur iPad et ordinateur. */
+/* Bouton du panneau de gauche (ce qui est sur la carte, 19/12/2026) : en haut à gauche, à la place
+   de l'icône de l'application, retirée une fois connecté (demande de Gregory, 19/12/2026) ; le
+   panneau ouvert le recouvre sur iPad et ordinateur. */
+body.is-app .app-logo { display: none; }
+body.is-app .app-header { justify-content: flex-end; }
 .map-panel-toggle {
   position: absolute;
   z-index: 1000;
-  top: calc(var(--space-2) + var(--top-inset) + 2.75rem + var(--space-2));
+  top: calc(var(--space-2) + var(--top-inset));
   left: var(--space-2);
   display: inline-flex;
   align-items: center;
@@ -348,7 +351,7 @@ body.is-app .menu-button { box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); border-color
   cursor: pointer;
 }
 @media (min-width: 48rem) {
-  .map-panel-toggle { top: calc(var(--panel-gap) + var(--top-inset) + 2.75rem + var(--space-2)); left: var(--panel-gap); }
+  .map-panel-toggle { top: calc(var(--panel-gap) + var(--top-inset)); left: var(--panel-gap); }
 }
 #panel-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
 #records-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
@@ -1223,3 +1226,55 @@ body.map-maximized .app-view .map-area { left: 0; }
 .account-info dt { color: var(--color-grey); }
 .account-info dd { margin: 0; overflow-wrap: anywhere; }
 .account-danger { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+
+/* Cartes flottantes en verre dépoli (option B choisie par Gregory, 19/12/2026) : fiche d'un bivouac
+   ou d'un POI, création d'une randonnée, étapes. À droite sur iPad et ordinateur, sous le menu et à
+   gauche des boutons de la carte ; tiroir en bas sur téléphone. Au-dessus du panneau (1050). */
+.float-card {
+  position: absolute;
+  z-index: 1060;
+  top: calc(var(--panel-gap) + var(--top-inset) + 3.25rem);
+  right: calc(var(--panel-gap) + 3.25rem);
+  width: min(24rem, calc(100% - 2 * var(--panel-gap) - 3.25rem));
+  max-height: calc(100% - var(--top-inset) - 3.25rem - 2 * var(--panel-gap));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .float-card { background: rgb(255 255 255 / 0.95); }
+}
+.float-card__head { display: flex; align-items: center; gap: var(--space-2); }
+.float-card__title { flex: 1; min-width: 0; margin: 0; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.float-card__body { display: flex; flex-direction: column; gap: var(--space-2); }
+.float-card__submit, .place-save, .place-edit { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); }
+.float-card .form { gap: var(--space-2); }
+.place-read { display: flex; flex-direction: column; gap: var(--space-2); }
+.place-read p { margin: 0; }
+.place-read__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.place-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.place-chips li { padding: 0.1rem 0.6rem; border: 1px solid var(--color-border); border-radius: 999px; background: #ffffff; font-size: 0.85rem; }
+.place-read__actions { display: flex; align-items: center; gap: var(--space-2); }
+.place-read__actions .place-delete { margin-right: 0; }
+.place-sheet .form-actions { display: flex; gap: var(--space-2); }
+@media (max-width: 47.99rem) {
+  .float-card {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 70%;
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+  }
+  body.is-placing .float-card { display: none; }
+}

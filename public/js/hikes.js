@@ -41,7 +41,9 @@ function savedSort() {
 // onOpen(hike) : ouvrir la randonnée (forme complète) sur la carte. onChanged(hike) : randonnée
 // renommée ; onDeleted(id) : randonnée supprimée (pour fermer celle qui est ouverte).
 // map : la carte Leaflet, pour le filtre « zone visible ».
-export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, map }) {
+// onCreateOpen() : la carte « Nouvelle randonnée » s'ouvre (option B, 19/12/2026 : « Mes
+// enregistrements » se ferme pour la laisser voir).
+export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, onCreateOpen, map }) {
   let hikes = [];
   let loaded = false;
   let zoneOnly = savedZone();
@@ -450,10 +452,12 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
 
   const createForm = $('hike-create-form');
 
+  // Carte flottante « Nouvelle randonnée » (option B, Gregory, 19/12/2026).
+  const createCard = $('hike-create-card');
   function setCreateOpen(open) {
-    createForm.hidden = !open;
-    $('hike-new').hidden = open;
+    createCard.hidden = !open;
     if (open) {
+      onCreateOpen?.();
       clearError(createForm);
       createForm.title.focus();
     } else createForm.reset();
@@ -545,7 +549,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       // Titre ne prend pas le focus tout de suite, on le lui redonne une fois le panneau ouvert.
       if (document.activeElement !== createForm.title) {
         setTimeout(() => {
-          if (!createForm.hidden) createForm.title.focus();
+          if (!createCard.hidden) createForm.title.focus();
         }, 250);
       }
     },
