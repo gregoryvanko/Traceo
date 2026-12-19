@@ -5,7 +5,7 @@
 //   - onglet Bivouacs et POI : ceux que j'ai créés, partout (GET /api/account/places), filtre par type
 //     et recherche.
 // Toucher un élément ferme la page et l'ouvre sur la carte (randonnée cadrée sur sa trace ; bivouac ou
-// POI : carte centrée dessus, fiche ouverte).
+// POI : carte centrée dessus seulement, sans fiche, décision de Gregory, 19/12/2026).
 
 import { api } from './api.js';
 import { placeIcon } from './places.js';
@@ -16,8 +16,8 @@ function normalize(text) {
   return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-// onShowHikes() : recharger la liste des randonnées (hikes.js) ; onOpenPlace(kind, id) : fiche sur la
-// carte ; onClose() : page refermée.
+// onShowHikes() : recharger la liste des randonnées (hikes.js) ; onOpenPlace(place) : carte centrée
+// dessus ; onClose() : page refermée.
 export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShowHikes, onOpenPlace, onClose }) {
   const view = $('records-view');
   let tab = 'hikes';
@@ -113,7 +113,7 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
       open.append(iconBox, text);
       open.addEventListener('click', () => {
         close();
-        onOpenPlace(place.kind, place.id);
+        onOpenPlace(place);
       });
       li.append(open);
       list.append(li);

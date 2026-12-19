@@ -349,8 +349,8 @@ function enterApp(user, token) {
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onShowHikes: () => hikesPanel?.show(),
-    // Bivouac ou POI : fiche dans le panneau, carte centrée dessus (comme depuis l'administration).
-    onOpenPlace: (kind, id) => places?.open(kind, id),
+    // Bivouac ou POI : carte centrée dessus seulement (décision de Gregory, 19/12/2026).
+    onOpenPlace: (place) => places?.show(place),
     onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
   });
   // LP-12 : après connexion ou inscription, « Mes enregistrements » (avant le 19/12/2026, le panneau

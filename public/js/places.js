@@ -826,6 +826,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     create: startCreate,
     refresh,
     relocalize,
+    // Bivouac ou POI touché dans « Mes enregistrements » : la carte se centre dessus, au zoom où il
+    // n'est plus regroupé, sans ouvrir sa fiche (décision de Gregory, 19/12/2026).
+    show(place) {
+      mapView.centerOn([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+    },
     // Fiche d'un bivouac ou d'un POI : depuis l'administration (carte centrée), ou après la conversion
     // d'un point en bivouac dans l'éditeur (center false : le point est déjà sous les yeux).
     open(kind, id, { center = true } = {}) {

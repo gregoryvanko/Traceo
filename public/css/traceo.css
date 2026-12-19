@@ -353,6 +353,18 @@ body.is-app .menu-button { box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); border-color
 #panel-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
 #records-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
 .records-view .banner { margin-bottom: var(--space-3); }
+/* « Mes enregistrements » : verre dépoli, plus transparent que le panneau de gauche (décision de
+   Gregory, 19/12/2026) ; les lignes gardent un fond plus clair pour rester lisibles. */
+.admin-view.records-view {
+  background: rgb(255 255 255 / 0.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+.records-view .admin-row, .records-view .hike-card { background: rgb(255 255 255 / 0.72); }
+.records-view .admin-tabs { border-bottom-color: rgb(0 0 0 / 0.15); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .admin-view.records-view { background: rgb(255 255 255 / 0.92); }
+}
 
 .app-view { position: absolute; inset: 0; }
 .map-area { position: absolute; inset: 0; }
