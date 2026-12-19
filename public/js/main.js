@@ -342,7 +342,6 @@ function enterApp(user, token) {
   places?.start();
   hikeTraces?.start();
   hikesPanel ??= setupHikes({
-    map: mapView.map,
     // Carte « Nouvelle randonnée » ouverte : elle prend la place des autres cartes flottantes.
     onCreateOpen: () => {
       records?.close();
