@@ -608,7 +608,12 @@ body.map-maximized .app-view .map-area { left: 0; }
 .button--danger:hover { background: #a11f1f; border-color: #a11f1f; }
 
 .hikes-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
-.hikes-toolbar #hike-import { margin-left: auto; }  /* import (lot 10) collé au « + », à droite */
+/* Tri, recherche, import et « + » sur une seule ligne (demande de Gregory, 19/12/2026) : la
+   recherche prend la place libre ; le tri rétrécit si besoin (téléphone). */
+.hikes-toolbar .hikes-sort { flex: 0 4 auto; }
+.hikes-toolbar .hikes-sort select { max-width: 13rem; text-overflow: ellipsis; }
+.hikes-toolbar .hikes-search { flex: 1 1 8rem; width: auto; min-width: 7rem; min-height: 2.25rem; margin: 0; font-size: 1rem; }
+.hikes-toolbar #hike-import, .hikes-toolbar #hike-new { flex: none; }
 /* Tri : pastille avec icône (option A). */
 .hikes-sort {
   display: flex;
@@ -943,7 +948,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-delete { margin-right: auto; color: var(--color-error); border-color: var(--color-error); }
 /* Bivouacs et POI communautaires (18/12/2026) : filtre « créés par moi », créateur, demandes. */
 .places-mine { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; cursor: pointer; }
-.hikes-zone { display: flex; width: fit-content; margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
 .places-zone { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font-size: 0.85rem; color: var(--color-grey); }
 .place-creator { margin: calc(-1 * var(--space-2)) 0 0; color: var(--color-grey); font-size: 0.9rem; }
 .place-creator[hidden] { display: none; }
