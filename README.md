@@ -50,6 +50,8 @@ Les tests qui ont besoin de MongoDB (connexion, comptes et authentification) son
 
 Le serveur refuse de démarrer si une variable obligatoire manque ou est mal formée : il écrit alors une seule ligne sur la sortie d'erreur, avec les variables en cause (jamais leurs valeurs), et s'arrête.
 
+Recherche de lieux : `GEOCODING_ENDPOINT` (facultative) choisit le point d'accès appelé chez HeiGIT, `search` (défaut) ou `autocomplete`. `autocomplete` trouve des lieux que `search` rate, comme « Ballon d'Alsace » (voir [docs/carte.md](docs/carte.md), A-02). Après un changement, redémarrer le serveur.
+
 ## Image Docker
 
 Deux workflows identiques construisent l'image ([`Dockerfile`](Dockerfile)) et la publient sur Docker Hub avec le seul tag `latest` (chaque push remplace l'image précédente) :
