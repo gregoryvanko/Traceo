@@ -1,4 +1,5 @@
-// Panneau « Mes randonnées » (lot 4) : liste en cartes (A-70, option A), création (A-10), ouvrir, menu ⋯ (renommer,
+// « Mes randonnées » (lot 4), onglet de la page « Mes enregistrements » depuis le 19/12/2026 (avant,
+// dans le panneau de gauche) : liste en cartes (A-70, option A), création (A-10), ouvrir, menu ⋯ (renommer,
 // dupliquer, supprimer avec confirmation, A-71). Tout passe par l'API /api/hikes.
 // Ouvrir une randonnée (lot 5) : toucher son titre l'affiche sur la carte, avec sa trace
 // (public/js/track-editor.js, appelé par main.js via onOpen).
@@ -8,6 +9,10 @@ import { listStages } from './stages.js';
 import { translatePage } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
+
+function normalize(text) {
+  return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
 
 // Tri de la liste (décision de Gregory, 14/12/2026), mémorisé dans ce navigateur.
 const SORT_KEY = 'traceo.hikesSort';
@@ -36,7 +41,9 @@ function savedSort() {
 // onOpen(hike) : ouvrir la randonnée (forme complète) sur la carte. onChanged(hike) : randonnée
 // renommée ; onDeleted(id) : randonnée supprimée (pour fermer celle qui est ouverte).
 // map : la carte Leaflet, pour le filtre « zone visible ».
-export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, map }) {
+// onCreateOpen() : la carte « Nouvelle randonnée » s'ouvre (option B, 19/12/2026 : « Mes
+// enregistrements » se ferme pour la laisser voir).
+export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, onCreateOpen, map }) {
   let hikes = [];
   let loaded = false;
   let zoneOnly = savedZone();
@@ -127,9 +134,14 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     const list = $('hikes-list');
     list.replaceChildren();
     const status = $('hikes-status');
-    status.textContent = !loaded ? t('app.loading') : hikes.length ? '' : t(zoneOnly ? 'hikes.emptyZone' : 'hikes.empty');
+    // Recherche par titre (page « Mes enregistrements », 19/12/2026), sans accents ni majuscules.
+    const query = normalize($('hikes-search').value.trim());
+    const shown = query ? hikes.filter((h) => normalize(h.title).includes(query)) : hikes;
+    status.textContent = !loaded ? t('app.loading')
+      : !hikes.length ? t(zoneOnly ? 'hikes.emptyZone' : 'hikes.empty')
+        : shown.length ? '' : t('records.noMatch');
     status.hidden = !status.textContent;
-    for (const hike of hikes) list.append(card(hike));
+    for (const hike of shown) list.append(card(hike));
     translatePage(list);
   }
 
@@ -138,6 +150,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   // sur ⋯, un toucher ailleurs, Échap, ou le défilement de la liste.
 
   const menu = $('hike-menu');
+  const scroller = menu.closest('.admin-view');
   let menuHike = null;
   let menuButton = null;
 
@@ -146,7 +159,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     menuHike = hike;
     menuButton = button;
     button.setAttribute('aria-expanded', 'true');
-    const panel = menu.parentElement; // le panneau « Mes randonnées », qui défile
+    const panel = scroller; // la page « Mes enregistrements », qui défile
     menu.hidden = false;
     const box = button.getBoundingClientRect();
     const host = panel.getBoundingClientRect();
@@ -191,7 +204,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   document.addEventListener('pointerdown', (event) => {
     if (menuHike && !menu.contains(event.target) && !menuButton?.contains(event.target)) closeMenu();
   });
-  menu.parentElement.addEventListener('scroll', () => closeMenu(), { passive: true });
+  scroller.addEventListener('scroll', () => closeMenu(), { passive: true });
 
   // ---- Actions ------------------------------------------------------------------
 
@@ -435,12 +448,16 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     load();
   });
 
+  $('hikes-search').addEventListener('input', () => renderList());
+
   const createForm = $('hike-create-form');
 
+  // Carte flottante « Nouvelle randonnée » (option B, Gregory, 19/12/2026).
+  const createCard = $('hike-create-card');
   function setCreateOpen(open) {
-    createForm.hidden = !open;
-    $('hike-new').hidden = open;
+    createCard.hidden = !open;
     if (open) {
+      onCreateOpen?.();
       clearError(createForm);
       createForm.title.focus();
     } else createForm.reset();
@@ -532,7 +549,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       // Titre ne prend pas le focus tout de suite, on le lui redonne une fois le panneau ouvert.
       if (document.activeElement !== createForm.title) {
         setTimeout(() => {
-          if (!createForm.hidden) createForm.title.focus();
+          if (!createCard.hidden) createForm.title.focus();
         }, 250);
       }
     },
@@ -549,6 +566,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       pendingAction = null;
       externalDone = null;
       setCreateOpen(false);
+      $('hikes-search').value = '';
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     },
     relocalize() {

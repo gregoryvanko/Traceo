@@ -14,6 +14,7 @@ import { setupPlaces } from './places.js';
 import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 import { setupAdmin } from './admin.js';
+import { setupRecords } from './records.js';
 import { setupAccount } from './account.js';
 import { createMarkerGroup } from './marker-groups.js';
 
@@ -25,7 +26,8 @@ let resetToken = null;
 let notice = null; // { key, kind: 'ok' | 'error', legalLinks }
 let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
-let hikesPanel = null; // panneau « Mes randonnées » (lot 4)
+let hikesPanel = null; // « Mes randonnées » (lot 4), onglet de « Mes enregistrements »
+let records = null; // page « Mes enregistrements » (19/12/2026)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 let hikeTraces = null; // traces des randonnées de la zone visible à partir du zoom 12, icônes en dessous
@@ -126,66 +128,74 @@ function clearNotice(key) {
   if (notice?.key === key) setNotice(null);
 }
 
-// Panneau « Mes randonnées » : ouvert à l'entrée dans l'application (LP-12), refermable pour
-// libérer la carte (tiroir sur téléphone, T-02).
+// Panneau de gauche « Sur la carte » : randonnées, bivouacs et POI de la zone visible, avec un filtre
+// qui vaut aussi pour la carte (décisions de Gregory, 19/12/2026) ; refermable pour libérer la carte
+// (tiroir sur téléphone, T-02). Les listes de mes enregistrements sont dans « Mes enregistrements » ;
+// la fiche d'un point, la création d'une randonnée et les étapes sont des cartes flottantes
+// (option B, 19/12/2026).
+const isPhone = () => window.matchMedia('(max-width: 47.99rem)').matches;
+
 function setPanelOpen(open) {
   $('view-app').classList.toggle('panel-open', open);
   $('panel-toggle').setAttribute('aria-expanded', String(open));
+  if (open) {
+    places?.showList();
+    // Téléphone : un seul tiroir à la fois en bas de l'écran.
+    if (isPhone()) closeFloatCards();
+  } else places?.hideList();
+  mapView?.refresh();
+}
+
+function showPlacesPanel() {
+  $('app-panel').scrollTop = 0;
+  setPanelOpen(true);
+}
+
+// Cartes flottantes : une seule à la fois (même place à droite, ou tiroir en bas sur téléphone).
+function setStagesOpen(open) {
+  if (open) {
+    places?.closeSheet();
+    $('hike-create-card').hidden = true;
+    if (isPhone()) setPanelOpen(false);
+  }
+  $('stages-view').hidden = !open;
   renderStagesToggle();
   mapView?.refresh();
 }
 
-// Lot 7 : le panneau montre « Mes randonnées » ou les étapes de la randonnée ouverte (option
-// choisie par Gregory, 15/12/2026), ouvertes par le bouton tente de la barre de la randonnée.
-// Lot 8 : ou « Mes bivouacs » (liste dans le panneau, option choisie par Gregory, 15/12/2026).
-const PANEL_TITLES = { hikes: 'app.myHikes', stages: 'stages.title', places: 'app.myPlaces' };
-let panelView = 'hikes';
-function showPanelView(view) {
-  // Nouvelle vue : affichée depuis son début, pas à la hauteur où la précédente avait défilé
-  // (téléphone : titre coupé en haut du tiroir, recette du lot 14, point 2).
-  if (view !== panelView) $('app-panel').scrollTop = 0;
-  panelView = view;
-  // Le bandeau « e-mail non vérifié » n'est montré que dans « Mes randonnées » (recette du lot 14,
-  // point 2, option A) : voir traceo.css.
-  $('app-panel').dataset.view = view;
-  $('hikes-list-view').hidden = view !== 'hikes';
-  $('stages-view').hidden = view !== 'stages';
-  $('places-view').hidden = view !== 'places';
-  if (view !== 'places') {
-    places?.hideList();
-    places?.closeSheet();
-  }
-  const title = $('panel-title');
-  title.dataset.i18n = PANEL_TITLES[view];
-  title.textContent = t(title.dataset.i18n);
-  renderStagesToggle();
-}
-
-const isPhone = () => window.matchMedia('(max-width: 47.99rem)').matches;
-
-// Lot 8 : ouvre « Mes bivouacs » dans le panneau.
-function showPlacesPanel() {
-  showPanelView('places');
-  setPanelOpen(true);
+function closeFloatCards() {
+  places?.closeSheet();
+  $('hike-create-card').hidden = true;
+  if (!$('stages-view').hidden) setStagesOpen(false);
 }
 
 function renderStagesToggle() {
-  const shown = panelView === 'stages' && $('view-app').classList.contains('panel-open');
-  $('track-stages-toggle').setAttribute('aria-pressed', String(shown));
+  $('track-stages-toggle').setAttribute('aria-pressed', String(!$('stages-view').hidden));
 }
 
-// Partie de la carte cachée par le panneau flottant (option B) : à gauche sur grand écran,
-// en bas sur téléphone (même seuil que le CSS, 48rem).
+// Partie de la carte cachée par le panneau (à gauche sur grand écran, en bas sur téléphone) et par
+// la carte flottante ouverte (à droite sur grand écran, en bas sur téléphone) : même seuil que le
+// CSS, 48rem.
 function panelCover() {
-  if (!$('view-app').classList.contains('panel-open')) return { left: 0, bottom: 0 };
-  // Position de repos du panneau, sans sa translation d'ouverture (offset* ignore les transform) :
-  // juste après l'ouverture, il est encore en train de glisser (recette du lot 14).
-  const el = $('app-panel');
-  const parent = el.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
-  const panel = { right: parent.left + el.offsetLeft + el.offsetWidth, top: parent.top + el.offsetTop };
   const map = $('map').getBoundingClientRect();
-  if (window.matchMedia('(min-width: 48rem)').matches) return { left: Math.max(0, panel.right - map.left), bottom: 0 };
-  return { left: 0, bottom: Math.max(0, map.bottom - panel.top) };
+  const wide = window.matchMedia('(min-width: 48rem)').matches;
+  const cover = { left: 0, right: 0, bottom: 0 };
+  if ($('view-app').classList.contains('panel-open')) {
+    // Position de repos du panneau, sans sa translation d'ouverture (offset* ignore les transform) :
+    // juste après l'ouverture, il est encore en train de glisser (recette du lot 14).
+    const el = $('app-panel');
+    const parent = el.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const panel = { right: parent.left + el.offsetLeft + el.offsetWidth, top: parent.top + el.offsetTop };
+    if (wide) cover.left = Math.max(0, panel.right - map.left);
+    else cover.bottom = Math.max(0, map.bottom - panel.top);
+  }
+  const card = [...document.querySelectorAll('.float-card')].find((el) => !el.hidden);
+  if (card) {
+    const box = card.getBoundingClientRect();
+    if (wide) cover.right = Math.max(0, map.right - box.left);
+    else cover.bottom = Math.max(cover.bottom, map.bottom - box.top);
+  }
+  return cover;
 }
 
 function ensureMap() {
@@ -220,15 +230,25 @@ function ensureMap() {
     getUser: () => currentUser,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
+    // Fiche d'un point ouverte (carte flottante) : les étapes et la création d'une randonnée se
+    // ferment ; sur téléphone, le tiroir du panneau aussi.
     onShowPanel: () => {
-      if (panelView !== 'places') showPanelView('places');
-      setPanelOpen(true);
+      $('hike-create-card').hidden = true;
+      if (!$('stages-view').hidden) setStagesOpen(false);
+      if (isPhone()) setPanelOpen(false);
     },
     // Sur téléphone, le tiroir cache la carte : il se referme le temps de toucher la carte.
     onPlacing: (on) => {
       if (on && isPhone()) setPanelOpen(false);
+      // Téléphone : la fiche s'efface le temps de toucher la carte (CSS).
+      document.body.classList.toggle('is-placing', on);
     },
     onBivouacChanged: (change) => trackEditor?.bivouacChanged(change),
+    // Panneau « Sur la carte » (19/12/2026) : randonnées de la zone dans la liste, filtre appliqué
+    // aussi à leurs traces.
+    getHikes: () => hikeTraces?.list() ?? [],
+    onOpenHike: (id) => openHikeById(id, { fit: true }),
+    onFilterChange: () => hikeTraces?.setShown(places.showsHikes()),
   });
   hikeTraces = setupHikeTraces({
     mapView,
@@ -236,8 +256,10 @@ function ensureMap() {
     onOpen: openHikeById,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
+    onItems: () => places?.hikesChanged(),
     isBusy: () => places?.takesMapClick() ?? false,
   });
+  hikeTraces.setShown(places.showsHikes());
   return undefined;
 }
 
@@ -316,17 +338,27 @@ function enterApp(user, token) {
   currentUser = user;
   renderUser();
   showView('view-app');
-  setPanelOpen(true); // LP-12 : après connexion ou inscription, « Mes randonnées »
   ensureMap();
   places?.start();
   hikeTraces?.start();
   hikesPanel ??= setupHikes({
     map: mapView.map,
+    // Carte « Nouvelle randonnée » ouverte : elle prend la place des autres cartes flottantes.
+    onCreateOpen: () => {
+      records?.close();
+      places?.closeSheet();
+      if (!$('stages-view').hidden) setStagesOpen(false);
+      if (isPhone()) setPanelOpen(false);
+    },
     t,
     getLanguage,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
-    onOpen: openHike,
+    // Randonnée touchée dans « Mes enregistrements » : la page se ferme, la carte s'ouvre dessus.
+    onOpen: (hike) => {
+      records?.close();
+      return openHike(hike);
+    },
     onChanged: (hike) => {
       trackEditor?.rename(hike.id, hike.title);
       hikeTraces?.refresh();
@@ -335,10 +367,21 @@ function enterApp(user, token) {
       hikeTraces?.refresh();
       if (trackEditor?.openHikeId === id) {
         trackEditor.close({ silent: true, discard: true });
-        showPanelView('hikes');
       }
     },
   });
+  records ??= setupRecords({
+    t,
+    getLanguage,
+    onUnauthorized: sessionExpired,
+    onMessage: setNotice,
+    onShowHikes: () => hikesPanel?.show(),
+    // Bivouac ou POI : carte centrée dessus seulement (décision de Gregory, 19/12/2026).
+    onOpenPlace: (place) => places?.show(place),
+    onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
+  });
+  // À l'arrivée, seule la carte s'affiche (décision de Gregory, 19/12/2026, qui remplace LP-12) ;
+  // la liste des randonnées est chargée pour « Mes enregistrements ».
   hikesPanel.show();
   if (user.role === 'admin') setupAdminView();
   checkLegalUpdates(user);
@@ -370,8 +413,16 @@ function setupAdminView() {
   });
 }
 
+function openRecords(tab) {
+  if (!records) return;
+  admin?.close();
+  records.open(tab);
+  $('records-toggle').setAttribute('aria-expanded', 'true');
+}
+
 function openAdmin() {
   if (!admin) return;
+  records?.close();
   admin.open();
   $('admin-toggle').setAttribute('aria-expanded', 'true');
 }
@@ -388,10 +439,9 @@ function openHike(hike, options) {
     getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
     onStateChange: (state) => hikeTraces?.setState(state),
-    onClose: () => {
-      showPanelView('hikes');
-      setPanelOpen(true);
-    },
+    // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
+    // Randonnée fermée : ses étapes aussi.
+    onClose: () => setStagesOpen(false),
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onClearMessage: clearNotice,
@@ -399,11 +449,11 @@ function openHike(hike, options) {
     covered: panelCover,
     // Sur téléphone, le tiroir cache la carte : il se referme pour montrer l'étape choisie.
     onFocusStage: (index) => {
-      if (index !== null && window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
+      if (index !== null && isPhone()) setStagesOpen(false);
     },
   });
-  showPanelView('hikes');
-  setPanelOpen(false);
+  setStagesOpen(false);
+  if (isPhone()) setPanelOpen(false);
   trackEditor.open(hike, options);
   return undefined;
 }
@@ -426,8 +476,10 @@ function leaveApp() {
   currentUser = null;
   placeSearch?.reset();
   trackEditor?.close({ silent: true, discard: true });
-  showPanelView('hikes');
+  setPanelOpen(false);
+  closeFloatCards();
   hikesPanel?.reset();
+  records?.reset();
   places?.reset();
   hikeTraces?.reset();
   admin?.reset();
@@ -568,52 +620,42 @@ $('admin-toggle').addEventListener('click', () => {
   if (admin?.isOpen()) admin.close();
   else openAdmin();
 });
-$('panel-toggle').addEventListener('click', () => {
+// « Mes enregistrements » (19/12/2026) : une seule entrée du menu, à la place de « Mes randonnées » et
+// de « Bivouacs et POI ».
+$('records-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
-  admin?.close();
-  const open = $('view-app').classList.contains('panel-open');
-  if (panelView !== 'hikes') {
-    showPanelView('hikes');
-    setPanelOpen(true);
-  } else setPanelOpen(!open);
+  if (records?.isOpen()) records.close();
+  else openRecords();
 });
-// Nouvelle randonnée depuis le menu (demande de Gregory, 18/12/2026) : « Mes randonnées » ouvert,
-// formulaire de création prêt à remplir.
+// Bouton de la carte : panneau de la liste de la carte (bivouacs et POI de la zone visible).
+$('panel-toggle').addEventListener('click', () => {
+  if ($('view-app').classList.contains('panel-open')) return setPanelOpen(false);
+  showPlacesPanel();
+  return undefined;
+});
+// Nouvelle randonnée depuis le menu (demande de Gregory, 18/12/2026) : carte flottante « Nouvelle
+// randonnée » (option B, 19/12/2026).
 $('hike-add-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
   admin?.close();
-  showPanelView('hikes');
-  setPanelOpen(true);
   hikesPanel?.startCreate();
-});
-$('places-toggle').addEventListener('click', () => {
-  setAppMenuOpen(false);
-  admin?.close();
-  if (panelView === 'places' && $('view-app').classList.contains('panel-open')) {
-    places?.closeSheet();
-    return setPanelOpen(false);
-  }
-  showPlacesPanel();
-  places?.showList();
-  return undefined;
 });
 // Création d'un bivouac ou d'un POI hors édition (décision de Gregory, 18/12/2026).
 $('place-add-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
   admin?.close();
+  records?.close();
   places?.create();
 });
 $('track-stages-toggle').addEventListener('click', () => {
-  const shown = panelView === 'stages' && $('view-app').classList.contains('panel-open');
-  if (shown) return setPanelOpen(false);
-  showPanelView('stages');
-  setPanelOpen(true);
+  if (!$('stages-view').hidden) return setStagesOpen(false);
+  setStagesOpen(true);
   // Le panneau couvre une partie de la carte : la trace est recadrée à côté (recette du lot 14,
   // point 1, option A).
   trackEditor?.fit();
   return undefined;
 });
-$('stages-back').addEventListener('click', () => showPanelView('hikes'));
+$('stages-back').addEventListener('click', () => setStagesOpen(false));
 // Ajouter un GPX en étape(s) supplémentaire(s) à la fin de la randonnée ouverte (Gregory,
 // 18/12/2026) : la trace est enregistrée, le serveur ajoute le GPX, la randonnée est rechargée
 // (même mode, panneau des étapes gardé, trace recadrée en entier).
@@ -633,7 +675,6 @@ $('stages-import').addEventListener('click', () => {
 setupHelpBubbles();
 // La croix quitte aussi la fiche ouverte d'un bivouac ou d'un POI (demande de Gregory, 18/12/2026).
 $('panel-close').addEventListener('click', () => {
-  if (panelView === 'places') places?.closeSheet();
   setPanelOpen(false);
 });
 $('notice-close').addEventListener('click', () => setNotice(null));
@@ -667,6 +708,7 @@ onLanguageChange(() => {
   trackEditor?.relocalize();
   places?.relocalize();
   admin?.relocalize();
+  records?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------

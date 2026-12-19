@@ -59,15 +59,13 @@
         </button>
         <div id="app-menu" class="app-menu__list" hidden>
           <p class="user-login"><span id="user-login"></span><span id="admin-badge" class="admin-badge" role="img" data-i18n-attr="aria-label:app.admin;title:app.admin" aria-label="Administrateur" title="Administrateur" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></p>
-          <button type="button" id="panel-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myHikes">Mes randonnées</button>
-          <!-- Lot 8 : bivouacs et POI (de la zone visible depuis le 18/12/2026), dans le même panneau. -->
-          <button type="button" id="places-toggle" class="button button--secondary button--small" aria-controls="app-panel" data-i18n="app.myPlaces">Bivouacs et POI</button>
-          <!-- 18/12/2026 (Gregory) : créer une randonnée depuis le menu (ouvre « Mes randonnées » avec le formulaire de création). -->
-          <button type="button" id="hike-add-toggle" class="button button--secondary button--small menu-toggle" aria-controls="app-panel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="hikes.new">Nouvelle randonnée</span></button>
+          <!-- 19/12/2026 (Gregory) : une seule entrée « Mes enregistrements » à la place de « Mes randonnées »
+               et « Bivouacs et POI ». -->
+          <button type="button" id="records-toggle" class="button button--secondary button--small menu-toggle" aria-controls="records-view" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="records.title">Mes enregistrements</span></button>
+          <!-- 18/12/2026 (Gregory) : créer une randonnée depuis le menu (ouvre « Mes enregistrements » avec le formulaire de création). -->
+          <button type="button" id="hike-add-toggle" class="button button--secondary button--small menu-toggle" aria-controls="records-view"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="hikes.new">Nouvelle randonnée</span></button>
           <!-- 18/12/2026 : créer un bivouac ou un POI hors édition (choisir le type, toucher la carte, remplir la fiche). -->
           <button type="button" id="place-add-toggle" class="button button--secondary button--small menu-toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="places.new">Ajouter un bivouac ou un POI</span></button>
-          <!-- Lot 8 : montrer / cacher mes bivouacs et POI sur la carte (décision de Gregory, 15/12/2026). -->
-          <button type="button" id="places-layer-toggle" class="button button--secondary button--small menu-toggle" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="places-layer-label">Masquer mes bivouacs et POI</span></button>
           <!-- Lot 12 : mon compte (export de mes données, suppression du compte, T-07). -->
           <button type="button" id="account-toggle" class="button button--secondary button--small menu-toggle" aria-controls="account-dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="account.title">Mon compte</span></button>
           <!-- Lot 11 : administration, pour l'administrateur seul. -->
@@ -252,7 +250,7 @@
       </div>
     </section>
 
-    <!-- Application (lot 3) : carte plein écran, panneau « Mes randonnées » (LP-12) par-dessus :
+    <!-- Application (lot 3) : carte plein écran, panneau de gauche (liste de la carte, étapes) par-dessus :
          à gauche sur tablette et ordinateur, en tiroir en bas sur téléphone (T-02). -->
     <section id="view-app" class="view app-view" hidden>
       <div class="map-area">
@@ -274,6 +272,9 @@
           </p>
           <ul id="search-results" class="search-results" hidden></ul>
         </div>
+        <!-- Panneau de gauche = ce qui est sur la carte (demande de Gregory, 19/12/2026) : ouvert par ce
+             bouton, sous l'icône de l'application (proposition de Claude, à valider). -->
+        <button type="button" id="panel-toggle" class="map-panel-toggle button--icon" aria-controls="app-panel" aria-expanded="false" data-i18n-attr="aria-label:panel.show;title:panel.show" aria-label="Ce qui est sur la carte" title="Ce qui est sur la carte"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
         <!-- Lot 8 : choix de la position d'un nouveau bivouac / POI (ou d'un déplacement) : toucher la carte. -->
         <p id="place-hint" class="place-hint" role="status" hidden>
           <span id="place-hint-text"></span>
@@ -321,61 +322,64 @@
         </div>
       </div>
 
-      <aside id="app-panel" class="app-panel" data-i18n-attr="aria-label:app.myHikes">
+      <aside id="app-panel" class="app-panel" data-i18n-attr="aria-label:panel.onMap">
         <div class="app-panel__head">
-          <h1 id="panel-title" data-i18n="app.myHikes">Mes randonnées</h1>
+          <h1 id="panel-title" data-i18n="panel.onMap">Sur la carte</h1>
           <button type="button" id="panel-close" class="icon-button" data-i18n-attr="aria-label:panel.close;title:panel.close">×</button>
         </div>
-        <div id="verify-banner" class="banner" hidden>
-          <p data-i18n="verify.banner">Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail. Sans cela, vous ne pourrez pas réinitialiser votre mot de passe.</p>
-          <button type="button" id="resend-button" class="button button--secondary button--small" data-i18n="verify.resend">Renvoyer le lien</button>
-        </div>
 
-        <!-- Lot 4 : liste « Mes randonnées » (A-70), création (A-10). -->
-        <div id="hikes-list-view">
-          <div class="hikes-toolbar">
-            <!-- Tri au choix (décision de Gregory, 14/12/2026), mémorisé dans le navigateur. -->
-            <label class="hikes-sort" data-i18n-attr="title:hikes.sort">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <select id="hikes-sort" data-i18n-attr="aria-label:hikes.sort">
-                <option value="updated" data-i18n="hikes.sort.updated">Modifiées récemment</option>
-                <option value="title" data-i18n="hikes.sort.title">Titre (A → Z)</option>
-                <option value="distance" data-i18n="hikes.sort.distance">Distance (la plus longue)</option>
-              </select>
-            </label>
-            <!-- Lot 10 : import d'un GPX (A-60) ; crée une nouvelle randonnée. -->
-            <button type="button" id="hike-import" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:gpx.import;title:gpx.import" aria-label="Importer un GPX" title="Importer un GPX"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M12 10.5v7M9 14.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            <input type="file" id="hike-import-file" accept=".gpx,application/gpx+xml" hidden>
-            <button type="button" id="hike-new" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.new;title:hikes.new" aria-label="Nouvelle randonnée" title="Nouvelle randonnée"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
-          </div>
-          <!-- Filtre « zone visible de la carte » (demande de Gregory, 18/12/2026), mémorisé. -->
-          <label class="places-mine hikes-zone">
-            <input type="checkbox" id="hikes-zone">
-            <span data-i18n="hikes.zone">Seulement celles de la zone visible</span>
-          </label>
-          <form id="hike-create-form" class="form hike-form" novalidate hidden>
-            <label class="field">
-              <span data-i18n="hikes.title">Titre</span>
-              <input name="title" type="text" maxlength="120" required autofocus>
-            </label>
-            <label class="field">
-              <span data-i18n="hikes.description">Description (facultative)</span>
-              <textarea name="description" rows="3" maxlength="5000"></textarea>
-            </label>
-            <p class="error-box" data-role="error" role="alert" hidden></p>
-            <div class="form-actions">
-              <button type="button" class="button button--secondary button--small button--icon" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler">×</button>
-              <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.create;title:hikes.create" aria-label="Créer" title="Créer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+
+        <!-- Lot 8 : « Mes bivouacs » (A-55) : mes bivouacs et POI, filtrables par type, et leur fiche
+             (décisions de Gregory, 15/12/2026). Rempli par places.js. -->
+        <div id="places-view">
+          <div id="places-list-view">
+            <div class="hikes-toolbar">
+              <label class="hikes-sort" data-i18n-attr="title:places.filter">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                <select id="places-filter" data-i18n-attr="aria-label:places.filter">
+                  <option value="all" data-i18n="places.filter.all">Tout</option>
+                  <option value="hikes" data-i18n="places.filter.hikes">Randonnées</option>
+                  <option value="bivouac" data-i18n="places.filter.bivouac">Bivouacs</option>
+                  <option value="water" data-i18n="places.filter.water">Points d'eau</option>
+                  <option value="viewpoint" data-i18n="places.filter.viewpoint">Points de vue</option>
+                  <option value="danger" data-i18n="places.filter.danger">Dangers</option>
+                </select>
+              </label>
+              <!-- Filtre « créés par moi » (décision de Gregory, 18/12/2026). -->
+              <label class="places-mine">
+                <input type="checkbox" id="places-mine">
+                <span data-i18n="places.mine">Créés par moi</span>
+              </label>
             </div>
-          </form>
-          <p id="hikes-status" class="status" role="status"></p>
-          <ul id="hikes-list" class="hikes-list"></ul>
+            <p class="hint places-zone" data-i18n="places.zone">Randonnées, bivouacs et POI de la zone visible de la carte. Le filtre vaut aussi pour la carte.</p>
+            <p id="places-status" class="status" role="status"></p>
+            <ul id="places-list" class="places-list"></ul>
+          </div>
+
         </div>
 
-        <!-- Lot 7 : étapes de la randonnée ouverte (A-43, A-44), remplies par stages-panel.js. -->
-        <div id="stages-view" hidden>
+        <!-- Modèle d'une carte de la liste (option A choisie par Gregory, 14/12/2026), copié par hikes.js. -->
+        <template id="hike-card-template">
+          <li class="hike-card">
+            <button type="button" class="hike-card__open" data-i18n-attr="title:hikes.open">
+              <span class="hike-card__title" data-field="title"></span>
+              <span class="hike-stats">
+                <span class="hike-stat" data-i18n-attr="title:hikes.stat.distance"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-field="distance"></span></span>
+                <span class="hike-stat" data-i18n-attr="title:hikes.stat.ascent"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M3 20l6-10 4 6 3-4 5 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-field="ascent"></span></span>
+                <span class="hike-stat" data-i18n-attr="title:hikes.stat.stages"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-field="stages"></span></span>
+              </span>
+              <span class="hike-card__foot"><span class="hike-badge" data-field="visibility"></span><span data-field="updated"></span></span>
+            </button>
+            <button type="button" class="icon-button hike-card__more" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:hikes.actions;title:hikes.actions"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></g></svg></button>
+          </li>
+        </template>
+      </aside>
+
+      <!-- Lot 7 : étapes de la randonnée ouverte (A-43, A-44), remplies par stages-panel.js. Carte
+           flottante en verre (option B, Gregory, 19/12/2026), comme la fiche d'un bivouac. -->
+      <section id="stages-view" class="float-card stages-card" data-i18n-attr="aria-label:stages.title" hidden>
           <div class="stages-head">
-            <button type="button" id="stages-back" class="icon-button" data-i18n-attr="aria-label:stages.back;title:stages.back" aria-label="Retour à mes randonnées" title="Retour à mes randonnées"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <span id="stages-hike" class="stages-head__hike"></span>
             <!-- Ajouter un GPX en étape(s) supplémentaire(s) à la fin de la randonnée (demande de Gregory,
                  18/12/2026) : même icône que l'import de « Mes randonnées ». -->
@@ -383,6 +387,7 @@
             <!-- Aide « ? » : comment créer une étape (demande de Gregory, 15/12/2026). Bulle montrée au
                  survol (souris) ou au toucher (iPad, iPhone : pas de survol), gérée par help-bubble.js. -->
             <button type="button" id="stages-help-button" class="icon-button help-button" data-help="stages-help" aria-expanded="false" aria-controls="stages-help" data-i18n-attr="aria-label:stages.help" aria-label="Comment créer une étape ?"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
+            <button type="button" id="stages-back" class="icon-button" data-i18n-attr="aria-label:stages.close;title:stages.close" aria-label="Fermer les étapes" title="Fermer les étapes">×</button>
           </div>
           <div id="stages-help" class="help-bubble" role="tooltip" hidden>
             <p class="help-bubble__title" data-i18n="stages.help.title">Créer une étape</p>
@@ -400,45 +405,74 @@
           </div>
           <p id="stages-empty" class="status" data-i18n="stages.empty" hidden></p>
           <ol id="stages-list" class="stages-list"></ol>
-        </div>
+      </section>
 
-
-        <!-- Lot 8 : « Mes bivouacs » (A-55) : mes bivouacs et POI, filtrables par type, et leur fiche
-             (décisions de Gregory, 15/12/2026). Rempli par places.js. -->
-        <div id="places-view" hidden>
-          <div id="places-list-view">
-            <div class="hikes-toolbar">
-              <label class="hikes-sort" data-i18n-attr="title:places.filter">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-                <select id="places-filter" data-i18n-attr="aria-label:places.filter">
-                  <option value="all" data-i18n="places.filter.all">Tout</option>
-                  <option value="bivouac" data-i18n="places.filter.bivouac">Bivouacs</option>
-                  <option value="water" data-i18n="places.filter.water">Points d'eau</option>
-                  <option value="viewpoint" data-i18n="places.filter.viewpoint">Points de vue</option>
-                  <option value="danger" data-i18n="places.filter.danger">Dangers</option>
-                </select>
-              </label>
-              <!-- Filtre « créés par moi » (décision de Gregory, 18/12/2026). -->
-              <label class="places-mine">
-                <input type="checkbox" id="places-mine">
-                <span data-i18n="places.mine">Créés par moi</span>
-              </label>
-            </div>
-            <p class="hint places-zone" data-i18n="places.zone">Bivouacs et POI de la zone visible de la carte.</p>
-            <p id="places-status" class="status" role="status"></p>
-            <ul id="places-list" class="places-list"></ul>
+      <!-- Création d'une randonnée (option B, Gregory, 19/12/2026) : carte flottante en verre, ouverte par
+           « Nouvelle randonnée » du menu ou le + de « Mes enregistrements » (hikes.js). -->
+      <section id="hike-create-card" class="float-card" hidden>
+        <form id="hike-create-form" class="form hike-form" novalidate>
+          <div class="float-card__head">
+            <h2 class="float-card__title" data-i18n="hikes.new">Nouvelle randonnée</h2>
+            <button type="button" class="icon-button" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler">×</button>
           </div>
+              <label class="field">
+                <span data-i18n="hikes.title">Titre</span>
+                <input name="title" type="text" maxlength="120" required autofocus>
+              </label>
+              <label class="field">
+                <span data-i18n="hikes.description">Description (facultative)</span>
+                <textarea name="description" rows="3" maxlength="5000"></textarea>
+              </label>
+              <p class="error-box" data-role="error" role="alert" hidden></p>
+              <button type="submit" class="button button--small float-card__submit"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.createAndTrace">Créer et commencer à tracer</span></button>
+            </form>
+      </section>
 
-          <form id="place-form" class="form place-form" novalidate hidden>
-            <div class="stages-head">
-              <button type="button" id="place-back" class="icon-button" data-i18n-attr="aria-label:places.back;title:places.back" aria-label="Retour à la liste" title="Retour à la liste"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <span id="place-form-icon" class="place-card__icon"></span>
-              <span id="place-form-title" class="stages-head__hike"></span>
+      <!-- Fiche d'un bivouac ou d'un POI (option B choisie par Gregory, 19/12/2026) : carte flottante en
+           verre dépoli, à droite sur iPad et ordinateur, tiroir en bas sur téléphone ; un point existant
+           s'ouvre en LECTURE, avec un bouton pour le modifier ; un nouveau point s'ouvre en formulaire.
+           Remplie par places.js. -->
+      <section id="place-card" class="float-card place-sheet" aria-labelledby="place-card-title" hidden>
+        <div class="float-card__head">
+          <span id="place-form-icon" class="place-card__icon"></span>
+          <h2 id="place-card-title" class="float-card__title"></h2>
+          <button type="button" id="place-card-close" class="icon-button" data-i18n-attr="aria-label:places.close;title:places.close" aria-label="Fermer la fiche" title="Fermer la fiche">×</button>
+        </div>
+        <div class="float-card__body">
+          <!-- Créateur, délai de 24 h du créateur, proposition à l'admin (décisions de Gregory, 18/12/2026). -->
+          <p id="place-creator" class="hint place-creator"></p>
+          <!-- Demandes en attente sur ce point (suivi sur la fiche, décision de Gregory, 18/12/2026). -->
+          <ul id="place-requests" class="place-requests" hidden></ul>
+          <!-- Photos en haut de la fiche, sous le nom (décision de Gregory, 16/12/2026). -->
+          <div id="place-photos" class="place-photos" hidden>
+            <div class="place-photos__head">
+              <span data-i18n="places.photos.title">Photos</span>
+              <span id="place-photos-count" class="place-photos__count"></span>
             </div>
-            <!-- Créateur, délai de 24 h du créateur, proposition à l'admin (décisions de Gregory, 18/12/2026). -->
-            <p id="place-creator" class="hint place-creator"></p>
-            <!-- Demandes en attente sur ce point (suivi sur la fiche, décision de Gregory, 18/12/2026). -->
-            <ul id="place-requests" class="place-requests" hidden></ul>
+            <ul id="place-photos-list" class="place-photos__list"></ul>
+            <button type="button" id="place-photo-add" class="button button--secondary button--small button--icon place-photos__add" data-i18n-attr="aria-label:places.photos.add;title:places.photos.add" aria-label="Ajouter une photo" title="Ajouter une photo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.8l1.5-2.2h6.4L16.7 7h2.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <input type="file" id="place-photo-input" accept="image/jpeg,image/png" hidden>
+            <p id="place-photos-status" class="place-photos__status" role="status" hidden></p>
+          </div>
+          <!-- Lecture (19/12/2026). -->
+          <div id="place-read" class="place-read" hidden>
+            <p id="place-read-meta" class="hint"></p>
+            <p id="place-read-description" class="place-read__text"></p>
+            <ul id="place-read-attributes" class="place-chips" data-for="bivouac"></ul>
+            <p id="place-read-remarks" class="place-read__text"></p>
+            <div class="place-info" data-for="bivouac">
+              <p id="place-hikes-title"></p>
+              <ul id="place-hikes" class="place-hikes"></ul>
+            </div>
+            <div class="place-read__actions">
+              <button type="button" id="place-delete" class="button button--secondary button--small button--icon place-delete" data-i18n-attr="aria-label:places.delete;title:places.delete" aria-label="Supprimer" title="Supprimer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" id="place-move" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:places.move;title:places.move" aria-label="Déplacer sur la carte" title="Déplacer sur la carte"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" id="place-edit" class="button button--small place-edit"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="place-edit-label">Modifier</span></button>
+            </div>
+          </div>
+          <p id="place-error" class="error-box" data-role="error" role="alert" hidden></p>
+          <form id="place-form" class="form place-form" novalidate hidden>
+            <!-- Modification (ou création) : le formulaire ; la lecture est au-dessus (#place-read). -->
             <label class="field" data-for="poi">
               <span data-i18n="places.type">Type</span>
               <select name="type">
@@ -452,17 +486,6 @@
               <input name="name" type="text" maxlength="120">
               <small id="place-name-hint" class="hint"></small>
             </label>
-            <!-- Photos en haut de la fiche, sous le nom (décision de Gregory, 16/12/2026). -->
-            <div id="place-photos" class="place-photos" hidden>
-              <div class="place-photos__head">
-                <span data-i18n="places.photos.title">Photos</span>
-                <span id="place-photos-count" class="place-photos__count"></span>
-              </div>
-              <ul id="place-photos-list" class="place-photos__list"></ul>
-              <button type="button" id="place-photo-add" class="button button--secondary button--small button--icon place-photos__add" data-i18n-attr="aria-label:places.photos.add;title:places.photos.add" aria-label="Ajouter une photo" title="Ajouter une photo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.8l1.5-2.2h6.4L16.7 7h2.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-              <input type="file" id="place-photo-input" accept="image/jpeg,image/png" hidden>
-              <p id="place-photos-status" class="place-photos__status" role="status" hidden></p>
-            </div>
             <label class="field" data-for="bivouac">
               <span data-i18n="places.description">Description (facultative)</span>
               <textarea name="description" rows="3" maxlength="5000"></textarea>
@@ -505,43 +528,92 @@
               <span data-i18n="places.elevation.field">Altitude (m)</span>
               <input name="elevation" type="number" min="-500" max="9000" step="1" inputmode="numeric" data-i18n-attr="placeholder:places.elevation.unknown">
             </label>
-            <div class="place-info" data-for="bivouac">
-              <p id="place-hikes-title"></p>
-              <ul id="place-hikes" class="place-hikes"></ul>
-            </div>
-            <p class="error-box" data-role="error" role="alert" hidden></p>
             <div class="form-actions">
-              <button type="button" id="place-delete" class="button button--secondary button--small button--icon place-delete" data-i18n-attr="aria-label:places.delete;title:places.delete" aria-label="Supprimer" title="Supprimer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button type="button" id="place-move" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:places.move;title:places.move" aria-label="Déplacer sur la carte" title="Déplacer sur la carte"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button type="submit" id="place-save" class="button button--small button--icon" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" id="place-back" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:places.back;title:places.back" aria-label="Retour à la liste" title="Retour à la liste"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="submit" id="place-save" class="button button--small place-save"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="place-save-label">Enregistrer</span></button>
             </div>
           </form>
         </div>
+      </section>
 
-        <!-- Modèle d'une carte de la liste (option A choisie par Gregory, 14/12/2026), copié par hikes.js. -->
-        <template id="hike-card-template">
-          <li class="hike-card">
-            <button type="button" class="hike-card__open" data-i18n-attr="title:hikes.open">
-              <span class="hike-card__title" data-field="title"></span>
-              <span class="hike-stats">
-                <span class="hike-stat" data-i18n-attr="title:hikes.stat.distance"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-field="distance"></span></span>
-                <span class="hike-stat" data-i18n-attr="title:hikes.stat.ascent"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M3 20l6-10 4 6 3-4 5 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-field="ascent"></span></span>
-                <span class="hike-stat" data-i18n-attr="title:hikes.stat.stages"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-field="stages"></span></span>
-              </span>
-              <span class="hike-card__foot"><span class="hike-badge" data-field="visibility"></span><span data-field="updated"></span></span>
-            </button>
-            <button type="button" class="icon-button hike-card__more" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:hikes.actions;title:hikes.actions"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></g></svg></button>
-          </li>
-        </template>
-        <!-- Menu ⋯ d'une randonnée : renommer, dupliquer, supprimer (une seule copie, déplacée sous la carte visée). -->
-        <div id="hike-menu" class="hike-menu" role="menu" hidden>
-          <button type="button" role="menuitem" data-action="rename"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="hikes.rename">Renommer</span></button>
-          <button type="button" role="menuitem" data-action="duplicate"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></svg><span data-i18n="hikes.duplicate">Dupliquer</span></button>
-          <!-- Lot 10 : export GPX, depuis ce menu seulement (décision de Gregory, 16/12/2026). -->
-          <button type="button" role="menuitem" data-action="export"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="gpx.export">Exporter en GPX</span></button>
-          <button type="button" role="menuitem" class="hike-menu__danger" data-action="delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete">Supprimer</span></button>
+      <!-- « Mes enregistrements » (demande de Gregory, 19/12/2026) : mes randonnées, mes bivouacs et POI,
+           en liste dans une page opaque par-dessus la carte, comme l'administration (remplace les listes
+           du panneau de gauche). Toucher un élément ferme la page et l'ouvre sur la carte. records.js. -->
+      <section id="records-view" class="admin-view records-view" aria-labelledby="records-title" hidden>
+        <div class="admin-view__inner">
+          <div class="admin-head">
+            <h1 id="records-title"><span data-i18n="records.title">Mes enregistrements</span> · <span id="records-section"></span></h1>
+            <button type="button" id="records-close" class="icon-button" data-i18n-attr="aria-label:records.close;title:records.close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+          </div>
+        <div id="verify-banner" class="banner" hidden>
+          <p data-i18n="verify.banner">Votre adresse e-mail n'est pas encore vérifiée : ouvrez le lien reçu par e-mail. Sans cela, vous ne pourrez pas réinitialiser votre mot de passe.</p>
+          <button type="button" id="resend-button" class="button button--secondary button--small" data-i18n="verify.resend">Renvoyer le lien</button>
         </div>
-      </aside>
+          <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:records.title">
+            <button type="button" class="admin-tab" role="tab" data-records-tab="hikes" aria-selected="true" data-i18n-attr="aria-label:records.tab.hikes;title:records.tab.hikes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-records-tab="places" aria-selected="false" data-i18n-attr="aria-label:records.tab.places;title:records.tab.places"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+
+            <!-- Menu ⋯ d'une randonnée : renommer, dupliquer, supprimer (une seule copie, déplacée sous la carte visée). -->
+            <div id="hike-menu" class="hike-menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-action="rename"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="hikes.rename">Renommer</span></button>
+              <button type="button" role="menuitem" data-action="duplicate"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></svg><span data-i18n="hikes.duplicate">Dupliquer</span></button>
+              <!-- Lot 10 : export GPX, depuis ce menu seulement (décision de Gregory, 16/12/2026). -->
+              <button type="button" role="menuitem" data-action="export"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="gpx.export">Exporter en GPX</span></button>
+              <button type="button" role="menuitem" class="hike-menu__danger" data-action="delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete">Supprimer</span></button>
+            </div>
+
+          <!-- Mes randonnées (lot 4, A-70) : liste, création, import, menu ⋯ (hikes.js). -->
+          <div data-records-pane="hikes">
+            <!-- Lot 4 : liste « Mes randonnées » (A-70), création (A-10). -->
+            <div id="hikes-list-view">
+              <input id="hikes-search" class="admin-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:records.hikes.search;aria-label:records.hikes.search">
+              <div class="hikes-toolbar">
+                <!-- Tri au choix (décision de Gregory, 14/12/2026), mémorisé dans le navigateur. -->
+                <label class="hikes-sort" data-i18n-attr="title:hikes.sort">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <select id="hikes-sort" data-i18n-attr="aria-label:hikes.sort">
+                    <option value="updated" data-i18n="hikes.sort.updated">Modifiées récemment</option>
+                    <option value="title" data-i18n="hikes.sort.title">Titre (A → Z)</option>
+                    <option value="distance" data-i18n="hikes.sort.distance">Distance (la plus longue)</option>
+                  </select>
+                </label>
+                <!-- Lot 10 : import d'un GPX (A-60) ; crée une nouvelle randonnée. -->
+                <button type="button" id="hike-import" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:gpx.import;title:gpx.import" aria-label="Importer un GPX" title="Importer un GPX"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M12 10.5v7M9 14.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <input type="file" id="hike-import-file" accept=".gpx,application/gpx+xml" hidden>
+                <button type="button" id="hike-new" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.new;title:hikes.new" aria-label="Nouvelle randonnée" title="Nouvelle randonnée"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+              </div>
+              <!-- Filtre « zone visible de la carte » (demande de Gregory, 18/12/2026), mémorisé. -->
+              <label class="places-mine hikes-zone">
+                <input type="checkbox" id="hikes-zone">
+                <span data-i18n="hikes.zone">Seulement celles de la zone visible</span>
+              </label>
+                  <p id="hikes-status" class="status" role="status"></p>
+              <ul id="hikes-list" class="hikes-list"></ul>
+            </div>
+
+          </div>
+
+          <!-- Mes bivouacs et POI : ceux que j'ai créés, partout (GET /api/account/places). -->
+          <div data-records-pane="places" hidden>
+            <div class="admin-filters">
+              <label class="hikes-sort" data-i18n-attr="title:places.filter">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                <select id="records-places-filter" data-i18n-attr="aria-label:places.filter">
+                  <option value="all" data-i18n="places.filter.all">Tout</option>
+                  <option value="bivouac" data-i18n="places.filter.bivouac">Bivouacs</option>
+                  <option value="water" data-i18n="places.filter.water">Points d'eau</option>
+                  <option value="viewpoint" data-i18n="places.filter.viewpoint">Points de vue</option>
+                  <option value="danger" data-i18n="places.filter.danger">Dangers</option>
+                </select>
+              </label>
+              <input id="records-places-search" class="admin-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:records.places.search;aria-label:records.places.search">
+            </div>
+            <p id="records-places-status" class="status" role="status"></p>
+            <ul id="records-places" class="admin-list"></ul>
+          </div>
+        </div>
+      </section>
 
       <!-- Lot 11 : administration (ADM-02), pour l'administrateur seul. Page opaque par-dessus la carte
            et le panneau (choix de Claude, à valider), remplie par admin.js. Onglets à icônes. -->

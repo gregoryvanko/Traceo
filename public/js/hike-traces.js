@@ -50,7 +50,8 @@ const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 // jeton refusé. onMessage(key) : message global. isBusy() : vrai si un toucher de la carte sert à
 // autre chose (placer un bivouac ou un POI).
 // markerGroup : groupe d'icônes commun (marker-groups.js).
-export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, onMessage, isBusy = () => false }) {
+// onItems() : randonnées de la zone rechargées (liste du panneau « Sur la carte », 19/12/2026).
+export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, onMessage, onItems, isBusy = () => false }) {
   const { map } = mapView;
   // Sous la trace ouverte (overlayPane, 400) et les marqueurs, au-dessus des fonds.
   map.createPane(PANE).style.zIndex = 390;
@@ -74,6 +75,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   let timer = null;
   let request = 0;
   let truncatedShown = false;
+  let shown = true; // filtre du panneau « Sur la carte » : randonnées montrées sur la carte
 
   function bboxParam() {
     const b = map.getBounds();
@@ -84,11 +86,13 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   function clear() {
     items = [];
     layer.clearLayers();
+    onItems?.();
   }
 
   function clearMarkers() {
     markers = [];
     markerLayer.clearLayers();
+    onItems?.();
   }
 
   function schedule() {
@@ -114,13 +118,14 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     if (!res.ok) return;
     markers = res.data.hikes;
     renderMarkers();
+    onItems?.();
   }
 
   function renderMarkers() {
     markerLayer.clearLayers();
     // En édition, icônes et groupes laissent passer le toucher vers la carte (ajout d'un point).
     map.getContainer().classList.toggle('hike-markers-inert', editing);
-    if (!active) return;
+    if (!active || !shown) return;
     const list = [];
     const icon = L.divIcon({ className: 'hike-marker', html: MARKER_SVG, iconSize: [MARKER_SIZE, MARKER_SIZE] });
     for (const hike of markers) {
@@ -152,6 +157,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     if (res.data.truncated && !truncatedShown) onMessage('traces.truncated');
     truncatedShown = res.data.truncated;
     render();
+    onItems?.();
   }
 
   // Départ et arrivée d'une trace ([lon, lat]) : deux pastilles, ou une seule pour une boucle.
@@ -175,7 +181,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
 
   function render() {
     layer.clearLayers();
-    if (!active) return;
+    if (!active || !shown) return;
     for (const hike of items) {
       if (hike.id === openId) continue; // dessinée par l'éditeur
       const latlngs = hike.line.map(([lon, lat]) => [lat, lon]);
@@ -220,12 +226,25 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       if (id === openId && on === editing) return;
       openId = id;
       editing = on;
+      onItems?.();
       // Fermée : sa trace a pu changer, la zone est rechargée.
       if (closed) schedule();
       else {
         render();
         renderMarkers();
       }
+    },
+    // Filtre du panneau « Sur la carte » (19/12/2026) : traces et icônes montrées ou cachées.
+    setShown(on) {
+      if (on === shown) return;
+      shown = on;
+      render();
+      renderMarkers();
+    },
+    // Randonnées de la zone (traces, ou icônes de départ sous le zoom 12), sauf celle qui est ouverte.
+    list() {
+      const source = map.getZoom() >= TRACES_MIN_ZOOM ? items : markers;
+      return source.filter((h) => h.id !== openId).map((h) => ({ id: h.id, title: h.title }));
     },
     // Une randonnée a changé (créée, renommée, supprimée) : la zone est rechargée.
     refresh() {

@@ -2,8 +2,9 @@
 // visible dans le panneau, fiche, création, demandes à l'administrateur.
 //
 // Décisions de Gregory (15/12/2026, lot 8) :
-//   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition) ; une
-//     entrée du menu hamburger les montre ou les cache (choix gardé dans le navigateur) ;
+//   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition) ;
+//     depuis le 19/12/2026, le filtre du panneau « Sur la carte » choisit ce qui s'affiche (plus
+//     d'entrée « Masquer » dans le menu hamburger) ;
 //   - la liste est dans le panneau (tiroir sur téléphone), filtrable par type ; toucher un élément
 //     centre la carte et ouvre sa fiche dans le panneau ;
 //   - l'altitude vient de BRouter (calculée par le serveur).
@@ -32,9 +33,10 @@ export const KINDS = Object.freeze(['bivouac', 'water', 'viewpoint', 'danger']);
 const POI_KINDS = KINDS.filter((k) => k !== 'bivouac');
 const TRISTATE = ['unknown', 'yes', 'no'];
 
-const VISIBLE_KEY = 'traceo.placesVisible';
-// Ancienne clé du lot 7 (couche « mes bivouacs » en édition), reprise comme valeur par défaut.
-const OLD_VISIBLE_KEY = 'traceo.bivouacLayerVisible';
+// Même dessin que l'icône des randonnées sur la carte (hike-traces.js).
+const HIKE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">'
+  + '<circle cx="6" cy="19" r="2.5" fill="currentColor"/><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>'
+  + '<path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const FILTER_KEY = 'traceo.placesFilter';
 const MINE_KEY = 'traceo.placesMine';
 const LAYER_DELAY_MS = 300;
@@ -84,7 +86,10 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // onPlacing(on) : début / fin du choix d'une position sur la carte (sur téléphone, le tiroir se
 // referme pour libérer la carte). onBivouacChanged({ type: 'moved' | 'deleted' | 'renamed', ... }) :
 // pour la randonnée ouverte. markerGroup : groupe d'icônes commun (marker-groups.js).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged }) {
+// Panneau « Sur la carte » (demande de Gregory, 19/12/2026) : la liste montre aussi les randonnées
+// de la zone (getHikes() → [{ id, title }], onOpenHike(id)), et son filtre vaut aussi pour la carte
+// (onFilterChange(filtre) : traces montrées ou cachées).
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, getHikes = () => [], onOpenHike, onFilterChange }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -97,9 +102,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   };
   const single = L.layerGroup().addTo(map);
   const layer = { clearLayers() { clustered.clearLayers(); single.clearLayers(); } };
-  let visible = readStored(VISIBLE_KEY, readStored(OLD_VISIBLE_KEY, 'true')) !== 'false';
+  // Plus d'entrée « Masquer les bivouacs et POI » dans le menu : le filtre du panneau la remplace
+  // (décision de Gregory, 19/12/2026). La couche est donc toujours chargée.
+  const visible = true;
   let filter = readStored(FILTER_KEY, 'all');
-  if (filter !== 'all' && !KINDS.includes(filter)) filter = 'all';
+  if (filter !== 'all' && filter !== 'hikes' && !KINDS.includes(filter)) filter = 'all';
   let active = false; // utilisateur connecté, application affichée
   let mine = readStored(MINE_KEY, 'false') === 'true';
   let layerItems = []; // zone visible (couche et liste)
@@ -123,24 +130,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // Photo d'un autre : demande de retrait à l'administrateur (décision de Gregory, 18/12/2026).
     onRequestRemoval: (photo) => openRequest({ kind: 'photo', photo: photo.id }),
   });
-
-  // ---- Entrée du menu hamburger (décision de Gregory, 15/12/2026) -----------------------------
-
-  const toggle = $('places-layer-toggle');
-  toggle.addEventListener('click', () => setVisible(!visible));
-
-  function renderToggle() {
-    toggle.setAttribute('aria-pressed', String(visible));
-    $('places-layer-label').textContent = t(visible ? 'places.layer.hide' : 'places.layer.show');
-  }
-
-  function setVisible(on) {
-    visible = on;
-    store(VISIBLE_KEY, String(on));
-    renderToggle();
-    renderLayer();
-    if (on) loadLayer();
-  }
 
   // ---- Couche de la carte -------------------------------------------------------------------
 
@@ -191,6 +180,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       : layerItems;
     for (const item of items) {
       if (item.kind === 'bivouac' && hidden.has(item.id)) continue;
+      // Filtre du panneau, appliqué aussi à la carte (19/12/2026) ; la fiche ouverte reste visible.
+      const isCurrent = current && (current.draft ? !item.id : current.data.id === item.id);
+      if (!isCurrent && !matches(item)) continue;
       const selected = current ? (current.draft ? !item.id : current.data.id === item.id) : false;
       const icon = L.divIcon({
         className: `place-marker place-marker--${item.kind}${selected ? ' is-selected' : ''}${item.pending ? ' is-pending' : ''}`,
@@ -231,15 +223,49 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
   const meters = (value) => t('hikes.meters', { value: number(Math.round(value)) });
 
+  // Filtre par sorte (tout, randonnées, bivouacs, points d'eau…) et « créés par moi ».
+  function matches(item) {
+    if (filter !== 'all' && item.kind !== filter) return false;
+    return !mine || item.creator?.id === getUser?.()?.id;
+  }
+  const showsHikes = () => filter === 'all' || filter === 'hikes';
+
+  function hikeRow(hike) {
+    const li = document.createElement('li');
+    li.className = 'place-card';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'place-card__open';
+    open.title = t('hikes.open');
+    const icon = document.createElement('span');
+    icon.className = 'place-card__icon place-card__icon--hike';
+    icon.innerHTML = HIKE_ICON;
+    const body = document.createElement('span');
+    body.className = 'place-card__body';
+    const name = document.createElement('span');
+    name.className = 'place-card__title';
+    name.textContent = hike.title;
+    const meta = document.createElement('span');
+    meta.className = 'place-card__meta';
+    meta.textContent = t('panel.hike');
+    body.append(name, meta);
+    open.append(icon, body);
+    open.addEventListener('click', () => onOpenHike?.(hike.id));
+    li.append(open);
+    return li;
+  }
+
   function renderList() {
     const list = $('places-list');
     list.replaceChildren();
     $('places-filter').value = filter;
     $('places-mine').checked = mine;
     const status = $('places-status');
-    const me = getUser?.()?.id;
-    const items = layerItems.filter((item) => (filter === 'all' || item.kind === filter) && (!mine || item.creator?.id === me));
-    status.textContent = !layerLoaded ? t('app.loading') : items.length ? '' : t(layerItems.length ? 'places.emptyFilter' : 'places.empty');
+    const items = layerItems.filter(matches);
+    const hikes = showsHikes() ? getHikes() : [];
+    for (const hike of hikes) list.append(hikeRow(hike));
+    const total = layerItems.length + getHikes().length;
+    status.textContent = !layerLoaded ? t('app.loading') : items.length || hikes.length ? '' : t(total ? 'places.emptyFilter' : 'places.empty');
     status.hidden = !status.textContent;
     for (const item of items) {
       const li = document.createElement('li');
@@ -275,11 +301,14 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     filter = event.target.value;
     store(FILTER_KEY, filter);
     renderList();
+    renderLayer();
+    onFilterChange?.(filter);
   });
   $('places-mine').addEventListener('change', (event) => {
     mine = event.target.checked;
     store(MINE_KEY, String(mine));
     renderList();
+    renderLayer();
   });
 
   // ---- Création (menu) : type, toucher la carte, fiche ---------------------------------------
@@ -370,7 +399,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const draft = { kind, name: '', lat: point.lat, lon: point.lon, elevation: null, pending: true, canEdit: true, attributes: {}, remarks: '', description: '' };
     showForm(kind === 'bivouac' ? 'bivouac' : 'poi', draft, { draft: true, onCreated, forTrack });
     onShowPanel?.();
-    // Le panneau (tiroir sur téléphone) s'ouvre : le point reste visible à côté.
+    // La fiche (tiroir sur téléphone) s'ouvre : le point reste visible à côté.
     if (center) mapView.centerOn([point.lat, point.lon], map.getZoom());
     form.name.focus({ preventScroll: true });
   }
@@ -392,6 +421,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   // ---- Fiche --------------------------------------------------------------------------------
 
   const form = $('place-form');
+  // Fiche en carte flottante (option B, Gregory, 19/12/2026) : lecture d'abord, puis formulaire.
+  const card = $('place-card');
 
   function errorKey(code) {
     const key = `error.${code}`;
@@ -399,7 +430,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
 
   function showError(key, params = {}) {
-    const box = form.querySelector('[data-role="error"]');
+    const box = $('place-error');
     box.dataset.key = key;
     box.textContent = t(key, params);
     box.hidden = false;
@@ -417,7 +448,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
 
   function clearError() {
-    const box = form.querySelector('[data-role="error"]');
+    const box = $('place-error');
     box.hidden = true;
     delete box.dataset.key;
   }
@@ -438,18 +469,17 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     return undefined;
   }
 
-  function showForm(kind, data, { draft = false, onCreated = null, forTrack = false } = {}) {
-    current = { kind, data, draft, onCreated, forTrack };
-    listShown = true; // le panneau montre la vue « Bivouacs et POI » : retour à la liste à jour
-    $('places-list-view').hidden = true;
-    form.hidden = false;
+  // mode : 'read' (point existant, décision de Gregory, 19/12/2026) ou 'edit' (formulaire ; toujours
+  // pour un point pas encore créé).
+  function showForm(kind, data, { draft = false, onCreated = null, forTrack = false, mode = draft ? 'edit' : 'read' } = {}) {
+    current = { kind, data, draft, onCreated, forTrack, mode };
+    card.hidden = false;
     clearError();
     const isBivouac = kind === 'bivouac';
     $('place-form-icon').className = `place-card__icon place-marker--${data.kind}`;
     $('place-form-icon').innerHTML = kindIcon(data.kind, 18);
-    $('place-form-title').textContent = t(`places.kind.${data.kind}`);
-    for (const el of form.querySelectorAll('[data-for="bivouac"]')) el.hidden = !isBivouac;
-    for (const el of form.querySelectorAll('[data-for="poi"]')) el.hidden = isBivouac;
+    for (const el of card.querySelectorAll('[data-for="bivouac"]')) el.hidden = !isBivouac;
+    for (const el of card.querySelectorAll('[data-for="poi"]')) el.hidden = isBivouac;
     form.name.value = data.name ?? '';
     form.remarks.value = data.remarks ?? '';
     if (isBivouac) {
@@ -464,8 +494,63 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       photos.clear();
       $('place-photos').hidden = true;
     } else photos.show(kind, data);
+    renderMode();
     renderLayer();
   }
+
+  function renderMode() {
+    if (!current) return;
+    const { mode, data, draft } = current;
+    $('place-read').hidden = mode !== 'read';
+    form.hidden = mode !== 'edit';
+    $('place-card-title').textContent = draft ? t(`places.newKind.${data.kind}`) : placeName(data);
+    if (mode === 'read') renderRead();
+  }
+
+  // Lecture de la fiche : type et altitude, description, attributs, remarques.
+  function renderRead() {
+    const { data, kind } = current;
+    const meta = [t(`places.kind.${data.kind}`)];
+    if (data.elevation !== null && data.elevation !== undefined) meta.push(meters(data.elevation));
+    $('place-read-meta').textContent = meta.join(' · ');
+    const text = (id, value) => {
+      $(id).textContent = value ?? '';
+      $(id).hidden = !value;
+    };
+    text('place-read-description', kind === 'bivouac' ? data.description : '');
+    text('place-read-remarks', data.remarks);
+    const chips = $('place-read-attributes');
+    chips.replaceChildren();
+    if (kind === 'bivouac') {
+      const a = data.attributes ?? {};
+      for (const key of ['water', 'shelter', 'flat']) {
+        if (!a[key] || a[key] === 'unknown') continue;
+        const li = document.createElement('li');
+        li.textContent = `${t(`places.attr.${key}`)} : ${t(`places.tristate.${a[key]}`)}`;
+        chips.append(li);
+      }
+      if (a.tentCapacity !== null && a.tentCapacity !== undefined) {
+        const li = document.createElement('li');
+        li.textContent = `${t('places.attr.tentCapacity')} : ${a.tentCapacity}`;
+        chips.append(li);
+      }
+    }
+    chips.hidden = !chips.children.length;
+    const edit = t(data.canEdit ? 'places.edit' : 'places.propose');
+    $('place-edit-label').textContent = edit;
+  }
+
+  function setMode(mode) {
+    if (!current || current.draft) return;
+    // Retour à la lecture : le formulaire reprend les valeurs enregistrées.
+    if (mode === 'read') return showForm(current.kind, current.data);
+    current.mode = mode;
+    clearError();
+    renderMode();
+    form.name.focus({ preventScroll: true });
+    return undefined;
+  }
+  $('place-edit').addEventListener('click', () => setMode('edit'));
 
   const dateTime = (value) => new Date(value).toLocaleString(getLanguage(), { dateStyle: 'short', timeStyle: 'short' });
   const isAdmin = () => getUser?.()?.role === 'admin';
@@ -487,9 +572,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     $('place-name-label').textContent = t('places.name.required');
     $('place-name-hint').hidden = true;
     // Bouton : « Enregistrer », ou « Proposer la modification ».
-    const save = t(draft || data.canEdit ? 'hikes.save' : 'places.propose');
-    $('place-save').title = save;
-    $('place-save').setAttribute('aria-label', save);
+    $('place-save-label').textContent = t(draft || data.canEdit ? 'hikes.save' : 'places.propose');
   }
 
   const REQUEST_LABELS = { edit: 'places.request.pending.edit', move: 'places.request.pending.move', delete: 'places.request.pending.delete', photo: 'places.request.pending.photo' };
@@ -532,7 +615,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       $(id).title = label;
       $(id).setAttribute('aria-label', label);
     }
-    $('place-back').title = t(draft ? 'places.cancelCreate' : 'places.back');
+    $('place-back').hidden = draft; // nouveau point : le × de la fiche annule
+    $('place-back').title = t('places.cancelEdit');
     $('place-back').setAttribute('aria-label', $('place-back').title);
     // Altitude : calculée par BRouter, corrigeable à la main ; un déplacement la recalcule.
     form.elevation.value = data.elevation ?? '';
@@ -560,7 +644,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     if (requestDialog.open) requestDialog.close();
     photos.clear();
     form.hidden = true;
-    $('places-list-view').hidden = false;
+    card.hidden = true;
     if (placing?.id) stopPlacing();
     renderLayer();
     if (listShown) renderList();
@@ -606,9 +690,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     }
     const next = res.data.bivouac ?? res.data.poi;
     if (current?.data.id === data.id) {
-      current = { kind, data: next };
-      if (moved) renderFormInfo();
-      else closeForm();
+      // Enregistrée : retour à la lecture, à jour ; déplacée : la fiche reste dans son mode.
+      if (moved) {
+        current.data = next;
+        renderFormInfo();
+        renderMode();
+      } else showForm(kind, next);
     }
     if (kind === 'bivouac') {
       if (moved) onBivouacChanged?.({ type: 'moved', id: next.id, lat: next.lat, lon: next.lon });
@@ -652,7 +739,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     });
   });
 
-  $('place-back').addEventListener('click', () => closeForm());
+  $('place-back').addEventListener('click', () => setMode('read'));
+  $('place-card-close').addEventListener('click', () => closeForm());
   $('place-move').addEventListener('click', () => {
     if (current && !current.draft) startPlacing({ kind: current.kind, id: current.data.id, request: !current.data.canMove });
   });
@@ -768,17 +856,16 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
 
   function relocalize() {
-    renderToggle();
     relabelKinds();
-    translatePage(form);
+    translatePage(card);
     renderList();
     renderFormInfo();
+    renderMode();
     photos.relocalize();
     renderLayer();
     renderHint();
   }
 
-  renderToggle();
   relabelKinds();
 
   return {
@@ -799,16 +886,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       if (placing || choosingKind) stopPlacing();
       if (requestDialog.open) requestDialog.close();
       form.hidden = true;
-      $('places-list-view').hidden = false;
+      card.hidden = true;
       layer.clearLayers();
     },
     // Vue « Bivouacs et POI » montrée dans le panneau : zone visible chargée (ou rechargée).
     showList() {
       listShown = true;
-      if (!current) {
-        form.hidden = true;
-        $('places-list-view').hidden = false;
-      }
       renderList();
       loadLayer();
     },
@@ -822,10 +905,21 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     closeSheet() {
       if (current) closeForm();
     },
+    // Filtre du panneau : les randonnées sont-elles montrées (carte et liste) ?
+    showsHikes,
+    // Randonnées de la zone rechargées (hike-traces.js) : liste à jour si elle est affichée.
+    hikesChanged() {
+      if (listShown) renderList();
+    },
     // Entrée du menu « Ajouter un bivouac ou un POI ».
     create: startCreate,
     refresh,
     relocalize,
+    // Bivouac ou POI touché dans « Mes enregistrements » : la carte se centre dessus, au zoom où il
+    // n'est plus regroupé, sans ouvrir sa fiche (décision de Gregory, 19/12/2026).
+    show(place) {
+      mapView.centerOn([place.lat, place.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+    },
     // Fiche d'un bivouac ou d'un POI : depuis l'administration (carte centrée), ou après la conversion
     // d'un point en bivouac dans l'éditeur (center false : le point est déjà sous les yeux).
     open(kind, id, { center = true } = {}) {

@@ -144,7 +144,7 @@ async function fill(token) {
 }
 
 test('les routes /account exigent une connexion', { skip }, async () => {
-  for (const [method, path] of [['GET', '/account/export'], ['GET', '/account/footprint'], ['POST', '/account/delete']]) {
+  for (const [method, path] of [['GET', '/account/export'], ['GET', '/account/footprint'], ['GET', '/account/places'], ['POST', '/account/delete']]) {
     assert.equal((await call(method, path, { body: method === 'POST' ? { login: 'x' } : undefined })).status, 401, `${method} ${path}`);
   }
 });
@@ -230,6 +230,22 @@ test('export de l\'administrateur : ses propres données seulement', { skip }, a
   const data = JSON.parse(readZip(res.buffer)['donnees.json']);
   assert.equal(data.account.role, 'admin');
   assert.deepEqual([data.hikes.length, data.bivouacs.length, data.pois.length], [0, 0, 0]);
+});
+
+test('places : mes bivouacs et POI, partout, rien des autres', { skip }, async () => {
+  const anna = await signup('anna');
+  const bruno = await signup('bruno');
+  const { bivouacId, poiId } = await fill(anna.token);
+  await call('POST', '/pois', { token: bruno.token, body: { lat: 46, lon: 7, type: 'danger', name: 'Éboulis' } });
+  const res = await call('GET', '/account/places', { token: anna.token });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.truncated, false);
+  const ids = res.body.places.map((p) => p.id).sort();
+  assert.deepEqual(ids, [bivouacId, poiId].sort());
+  const bivouac = res.body.places.find((p) => p.id === bivouacId);
+  assert.equal(bivouac.kind, 'bivouac');
+  assert.equal(bivouac.hikes, 1);
+  assert.equal((await call('GET', '/account/places', { token: bruno.token })).body.places.length, 1);
 });
 
 test('footprint : ce que la suppression effacerait', { skip }, async () => {
