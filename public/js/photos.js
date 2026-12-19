@@ -12,6 +12,8 @@
 // Bivouacs et POI communautaires (décisions de Gregory, 18/12/2026) : tout utilisateur connecté
 // ajoute des photos (limite partagée) ; chacun retire les siennes ; celle d'un autre fait l'objet
 // d'une demande de retrait validée par l'administrateur (onRequestRemoval).
+// Fiche en lecture (demande de Gregory, 19/12/2026) : photos montrées seulement s'il y en a, sans
+// ajout ni suppression ; ajouter ou retirer une photo se fait en modification (setEditable).
 
 import { apiBlob, apiUpload, api } from './api.js';
 
@@ -36,6 +38,7 @@ export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
   let photos = [];
   let limit = 0;
   let uploading = 0;
+  let editable = false; // fiche en modification : ajout et suppression permis
   let viewing = -1; // index de la photo ouverte dans la visionneuse
   let generation = 0; // change à chaque fiche : ignore les réponses d'une fiche quittée
   const urls = new Map(); // `${photoId}/${size}` → URL blob:
@@ -98,8 +101,10 @@ export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
       li.setAttribute('aria-hidden', 'true');
       list.append(li);
     }
-    addButton.hidden = photos.length + uploading >= limit;
+    addButton.hidden = !editable || photos.length + uploading >= limit;
     $('place-photos-count').textContent = t('places.photos.count', { n: photos.length, max: limit });
+    $('place-photos-count').hidden = !editable;
+    box.hidden = !owner || !limit || (!editable && !photos.length && !uploading);
   }
 
   // Une seule photo à la fois (décision de Gregory, 16/12/2026).
@@ -141,6 +146,7 @@ export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
     $('photo-viewer-prev').disabled = index === 0;
     $('photo-viewer-next').disabled = index === photos.length - 1;
     const remove = $('photo-viewer-delete');
+    remove.hidden = !editable;
     const label = t(photo.canDelete ? 'places.photos.delete' : 'places.photos.requestRemoval');
     remove.title = label;
     remove.setAttribute('aria-label', label);
@@ -186,7 +192,7 @@ export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
 
   // Suppression, après confirmation (dialogue d'action, décision de Gregory, 15/12/2026).
   $('photo-viewer-delete').addEventListener('click', () => {
-    if (viewing < 0) return;
+    if (viewing < 0 || !editable) return;
     const photo = photos[viewing];
     if (!photo.canDelete) {
       onRequestRemoval?.(photo);
@@ -233,8 +239,12 @@ export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
       owner = { kind, id: data.id };
       photos = data.photos ?? [];
       limit = data.photoLimit ?? 0;
-      box.hidden = !limit;
       render();
+    },
+    // Lecture (false) ou modification (true) de la fiche.
+    setEditable(on) {
+      editable = Boolean(on);
+      if (owner) render();
     },
     // Fiche quittée.
     clear() {

@@ -189,10 +189,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
         html: placeIcon(item, 18),
         iconSize: size,
       });
-      // Fiche ouverte : son marqueur se glisse aussi (en plus du bouton « déplacer », choix de Gregory, 15/12/2026).
+      // Fiche ouverte : son marqueur se glisse aussi (en plus du bouton « déplacer », choix de Gregory,
+      // 15/12/2026), en modification seulement (pas en lecture, demande de Gregory, 19/12/2026).
       const marker = L.marker([item.lat, item.lon], {
         group: 'place', icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
-        draggable: selected && !placing,
+        draggable: selected && !placing && current?.mode === 'edit',
       });
       if (selected) {
         marker.on('dragend', () => {
@@ -503,6 +504,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const { mode, data, draft } = current;
     $('place-read').hidden = mode !== 'read';
     form.hidden = mode !== 'edit';
+    photos.setEditable(mode === 'edit');
     $('place-card-title').textContent = draft ? t(`places.newKind.${data.kind}`) : placeName(data);
     if (mode === 'read') renderRead();
   }
@@ -547,6 +549,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     current.mode = mode;
     clearError();
     renderMode();
+    renderLayer(); // le marqueur devient glissable
     form.name.focus({ preventScroll: true });
     return undefined;
   }

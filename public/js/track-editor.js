@@ -392,6 +392,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   function renderToolbar() {
     $('track-title').textContent = hike?.title ?? '';
     $('track-toolbar').classList.toggle('is-editing', editing);
+    // Curseur en croix sur la carte pendant l'édition de la trace (demande de Gregory, 19/12/2026).
+    map.getContainer().classList.toggle('is-track-editing', editing);
     $('track-toolbar').classList.toggle('has-profile', profileVisible);
     $('track-profile').hidden = !profileVisible;
     $('track-profile-toggle').setAttribute('aria-pressed', String(profileVisible));
@@ -860,6 +862,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     $('track-toolbar').hidden = true;
     $('track-crosshair').hidden = true;
     crosshair = false;
+    map.getContainer().classList.remove('is-track-editing');
     notifyState();
     if (!silent) onClose?.();
   }

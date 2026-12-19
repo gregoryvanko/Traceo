@@ -4,10 +4,8 @@
 //   GET    /api/hikes?sort=           mes randonnées (forme courte). sort (tri au choix, décision de
 //                                     Gregory, 14/12/2026) : updated (défaut, modifiée le plus
 //                                     récemment d'abord), title (A → Z), distance (la plus longue d'abord).
-//                                     area=ouest,sud,est,nord (filtre « zone visible », demande de
-//                                     Gregory, 18/12/2026) : seulement celles dont une partie de la
-//                                     trace passe dans la zone (même règle que ?bbox=) ; l'admin n'y
-//                                     voit que les siennes, comme dans la liste.
+//                                     Toujours TOUTES les miennes (filtre « zone visible » ?area=
+//                                     retiré le 19/12/2026, demande de Gregory).
 //   GET    /api/hikes?bbox=ouest,sud,est,nord  traces de la zone visible (demande de Gregory,
 //                                     15/12/2026) : mes randonnées, celles de TOUS pour l'admin, dont
 //                                     une partie passe dans la zone → { hikes: [{ id, title, owner,
@@ -289,23 +287,11 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     const sortName = req.query.sort ?? 'updated';
     const order = typeof sortName === 'string' && Object.hasOwn(SORTS, sortName) ? SORTS[sortName] : null;
     if (!order) throw new ApiError(400, 'INVALID_SORT', `Tri inconnu (${Object.keys(SORTS).join(', ')})`);
-    const area = req.query.area !== undefined ? readBbox(req.query.area) : null;
-    const filter = { owner: req.user.id };
-    if (area) {
-      // L'emprise enregistrée trie grossièrement ; la trace simplifiée confirme.
-      Object.assign(filter, {
-        'outline.south': { $lte: area.north },
-        'outline.north': { $gte: area.south },
-        'outline.west': { $lte: area.east },
-        'outline.east': { $gte: area.west },
-      });
-    }
-    let query = Hike.find(filter)
-      .select(`title visibility stats createdAt updatedAt${area ? ' outline' : ''}`)
+    let query = Hike.find({ owner: req.user.id })
+      .select('title visibility stats createdAt updatedAt')
       .sort(order.sort);
     if (order.collation) query = query.collation(order.collation);
-    let hikes = await query;
-    if (area) hikes = hikes.filter((h) => lineCrossesBbox(h.outline?.line, area));
+    const hikes = await query;
     res.json({ hikes: hikes.map((h) => h.toSummaryJSON()) });
   });
 

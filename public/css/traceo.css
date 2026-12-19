@@ -611,7 +611,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Tri, recherche, import et « + » sur une seule ligne (demande de Gregory, 19/12/2026) : la
    recherche prend la place libre ; le tri rétrécit si besoin (téléphone). */
 .hikes-toolbar .hikes-sort { flex: 0 4 auto; }
-.hikes-toolbar .hikes-sort select { max-width: 13rem; text-overflow: ellipsis; }
+.hikes-toolbar .hikes-sort select { text-overflow: ellipsis; }
 .hikes-toolbar .hikes-search { flex: 1 1 8rem; width: auto; min-width: 7rem; min-height: 2.25rem; margin: 0; font-size: 1rem; }
 .hikes-toolbar #hike-import, .hikes-toolbar #hike-new { flex: none; }
 /* Tri : pastille avec icône (option A). */
@@ -824,6 +824,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-seg--pending { stroke: #6b7280; stroke-dasharray: 8 8; stroke-width: 4; } /* en attente de calcul */
 .track-seg--not-found { stroke: #c62828; stroke-dasharray: 2 9; stroke-width: 5; } /* aucun chemin (A-21) */
 .track-hit { stroke: #000; cursor: copy; }
+/* Édition de la trace : curseur en croix sur la carte (demande de Gregory, 19/12/2026) ; la main
+   « déplacer » revient pendant qu'on fait glisser la carte. */
+.leaflet-container.is-track-editing { cursor: crosshair; }
+.leaflet-dragging .leaflet-container.is-track-editing { cursor: move; }
 .track-guide { stroke: #1a56db; stroke-width: 2; stroke-dasharray: 4 6; fill: none; }
 .track-end { stroke: #ffffff; stroke-width: 3; fill-opacity: 1; }
 .track-end--start { fill: #2e7d32; }
