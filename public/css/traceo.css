@@ -924,6 +924,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-card:hover { border-color: var(--color-blue); }
 .place-card__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .place-card__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 2px solid var(--place-color, var(--color-blue)); border-radius: 50%; color: var(--place-color, var(--color-blue)); background: #ffffff; }
+/* Randonnée dans la liste « Sur la carte » : violet des traces (19/12/2026). */
+.place-card__icon--hike { border-color: #9333ea; background: #9333ea; color: #ffffff; }
 .place-card__body { min-width: 0; display: flex; flex-direction: column; }
 .place-card__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place-card__meta { color: var(--color-grey); font-size: 0.85rem; }

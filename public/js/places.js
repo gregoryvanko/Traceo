@@ -2,8 +2,9 @@
 // visible dans le panneau, fiche, création, demandes à l'administrateur.
 //
 // Décisions de Gregory (15/12/2026, lot 8) :
-//   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition) ; une
-//     entrée du menu hamburger les montre ou les cache (choix gardé dans le navigateur) ;
+//   - ils s'affichent TOUJOURS sur la zone visible de la carte (liste, consultation, édition) ;
+//     depuis le 19/12/2026, le filtre du panneau « Sur la carte » choisit ce qui s'affiche (plus
+//     d'entrée « Masquer » dans le menu hamburger) ;
 //   - la liste est dans le panneau (tiroir sur téléphone), filtrable par type ; toucher un élément
 //     centre la carte et ouvre sa fiche dans le panneau ;
 //   - l'altitude vient de BRouter (calculée par le serveur).
@@ -32,9 +33,10 @@ export const KINDS = Object.freeze(['bivouac', 'water', 'viewpoint', 'danger']);
 const POI_KINDS = KINDS.filter((k) => k !== 'bivouac');
 const TRISTATE = ['unknown', 'yes', 'no'];
 
-const VISIBLE_KEY = 'traceo.placesVisible';
-// Ancienne clé du lot 7 (couche « mes bivouacs » en édition), reprise comme valeur par défaut.
-const OLD_VISIBLE_KEY = 'traceo.bivouacLayerVisible';
+// Même dessin que l'icône des randonnées sur la carte (hike-traces.js).
+const HIKE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">'
+  + '<circle cx="6" cy="19" r="2.5" fill="currentColor"/><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>'
+  + '<path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const FILTER_KEY = 'traceo.placesFilter';
 const MINE_KEY = 'traceo.placesMine';
 const LAYER_DELAY_MS = 300;
@@ -84,7 +86,10 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // onPlacing(on) : début / fin du choix d'une position sur la carte (sur téléphone, le tiroir se
 // referme pour libérer la carte). onBivouacChanged({ type: 'moved' | 'deleted' | 'renamed', ... }) :
 // pour la randonnée ouverte. markerGroup : groupe d'icônes commun (marker-groups.js).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged }) {
+// Panneau « Sur la carte » (demande de Gregory, 19/12/2026) : la liste montre aussi les randonnées
+// de la zone (getHikes() → [{ id, title }], onOpenHike(id)), et son filtre vaut aussi pour la carte
+// (onFilterChange(filtre) : traces montrées ou cachées).
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, getHikes = () => [], onOpenHike, onFilterChange }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -97,9 +102,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   };
   const single = L.layerGroup().addTo(map);
   const layer = { clearLayers() { clustered.clearLayers(); single.clearLayers(); } };
-  let visible = readStored(VISIBLE_KEY, readStored(OLD_VISIBLE_KEY, 'true')) !== 'false';
+  // Plus d'entrée « Masquer les bivouacs et POI » dans le menu : le filtre du panneau la remplace
+  // (décision de Gregory, 19/12/2026). La couche est donc toujours chargée.
+  const visible = true;
   let filter = readStored(FILTER_KEY, 'all');
-  if (filter !== 'all' && !KINDS.includes(filter)) filter = 'all';
+  if (filter !== 'all' && filter !== 'hikes' && !KINDS.includes(filter)) filter = 'all';
   let active = false; // utilisateur connecté, application affichée
   let mine = readStored(MINE_KEY, 'false') === 'true';
   let layerItems = []; // zone visible (couche et liste)
@@ -123,24 +130,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // Photo d'un autre : demande de retrait à l'administrateur (décision de Gregory, 18/12/2026).
     onRequestRemoval: (photo) => openRequest({ kind: 'photo', photo: photo.id }),
   });
-
-  // ---- Entrée du menu hamburger (décision de Gregory, 15/12/2026) -----------------------------
-
-  const toggle = $('places-layer-toggle');
-  toggle.addEventListener('click', () => setVisible(!visible));
-
-  function renderToggle() {
-    toggle.setAttribute('aria-pressed', String(visible));
-    $('places-layer-label').textContent = t(visible ? 'places.layer.hide' : 'places.layer.show');
-  }
-
-  function setVisible(on) {
-    visible = on;
-    store(VISIBLE_KEY, String(on));
-    renderToggle();
-    renderLayer();
-    if (on) loadLayer();
-  }
 
   // ---- Couche de la carte -------------------------------------------------------------------
 
@@ -191,6 +180,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       : layerItems;
     for (const item of items) {
       if (item.kind === 'bivouac' && hidden.has(item.id)) continue;
+      // Filtre du panneau, appliqué aussi à la carte (19/12/2026) ; la fiche ouverte reste visible.
+      const isCurrent = current && (current.draft ? !item.id : current.data.id === item.id);
+      if (!isCurrent && !matches(item)) continue;
       const selected = current ? (current.draft ? !item.id : current.data.id === item.id) : false;
       const icon = L.divIcon({
         className: `place-marker place-marker--${item.kind}${selected ? ' is-selected' : ''}${item.pending ? ' is-pending' : ''}`,
@@ -231,15 +223,49 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
   const meters = (value) => t('hikes.meters', { value: number(Math.round(value)) });
 
+  // Filtre par sorte (tout, randonnées, bivouacs, points d'eau…) et « créés par moi ».
+  function matches(item) {
+    if (filter !== 'all' && item.kind !== filter) return false;
+    return !mine || item.creator?.id === getUser?.()?.id;
+  }
+  const showsHikes = () => filter === 'all' || filter === 'hikes';
+
+  function hikeRow(hike) {
+    const li = document.createElement('li');
+    li.className = 'place-card';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'place-card__open';
+    open.title = t('hikes.open');
+    const icon = document.createElement('span');
+    icon.className = 'place-card__icon place-card__icon--hike';
+    icon.innerHTML = HIKE_ICON;
+    const body = document.createElement('span');
+    body.className = 'place-card__body';
+    const name = document.createElement('span');
+    name.className = 'place-card__title';
+    name.textContent = hike.title;
+    const meta = document.createElement('span');
+    meta.className = 'place-card__meta';
+    meta.textContent = t('panel.hike');
+    body.append(name, meta);
+    open.append(icon, body);
+    open.addEventListener('click', () => onOpenHike?.(hike.id));
+    li.append(open);
+    return li;
+  }
+
   function renderList() {
     const list = $('places-list');
     list.replaceChildren();
     $('places-filter').value = filter;
     $('places-mine').checked = mine;
     const status = $('places-status');
-    const me = getUser?.()?.id;
-    const items = layerItems.filter((item) => (filter === 'all' || item.kind === filter) && (!mine || item.creator?.id === me));
-    status.textContent = !layerLoaded ? t('app.loading') : items.length ? '' : t(layerItems.length ? 'places.emptyFilter' : 'places.empty');
+    const items = layerItems.filter(matches);
+    const hikes = showsHikes() ? getHikes() : [];
+    for (const hike of hikes) list.append(hikeRow(hike));
+    const total = layerItems.length + getHikes().length;
+    status.textContent = !layerLoaded ? t('app.loading') : items.length || hikes.length ? '' : t(total ? 'places.emptyFilter' : 'places.empty');
     status.hidden = !status.textContent;
     for (const item of items) {
       const li = document.createElement('li');
@@ -275,11 +301,14 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     filter = event.target.value;
     store(FILTER_KEY, filter);
     renderList();
+    renderLayer();
+    onFilterChange?.(filter);
   });
   $('places-mine').addEventListener('change', (event) => {
     mine = event.target.checked;
     store(MINE_KEY, String(mine));
     renderList();
+    renderLayer();
   });
 
   // ---- Création (menu) : type, toucher la carte, fiche ---------------------------------------
@@ -768,7 +797,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
 
   function relocalize() {
-    renderToggle();
     relabelKinds();
     translatePage(form);
     renderList();
@@ -778,7 +806,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     renderHint();
   }
 
-  renderToggle();
   relabelKinds();
 
   return {
@@ -821,6 +848,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // changements non enregistrés perdus) (demande de Gregory, 18/12/2026).
     closeSheet() {
       if (current) closeForm();
+    },
+    // Filtre du panneau : les randonnées sont-elles montrées (carte et liste) ?
+    showsHikes,
+    // Randonnées de la zone rechargées (hike-traces.js) : liste à jour si elle est affichée.
+    hikesChanged() {
+      if (listShown && !current) renderList();
     },
     // Entrée du menu « Ajouter un bivouac ou un POI ».
     create: startCreate,

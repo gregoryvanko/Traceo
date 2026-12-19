@@ -141,7 +141,7 @@ function setPanelOpen(open) {
 // Lot 7 : le panneau montre « Mes randonnées » ou les étapes de la randonnée ouverte (option
 // choisie par Gregory, 15/12/2026), ouvertes par le bouton tente de la barre de la randonnée.
 // Lot 8 : ou « Mes bivouacs » (liste dans le panneau, option choisie par Gregory, 15/12/2026).
-const PANEL_TITLES = { stages: 'stages.title', places: 'app.myPlaces' };
+const PANEL_TITLES = { stages: 'stages.title', places: 'panel.onMap' };
 let panelView = 'places';
 function showPanelView(view) {
   // Nouvelle vue : affichée depuis son début, pas à la hauteur où la précédente avait défilé
@@ -229,6 +229,11 @@ function ensureMap() {
       if (on && isPhone()) setPanelOpen(false);
     },
     onBivouacChanged: (change) => trackEditor?.bivouacChanged(change),
+    // Panneau « Sur la carte » (19/12/2026) : randonnées de la zone dans la liste, filtre appliqué
+    // aussi à leurs traces.
+    getHikes: () => hikeTraces?.list() ?? [],
+    onOpenHike: (id) => openHikeById(id, { fit: true }),
+    onFilterChange: () => hikeTraces?.setShown(places.showsHikes()),
   });
   hikeTraces = setupHikeTraces({
     mapView,
@@ -236,8 +241,10 @@ function ensureMap() {
     onOpen: openHikeById,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
+    onItems: () => places?.hikesChanged(),
     isBusy: () => places?.takesMapClick() ?? false,
   });
+  hikeTraces.setShown(places.showsHikes());
   return undefined;
 }
 
@@ -353,9 +360,9 @@ function enterApp(user, token) {
     onOpenPlace: (place) => places?.show(place),
     onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
   });
-  // LP-12 : après connexion ou inscription, « Mes enregistrements » (avant le 19/12/2026, le panneau
-  // « Mes randonnées »).
-  openRecords('hikes');
+  // À l'arrivée, seule la carte s'affiche (décision de Gregory, 19/12/2026, qui remplace LP-12) ;
+  // la liste des randonnées est chargée pour « Mes enregistrements ».
+  hikesPanel.show();
   if (user.role === 'admin') setupAdminView();
   checkLegalUpdates(user);
 }

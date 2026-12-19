@@ -374,7 +374,7 @@
   "legal.privacy": "Confidentialité",
   "legal.changed": "Nos conditions d'utilisation ou notre politique de confidentialité ont été mises à jour.",
   "places.mine": "Créés par moi",
-  "places.zone": "Bivouacs et POI de la zone visible de la carte.",
+  "places.zone": "Randonnées, bivouacs et POI de la zone visible de la carte. Le filtre vaut aussi pour la carte.",
   "places.chooseKind": "Que voulez-vous ajouter ?",
   "places.creator": "Créé par {login}.",
   "places.creatorDeleted": "Créé par un utilisateur supprimé.",
@@ -455,6 +455,9 @@
   "records.places.usedBy": "{count} de mes randonnées",
   "records.places.open": "Voir sur la carte",
   "records.noMatch": "Aucun résultat.",
-  "panel.show": "Liste de la carte",
-  "records.places.unused": "Dans aucune de mes randonnées"
+  "panel.show": "Ce qui est sur la carte",
+  "records.places.unused": "Dans aucune de mes randonnées",
+  "panel.onMap": "Sur la carte",
+  "panel.hike": "Randonnée",
+  "places.filter.hikes": "Randonnées"
 }
