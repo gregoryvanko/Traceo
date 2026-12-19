@@ -1273,6 +1273,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-read__actions { display: flex; align-items: center; gap: var(--space-2); }
 .place-read__actions .place-delete { margin-right: 0; }
 .place-sheet .form-actions { display: flex; gap: var(--space-2); }
+.place-sheet .form-actions .place-delete { margin-right: 0; }
 @media (max-width: 47.99rem) {
   .float-card {
     top: auto;
