@@ -1,6 +1,6 @@
 // « Mes randonnées » (lot 4), onglet de la page « Mes enregistrements » depuis le 19/12/2026 (avant,
 // dans le panneau de gauche) : liste en cartes (A-70, option A), création (A-10), ouvrir, menu ⋯ (renommer,
-// dupliquer, publier ou rendre privée (lot B1), supprimer avec confirmation, A-71). Tout passe par l'API /api/hikes.
+// publier ou rendre privée (lot B1), exporter, supprimer avec confirmation, A-71). Tout passe par l'API /api/hikes.
 // Ouvrir une randonnée (lot 5) : toucher son titre l'affiche sur la carte, avec sa trace
 // (public/js/track-editor.js, appelé par main.js via onOpen).
 
@@ -227,7 +227,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   function runAction(action, hike) {
     pendingAction = hike;
     if (action === 'rename') return openRename(hike);
-    if (action === 'duplicate') return duplicate(hike);
     if (action === 'delete') return openDelete(hike);
     if (action === 'export') return openExport(hike);
     if (action === 'publish') return openPublish(hike);
@@ -247,18 +246,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
       const res = await api('GET', `/hikes/${encodeURIComponent(hike.id)}`);
       if (!failed(res, form.querySelector('[data-role="error"]'))) form.description.value = res.data.hike.description;
     } else form.description.value = hike.description;
-  }
-
-  async function duplicate(hike) {
-    const res = await api('POST', `/hikes/${encodeURIComponent(hike.id)}/duplicate`, {
-      title: t('hikes.copyTitle', { title: hike.title }).slice(0, 120),
-    });
-    if (failed(res)) return;
-    // La copie appartient toujours à celui qui la fait : elle entre dans « Mes randonnées ».
-    if (loaded) upsert(res.data.hike);
-    renderList();
-    onMessage('hikes.duplicated', 'ok');
-    externalDone?.('duplicate', res.data.hike);
   }
 
   // Publier (lot B1, B-02) : la description, obligatoire, se complète dans le dialogue. Le bouton
@@ -562,7 +549,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   });
 
   return {
-    // Lot 11 : renommer, dupliquer, publier ou rendre privée (lot B1), exporter ou supprimer la randonnée d'un autre depuis la liste
+    // Lot 11 : renommer, publier ou rendre privée (lot B1), exporter ou supprimer la randonnée d'un autre depuis la liste
     // globale de l'administration, avec les mêmes dialogues. done(action, randonnée) à la fin.
     act(action, hike, done) {
       closeMenu();

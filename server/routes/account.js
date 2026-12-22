@@ -10,6 +10,9 @@
 //                                    récents d'abord, PLACES_LIMIT par sorte au plus
 //                                    → { places, truncated } ; bivouac : hikes = nombre de MES
 //                                    randonnées qui l'utilisent
+//   GET  /api/account/favorites      mes favoris (B-41, Gregory, 22/12/2026) : randonnées publiques, bivouacs
+//                                    et POI communautaires des autres, derniers ajoutés d'abord →
+//                                    { favorites } (services/favorites.js)
 //   GET  /api/account/footprint      ce que la suppression effacerait { hikes, bivouacs, pois,
 //                                    otherHikes, kept, keptHikes } (même calcul que pour l'admin, ADM-04)
 //   POST /api/account/delete { login }  supprime son compte, avec les règles de l'admin (ADM-08,
@@ -28,6 +31,7 @@ import { createZip } from '../services/zip.js';
 import { User } from '../models/user.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
+import { listFavorites } from '../services/favorites.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 
 export const EXPORT_INTERVAL_S = 60;
@@ -72,6 +76,10 @@ export function accountRouter({ logger }) {
       ...pois.slice(0, PLACES_LIMIT).map((p) => ({ ...p.toSummaryJSON(), updatedAt: p.updatedAt })),
     ].sort((a, b) => b.updatedAt - a.updatedAt);
     res.json({ places, truncated: bivs.length > PLACES_LIMIT || pois.length > PLACES_LIMIT });
+  });
+
+  router.get('/favorites', async (req, res) => {
+    res.json({ favorites: await listFavorites(req.user.id) });
   });
 
   router.get('/footprint', async (req, res) => {

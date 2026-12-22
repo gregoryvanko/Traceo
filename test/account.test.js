@@ -8,6 +8,7 @@ import { inflateRawSync } from 'node:zlib';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { createApp } from '../server/app.js';
+import { cloneHike } from './clone-hike.js';
 import { createLogger } from '../server/logging/logger.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
 import { ensureAdmin } from '../server/auth/admin.js';
@@ -317,18 +318,16 @@ test('suppression : le compte administrateur est refusé', { skip }, async () =>
   assert.equal(await User.countDocuments({ role: 'admin' }), 1);
 });
 
-test('suppression : un bivouac utilisé par la copie de l\'admin y devient une fin d\'étape', { skip }, async () => {
+test('suppression : un bivouac utilisé par la randonnée de l\'admin y devient une fin d\'étape', { skip }, async () => {
   const anna = await signup('anna');
   const { hikeId, bivouacId } = await fill(anna.token);
-  const admin = await adminToken();
-  const copy = await call('POST', `/hikes/${hikeId}/duplicate`, { token: admin, body: {} });
-  assert.equal(copy.status, 201);
+  const copy = await cloneHike(hikeId, (await User.findOne({ role: 'admin' }))._id);
   const fp = await call('GET', '/account/footprint', { token: anna.token });
   assert.equal(fp.body.otherHikes, 1);
 
   const res = await call('POST', '/account/delete', { token: anna.token, body: { login: 'anna' } });
   assert.equal(res.body.deleted.detachedHikes, 1);
-  const kept = await Hike.findById(copy.body.hike.id);
+  const kept = await Hike.findById(copy.id);
   assert.equal(kept.waypoints[1].stop, 'end');
   assert.equal(kept.waypoints[1].bivouac ?? null, null);
   assert.equal(await Bivouac.countDocuments({ _id: bivouacId }), 0);

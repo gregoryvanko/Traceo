@@ -8,7 +8,7 @@
 
 Traceo est une web app qui permet de **planifier des randonnées d'un ou plusieurs jours** avec des **lieux de bivouac**, de **partager** traces et bivouacs au sein d'une **communauté**, puis de **consulter** sa randonnée sur le terrain, y compris sans réseau.
 
-L'utilisateur peut construire sa propre randonnée ou reprendre une randonnée publiée par la communauté, puis la « suivre », c'est-à-dire **la consulter et l'exporter** (GPX). La navigation en direct (guidage) relève d'une future application iOS distincte.
+L'utilisateur peut construire sa propre randonnée ou garder en favori une randonnée publiée par la communauté, puis la « suivre », c'est-à-dire **la consulter et l'exporter** (GPX). La navigation en direct (guidage) relève d'une future application iOS distincte.
 
 ## 2. Phases
 
@@ -17,7 +17,7 @@ Le périmètre cible est **C**, construit progressivement :
 | Phase | Nom | Contenu résumé |
 |---|---|---|
 | **A** | Planificateur | Carte, construction de trace, étapes, bivouacs personnels, GPX, gestion de ses randonnées. |
-| **B** | Communauté | Publication, recherche, reprise d'une randonnée, bivouacs communautaires, avis. |
+| **B** | Communauté | Publication, recherche, favoris, bivouacs communautaires, avis. |
 | **C1** | Terrain hors ligne | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
 
 Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.md), celui de la phase B dans [plan-phase-b.md](plan-phase-b.md).
@@ -40,7 +40,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 | [mes-randonnees.md](mes-randonnees.md) | Liste, sauvegarde, consultation de ses randonnées | A |
 | [publication.md](publication.md) | Visibilité et publication d'une randonnée | B |
 | [recherche.md](recherche.md) | Découverte, recherche, fiches publiques | B |
-| [reprise-randonnee.md](reprise-randonnee.md) | Reprendre une randonnée existante | B |
+| [reprise-randonnee.md](reprise-randonnee.md) | Favoris (la reprise d'une randonnée est abandonnée) | B |
 | [avis.md](avis.md) | Avis (signalements et modération : plus tard) | B |
 | [hors-ligne.md](hors-ligne.md) | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée | C1 |
 | [position-gps.md](position-gps.md) | Position GPS et consultation sur le terrain | A, C1 |
@@ -52,7 +52,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 - Validation officielle des bivouacs : ce sont des points communautaires, sans garantie.
 - Durée estimée de marche et difficulté : **plus tard**.
 - Signalements et modération des contenus : **plus tard** (décision de Gregory, 12/12/2026). Seule exception : l'administrateur peut supprimer un avis (`B-35`, phase B).
-- Favoris : **retirés** (`B-41`, décision de Gregory, 18/12/2026).
+- Copie d'une randonnée, la sienne ou celle d'un autre : **retirée** (trop de doublons, décision de Gregory, 22/12/2026) ; les favoris la remplacent (`B-41`).
 - Réservation de refuges, météo, messagerie entre utilisateurs, monétisation : l'application est **gratuite pour le moment** (décision de Gregory, 12/12/2026).
 
 ## 5. Glossaire
@@ -73,7 +73,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 | Profil | Description |
 |---|---|
 | **Visiteur** (non connecté) | Peut créer un compte, se connecter, et voir et rechercher tout le contenu public. Ne peut ni créer, ni copier, ni exporter. |
-| **Randonneur** (connecté) | Planifie, publie, reprend, met hors ligne. |
+| **Randonneur** (connecté) | Planifie, publie, garde des favoris, met hors ligne. |
 | **Administrateur** | Défini dans `.env`. Gère les utilisateurs, règle le routage, lit les logs. |
 
 | Contexte | Appareil | Usage principal |
@@ -103,7 +103,7 @@ Les exigences T-03 (carte), T-06, T-07, T-10 à T-12, T-15, T-16 (compte), T-08 
 
 **Phase B**
 1. Un utilisateur publie une randonnée et crée deux bivouacs ; une fois ceux-ci communautaires (24 h, `COM-01`), un second utilisateur les trouve par la carte et par recherche texte (critère réécrit le 18/12/2026 : on ne publie plus un bivouac).
-2. Le second reprend la randonnée, la modifie, et l'original reste inchangé.
+2. Le second ajoute la randonnée à ses favoris et la retrouve dans « Mes enregistrements », sans pouvoir la modifier (critère réécrit, décision de Gregory, 22/12/2026).
 3. Un utilisateur connecté laisse un avis ; un visiteur le voit mais ne peut pas en laisser.
 
 **Phase C1**

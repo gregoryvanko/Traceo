@@ -34,7 +34,7 @@ const POI_KINDS = KINDS.filter((k) => k !== 'bivouac');
 const TRISTATE = ['unknown', 'yes', 'no'];
 
 // Même dessin que l'icône des randonnées sur la carte (hike-traces.js).
-const HIKE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">'
+export const HIKE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">'
   + '<circle cx="6" cy="19" r="2.5" fill="currentColor"/><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>'
   + '<path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const FILTER_KEY = 'traceo.placesFilter';
@@ -515,6 +515,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     form.hidden = mode !== 'edit';
     photos.setEditable(mode === 'edit');
     $('place-card-title').textContent = draft ? t(`places.newKind.${data.kind}`) : placeName(data);
+    renderFavorite();
     if (mode === 'read') renderRead();
   }
 
@@ -566,6 +567,38 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     return undefined;
   }
   $('place-edit').addEventListener('click', () => setMode('edit'));
+
+  // Favori (B-41, Gregory, 22/12/2026) : point communautaire d'un autre, sur sa fiche en lecture.
+  function renderFavorite() {
+    const button = $('place-favorite');
+    const { data, draft, mode } = current;
+    button.hidden = Boolean(draft) || mode !== 'read' || !data.canFavorite;
+    button.setAttribute('aria-pressed', String(Boolean(data.favorite)));
+    button.title = t(data.favorite ? 'favorites.remove' : 'favorites.add');
+    button.setAttribute('aria-label', button.title);
+  }
+  function favoriteChanged(id, favorite) {
+    if (!current || current.draft || current.data.id !== id) return;
+    current.data.favorite = favorite;
+    renderFavorite();
+  }
+  $('place-favorite').addEventListener('click', async () => {
+    if (!current || current.draft) return;
+    const { kind, data } = current;
+    $('place-favorite').disabled = true;
+    const res = await api(data.favorite ? 'DELETE' : 'PUT', `/${kind === 'bivouac' ? 'bivouacs' : 'pois'}/${encodeURIComponent(data.id)}/favorite`);
+    $('place-favorite').disabled = false;
+    if (res.status === 401) {
+      onUnauthorized();
+      return;
+    }
+    if (!res.ok) {
+      const key = `error.${res.code}`;
+      onMessage(t(key) === key ? 'error.UNKNOWN' : key, 'error');
+      return;
+    }
+    favoriteChanged(data.id, !data.favorite);
+  });
 
   const dateTime = (value) => new Date(value).toLocaleString(getLanguage(), { dateStyle: 'short', timeStyle: 'short' });
   const isAdmin = () => getUser?.()?.role === 'admin';
@@ -923,6 +956,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     closeSheet() {
       if (current) closeForm();
     },
+    // Favori ajouté ou retiré depuis « Mes enregistrements ».
+    favoriteChanged,
     // Filtre du panneau : les randonnées sont-elles montrées (carte et liste) ?
     showsHikes,
     // « Créés par moi » : il vaut aussi pour les randonnées (lot B2).

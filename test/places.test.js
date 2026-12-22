@@ -8,6 +8,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { createApp } from '../server/app.js';
+import { cloneHike } from './clone-hike.js';
 import { createLogger } from '../server/logging/logger.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
 import { ensureAdmin } from '../server/auth/admin.js';
@@ -187,7 +188,7 @@ test('bivouac déplacé depuis sa fiche : toutes ses randonnées suivent, segmen
   const first = await hikeWith(token, 'A', pts, routed);
   const bivId = first.created.n;
   assert.equal((await Bivouac.findById(bivId)).elevation, 1500.1, 'altitude du bivouac créé par la trace');
-  const copy = (await call('POST', `/hikes/${first.hike.id}/duplicate`, { token })).body.hike;
+  const copy = await cloneHike(first.hike.id);
 
   const moved = await call('PATCH', `/bivouacs/${bivId}`, { token, body: { lat: 50.012, lon: 5.001 } });
   assert.equal(moved.status, 200);

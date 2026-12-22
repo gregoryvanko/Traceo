@@ -1,8 +1,7 @@
 // Bivouac (A-50 à A-53) : collection séparée des randonnées (décision de Gregory, 14/12/2026).
 // Bivouacs COMMUNAUTAIRES (décisions de Gregory, 18/12/2026, voir place-rights.js) : toujours nommé,
 // visible de son créateur seul pendant 24 h, puis de tous, et toute randonnée peut l'utiliser (B-23). Une randonnée le désigne (champ bivouacs de la randonnée) ;
-// dupliquer une randonnée PARTAGE ses bivouacs entre l'original et la copie (décision de Gregory,
-// 14/12/2026) : un même bivouac peut donc servir à plusieurs randonnées.
+// un même bivouac peut servir à plusieurs randonnées.
 // Le lot 4 pose le modèle. Lot 7 : un point de passage converti en bivouac crée le bivouac (à
 // l'enregistrement de la trace), le déplacer déplace le bivouac, et un bivouac retiré qui ne sert plus
 // à aucune randonnée est supprimé (décision de Gregory, 15/12/2026). Photos (lot 9) :

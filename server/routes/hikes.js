@@ -26,8 +26,6 @@
 //                                     description (400 PUBLISH_INCOMPLETE) et une trace (400
 //                                     PUBLISH_WITHOUT_TRACK, Gregory, 22/12/2026) ; seul l'auteur publie
 //                                     (403 PUBLISH_FORBIDDEN), l'auteur et l'admin dépublient.
-//   POST   /api/hikes/:id/duplicate   dupliquer { title? } → 201 ; la copie PARTAGE les bivouacs de
-//                                     l'original (décision de Gregory, 14/12/2026)
 //   PUT    /api/hikes/:id/track       enregistrer la trace { waypoints, segments, finalStage } (lot 5,
 //                                     sauvegarde automatique A-72 ; le dernier enregistrement gagne) ;
 //                                     recalcule les statistiques. Corps limité à TRACK_BODY_LIMIT (5 Mo).
@@ -42,6 +40,7 @@
 //                                     trk par jour, défaut), segments (une trk, un trkseg par jour) ou
 //                                     files (un fichier par jour, en ZIP) ; stage=<n> (à partir de 0) :
 //                                     une étape seule. Bivouacs en wpt, aucun POI (Gregory, 16/12/2026).
+//                                     Aussi pour la randonnée publique d'un autre (lot B3, B-22).
 //   POST   /api/hikes/import?tracks=&name=&lang=  import GPX (lot 10, A-60 à A-63) : corps = le
 //                                     fichier brut. Plusieurs traces sans tracks (fichier qui ne vient
 //                                     pas de Traceo) → 409
@@ -51,21 +50,27 @@
 //   POST   /api/hikes/:id/import?tracks=&name=&lang=  GPX ajouté en étape(s) supplémentaire(s) à la
 //                                     fin de la randonnée (Gregory, 18/12/2026) : mêmes règles et
 //                                     même 409 que l'import ; → 200 { hike }.
+//   PUT    /api/hikes/:id/favorite    ajouter la randonnée publique d'un autre à mes favoris (B-41,
+//                                     Gregory, 22/12/2026) → { favorite: true } ; sans effet si elle y est
+//   DELETE /api/hikes/:id/favorite    la retirer → 204, même si elle n'y est pas ou n'est plus publique.
+//                                     Liste : GET /api/account/favorites
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026)
 //
 // Droits : l'auteur et l'administrateur font tout, sur toutes les randonnées (ADM-09 ; décision de
-// Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
+// Gregory, 14/12/2026). Aucune randonnée ne se copie, ni la sienne ni celle d'un autre (trop de
+// doublons, décisions de Gregory, 22/12/2026).
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
-// pas révéler son existence. La randonnée PUBLIQUE d'un autre se lit (GET /:id) ; toute autre action
-// répond 403 HIKE_READ_ONLY (lot B2 ; la reprise et l'export arrivent au lot B3).
+// pas révéler son existence. La randonnée PUBLIQUE d'un autre se lit (GET /:id),
+// s'exporte en GPX et se met en favori (lot B3) ; toute autre action répond 403 HIKE_READ_ONLY (lot B2).
 // Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_VISIBILITY, PUBLISH_INCOMPLETE,
 // PUBLISH_WITHOUT_TRACK, INVALID_SORT,
-// INVALID_TRACK, INVALID_BBOX ; 403 PUBLISH_FORBIDDEN, HIKE_READ_ONLY ; 404 HIKE_NOT_FOUND.
+// INVALID_TRACK, INVALID_BBOX, FAVORITE_NOT_ALLOWED (la mienne, ou une privée pour l'admin) ; 403 PUBLISH_FORBIDDEN, HIKE_READ_ONLY ; 404 HIKE_NOT_FOUND.
 // Forme complète : bivouacs = [{ id, name, lat, lon, creator, pending, communityAt, canMove, otherHikes }] (lot 7) ;
-// author = { id, login } (login null : « Utilisateur supprimé », B-06), mine, canEdit (lot B2). Pour un
+// author = { id, login } (login null : « Utilisateur supprimé », B-06), mine, canEdit (lot B2) ;
+// favorite (dans mes favoris, B-41). Pour un
 // lecteur, otherHikes est absent : il compterait des randonnées privées.
 
 import express, { Router } from 'express';
@@ -74,6 +79,8 @@ import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH, VISIBILITIES } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
+import { isFavorite, deleteFavoritesOf } from '../models/favorite.js';
+import { mountFavoriteRoutes } from './favorites.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT, MAX_WAYPOINTS, MAX_TRACK_POINTS } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
 import { haversine } from '../../public/js/track-stats.js';
@@ -199,11 +206,12 @@ async function bivouacDetails(hike, user) {
 
 async function fullJSON(hike, user) {
   const editable = canEdit(hike, user);
-  const [bivouacs, logins] = await Promise.all([
+  const [bivouacs, logins, favorite] = await Promise.all([
     editable ? bivouacDetails(hike, user) : readerBivouacs(hike),
     loginsOf([hike.owner]),
+    isOwner(hike, user) ? false : isFavorite(user, hike._id),
   ]);
-  return { ...hike.toFullJSON(), bivouacs, author: authorJSON(hike, logins), mine: isOwner(hike, user), canEdit: editable };
+  return { ...hike.toFullJSON(), bivouacs, author: authorJSON(hike, logins), mine: isOwner(hike, user), canEdit: editable, favorite };
 }
 
 // Bivouacs d'une randonnée publique pour un lecteur : ceux de moins de 24 h aussi (B-26, décision de
@@ -434,19 +442,6 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     res.json({ hike: await fullJSON(hike, req.user) });
   });
 
-  router.post('/:id/duplicate', async (req, res) => {
-    const source = await loadHike(req);
-    // Titre de la copie fourni par le client (traduit), sinon celui de l'original.
-    const title = req.body?.title === undefined ? source.title : readTitle(req.body.title);
-    const { _id, createdAt, updatedAt, __v, ...data } = source.toObject();
-    const copy = new Hike({ ...data, title, owner: req.user.id, visibility: 'private', publishedAt: null });
-
-    // bivouacs et waypoints[].bivouac gardent les mêmes références : bivouacs partagés.
-    await copy.save();
-    activity(req, ACTIVITIES.CREATE, copy, { duplicateOf: source._id.toString() });
-    res.status(201).json({ hike: await fullJSON(copy, req.user) });
-  });
-
   // Le corps de cette route n'est pas lu par le parseur global (1 Mo, voir app.js) : il l'est ici,
   // après le contrôle d'accès, avec une limite plus haute.
   router.put('/:id/track', express.json({ limit: TRACK_BODY_LIMIT }), async (req, res) => {
@@ -469,7 +464,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
   // ---- GPX (lot 10) -------------------------------------------------------------------------
 
   router.get('/:id/gpx', async (req, res) => {
-    const hike = await loadHike(req);
+    const hike = await loadReadable(req);
     if ((hike.waypoints ?? []).length < 2) throw new ApiError(400, 'HIKE_WITHOUT_TRACK', 'Randonnée sans trace');
     const format = req.query.format ?? DEFAULT_GPX_FORMAT;
     if (!GPX_FORMATS.includes(format)) throw new ApiError(400, 'INVALID_GPX_FORMAT', `Format inconnu (${GPX_FORMATS.join(', ')})`);
@@ -641,11 +636,22 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     res.json({ hike: await fullJSON(hike, req.user) });
   });
 
+  // ---- Favoris (B-41) -------------------------------------------------------------------------
+
+  mountFavoriteRoutes(router, {
+    kind: 'hike',
+    load: loadReadable,
+    allowed: (hike, user) => hike.visibility === 'public' && !isOwner(hike, user),
+    notFound,
+    activity,
+  });
+
   router.delete('/:id', async (req, res) => {
     const hike = await loadHike(req);
     // Les bivouacs sont gardés, même s'ils ne servent plus à aucune randonnée (décision de Gregory,
     // 14/12/2026).
     await hike.deleteOne();
+    await deleteFavoritesOf([hike._id]);
     activity(req, ACTIVITIES.DELETE, hike);
     res.status(204).end();
   });

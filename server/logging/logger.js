@@ -29,6 +29,8 @@ export const ACTIVITIES = Object.freeze({
   DELETE: 'delete',
   PUBLISH: 'publish',
   UNPUBLISH: 'unpublish',
+  FAVORITE: 'favorite', // favoris (B-41)
+  UNFAVORITE: 'unfavorite',
   IMPORT: 'import',
   EXPORT: 'export',
   // Demandes à l'administrateur sur un bivouac ou un POI communautaire (18/12/2026).

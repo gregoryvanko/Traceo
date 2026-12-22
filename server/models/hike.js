@@ -8,7 +8,7 @@
 // Gregory, 15/12/2026) et une randonnée n'a pas de photos (A-74 retirée).
 // Les bivouacs sont dans une collection séparée (server/models/bivouac.js, décision de Gregory,
 // 14/12/2026) : la randonnée liste ceux qu'elle utilise (bivouacs) et une étape désigne le sien.
-// Ils sont partagés, pas copiés, quand on duplique la randonnée (décision de Gregory, 14/12/2026).
+// Un même bivouac peut servir à plusieurs randonnées.
 // Un segment relie le point de passage i au point i + 1 : segments.length = waypoints.length - 1.
 
 import mongoose from 'mongoose';
@@ -76,7 +76,7 @@ const hikeSchema = new mongoose.Schema(
       name: { type: String, default: '', maxlength: STAGE_NAME_MAX_LENGTH },
       note: { type: String, default: '', maxlength: STAGE_NOTE_MAX_LENGTH },
     },
-    // Bivouacs utilisés par la randonnée (collection « bivouacs »), partagés avec ses copies :
+    // Bivouacs utilisés par la randonnée (collection « bivouacs »), partagés entre randonnées :
     // exactement ceux que désignent ses points de passage, tenu à jour à chaque enregistrement.
     bivouacs: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Bivouac' }], default: [], index: true },
 

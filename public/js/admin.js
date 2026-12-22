@@ -4,7 +4,7 @@
 // en six onglets à icônes :
 //   - utilisateurs (ADM-03) : liste, logs d'un utilisateur, suppression confirmée (ADM-04) ;
 //   - randonnées (ADM-09) : liste globale, privées comprises ; toucher = l'ouvrir sur la carte ;
-//     menu ⋯ : renommer, dupliquer, exporter, supprimer (dialogues de « Mes randonnées ») ;
+//     menu ⋯ : renommer, exporter, supprimer (dialogues de « Mes randonnées ») ;
 //   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
 //   - demandes (18/12/2026) : déplacer, supprimer un bivouac / POI communautaire, retirer la photo
 //     d'un autre ; accepter (exécutée) ou refuser (sans motif) ; toucher = la fiche du point ;
@@ -22,7 +22,7 @@ function normalize(text) {
 }
 
 // onOpenHike(id) : ouvrir une randonnée sur la carte ; onOpenPlace(kind, id) : la fiche d'un bivouac
-// ou d'un POI ; onHikeAction(action, hike, done) : renommer, dupliquer, publier, exporter ou supprimer avec
+// ou d'un POI ; onHikeAction(action, hike, done) : renommer, publier, exporter ou supprimer avec
 // les dialogues de « Mes randonnées » (menu ⋯, choix 15 de Gregory, 16/12/2026).
 // onPlacesChanged() : une demande acceptée a déplacé ou supprimé un point (couche de la carte à jour).
 export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose, onPlacesChanged }) {
@@ -232,7 +232,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
   }
   $('admin-hikes-search').addEventListener('input', renderHikes);
 
-  // Menu ⋯ d'une randonnée : mêmes actions que « Mes randonnées » (renommer, dupliquer, exporter,
+  // Menu ⋯ d'une randonnée : mêmes actions que « Mes randonnées » (renommer, exporter,
   // supprimer), mêmes dialogues. Une seule copie du menu, placée sous le bouton touché.
   const hikeMenu = $('admin-hike-menu');
   let menuFor = null; // { hike, button }
@@ -293,8 +293,6 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     if (action === 'delete') hikes = hikes.filter((h) => h.id !== result.id);
     if (action === 'visibility') hikes = hikes.map((h) => (h.id === result.id ? { ...h, visibility: result.visibility, publishedAt: result.publishedAt, updatedAt: result.updatedAt } : h));
     if (action === 'rename') hikes = hikes.map((h) => (h.id === result.id ? { ...h, title: result.title, updatedAt: result.updatedAt } : h));
-    // La copie appartient à l'administrateur (ADM-09) : rechargée pour avoir son auteur.
-    if (action === 'duplicate') return loadHikes();
     renderHikes();
     return undefined;
   }
