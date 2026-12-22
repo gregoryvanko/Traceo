@@ -20,6 +20,9 @@
 //   gérée par places.js) : en édition, toucher un bivouac l'ajoute à la fin de la trace. Déplacer un bivouac le déplace pour toutes les
 //   randonnées qui l'utilisent ; un bivouac d'autrui ne se déplace pas (sauf pour l'admin).
 //   Un bivouac créé ici a une clé temporaire jusqu'à l'enregistrement qui le crée (keyMap).
+// - Lot B2 (B-13, B-15) : la randonnée publique d'un autre s'ouvre en LECTURE (canEdit: false) : ni
+//   crayon, ni calcul, ni enregistrement ; l'auteur est sous le titre, et la carte des étapes devient
+//   sa fiche publique (auteur, date, description), comme pour toute randonnée publique.
 
 import { api } from './api.js';
 import * as Track from './track-model.js';
@@ -110,7 +113,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   let menu = null;
   let menuWasOpen = false;
 
-  let hike = null; // { id, title, owner }
+  let hike = null; // { id, title, owner, mine, canEdit, author, description, visibility, publishedAt }
   let history = null;
   let editing = false;
   let defaultMode = readDefaultMode();
@@ -134,7 +137,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     onSelect: (index) => highlightStage(index),
     onEdit: (index, values) => editStage(index, values),
     onDelete: (index) => commit(Track.removeStage(current(), index)),
+    onOpenBivouac: (key) => places?.open('bivouac', resolve(key), { center: false }),
   });
+  const readOnly = () => hike?.canEdit === false;
+  const publicFields = ({ description, visibility, publishedAt }) => ({ description, visibility, publishedAt });
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
   let crosshair = false;
@@ -212,7 +218,18 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
         if (!w.stop) return;
         const icon = L.divIcon({ className: `track-stop track-stop--${w.stop}`, html: ICONS[w.stop], iconSize: [28, 28] });
         const title = w.stop === 'bivouac' ? info(w.bivouac).name || t('track.bivouacs.unnamed') : t('stages.end.end');
-        L.marker([w.lat, w.lon], { icon, interactive: false, title, keyboard: false }).addTo(endsLayer);
+        // Toucher un bivouac de la randonnée ouverte ouvre sa fiche (lot B2, B-13) ; pas encore créé
+        // (clé temporaire), il ne se touche pas.
+        const id = w.stop === 'bivouac' ? resolve(w.bivouac) : null;
+        const interactive = Boolean(id && bivouacInfo.has(id));
+        const marker = L.marker([w.lat, w.lon], { icon, interactive, title, keyboard: interactive, bubblingMouseEvents: true }).addTo(endsLayer);
+        if (interactive) {
+          marker.on('click', (e) => {
+            if (places?.takesMapClick()) return; // le toucher continue vers la carte (placer un point)
+            L.DomEvent.stop(e);
+            places?.open('bivouac', id, { center: false });
+          });
+        }
       });
     }
     renderControl();
@@ -238,13 +255,35 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       canRenameBivouac: stage.stop === 'bivouac',
       points: prof.points,
     }));
-    $('stages-hike').textContent = hike?.title ?? '';
-    stagesPanel.update(stageList);
+    renderSheetHead();
+    stagesPanel.update(stageList, { readOnly: readOnly() });
     // Coupures sur le profil, et l'étape choisie mise en évidence.
     const cuts = stageList.slice(0, -1).map((s) => prof.points[s.to]?.distance / 1000).filter(Number.isFinite);
     const sel = stageList[stagesPanel.selected];
     profile.setStages(cuts, sel ? { from: prof.points[sel.from]?.distance / 1000, to: prof.points[sel.to]?.distance / 1000 } : null);
     drawStageHighlight(sel);
+  }
+
+  // Fiche d'une randonnée publique (B-13, B-06), en tête de la carte des étapes : auteur, date de
+  // publication, description. La même pour son auteur, qui voit ainsi ce que voient les autres.
+  function authorText() {
+    return hike?.author?.login ? t('hikes.by', { login: hike.author.login }) : t('hikes.byDeleted');
+  }
+  function renderSheetHead() {
+    $('stages-hike').textContent = hike?.title ?? '';
+    const isPublic = hike?.visibility === 'public';
+    $('hike-sheet').hidden = !isPublic;
+    if (isPublic) {
+      const date = new Date(hike.publishedAt).toLocaleDateString(getLanguage(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+      $('hike-sheet-author').textContent = hike.author?.login
+        ? t('hikes.publishedBy', { login: hike.author.login, date })
+        : t('hikes.publishedByDeleted', { date });
+      $('hike-sheet-description').textContent = hike.description ?? '';
+    }
+    // Ce qui sert à modifier n'a pas de sens en lecture.
+    $('stages-import').hidden = readOnly();
+    $('stages-help-button').hidden = readOnly();
+    if (readOnly()) $('stages-help').hidden = true;
   }
 
   function drawStageHighlight(stage) {
@@ -322,6 +361,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       return;
     }
     if (!indexes.length) return;
+    // En lecture, rien n'est enregistré d'ici : la randonnée est relue, telle que le serveur l'a changée.
+    if (readOnly()) {
+      reload();
+      return;
+    }
     let next = current();
     for (const i of indexes) {
       // Déplacé : le point suit (segments recalculés) ; supprimé : fin d'étape sans bivouac, comme
@@ -329,6 +373,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       next = change.type === 'moved' ? Track.movePoint(next, i, { lat: change.lat, lon: change.lon }) : Track.setStop(next, i, 'end');
     }
     commit(next);
+  }
+
+  async function reload() {
+    const { id } = hike;
+    const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
+    if (res.ok && hike?.id === id) open(res.data.hike, { fit: false, discard: true });
   }
 
   function renderControl() {
@@ -391,6 +441,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   function renderToolbar() {
     $('track-title').textContent = hike?.title ?? '';
+    // Randonnée d'un autre : son auteur sous le titre (B-06).
+    $('track-author').hidden = !hike || hike.mine !== false;
+    $('track-author').textContent = $('track-author').hidden ? '' : authorText();
+    $('track-edit').hidden = readOnly();
+    setButton('track-stages-toggle', { label: t(hike?.visibility === 'public' ? 'hikes.sheet.show' : 'stages.show') });
     $('track-toolbar').classList.toggle('is-editing', editing);
     // Curseur en croix sur la carte pendant l'édition de la trace (demande de Gregory, 19/12/2026).
     map.getContainer().classList.toggle('is-track-editing', editing);
@@ -431,7 +486,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
 
   // Action de l'utilisateur : nouvelle étape d'annulation, calcul, sauvegarde.
   function commit(next) {
-    if (next === current()) return;
+    if (next === current() || readOnly()) return;
     closeMenu();
     history.push(next);
     afterChange();
@@ -446,6 +501,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   // ---- Calcul des segments (A-12, A-21, T-09) -----------------------------------------------
 
   function processRoutes() {
+    if (readOnly()) return undefined; // un segment à calculer reste en attente, l'auteur le calculera
     let track = current();
     // Résultats déjà connus (après annuler / rétablir) : appliqués sans nouvel appel.
     for (const p of Track.pendingSegments(track)) {
@@ -497,6 +553,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   // ---- Sauvegarde automatique (A-72) --------------------------------------------------------
 
   function scheduleSave() {
+    if (readOnly()) return;
     dirty = true;
     saveState = 'saving';
     renderSaveState();
@@ -754,7 +811,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   // ---- Barre d'outils -----------------------------------------------------------------------
 
   function setEditing(on) {
-    editing = on;
+    editing = on && !readOnly();
     closeMenu();
     renderTrack();
     notifyState();
@@ -871,46 +928,56 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     if (!silent) onClose?.();
   }
 
-  return {
-    // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: false : la carte ne bouge pas
-    // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
-    // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
-    // discard : la trace ouverte est remplacée sans enregistrer ce qui restait.
-    async open(fullHike, { fit: fitMap = true, keepEditing = false, discard = false } = {}) {
-      const wasEditing = editing;
-      if (hike) await close({ silent: true, discard });
-      hike = { id: fullHike.id, title: fullHike.title, owner: fullHike.owner };
-      storeBivouacs(fullHike.bivouacs);
-      bivouacSignature = JSON.stringify((fullHike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
-      // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
-      let initial = Track.fromHike(fullHike);
-      const positions = new Map((fullHike.bivouacs ?? []).map((b) => [b.id, b]));
-      let snapped = false;
-      initial.waypoints.forEach((w, i) => {
-        const b = w.stop === 'bivouac' ? positions.get(w.bivouac) : null;
-        if (b && (b.lat !== w.lat || b.lon !== w.lon)) {
-          initial = Track.movePoint(initial, i, { lat: b.lat, lon: b.lon });
-          snapped = true;
-        }
-      });
-      // Arrêt hors sentier enregistré sans ligne droite (avant cette règle) : relié, puis réenregistré.
-      const linked = Track.linkStops(initial);
-      if (linked !== initial) {
-        initial = linked;
+  // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: false : la carte ne bouge pas
+  // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
+  // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
+  // discard : la trace ouverte est remplacée sans enregistrer ce qui restait.
+  async function open(fullHike, { fit: fitMap = true, keepEditing = false, discard = false } = {}) {
+    const wasEditing = editing;
+    if (hike) await close({ silent: true, discard });
+    hike = {
+      id: fullHike.id,
+      title: fullHike.title,
+      owner: fullHike.owner,
+      mine: fullHike.mine,
+      canEdit: fullHike.canEdit,
+      author: fullHike.author,
+      ...publicFields(fullHike),
+    };
+    storeBivouacs(fullHike.bivouacs);
+    bivouacSignature = JSON.stringify((fullHike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
+    // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
+    let initial = Track.fromHike(fullHike);
+    const positions = new Map((fullHike.bivouacs ?? []).map((b) => [b.id, b]));
+    let snapped = false;
+    initial.waypoints.forEach((w, i) => {
+      const b = !readOnly() && w.stop === 'bivouac' ? positions.get(w.bivouac) : null;
+      if (b && (b.lat !== w.lat || b.lon !== w.lon)) {
+        initial = Track.movePoint(initial, i, { lat: b.lat, lon: b.lon });
         snapped = true;
       }
-      history = Track.createHistory(initial);
-      // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
-      editing = (keepEditing && wasEditing) || fullHike.waypoints.length === 0;
-      saveState = 'saved';
-      dirty = false;
-      $('track-toolbar').hidden = false;
-      renderTrack();
-      if (fitMap) fit();
-      notifyState();
-      processRoutes();
-      if (snapped) scheduleSave();
-    },
+    });
+    // Arrêt hors sentier enregistré sans ligne droite (avant cette règle) : relié, puis réenregistré.
+    const linked = readOnly() ? initial : Track.linkStops(initial);
+    if (linked !== initial) {
+      initial = linked;
+      snapped = true;
+    }
+    history = Track.createHistory(initial);
+    // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
+    editing = !readOnly() && ((keepEditing && wasEditing) || fullHike.waypoints.length === 0);
+    saveState = 'saved';
+    dirty = false;
+    $('track-toolbar').hidden = false;
+    renderTrack();
+    if (fitMap) fit();
+    notifyState();
+    processRoutes();
+    if (snapped) scheduleSave();
+  }
+
+  return {
+    open,
     close,
     // Enregistre tout de suite ce qui reste à enregistrer (avant l'ajout d'un GPX côté serveur).
     async flush() {
@@ -921,12 +988,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     fit() {
       if (hike) fit();
     },
-    // Le titre a changé (renommer depuis la liste).
-    rename(id, title) {
-      if (hike?.id === id) {
-        hike.title = title;
-        renderToolbar();
-      }
+    // Titre, description ou visibilité changés (menu ⋯ des listes) : barre et fiche à jour.
+    changed(saved) {
+      if (hike?.id !== saved.id) return;
+      hike = { ...hike, title: saved.title, ...publicFields(saved) };
+      renderToolbar();
+      renderSheetHead();
     },
     bivouacChanged,
     get openHikeId() {

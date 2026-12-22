@@ -12,7 +12,12 @@
 //                                                  → { bivouacs, truncated }
 //   GET    /api/bivouacs/:id                       fiche → { bivouac } (voir place-sheet.js), avec
 //                                                  hikes : MES randonnées qui l'utilisent (toutes
-//                                                  pour l'admin)
+//                                                  pour l'admin) ; publicHikes : nombre de randonnées
+//                                                  PUBLIQUES des autres (B-14) ; otherHikes : nombre de
+//                                                  toutes celles des autres, seulement pour qui peut
+//                                                  supprimer le bivouac (confirmation). Un bivouac de
+//                                                  moins de 24 h d'une randonnée publique se lit
+//                                                  (B-26), avec readOnly: true
 //   POST   /api/bivouacs                           bivouac isolé { lat, lon, name, description?,
 //                                                  attributes?, remarks? } → 201 { bivouac } ;
 //                                                  { …, forTrack: true } : point de la trace converti
@@ -110,22 +115,40 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   const activity = (req, action, doc, extra = {}) =>
     logger.activity(action, { req, details: { object: 'bivouac', bivouacId: doc._id.toString(), ...extra } });
 
-  // Bivouac que l'utilisateur voit (communautaire, le sien, ou repris dans une de ses randonnées),
-  // sinon 404.
+  const find = async (id) => (mongoose.isValidObjectId(id) ? Bivouac.findById(id) : null);
+  // Bivouac que l'utilisateur voit partout : communautaire, le sien, ou repris dans une de ses randonnées.
+  const sees = async (doc, user) => doc.canView(user) || Boolean(await Hike.exists({ owner: user.id, bivouacs: doc._id }));
+
+  // Pour agir (modifier, supprimer, ajouter une photo, demander) : un bivouac que l'utilisateur voit, sinon 404.
   async function load(req) {
-    if (!mongoose.isValidObjectId(req.params.id)) throw notFound();
-    const doc = await Bivouac.findById(req.params.id);
-    if (!doc) throw notFound();
-    if (!doc.canView(req.user) && !(await Hike.exists({ owner: req.user.id, bivouacs: doc._id }))) throw notFound();
+    const doc = await find(req.params.id);
+    if (!doc || !(await sees(doc, req.user))) throw notFound();
     return doc;
   }
 
-  // hikes : MES randonnées qui l'utilisent ; otherHikes : NOMBRE de celles des autres, sans leurs
-  // titres (décision de Gregory, 18/12/2026, choix 10 de la PR 64).
+  // Pour lire la fiche et les photos : aussi un bivouac de moins de 24 h d'une randonnée publique (B-26).
+  async function loadReadable(req) {
+    const doc = await find(req.params.id);
+    if (!doc) throw notFound();
+    if (!(await sees(doc, req.user)) && !(await Hike.exists({ visibility: 'public', bivouacs: doc._id }))) throw notFound();
+    return doc;
+  }
+
+  // hikes : MES randonnées qui l'utilisent ; publicHikes : NOMBRE de randonnées publiques des autres,
+  // sans leurs titres ni le nombre des privées (B-14, décision de Gregory, 18/12/2026). Qui peut supprimer
+  // le bivouac reçoit en plus le nombre de toutes celles des autres (otherHikes) : la confirmation dit
+  // combien de randonnées seront touchées.
   async function fullJSON(doc, user) {
-    const [usage, total] = await Promise.all([hikesUsing([doc._id], user), Hike.countDocuments({ bivouacs: doc._id })]);
+    const [usage, publicHikes, total] = await Promise.all([
+      hikesUsing([doc._id], user),
+      // L'administrateur a déjà les titres de toutes les randonnées dans hikes.
+      user.role === 'admin' ? 0 : Hike.countDocuments({ bivouacs: doc._id, visibility: 'public', owner: { $ne: user.id } }),
+      Hike.countDocuments({ bivouacs: doc._id }),
+    ]);
     const hikes = usage.get(doc._id.toString()) ?? [];
-    return placeSheet(doc, user, { maxPhotos, extra: { hikes, otherHikes: Math.max(0, total - hikes.length) } });
+    const extra = { hikes, publicHikes };
+    if (doc.canActDirectly(user)) extra.otherHikes = Math.max(0, total - hikes.length);
+    return placeSheet(doc, user, { maxPhotos, extra });
   }
 
   // Zone visible (carte et liste, décision de Gregory, 18/12/2026).
@@ -142,7 +165,10 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   });
 
   router.get('/:id', async (req, res) => {
-    res.json({ bivouac: await fullJSON(await load(req), req.user) });
+    const doc = await loadReadable(req);
+    const bivouac = await fullJSON(doc, req.user);
+    // Lu seulement par une randonnée publique : ni modification, ni photo, ni demande avant ses 24 h.
+    res.json({ bivouac: { ...bivouac, readOnly: !(await sees(doc, req.user)) } });
   });
 
   // Créé à « Enregistrer » de la fiche (décision de Gregory, 18/12/2026) : la fiche arrive complète.
@@ -186,7 +212,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
     res.json({ detached });
   });
 
-  mountPhotoRoutes(router, { kind: 'bivouac', load, logger, maxPhotos });
+  mountPhotoRoutes(router, { kind: 'bivouac', load, loadReadable, logger, maxPhotos });
   mountRequestRoutes(router, { kind: 'bivouac', load, logger, applySheet: applyBivouacSheet, sheetFields: BIVOUAC_SHEET_FIELDS });
 
   return router;

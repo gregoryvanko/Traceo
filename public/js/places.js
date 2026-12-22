@@ -248,7 +248,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     name.textContent = hike.title;
     const meta = document.createElement('span');
     meta.className = 'place-card__meta';
-    meta.textContent = t('panel.hike');
+    // Randonnée d'un autre : son auteur (B-06), et l'icône bleu-gris de la carte (B-15).
+    meta.textContent = [t('panel.hike'), hike.mine ? '' : hike.author?.login ? t('hikes.by', { login: hike.author.login }) : t('hikes.byDeleted')].filter(Boolean).join(' · ');
+    icon.classList.toggle('place-card__icon--hike-other', !hike.mine);
     body.append(name, meta);
     open.append(icon, body);
     open.addEventListener('click', () => onOpenHike?.(hike.id));
@@ -263,7 +265,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     $('places-mine').checked = mine;
     const status = $('places-status');
     const items = layerItems.filter(matches);
-    const hikes = showsHikes() ? getHikes() : [];
+    const hikes = showsHikes() ? getHikes().filter((h) => !mine || h.mine) : [];
     for (const hike of hikes) list.append(hikeRow(hike));
     const total = layerItems.length + getHikes().length;
     status.textContent = !layerLoaded ? t('app.loading') : items.length || hikes.length ? '' : t(total ? 'places.emptyFilter' : 'places.empty');
@@ -310,6 +312,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     store(MINE_KEY, String(mine));
     renderList();
     renderLayer();
+    onFilterChange?.(filter);
   });
 
   // ---- Création (menu) : type, toucher la carte, fiche ---------------------------------------
@@ -546,6 +549,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     chips.hidden = !chips.children.length;
     const edit = t(data.canEdit ? 'places.edit' : 'places.propose');
     $('place-edit-label').textContent = edit;
+    // Bivouac de moins de 24 h d'un autre, lu par une randonnée publique (B-26) : rien à modifier.
+    $('place-edit').hidden = Boolean(data.readOnly);
   }
 
   function setMode(mode) {
@@ -575,8 +580,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       if (data.pending && data.canEdit && !isAdmin()) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
       else if (data.pending && data.communityAt) parts.push(t('places.communityFrom', { date: dateTime(data.communityAt) }));
       // Après : les changements sont proposés à l'administrateur (N2).
-      if (!data.canEdit) parts.push(t('places.proposeNote'));
+      if (!data.canEdit && !data.readOnly) parts.push(t('places.proposeNote'));
     }
+    // Avertissement B-07 : tout point communautaire, et le bivouac récent d'un autre lu par une
+    // randonnée publique.
+    $('place-warning').hidden = draft || (data.pending && !data.readOnly);
     $('place-creator').textContent = parts.join(' ');
     $('place-creator').hidden = !parts.length;
     $('place-name-label').textContent = t('places.name.required');
@@ -640,10 +648,10 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       li.textContent = h.title;
       hikes.append(li);
     }
-    // Randonnées des autres : leur nombre seulement (décision de Gregory, 18/12/2026).
-    if (data.otherHikes) {
+    // Randonnées des autres : le nombre des publiques seulement (B-14, décision de Gregory, 18/12/2026).
+    if (data.publicHikes) {
       const li = document.createElement('li');
-      li.textContent = t('places.otherHikes', { count: data.otherHikes });
+      li.textContent = t(usedBy.length ? 'places.publicHikesToo' : 'places.publicHikes', { count: data.publicHikes });
       hikes.append(li);
       if (!usedBy.length) $('place-hikes-title').textContent = t('places.hikesAll');
     }
@@ -917,6 +925,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     },
     // Filtre du panneau : les randonnées sont-elles montrées (carte et liste) ?
     showsHikes,
+    // « Créés par moi » : il vaut aussi pour les randonnées (lot B2).
+    mineOnly: () => mine,
     // Randonnées de la zone rechargées (hike-traces.js) : liste à jour si elle est affichée.
     hikesChanged() {
       if (listShown) renderList();

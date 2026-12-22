@@ -1028,6 +1028,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Traces des randonnées de la zone visible (zoom 12 et plus) : violet vif sous la trace ouverte,
    bleu au survol (décision de Gregory, 15/12/2026, qui remplace le noir translucide, trop discret). */
 .hike-trace { stroke: #9333ea; stroke-opacity: 0.85; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+/* Randonnées publiques des autres (B-15) : bleu-gris. */
+.hike-trace--other { stroke: #48627d; }
 .hike-trace.is-hover { stroke: #1a56db; stroke-opacity: 0.9; }
 .hike-trace-hit { stroke: #000; cursor: pointer; }
 .hike-trace-tooltip { font-family: var(--font-family); }
@@ -1039,6 +1041,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hike-trace-end--loop { background: linear-gradient(90deg, #2e7d32 50%, #111111 50%); }
 /* Icône d'une randonnée sous le zoom 12 (demande de Gregory, 17/12/2026) : violet des traces. */
 .hike-marker { display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; border-radius: 50%; background: #9333ea; color: #ffffff; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
+.hike-marker--other { background: #48627d; }
 .hike-marker:hover { background: #1a56db; }
 .leaflet-marker-icon.hike-marker:not(.leaflet-interactive) { cursor: inherit; }
 .hike-markers-inert .hike-marker { pointer-events: none; }
@@ -1294,3 +1297,15 @@ body.map-maximized .app-view .map-area { left: 0; }
   }
   body.is-placing .float-card { display: none; }
 }
+
+/* Lot B2 : fiche publique d'une randonnée, auteur dans la barre, avertissement d'un point communautaire. */
+.track-toolbar__title { display: flex; flex-direction: column; line-height: 1.2; }
+.track-toolbar__name { overflow: hidden; text-overflow: ellipsis; }
+.track-toolbar__author { overflow: hidden; text-overflow: ellipsis; color: var(--color-grey); font-weight: 400; font-size: 0.8rem; }
+.hike-sheet { margin-bottom: var(--space-2); }
+.hike-sheet p { margin: 0 0 var(--space-1); }
+.hike-sheet__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.place-warning { margin: 0; padding: var(--space-1) var(--space-2); border-left: 3px solid var(--color-black); background: var(--color-blue-light); font-size: 0.85rem; }
+.place-card__icon--hike-other { border-color: #48627d; background: #48627d; }
+#stages-back { margin-left: auto; }
+.help-button:not([hidden]) + #stages-back { margin-left: 0; }

@@ -26,6 +26,11 @@
 // SAME_PLACE_METERS (boucle). Plus petites que celles de la randonnée ouverte, et non touchables
 // (le toucher passe à la trace).
 
+//
+// Lot B2 (B-15, décision de Gregory, 18/12/2026) : les randonnées PUBLIQUES des autres s'affichent
+// aussi, en bleu-gris (traces et icônes) ; les toucher ouvre leur fiche publique, en lecture. Le filtre
+// « Créés par moi » du panneau les cache.
+
 import { api } from './api.js';
 import { replaceMarkers } from './marker-groups.js';
 import { haversine } from './track-stats.js';
@@ -76,6 +81,9 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   let request = 0;
   let truncatedShown = false;
   let shown = true; // filtre du panneau « Sur la carte » : randonnées montrées sur la carte
+  let mineOnly = false; // « Créés par moi » : seulement les miennes
+  const matches = (hike) => shown && (!mineOnly || hike.mine);
+  const otherClass = (hike, base) => (hike.mine ? '' : ` ${base}--other`);
 
   function bboxParam() {
     const b = map.getBounds();
@@ -127,9 +135,10 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     map.getContainer().classList.toggle('hike-markers-inert', editing);
     if (!active || !shown) return;
     const list = [];
-    const icon = L.divIcon({ className: 'hike-marker', html: MARKER_SVG, iconSize: [MARKER_SIZE, MARKER_SIZE] });
     for (const hike of markers) {
+      if (!matches(hike)) continue;
       if (hike.id === openId) continue; // sa trace est dessinée par l'éditeur
+      const icon = L.divIcon({ className: `hike-marker${otherClass(hike, 'hike-marker')}`, html: MARKER_SVG, iconSize: [MARKER_SIZE, MARKER_SIZE] });
       const [lon, lat] = hike.point;
       // En édition, le toucher sert à ajouter un point : l'icône ne le prend pas.
       const marker = L.marker([lat, lon], { group: 'hike', icon, interactive: !editing, keyboard: !editing, title: editing ? '' : hike.title, bubblingMouseEvents: true });
@@ -183,9 +192,10 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     layer.clearLayers();
     if (!active || !shown) return;
     for (const hike of items) {
+      if (!matches(hike)) continue;
       if (hike.id === openId) continue; // dessinée par l'éditeur
       const latlngs = hike.line.map(([lon, lat]) => [lat, lon]);
-      const line = L.polyline(latlngs, { pane: PANE, renderer, className: 'hike-trace', interactive: false });
+      const line = L.polyline(latlngs, { pane: PANE, renderer, className: `hike-trace${otherClass(hike, 'hike-trace')}`, interactive: false });
       line.addTo(layer);
       addEnds(hike.line);
       if (editing) continue;
@@ -235,16 +245,18 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       }
     },
     // Filtre du panneau « Sur la carte » (19/12/2026) : traces et icônes montrées ou cachées.
-    setShown(on) {
-      if (on === shown) return;
+    // mineOnly : seulement les miennes.
+    setShown(on, { mineOnly: own = false } = {}) {
+      if (on === shown && own === mineOnly) return;
       shown = on;
+      mineOnly = own;
       render();
       renderMarkers();
     },
     // Randonnées de la zone (traces, ou icônes de départ sous le zoom 12), sauf celle qui est ouverte.
     list() {
       const source = map.getZoom() >= TRACES_MIN_ZOOM ? items : markers;
-      return source.filter((h) => h.id !== openId).map((h) => ({ id: h.id, title: h.title }));
+      return source.filter((h) => h.id !== openId).map(({ id, title, mine, author }) => ({ id, title, mine, author }));
     },
     // Une randonnée a changé (créée, renommée, supprimée) : la zone est rechargée.
     refresh() {

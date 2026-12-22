@@ -11,17 +11,21 @@ const END_ICONS = {
   plain: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>',
 };
 const TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const INFO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5M12 7.5v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
 // onSelect(index | null) : étape mise en évidence. onEdit(index, { name, note, bivouacName? }) :
 // enregistre (renvoie une promesse { ok, code? }). onDelete(index) : supprime l'étape entière
-// (demande de Gregory, 18/12/2026), après confirmation.
-export function createStagesPanel({ t, getLanguage, onSelect, onEdit, onDelete }) {
+// (demande de Gregory, 18/12/2026), après confirmation. onOpenBivouac(clé) : fiche du bivouac.
+// En lecture (randonnée publique d'un autre, lot B2) : ni crayon ni corbeille, mais un bouton qui ouvre
+// la fiche du bivouac de l'étape.
+export function createStagesPanel({ t, getLanguage, onSelect, onEdit, onDelete, onOpenBivouac }) {
   const list = $('stages-list');
   const dialog = $('stage-edit-dialog');
   const form = dialog.querySelector('form');
   let stages = [];
   let selected = null;
+  let readOnly = false;
   let editing = null; // étape en cours de modification
 
   const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
@@ -93,6 +97,23 @@ export function createStagesPanel({ t, getLanguage, onSelect, onEdit, onDelete }
         onSelect(selected);
       });
 
+      const actions = document.createElement('span');
+      actions.className = 'stage-card__actions';
+      li.append(open, actions);
+      list.append(li);
+      if (readOnly) {
+        if (stage.stop !== 'bivouac') continue;
+        const sheet = document.createElement('button');
+        sheet.type = 'button';
+        sheet.className = 'icon-button';
+        sheet.innerHTML = INFO;
+        sheet.title = t('stages.openBivouac');
+        sheet.setAttribute('aria-label', sheet.title);
+        sheet.addEventListener('click', () => onOpenBivouac?.(stage.bivouac));
+        actions.append(sheet);
+        continue;
+      }
+
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'icon-button stage-card__edit';
@@ -101,8 +122,6 @@ export function createStagesPanel({ t, getLanguage, onSelect, onEdit, onDelete }
       edit.title = t('stages.edit');
       edit.addEventListener('click', () => openDialog(stage));
 
-      const actions = document.createElement('span');
-      actions.className = 'stage-card__actions';
       actions.append(edit);
       // Une seule étape : rien à supprimer (supprimer la randonnée se fait dans « Mes randonnées »).
       if (stages.length > 1) {
@@ -115,9 +134,6 @@ export function createStagesPanel({ t, getLanguage, onSelect, onEdit, onDelete }
         del.addEventListener('click', () => openDelete(stage));
         actions.append(del);
       }
-
-      li.append(open, actions);
-      list.append(li);
     }
   }
 
@@ -181,8 +197,9 @@ export function createStagesPanel({ t, getLanguage, onSelect, onEdit, onDelete }
 
   return {
     // stages : stagesWithStats(...) complétées de bivouacName et canRenameBivouac.
-    update(next) {
+    update(next, { readOnly: on = false } = {}) {
       stages = next;
+      readOnly = on;
       if (selected !== null && selected >= stages.length) {
         selected = null;
         onSelect(null);
