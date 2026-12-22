@@ -557,5 +557,14 @@
   "error.REVIEW_NOT_ALLOWED": "Un avis se donne sur la randonnée publique d'un autre ou sur un bivouac communautaire.",
   "error.REVIEW_LOCKED": "Cet avis est celui d'un autre.",
   "error.REVIEW_NOT_FOUND": "Cet avis n'existe plus.",
-  "error.REVIEW_EXISTS": "Vous avez déjà donné votre avis : modifiez-le."
+  "error.REVIEW_EXISTS": "Vous avez déjà donné votre avis : modifiez-le.",
+  "account.profile": "Voir mon profil public",
+  "profilePage.open": "Voir le profil de {login}",
+  "profilePage.close": "Fermer le profil",
+  "profilePage.since": "Membre depuis {date}",
+  "profilePage.hikes": "Randonnées publiques",
+  "profilePage.places": "Bivouacs et POI partagés",
+  "profilePage.empty.hikes": "Aucune randonnée publique.",
+  "profilePage.empty.places": "Aucun bivouac ni POI partagé avec la communauté.",
+  "error.INVALID_PAGE": "Cette page de résultats n'existe pas."
 }

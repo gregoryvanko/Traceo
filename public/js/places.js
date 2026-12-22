@@ -26,6 +26,7 @@ import { rangeFilters } from './range-filters.js';
 import { api } from './api.js';
 import { translatePage } from './i18n.js';
 import { setupPhotos } from './photos.js';
+import { textWithLogin } from './user-profile.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -91,7 +92,8 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // Panneau « Sur la carte » (demande de Gregory, 19/12/2026) : la liste montre aussi les randonnées
 // de la zone (getHikes() → [{ id, title }], onOpenHike(id)), et son filtre vaut aussi pour la carte
 // (onFilterChange(filtre) : traces montrées ou cachées).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, reviews, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
+// onOpenProfile(login) : pseudo du créateur touché sur la fiche (B-40).
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, onOpenProfile, reviews, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -649,9 +651,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   function renderCreator() {
     const { data, draft } = current;
     const parts = [];
+    let creator = []; // pseudo à toucher : son profil public (B-40)
     if (draft) parts.push(t('places.draftNote'));
     else {
-      parts.push(data.creator?.login ? t('places.creator', { login: data.creator.login }) : t('places.creatorDeleted'));
+      if (data.creator?.login) creator = textWithLogin('places.creator', data.creator.login, {}, { t, onOpenProfile });
+      else parts.push(t('places.creatorDeleted'));
       // Pendant 24 h : visible de son créateur seul, qui le modifie librement (N1, N5).
       if (data.pending && data.canEdit && !isAdmin()) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
       else if (data.pending && data.communityAt) parts.push(t('places.communityFrom', { date: dateTime(data.communityAt) }));
@@ -661,8 +665,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // Avertissement B-07 : tout point communautaire, et le bivouac récent d'un autre lu par une
     // randonnée publique.
     $('place-warning').hidden = draft || (data.pending && !data.readOnly);
-    $('place-creator').textContent = parts.join(' ');
-    $('place-creator').hidden = !parts.length;
+    $('place-creator').replaceChildren(...creator, creator.length && parts.length ? ' ' : '', parts.join(' '));
+    $('place-creator').hidden = !creator.length && !parts.length;
     $('place-name-label').textContent = t('places.name.required');
     $('place-name-hint').hidden = true;
     // Bouton : « Enregistrer », ou « Proposer la modification ».

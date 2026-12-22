@@ -27,6 +27,7 @@
 //   l'exporte en GPX (B-22). Aucune copie.
 
 import { ratingBadge } from './reviews.js';
+import { textWithLogin } from './user-profile.js';
 import { api } from './api.js';
 import * as Track from './track-model.js';
 import { createProfile } from './profile.js';
@@ -93,9 +94,10 @@ const toPoint = (latlng) => {
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
+// onOpenProfile(login) : pseudo de l'auteur touché (B-40).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -269,8 +271,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
 
   // Fiche d'une randonnée publique (B-13, B-06), en tête de la carte des étapes : auteur, date de
   // publication, description. La même pour son auteur, qui voit ainsi ce que voient les autres.
-  function authorText() {
-    return hike?.author?.login ? t('hikes.by', { login: hike.author.login }) : t('hikes.byDeleted');
+  // Texte avec le pseudo de l'auteur, à toucher pour son profil (B-40), ou « utilisateur supprimé ».
+  function authorNodes(key, deletedKey, params = {}) {
+    const login = hike?.author?.login;
+    return login ? textWithLogin(key, login, params, { t, onOpenProfile }) : [t(deletedKey, params)];
   }
   // Avis (lot B5) : en bas de la carte des étapes, avec un rappel de la note en tête, qui y mène.
   const reviewSection = reviews.createSection($('hike-reviews'), {
@@ -291,9 +295,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     $('hike-sheet').hidden = !isPublic;
     if (isPublic) {
       const date = new Date(hike.publishedAt).toLocaleDateString(getLanguage(), { day: '2-digit', month: '2-digit', year: 'numeric' });
-      $('hike-sheet-author').textContent = hike.author?.login
-        ? t('hikes.publishedBy', { login: hike.author.login, date })
-        : t('hikes.publishedByDeleted', { date });
+      $('hike-sheet-author').replaceChildren(...authorNodes('hikes.publishedBy', 'hikes.publishedByDeleted', { date }));
       $('hike-sheet-description').textContent = hike.description ?? '';
     }
     // Ce qui sert à modifier n'a pas de sens en lecture.
@@ -489,7 +491,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     $('track-title').textContent = hike?.title ?? '';
     // Randonnée d'un autre : son auteur sous le titre (B-06).
     $('track-author').hidden = !hike || hike.mine !== false;
-    $('track-author').textContent = $('track-author').hidden ? '' : authorText();
+    $('track-author').replaceChildren(...($('track-author').hidden ? [] : authorNodes('hikes.by', 'hikes.byDeleted')));
     $('track-edit').hidden = readOnly();
     setButton('track-favorite', { hidden: hike?.mine !== false || hike.visibility !== 'public', label: t(hike?.favorite ? 'favorites.remove' : 'favorites.add') });
     $('track-favorite').setAttribute('aria-pressed', String(Boolean(hike?.favorite)));

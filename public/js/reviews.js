@@ -4,6 +4,7 @@
 // confirme. API : GET|POST|PATCH|DELETE /api/<hikes|bivouacs>/:id/reviews.
 
 import { api } from './api.js';
+import { loginLink } from './user-profile.js';
 
 const $ = (id) => document.getElementById(id);
 const PATHS = { hike: 'hikes', bivouac: 'bivouacs' };
@@ -37,7 +38,8 @@ export function ratingBadge(summary, { t, getLanguage }) {
   return badge;
 }
 
-export function setupReviews({ t, getLanguage, onUnauthorized, onMessage }) {
+// onOpenProfile(login) : pseudo de l'auteur d'un avis touché (B-40).
+export function setupReviews({ t, getLanguage, onUnauthorized, onMessage, onOpenProfile }) {
   const dialog = $('review-dialog');
   const form = dialog.querySelector('form');
   const deleteDialog = $('review-delete-dialog');
@@ -180,7 +182,10 @@ export function setupReviews({ t, getLanguage, onUnauthorized, onMessage }) {
       stars.innerHTML = [1, 2, 3, 4, 5].map((n) => starIcon(n <= review.rating, 15)).join('');
       stars.setAttribute('role', 'img');
       stars.setAttribute('aria-label', t('reviews.stars', { count: review.rating }));
-      head.append(stars, el('span', 'review__author', review.mine ? t('reviews.mine') : review.author.login ?? t('admin.deletedUser')));
+      const author = el('span', 'review__author');
+      if (review.mine) author.textContent = t('reviews.mine');
+      else author.append(review.author.login ? loginLink(review.author.login, { t, onOpenProfile }) : t('admin.deletedUser'));
+      head.append(stars, author);
       if (review.mine) head.append(iconButton('edit', 'reviews.edit', () => openForm(section, review)));
       if (review.canDelete) head.append(iconButton('trash', 'reviews.delete', () => openDelete(section, review)));
       const dates = [day(review.updatedAt)];

@@ -557,5 +557,14 @@
   "error.REVIEW_NOT_ALLOWED": "You can review someone else's public hike or a community bivouac.",
   "error.REVIEW_LOCKED": "This review is someone else's.",
   "error.REVIEW_NOT_FOUND": "This review no longer exists.",
-  "error.REVIEW_EXISTS": "You have already written a review: edit it."
+  "error.REVIEW_EXISTS": "You have already written a review: edit it.",
+  "account.profile": "View my public profile",
+  "profilePage.open": "View {login}'s profile",
+  "profilePage.close": "Close profile",
+  "profilePage.since": "Member since {date}",
+  "profilePage.hikes": "Public hikes",
+  "profilePage.places": "Shared bivouacs and POIs",
+  "profilePage.empty.hikes": "No public hikes.",
+  "profilePage.empty.places": "No bivouacs or POIs shared with the community.",
+  "error.INVALID_PAGE": "This page of results does not exist."
 }
