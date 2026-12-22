@@ -10,20 +10,21 @@
 //       compte des accents ni des majuscules, sans tolérance aux fautes (services/text-search.js).
 //     bbox : randonnées dont la trace passe dans la zone, points qui s'y trouvent.
 //     Randonnées seulement : stages, distance, ascent = <min>,<max> (hike-filters.js) ; bivouacs=1 :
-//       au moins un.
+//       au moins un ; rating=<1 à 5> : note moyenne minimale, donc au moins un avis (lot B5).
 //     page : à partir de 1, SEARCH_PAGE_SIZE résultats par page, SEARCH_MAX_PAGE pages au plus.
 //   → { hikes, page, more } : forme courte d'une randonnée, author { id, login }, mine
 //   → { places, page, more } : forme courte d'un bivouac ou d'un POI
 //   Ordre : avec q, les mots qui commencent un mot du titre ou du nom d'abord, puis ceux qui y sont
 //   ailleurs, puis ceux de la description ; à égalité, ou sans q, les plus récents (publication d'une randonnée,
 //   passage en communautaire d'un point).
-// Erreurs : 400 INVALID_SEARCH (kind, q, page ou bivouacs), INVALID_FILTER, INVALID_BBOX.
+// Erreurs : 400 INVALID_SEARCH (kind, q, page, bivouacs ou rating), INVALID_FILTER, INVALID_BBOX.
 
 import { Router } from 'express';
 import { ApiError } from '../middleware/errors.js';
 import { Hike } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
+import { RATING_MIN, RATING_MAX } from '../models/review.js';
 import { communityFilter } from '../models/place-rights.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { loginsOf } from '../services/place-actions.js';
@@ -59,6 +60,11 @@ function hikeFilters(query) {
   const filter = readHikeRanges(query);
   if (query.bivouacs === '1') filter['bivouacs.0'] = { $exists: true };
   else if (query.bivouacs !== undefined) throw invalid('bivouacs attendu : 1');
+  if (query.rating !== undefined) {
+    const rating = typeof query.rating === 'string' && /^\d(\.\d)?$/.test(query.rating) ? Number(query.rating) : 0;
+    if (rating < RATING_MIN || rating > RATING_MAX) throw invalid(`rating : de ${RATING_MIN} à ${RATING_MAX}`);
+    filter['reviewStats.average'] = { $gte: rating };
+  }
   return filter;
 }
 
@@ -101,7 +107,7 @@ async function searchHikes({ patterns, bbox, skip, filters, user }) {
     filter['outline.east'] = { $gte: bbox.west };
   }
   // Champs utiles seulement, choisis avant le tri : la trace entière pèserait lourd en mémoire.
-  const fields = Object.fromEntries(['title', 'owner', 'visibility', 'publishedAt', 'stats', 'createdAt', 'updatedAt', ...(bbox ? ['outline'] : [])].map((f) => [f, 1]));
+  const fields = Object.fromEntries(['title', 'owner', 'visibility', 'publishedAt', 'stats', 'reviewStats', 'createdAt', 'updatedAt', ...(bbox ? ['outline'] : [])].map((f) => [f, 1]));
   const [match, rank, sort] = ranked(filter, patterns, 'title', { publishedAt: -1 });
   const stages = [match, rank, { $project: { ...fields, rank: 1 } }, sort];
 

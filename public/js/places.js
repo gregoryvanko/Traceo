@@ -91,7 +91,7 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // Panneau « Sur la carte » (demande de Gregory, 19/12/2026) : la liste montre aussi les randonnées
 // de la zone (getHikes() → [{ id, title }], onOpenHike(id)), et son filtre vaut aussi pour la carte
 // (onFilterChange(filtre) : traces montrées ou cachées).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, reviews, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -132,6 +132,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // Photo d'un autre : demande de retrait à l'administrateur (décision de Gregory, 18/12/2026).
     onRequestRemoval: (photo) => openRequest({ kind: 'photo', photo: photo.id }),
   });
+
+  // Avis d'un bivouac communautaire (lot B5), sur sa fiche en lecture. reviews : setupReviews().
+  const reviewSection = reviews.createSection($('place-reviews'));
 
   // ---- Couche de la carte -------------------------------------------------------------------
 
@@ -536,6 +539,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       photos.clear();
       $('place-photos').hidden = true;
     } else photos.show(kind, data);
+    if (isBivouac && !draft && !data.pending) reviewSection.show('bivouac', data.id);
+    else reviewSection.clear();
     renderMode();
     scrollToTop();
     renderLayer();
@@ -732,6 +737,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     current = null;
     if (requestDialog.open) requestDialog.close();
     photos.clear();
+    reviewSection.clear();
     form.hidden = true;
     card.hidden = true;
     if (placing?.id) stopPlacing();
@@ -951,6 +957,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     renderFormInfo();
     renderMode();
     photos.relocalize();
+    reviewSection.relocalize();
     renderLayer();
     renderHint();
   }
@@ -972,6 +979,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       hidden = new Set();
       current = null;
       photos.clear();
+      reviewSection.clear();
       if (placing || choosingKind) stopPlacing();
       if (requestDialog.open) requestDialog.close();
       form.hidden = true;

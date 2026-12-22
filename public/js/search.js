@@ -1,6 +1,6 @@
 // Page « Rechercher » (lot B4, B-10 et B-11) : randonnées publiques, bivouacs et POI communautaires, par
-// texte, par zone de la carte et, pour les randonnées, par nombre d'étapes, distance, D+ et présence de
-// bivouacs (GET /api/search). Même présentation que « Mes enregistrements ». Ouverte par le menu
+// texte, par zone de la carte et, pour les randonnées, par nombre d'étapes, distance, D+, présence de
+// bivouacs et note moyenne (GET /api/search). Même présentation que « Mes enregistrements ». Ouverte par le menu
 // hamburger ou par la loupe de la carte ; à ne pas confondre avec la recherche de LIEUX
 // (place-search.js), en haut de la carte.
 //   - sans critère, les plus récentes ; critères gardés d'une ouverture à l'autre ;
@@ -9,6 +9,7 @@
 
 import { api } from './api.js';
 import { placeIcon } from './places.js';
+import { ratingBadge } from './reviews.js';
 import { rangeFilters } from './range-filters.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,6 +55,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     if (error) return invalid(error);
     for (const [name, value] of Object.entries(bounds)) params.set(name, value);
     if ($('find-bivouacs').checked) params.set('bivouacs', '1');
+    if ($('find-rating').value) params.set('rating', $('find-rating').value);
     return params;
   }
 
@@ -67,7 +69,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   // Filtres repliés : le bouton reste marqué tant que l'un d'eux est actif.
   function renderFilters() {
     const hikes = tab === 'hikes';
-    const active = hikes && ($('find-bivouacs').checked || ranges.isActive());
+    const active = hikes && ($('find-bivouacs').checked || $('find-rating').value !== '' || ranges.isActive());
     $('find-filters-toggle').hidden = !hikes;
     $('find-filters-toggle').classList.toggle('is-active', active);
     $('find-filters').hidden = !hikes || $('find-filters-toggle').getAttribute('aria-expanded') !== 'true';
@@ -112,18 +114,25 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     return undefined;
   }
 
+  function addRating(meta, item) {
+    const badge = ratingBadge(item.reviews, { t, getLanguage });
+    if (badge) meta.append(' · ', badge);
+  }
+
   function hikeRow(hike) {
     const open = el('button', 'admin-row__body admin-row__open');
     open.append(el('span', 'admin-row__title', hike.title));
     let author = t('hikes.byDeleted');
     if (hike.mine) author = t('find.mine');
     else if (hike.author.login) author = t('hikes.by', { login: hike.author.login });
-    open.append(el('span', 'admin-row__meta', [
+    const meta = el('span', 'admin-row__meta', [
       author,
       t(hike.stageCount > 1 ? 'find.stages' : 'find.stage', { count: hike.stageCount }),
       t('hikes.km', { value: number(hike.distance / 1000, 1) }),
       `↑ ${t('hikes.meters', { value: number(Math.round(hike.ascent)) })}`,
-    ].join(' · ')));
+    ].join(' · '));
+    addRating(meta, hike);
+    open.append(meta);
     open.addEventListener('click', () => {
       close();
       onOpenHike(hike.id);
@@ -139,7 +148,9 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     text.append(el('span', 'admin-row__title', place.name));
     const meta = [t(`places.kind.${place.kind}`)];
     if (place.elevation !== null) meta.push(t('hikes.meters', { value: number(place.elevation) }));
-    text.append(el('span', 'admin-row__meta', meta.join(' · ')));
+    const line = el('span', 'admin-row__meta', meta.join(' · '));
+    if (place.kind === 'bivouac') addRating(line, place);
+    text.append(line);
     open.append(icon, text);
     open.addEventListener('click', () => {
       close();
@@ -195,6 +206,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   function clearFilters() {
     ranges.clear();
     $('find-bivouacs').checked = false;
+    $('find-rating').value = '';
   }
   $('find-filters-clear').addEventListener('click', () => {
     clearFilters();

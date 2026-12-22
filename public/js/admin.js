@@ -459,6 +459,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     deleteError.hidden = true;
     $('admin-delete-text').textContent = t('admin.users.deleteQuestion', { login: user.login });
     $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs + (f.pois ?? 0) })
+      + (f.reviews ? ` ${t('admin.users.deleteReviews', { count: f.reviews })}` : '')
       + (f.keptHikes ? ` ${t('admin.users.deleteKeptHikes', { count: f.keptHikes })}` : '')
       + (f.kept ? ` ${t('admin.users.deleteKept', { count: f.kept })}` : '');
     $('admin-delete-extra').textContent = f.otherHikes ? t('admin.users.deleteShared', { count: f.otherHikes }) : '';

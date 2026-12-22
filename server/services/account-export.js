@@ -5,6 +5,7 @@
 //     qu'il a CRÉÉS et les bivouacs utilisés par ses randonnées (fiches complètes, createdByMe), et la
 //     liste de leurs photos avec le nom du fichier dans l'archive (décision de Gregory, 18/12/2026) ;
 //     Ses favoris (B-41) : sorte, titre ou nom, auteur et date d'ajout, sans les randonnées redevenues privées ;
+//     Ses avis (B-30), avec le titre ou le nom du contenu visé (null si la randonnée n'est plus publique) ;
 //   - pas de journal : les logs ne sont pas exportés ; ils restent fournis sur demande à
 //     l'administrateur (décision de Gregory, 17/12/2026) ;
 //   - gpx/<titre>.gpx : chaque randonnée qui a une trace, au format d'export par défaut (une trk par
@@ -20,6 +21,7 @@ import { Hike } from '../models/hike.js';
 import { listFavorites } from './favorites.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
+import { Review } from '../models/review.js';
 import { Photo } from '../models/photo.js';
 import { buildGpxFiles, fileSlug } from './gpx.js';
 
@@ -112,6 +114,13 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
   });
 
   const favorites = await listFavorites(id);
+  const reviews = await Review.find({ author: id }).sort({ createdAt: 1, _id: 1 });
+  const reviewed = reviews.map((r) => r.target);
+  const [reviewedHikes, reviewedBivouacs] = await Promise.all([
+    Hike.find({ _id: { $in: reviewed }, visibility: 'public' }).select('title'),
+    Bivouac.find({ _id: { $in: reviewed } }).select('name'),
+  ]);
+  const reviewedTitles = new Map([...reviewedHikes, ...reviewedBivouacs].map((d) => [d._id.toString(), d.title ?? d.name]));
 
   const data = {
     format: EXPORT_FORMAT,
@@ -131,6 +140,16 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
     sessions: tokens.map((t) => ({ createdAt: iso(t.createdAt), lastUsedAt: iso(t.lastUsedAt), expiresAt: iso(t.expiresAt) })),
     hikes: hikesJSON,
     favorites: favorites.map((f) => ({ id: f.id, kind: f.kind, title: f.title ?? f.name, author: f.author.login, addedAt: iso(f.addedAt) })),
+    reviews: reviews.map((r) => ({
+      kind: r.kind,
+      id: r.target.toString(),
+      title: reviewedTitles.get(r.target.toString()) ?? null,
+      rating: r.rating,
+      comment: r.comment,
+      visitedOn: r.visitedOn ?? null,
+      createdAt: iso(r.createdAt),
+      updatedAt: iso(r.updatedAt),
+    })),
     bivouacs: bivouacs.map(placeJSON),
     pois: pois.map(placeJSON),
   };

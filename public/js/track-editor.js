@@ -26,6 +26,7 @@
 //   dans la barre la met en favori (B-41, demande de Gregory, 22/12/2026) ; sa fiche
 //   l'exporte en GPX (B-22). Aucune copie.
 
+import { ratingBadge } from './reviews.js';
 import { api } from './api.js';
 import * as Track from './track-model.js';
 import { createProfile } from './profile.js';
@@ -94,7 +95,7 @@ const toPoint = (latlng) => {
 // getLanguage() : langue active (format des nombres du profil).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -270,6 +271,19 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   // publication, description. La même pour son auteur, qui voit ainsi ce que voient les autres.
   function authorText() {
     return hike?.author?.login ? t('hikes.by', { login: hike.author.login }) : t('hikes.byDeleted');
+  }
+  // Avis (lot B5) : en bas de la carte des étapes, avec un rappel de la note en tête, qui y mène.
+  const reviewSection = reviews.createSection($('hike-reviews'), {
+    onSummary: (summary) => {
+      const badge = ratingBadge(summary, { t, getLanguage });
+      $('hike-sheet-rating').replaceChildren(...(badge ? [badge] : []));
+      $('hike-sheet-rating').hidden = !badge;
+    },
+  });
+  $('hike-sheet-rating').addEventListener('click', () => $('hike-reviews').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  function renderReviews() {
+    if (hike?.visibility === 'public') reviewSection.show('hike', hike.id);
+    else reviewSection.clear();
   }
   function renderSheetHead() {
     $('stages-hike').textContent = hike?.title ?? '';
@@ -952,6 +966,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     bivouacInfo.clear();
     stageList = [];
     stagesPanel.clear();
+    renderReviews();
     renderControl();
     profile.clear();
     $('track-toolbar').hidden = true;
@@ -1005,6 +1020,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     dirty = false;
     $('track-toolbar').hidden = false;
     renderTrack();
+    renderReviews();
     if (fitMap) fit();
     notifyState();
     processRoutes();
@@ -1029,6 +1045,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       hike = { ...hike, title: saved.title, ...publicFields(saved) };
       renderToolbar();
       renderSheetHead();
+      renderReviews();
     },
     bivouacChanged,
     // Favori ajouté ou retiré depuis « Mes enregistrements ».
@@ -1041,6 +1058,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
         renderToolbar();
         profile.update(current().segments);
         renderStages();
+        reviewSection.relocalize();
       }
       if (menu) closeMenu();
     },

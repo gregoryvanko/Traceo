@@ -11,7 +11,7 @@ import { communityFilter } from '../models/place-rights.js';
 import { loginsOf } from './place-actions.js';
 
 const SOURCES = {
-  hike: { find: (ids) => Hike.find({ _id: { $in: ids }, visibility: 'public' }).select('title owner visibility publishedAt stats createdAt updatedAt'), by: 'owner' },
+  hike: { find: (ids) => Hike.find({ _id: { $in: ids }, visibility: 'public' }).select('title owner visibility publishedAt stats reviewStats createdAt updatedAt'), by: 'owner' },
   bivouac: { find: (ids) => Bivouac.find({ _id: { $in: ids }, ...communityFilter() }), by: 'creator' },
   poi: { find: (ids) => Poi.find({ _id: { $in: ids }, ...communityFilter() }), by: 'creator' },
 };

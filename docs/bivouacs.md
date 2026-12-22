@@ -58,7 +58,7 @@ Textes reportés en **phase B** (décision de Gregory, 18/12/2026) : avertisseme
 - **B-12** Afficher sur la carte les bivouacs communautaires de la zone visible, en couche activable. Fait : couche toujours chargée, masquée par le filtre « Randonnées » du panneau « Sur la carte ».
 - **B-14** Fiche publique d'un bivouac : position, attributs, photos, avis, et le **nombre de randonnées publiques** qui l'utilisent, sans leurs titres ni le nombre des privées (décision de Gregory, 18/12/2026, plan de la phase B). Mise en œuvre (lot B2) : mes randonnées restent citées par leur titre, les autres comptées seulement si elles sont publiques (`publicHikes`) ; le total des autres, privées comprises, n'est donné qu'à qui peut supprimer le bivouac, dans la confirmation (`COM-11`) (validé par Gregory, 22/12/2026).
 - **B-23** *(Fait le 18/12/2026, `COM-08`.)* Ajouter un bivouac communautaire à sa randonnée en le sélectionnant sur la carte.
-- **B-31** Un bivouac affiche la date du dernier avis, pour juger de la fraîcheur de l'information.
+- **B-31** Un bivouac affiche la date du dernier avis, pour juger de la fraîcheur de l'information (lot B5, voir [avis.md](avis.md)).
 - **B-34** *(Remplacée par `COM-09` et `COM-10` : 50 m, même type.)* À la publication d'un bivouac proche d'un bivouac existant (distance à définir), proposer de rejoindre l'existant plutôt que d'en créer un nouveau.
 
 ## Ambiguïtés

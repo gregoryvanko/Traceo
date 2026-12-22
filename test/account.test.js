@@ -254,7 +254,7 @@ test('footprint : ce que la suppression effacerait', { skip }, async () => {
   const { hikeId } = await fill(anna.token);
   const res = await call('GET', '/account/footprint', { token: anna.token });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { hikes: 2, bivouacs: 1, pois: 0, otherHikes: 0, kept: 1, keptHikes: 0 });
+  assert.deepEqual(res.body, { hikes: 2, bivouacs: 1, pois: 0, otherHikes: 0, kept: 1, keptHikes: 0, reviews: 0 });
 
   // Une randonnée publiée (lot B1) reste après la suppression : elle est comptée à part.
   const published = await call('PATCH', `/hikes/${hikeId}`, { token: anna.token, body: { visibility: 'public', description: 'Belle' } });
@@ -281,7 +281,7 @@ test('suppression : pseudo exigé, puis plus rien du compte en base', { skip }, 
   const res = await call('POST', '/account/delete', { token: anna.token, body: { login: ' Anna ' } });
   assert.equal(res.status, 200);
   // Le POI (communautaire, plus de 24 h) et sa photo restent (décisions de Gregory, 18/12/2026).
-  assert.deepEqual(res.body.deleted, { hikes: 2, bivouacs: 1, pois: 0, photos: 1, detachedHikes: 0 });
+  assert.deepEqual(res.body.deleted, { hikes: 2, bivouacs: 1, pois: 0, photos: 1, reviews: 0, detachedHikes: 0 });
   await settle();
 
   const id = new mongoose.Types.ObjectId(anna.id);

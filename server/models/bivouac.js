@@ -11,6 +11,7 @@
 
 import mongoose from 'mongoose';
 import { placeRights } from './place-rights.js';
+import { reviewStatsSchema, reviewStatsJSON } from './review.js';
 
 // Eau, abri, terrain plat : oui / non / inconnu (A-51).
 export const TRISTATE = Object.freeze(['yes', 'no', 'unknown']);
@@ -46,6 +47,8 @@ const bivouacSchema = new mongoose.Schema(
       tentCapacity: { type: Number, default: null, min: 0, max: TENT_CAPACITY_MAX },
     },
     remarks: { type: String, default: '', maxlength: BIVOUAC_TEXT_MAX_LENGTH },
+    // Note moyenne, nombre et date du dernier avis (lot B5, B-31).
+    reviewStats: reviewStatsSchema,
   },
   { collection: 'bivouacs', timestamps: true },
 );
@@ -65,6 +68,7 @@ bivouacSchema.methods.toSummaryJSON = function toSummaryJSON() {
     elevation: this.elevation ?? null,
     creator: { id: this.creator.toString() },
     pending: !this.isCommunity,
+    reviews: reviewStatsJSON(this),
     communityAt: this.communityAt ?? null,
   };
 };

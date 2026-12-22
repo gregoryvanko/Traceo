@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.4 du 22/12/2026** : lots **B1** à **B4 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md) et [reprise-randonnee.md](reprise-randonnee.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.5 du 22/12/2026** : lots **B1** à **B5 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md), [reprise-randonnee.md](reprise-randonnee.md) et [avis.md](avis.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -105,6 +105,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 - *Testable* : critère B-1 côté recherche (randonnée et bivouacs trouvés par texte et par la carte) ; une randonnée dépubliée n'apparaît plus.
 
 ### Lot B5 : avis
+- **Développé le 22/12/2026** : voir [avis.md](avis.md). Suppression des avis avec le compte et avis dans l'export faits dès ce lot (prévus au B8) ; la liste « Avis » de l'administration reste au lot B8.
 - Modèle `reviews` (cible randonnée ou bivouac, auteur, note 1-5, commentaire, date de passage facultative), règles Q8 ; note moyenne et nombre d'avis dénormalisés sur la cible ; date du dernier avis sur un bivouac (B-31).
 - API `GET|POST|PATCH|DELETE /api/<hikes|bivouacs>/:id/reviews` ; suppression par l'admin (Q9).
 - Front : section « Avis » des fiches publiques ; filtre « note moyenne » de la recherche (B-11).

@@ -12,6 +12,7 @@
 //   - bivouacs et POI COMMUNAUTAIRES qu'il a créés, et toutes les photos qu'il a envoyées sur des
 //     points communautaires, sont CONSERVÉS : ils appartiennent à la communauté et s'affichent
 //     « Utilisateur supprimé » (décision de Gregory, 18/12/2026) ;
+//   - ses avis sont supprimés et les notes moyennes recalculées (T-07) ;
 //   - ses demandes en attente auprès de l'administrateur sont effacées (choix de Claude, à valider) ;
 //   - ses logs sont supprimés ; la suppression elle-même est journalisée sans pseudo ni e-mail, mais
 //     avec l'identifiant interne du compte (deletedUserId), pour la relier plus tard à ses contenus
@@ -28,6 +29,8 @@ import { deletePhotosOf } from '../models/photo.js';
 import { deleteRequestsOf } from '../models/place-request.js';
 import { deleteLogsOfUser } from '../models/log.js';
 import { ACTIVITIES } from '../logging/logger.js';
+import { Review } from '../models/review.js';
+import { deleteReviewsBy, deleteReviewsOf } from './reviews.js';
 import { detachFromHikes } from './bivouac-hikes.js';
 import { communityFilter, pendingFilter } from '../models/place-rights.js';
 
@@ -48,23 +51,24 @@ export class AccountDeletionError extends Error {
 // 24 h, randonnées d'autres utilisateurs qui perdraient un bivouac, et ce qui reste : bivouacs et POI
 // communautaires créés (kept), randonnées publiques (keptHikes). Sert au dialogue de confirmation.
 export async function accountFootprint(userId) {
-  const [hikes, keptHikes, bivouacIds, pois, keptBivouacs, keptPois] = await Promise.all([
+  const [hikes, keptHikes, bivouacIds, pois, keptBivouacs, keptPois, reviews] = await Promise.all([
     Hike.countDocuments({ owner: userId, ...PRIVATE_HIKE }),
     Hike.countDocuments({ owner: userId, visibility: 'public' }),
     Bivouac.distinct('_id', { creator: userId, ...pendingFilter() }),
     Poi.countDocuments({ creator: userId, ...pendingFilter() }),
     Bivouac.countDocuments({ creator: userId, ...communityFilter() }),
     Poi.countDocuments({ creator: userId, ...communityFilter() }),
+    Review.countDocuments({ author: userId }),
   ]);
   const otherHikes = bivouacIds.length
     ? await Hike.countDocuments({ owner: { $ne: userId }, bivouacs: { $in: bivouacIds } })
     : 0;
-  return { hikes, bivouacs: bivouacIds.length, pois, otherHikes, kept: keptBivouacs + keptPois, keptHikes };
+  return { hikes, bivouacs: bivouacIds.length, pois, otherHikes, kept: keptBivouacs + keptPois, keptHikes, reviews };
 }
 
 // by : 'admin' (lot 11) ou 'self' (lot 12). req : requête en cours, pour journaliser la suppression
 // (l'administrateur qui la fait ; rien pour une suppression par l'utilisateur lui-même).
-// Renvoie { hikes, bivouacs, pois, photos, detachedHikes } (nombres).
+// Renvoie { hikes, bivouacs, pois, photos, reviews, detachedHikes } (nombres).
 export async function deleteAccount(userId, { by, logger, req } = {}) {
   const user = await User.findById(userId);
   if (!user) throw new AccountDeletionError('NOT_FOUND');
@@ -79,6 +83,9 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   const privateIds = await Hike.distinct('_id', { owner: id, ...PRIVATE_HIKE });
   const hikes = await Hike.deleteMany({ owner: id, ...PRIVATE_HIKE });
   await Favorite.deleteMany({ $or: [{ user: id }, { target: { $in: privateIds } }] });
+  // Ses avis, et ceux des autres sur ces randonnées (écrits quand elles étaient publiques).
+  const reviews = await deleteReviewsBy(id);
+  await deleteReviewsOf(privateIds);
 
   // 3. Bivouacs encore dans leurs 24 h : retirés des randonnées d'autres utilisateurs qui les
   // utilisent (repris en traçant, N7).
@@ -104,7 +111,7 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   await User.deleteOne({ _id: id });
   await deleteLogsOfUser(id);
 
-  const result = { hikes: hikes.deletedCount ?? 0, bivouacs: bivouacIds.length, pois: poiIds.length, photos, detachedHikes: detached.size };
+  const result = { hikes: hikes.deletedCount ?? 0, bivouacs: bivouacIds.length, pois: poiIds.length, photos, reviews, detachedHikes: detached.size };
 
   // 7. La suppression reste journalisée, sans pseudo ni e-mail, avec l'identifiant interne du compte
   // (décision de Gregory, 16/12/2026). Il est dans les détails, pas dans userId : la ligne n'est pas
