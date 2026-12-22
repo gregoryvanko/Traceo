@@ -3,9 +3,10 @@
 // 1. authenticate : lit le jeton « Authorization: Bearer <jeton> », le cherche (haché) en base,
 //    repousse son échéance (expiration glissante, TOKEN_TTL_DAYS) et renseigne req.user
 //    ({ id, login, role }) : les logs sont ainsi rattachés à l'utilisateur.
-//    Un jeton absent, inconnu ou expiré laisse req.user vide (visiteur).
+//    Un jeton absent, inconnu ou expiré laisse req.user vide.
 // 2. accessControl : tout appel est refusé sans utilisateur, sauf la liste blanche des API publiques
-//    (CLAUDE.md, « Sécurité et authentification »).
+//    (CLAUDE.md, « Sécurité et authentification »). Sur la lecture du contenu public (VISITOR_ROUTES),
+//    un appel sans jeton reçoit req.user = VISITOR ; chaque route filtre elle-même ce qu'il voit.
 // 3. requireAdmin : réservé à l'administrateur, contrôlé côté serveur.
 
 import { bearerToken, hashToken } from '../auth/tokens.js';
@@ -15,8 +16,27 @@ import { ApiError } from './errors.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// API publiques (sans jeton). Chemins relatifs à /api. Toute nouvelle API publique s'ajoute ici.
-// La lecture du contenu public (randonnées, bivouacs, avis, profils) arrivera en phase B.
+// Visiteur sans compte : aucun identifiant, donc jamais auteur, créateur ni administrateur. Ne pas
+// chercher en base avec son id (null trouverait les documents où le champ manque).
+export const VISITOR = Object.freeze({ id: null, login: null, role: 'visitor', visitor: true });
+
+// Lecture du contenu public sans compte (lot B7, B-09) : GET seulement, chemins relatifs à /api.
+// « Mes randonnées » (GET /hikes sans bbox) est refusée par sa route ; export GPX, favoris, demandes,
+// recherche de lieux et calcul d'itinéraire ne sont pas dans la liste.
+export const VISITOR_ROUTES = Object.freeze([
+  /^\/hikes\/?$/,
+  /^\/(hikes|bivouacs)\/[^/]+\/reviews\/?$/,
+  /^\/hikes\/[^/]+\/?$/,
+  /^\/(bivouacs|pois)\/?$/,
+  /^\/(bivouacs|pois)\/[^/]+\/?$/,
+  /^\/(bivouacs|pois)\/[^/]+\/photos\/?$/,
+  /^\/(bivouacs|pois)\/[^/]+\/photos\/[^/]+\/(full|thumb)\/?$/,
+  /^\/search\/?$/,
+  /^\/users\/[^/]+\/?$/,
+  /^\/users\/[^/]+\/(hikes|places)\/?$/,
+]);
+
+// Autres API publiques (sans jeton). Chemins relatifs à /api. Toute nouvelle API publique s'ajoute ici.
 export const PUBLIC_ROUTES = Object.freeze([
   { method: 'GET', path: /^\/health\/?$/ },
   // Lot 13 : versions des CGU et de la politique de confidentialité, contact de l'éditeur.
@@ -30,6 +50,10 @@ export const PUBLIC_ROUTES = Object.freeze([
 
 export function isPublicRoute(method, path) {
   return PUBLIC_ROUTES.some((r) => r.method === method && r.path.test(path));
+}
+
+export function isVisitorRoute(method, path) {
+  return method === 'GET' && VISITOR_ROUTES.some((route) => route.test(path));
 }
 
 export function authenticate({ tokenTtlDays }) {
@@ -65,6 +89,12 @@ export function authenticate({ tokenTtlDays }) {
 export function accessControl() {
   return (req, res, next) => {
     if (req.user || isPublicRoute(req.method, req.path)) return next();
+    // Un jeton refusé reste un 401, même sur le contenu public : le client doit savoir que sa session a
+    // expiré, plutôt que de voir disparaître ses propres contenus.
+    if (!req.get('authorization') && isVisitorRoute(req.method, req.path)) {
+      req.user = VISITOR;
+      return next();
+    }
     return next(new ApiError(401, 'UNAUTHENTICATED', 'Authentification requise'));
   };
 }

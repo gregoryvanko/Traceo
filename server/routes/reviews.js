@@ -7,6 +7,7 @@
 //   DELETE …/:id/reviews/:reviewId   son auteur, même si le contenu n'est plus public, ou
 //                                      l'administrateur (B-35) → { summary }
 // Un avis : { id, rating, comment, visitedOn, createdAt, updatedAt, author: { id, login }, mine, canDelete }.
+// Visiteur sans compte (lot B7) : il lit ; canReview dit ce qu'il pourrait faire avec un compte.
 // Règles (décision de Gregory, 18/12/2026) : un avis par personne et par contenu ; ni sur sa propre
 // randonnée, ni sur un POI, ni sur un bivouac de moins de 24 h.
 // Erreurs : 400 INVALID_RATING, COMMENT_REQUIRED, INVALID_COMMENT, INVALID_VISIT_DATE, INVALID_PAGE,
@@ -100,8 +101,8 @@ export function mountReviewRoutes(router, { kind, load, allowed, logger }) {
     const page = readPage(req.query.page);
     const about = { kind, target: doc._id };
     const [mine, found] = await Promise.all([
-      Review.findOne({ ...about, author: req.user.id }),
-      Review.find({ ...about, author: { $ne: req.user.id } })
+      req.user.visitor ? null : Review.findOne({ ...about, author: req.user.id }),
+      Review.find({ ...about, ...(req.user.visitor ? {} : { author: { $ne: req.user.id } }) })
         .sort({ updatedAt: -1, _id: -1 })
         .skip((page - 1) * REVIEWS_PAGE_SIZE)
         .limit(REVIEWS_PAGE_SIZE + 1),

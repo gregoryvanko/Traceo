@@ -566,5 +566,18 @@
   "profilePage.places": "Shared bivouacs and POIs",
   "profilePage.empty.hikes": "No public hikes.",
   "profilePage.empty.places": "No bivouacs or POIs shared with the community.",
-  "error.INVALID_PAGE": "This page of results does not exist."
+  "error.INVALID_PAGE": "This page of results does not exist.",
+  "landing.map": "View the map",
+  "landing.find": "Search",
+  "landing.explore": "No account needed: public hikes, and the community's bivouacs and POIs.",
+  "visitor.label": "Browsing without an account",
+  "invite.title": "You need an account for this",
+  "invite.text": "Without an account, you can look at everything. With one, you can create your hikes, export to GPX, keep favourites, write reviews and search for a place.",
+  "share.action": "Share",
+  "share.copied": "Link copied.",
+  "share.failed": "The link could not be copied.",
+  "share.gone.hike": "This hike is no longer public.",
+  "share.gone.bivouac": "This bivouac is no longer shared.",
+  "share.gone.poi": "This point is no longer shared.",
+  "error.TOO_MANY_REQUESTS": "Too many requests in a short time. Try again in a minute."
 }

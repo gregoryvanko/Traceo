@@ -1,7 +1,7 @@
 // API de recherche dans le contenu public (lot B4, B-10 et B-11) : randonnées PUBLIQUES (les miennes
 // comprises), bivouacs et POI COMMUNAUTAIRES. Jamais une randonnée privée ni un point de moins de 24 h,
-// même pour l'administrateur : ses contenus et ceux de tous ont déjà leurs listes. Réservée aux
-// connectés ; ouverte aux visiteurs au lot B7.
+// même pour l'administrateur : ses contenus et ceux de tous ont déjà leurs listes. Ouverte
+// aux visiteurs sans compte (lot B7, LP-22).
 //
 //   GET /api/search?kind=hikes|places&q=&bbox=ouest,sud,est,nord&page=
 //     kind : hikes (défaut) ou places (bivouacs et POI ensemble).

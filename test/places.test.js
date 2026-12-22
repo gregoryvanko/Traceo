@@ -118,9 +118,11 @@ beforeEach(async () => {
   brouter.state = 'up';
 });
 
-test('visiteur sans jeton : bivouacs et POI refusés', { skip }, async () => {
-  for (const [method, path] of [['GET', '/bivouacs'], ['POST', '/bivouacs'], ['GET', '/pois'], ['POST', '/pois']]) {
-    assert.equal((await call(method, path, { body: method === 'POST' ? {} : undefined })).status, 401, `${method} ${path}`);
+// Lecture des points communautaires sans compte (lot B7) : visitor.test.js.
+test('visiteur sans jeton : ni création, ni modification, ni suppression', { skip }, async () => {
+  const id = '0123456789abcdef01234567';
+  for (const [method, path] of ['/bivouacs', '/pois'].flatMap((p) => [['POST', p], ['PATCH', `${p}/${id}`], ['DELETE', `${p}/${id}`]])) {
+    assert.equal((await call(method, path, { body: method === 'DELETE' ? undefined : {} })).status, 401, `${method} ${path}`);
   }
 });
 

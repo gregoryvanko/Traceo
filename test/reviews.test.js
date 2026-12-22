@@ -136,7 +136,7 @@ test('un seul avis par personne, même envoyé deux fois en même temps', { skip
 test('avis refusés : le sien, privé, POI, bivouac de moins de 24 h, visiteur', { skip }, async () => {
   const hike = await addHike();
   refused(await post(`/hikes/${hike._id}`, alice), 400, 'REVIEW_NOT_ALLOWED');
-  refused(await call('GET', `/hikes/${hike._id}/reviews`), 401, 'UNAUTHENTICATED');
+  refused(await call('POST', `/hikes/${hike._id}/reviews`, { body: { rating: 4, comment: 'Beau' } }), 401, 'UNAUTHENTICATED');
 
   const secret = await addHike({ visibility: 'private', publishedAt: null });
   refused(await post(`/hikes/${secret._id}`, bob), 404, 'HIKE_NOT_FOUND');

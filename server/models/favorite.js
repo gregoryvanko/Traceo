@@ -18,7 +18,7 @@ favoriteSchema.index({ user: 1, target: 1 }, { unique: true });
 
 export const Favorite = mongoose.models.Favorite ?? mongoose.model('Favorite', favoriteSchema);
 
-export const isFavorite = async (user, target) => Boolean(await Favorite.exists({ user: user.id, target }));
+export const isFavorite = async (user, target) => Boolean(user.id && await Favorite.exists({ user: user.id, target }));
 
 // Contenus supprimés : leurs favoris aussi.
 export const deleteFavoritesOf = (targets) => Favorite.deleteMany({ target: { $in: targets } });

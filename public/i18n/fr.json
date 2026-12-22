@@ -566,5 +566,18 @@
   "profilePage.places": "Bivouacs et POI partagés",
   "profilePage.empty.hikes": "Aucune randonnée publique.",
   "profilePage.empty.places": "Aucun bivouac ni POI partagé avec la communauté.",
-  "error.INVALID_PAGE": "Cette page de résultats n'existe pas."
+  "error.INVALID_PAGE": "Cette page de résultats n'existe pas.",
+  "landing.map": "Voir la carte",
+  "landing.find": "Rechercher",
+  "landing.explore": "Sans compte : les randonnées publiques, les bivouacs et les POI de la communauté.",
+  "visitor.label": "Visite sans compte",
+  "invite.title": "Il faut un compte pour cela",
+  "invite.text": "Sans compte, vous pouvez tout regarder. Avec un compte, vous créez vos randonnées, exportez en GPX, gardez des favoris, donnez votre avis et cherchez un lieu.",
+  "share.action": "Partager",
+  "share.copied": "Lien copié.",
+  "share.failed": "Le lien n'a pas pu être copié.",
+  "share.gone.hike": "Cette randonnée n'est plus publique.",
+  "share.gone.bivouac": "Ce bivouac n'est plus partagé.",
+  "share.gone.poi": "Ce point n'est plus partagé.",
+  "error.TOO_MANY_REQUESTS": "Trop de demandes en peu de temps. Réessayez dans une minute."
 }

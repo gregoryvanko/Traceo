@@ -1,7 +1,7 @@
 // Landing page, authentification (lot 2) et coquille de l'application (lot 3).
 // Vues : chargement, landing (connexion / inscription / mot de passe oublié), nouveau mot de passe,
-// application (carte plein écran + panneau « Mes randonnées »). Pas d'accès visiteur à la carte
-// en phase A (LP-20 en phase B) : sans jeton valide, retour à la landing page. Les liens reçus par e-mail arrivent avec le jeton dans le
+// application (carte plein écran + panneau « Mes randonnées »). Un visiteur sans compte entre dans
+// l'application en lecture seule (lot B7, LP-20 à LP-22), par la landing page ou un lien de partage. Les liens reçus par e-mail arrivent avec le jeton dans le
 // fragment de l'URL (#verify-email=… ou #reset-password=…), jamais envoyé au serveur par le navigateur.
 
 import { initI18n, setLanguage, getLanguage, onLanguageChange, t, SUPPORTED_LANGUAGES } from './i18n.js';
@@ -19,12 +19,15 @@ import { setupReviews } from './reviews.js';
 import { setupSearch } from './search.js';
 import { setupUserProfile } from './user-profile.js';
 import { setupAccount } from './account.js';
+import { share, takeSharedLink } from './share.js';
 import { createMarkerGroup } from './marker-groups.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
 
 let currentUser = null;
+let visitor = false; // application ouverte sans compte, en lecture seule (lot B7)
+let resume = null; // { kind, id } : fiche à rouvrir une fois connecté
 let resetToken = null;
 let notice = null; // { key, kind: 'ok' | 'error', legalLinks }
 let mapView = null; // carte, créée à la première entrée dans l'application
@@ -228,7 +231,7 @@ function ensureMap() {
   // Un seul groupe d'icônes pour les randonnées (sous le zoom 12), les bivouacs et les POI : leurs
   // groupes ne se superposent plus (décision de Gregory, 17/12/2026).
   const markerGroup = createMarkerGroup(mapView.map, { isBusy: () => places?.takesMapClick() ?? false });
-  reviews = setupReviews({ t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice, onOpenProfile: openProfile });
+  reviews = setupReviews({ requireAccount, t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice, onOpenProfile: openProfile });
   places = setupPlaces({
     reviews,
     mapView,
@@ -252,6 +255,8 @@ function ensureMap() {
       document.body.classList.toggle('is-placing', on);
     },
     onOpenProfile: openProfile,
+    requireAccount,
+    onShare,
     onBivouacChanged: (change) => trackEditor?.bivouacChanged(change),
     // Panneau « Sur la carte » (19/12/2026) : randonnées de la zone dans la liste, filtre appliqué
     // aussi à leurs traces.
@@ -269,14 +274,21 @@ function ensureMap() {
     onItems: () => places?.hikesChanged(),
     isBusy: () => places?.takesMapClick() ?? false,
   });
-  hikeTraces.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });
   hikeTraces.setRanges(places.hikeRanges());
   return undefined;
 }
 
 function renderUser() {
-  $('user-area').hidden = !currentUser;
-  $('header-lang').hidden = Boolean(currentUser);
+  $('user-area').hidden = !currentUser && !visitor;
+  $('header-lang').hidden = Boolean(currentUser) || visitor;
+  for (const el of document.querySelectorAll('[data-member]')) el.hidden = visitor;
+  for (const el of document.querySelectorAll('[data-visitor]')) el.hidden = !visitor;
+  if (visitor) {
+    $('user-login').textContent = t('visitor.label');
+    $('verify-banner').hidden = true;
+    $('admin-badge').hidden = true;
+    $('admin-toggle').hidden = true;
+  }
   if (!currentUser) return setAppMenuOpen(false);
   $('user-login').textContent = currentUser.login;
   $('verify-banner').hidden = currentUser.role === 'admin' || currentUser.emailVerified;
@@ -344,14 +356,55 @@ async function submitting(form, action) {
 
 // ---- Session ---------------------------------------------------------------
 
-function enterApp(user, token) {
-  if (token) setToken(token);
-  currentUser = user;
+// Commun à l'utilisateur connecté et au visiteur : carte, recherche, profils publics.
+function showApp() {
   renderUser();
   showView('view-app');
   ensureMap();
   places?.start();
+  hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });
   hikeTraces?.start();
+  // Lot B4 : contenu public, par texte, zone et filtres.
+  search ??= setupSearch({
+    t,
+    getLanguage,
+    getBbox: () => mapView.bboxParam(),
+    onUnauthorized: sessionExpired,
+    // Une fiche restée ouverte cacherait la randonnée sur téléphone.
+    onOpenHike: (id) => {
+      closeFloatCards();
+      return openHikeById(id, { fit: true });
+    },
+    onOpenPlace: (kind, id) => places?.open(kind, id),
+    onClose: () => $('find-toggle').setAttribute('aria-expanded', 'false'),
+  });
+  // Lot B6 : profil public, ouvert en touchant un pseudo.
+  userProfile ??= setupUserProfile({
+    t,
+    getLanguage,
+    onUnauthorized: sessionExpired,
+    onOpenHike: (id) => {
+      closeFloatCards();
+      return openHikeById(id, { fit: true });
+    },
+    onOpenPlace: (kind, id) => places?.open(kind, id),
+  });
+}
+
+// Lot B7 : application en lecture seule, sans compte. Rien n'est gardé : un rechargement revient à la
+// landing page.
+function enterVisitor() {
+  visitor = true;
+  resume = null;
+  setNotice(null);
+  showApp();
+}
+
+function enterApp(user, token) {
+  if (token) setToken(token);
+  currentUser = user;
+  visitor = false;
+  showApp();
   hikesPanel ??= setupHikes({
     // Carte « Nouvelle randonnée » ouverte : elle prend la place des autres cartes flottantes.
     onCreateOpen: () => {
@@ -398,36 +451,49 @@ function enterApp(user, token) {
     },
     onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
   });
-  // Lot B4 : contenu public, par texte, zone et filtres.
-  search ??= setupSearch({
-    t,
-    getLanguage,
-    getBbox: () => mapView.bboxParam(),
-    onUnauthorized: sessionExpired,
-    // Une fiche restée ouverte cacherait la randonnée sur téléphone.
-    onOpenHike: (id) => {
-      closeFloatCards();
-      return openHikeById(id, { fit: true });
-    },
-    onOpenPlace: (kind, id) => places?.open(kind, id),
-    onClose: () => $('find-toggle').setAttribute('aria-expanded', 'false'),
-  });
-  // Lot B6 : profil public, ouvert en touchant un pseudo.
-  userProfile ??= setupUserProfile({
-    t,
-    getLanguage,
-    onUnauthorized: sessionExpired,
-    onOpenHike: (id) => {
-      closeFloatCards();
-      return openHikeById(id, { fit: true });
-    },
-    onOpenPlace: (kind, id) => places?.open(kind, id),
-  });
   // À l'arrivée, seule la carte s'affiche (décision de Gregory, 19/12/2026, qui remplace LP-12) ;
   // la liste des randonnées est chargée pour « Mes enregistrements ».
   hikesPanel.show();
   if (user.role === 'admin') setupAdminView();
   checkLegalUpdates(user);
+  // Connexion demandée depuis une fiche (invitation), ou lien de partage reçu : la fiche s'ouvre.
+  if (resume) openShared(resume);
+  resume = null;
+}
+
+// ---- Accès sans compte (lot B7) -----------------------------------------------
+
+// Action réservée : vrai avec un compte ; sinon l'invitation à se connecter s'ouvre (LP-21, H-23).
+function requireAccount() {
+  if (currentUser) return true;
+  setAppMenuOpen(false);
+  if (!$('invite-dialog').open) $('invite-dialog').showModal();
+  return false;
+}
+
+// Vers la connexion ou l'inscription ; la fiche ouverte reviendra ensuite.
+function goToAuth(tab) {
+  $('invite-dialog').close();
+  const hikeId = trackEditor?.openHikeId;
+  const target = places?.openTarget() ?? (hikeId ? { kind: 'hike', id: hikeId } : null);
+  setNotice(null);
+  leaveApp();
+  resume = target;
+  showTab(tab);
+  const form = $(`${tab}-form`);
+  form.scrollIntoView({ block: 'center' });
+  form.elements.login.focus({ preventScroll: true });
+}
+
+const onShare = (target) => share(target, { onMessage: setNotice });
+
+// Fiche désignée par un lien de partage (B-27).
+function openShared({ kind, id }) {
+  for (const page of [records, search, userProfile, admin]) page?.close();
+  const goneKey = `share.gone.${kind}`;
+  if (kind !== 'hike') return places?.open(kind, id, { goneKey });
+  closeFloatCards();
+  return openHikeById(id, { fit: true, goneKey });
 }
 
 // Lot 11 : écran d'administration, créé à la première entrée de l'administrateur.
@@ -505,7 +571,8 @@ function openHike(hike, options) {
     getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
     // Lot B3 (B-22) : export GPX de la randonnée publique d'un autre, même dialogue que les miennes.
-    onExport: (source) => hikesPanel?.act('export', source),
+    onExport: (source) => requireAccount() && hikesPanel?.act('export', source),
+    onShare,
     onStateChange: (state) => hikeTraces?.setState(state),
     // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
     // Randonnée fermée : ses étapes aussi.
@@ -536,20 +603,23 @@ function openHike(hike, options) {
 
 // Randonnée touchée (ou ouverte d'office) sur la carte : chargée, puis ouverte sans recadrer ;
 // fit : cadrée en entier, comme depuis la liste (icône touchée sous le zoom 12).
-async function openHikeById(id, { fit = false } = {}) {
+// goneKey : message si elle n'est plus lisible (lien de partage).
+async function openHikeById(id, { fit = false, goneKey = null } = {}) {
   const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
   if (res.status === 401) return sessionExpired();
   if (!res.ok) {
     hikeTraces?.refresh(); // supprimée entre-temps : la zone est rechargée
-    return setNotice(errorKey(res.code), 'error');
+    return setNotice(goneKey && res.status === 404 ? goneKey : errorKey(res.code), 'error');
   }
-  if (!currentUser) return undefined; // déconnecté pendant le chargement
+  if (!currentUser && !visitor) return undefined; // application quittée pendant le chargement
   return openHike(res.data.hike, { fit });
 }
 
 function leaveApp() {
   setToken(null);
   currentUser = null;
+  visitor = false;
+  resume = null;
   placeSearch?.reset();
   trackEditor?.close({ silent: true, discard: true });
   setPanelOpen(false);
@@ -570,9 +640,12 @@ function leaveApp() {
 }
 
 // Jeton refusé en cours d'utilisation (expiré, révoqué) : retour à la connexion.
+// Un visiteur n'a pas de session : l'action refusée demande un compte.
 function sessionExpired() {
+  if (visitor) return requireAccount();
   setNotice('error.UNAUTHENTICATED', 'error');
   leaveApp();
+  return undefined;
 }
 
 // ---- Formulaires -----------------------------------------------------------
@@ -722,12 +795,14 @@ $('panel-toggle').addEventListener('click', () => {
 // Nouvelle randonnée depuis le menu (demande de Gregory, 18/12/2026) : carte flottante « Nouvelle
 // randonnée » (option B, 19/12/2026).
 $('hike-add-toggle').addEventListener('click', () => {
+  if (!requireAccount()) return;
   setAppMenuOpen(false);
   admin?.close();
   hikesPanel?.startCreate();
 });
 // Création d'un bivouac ou d'un POI hors édition (décision de Gregory, 18/12/2026).
 $('place-add-toggle').addEventListener('click', () => {
+  if (!requireAccount()) return;
   setAppMenuOpen(false);
   admin?.close();
   records?.close();
@@ -767,6 +842,21 @@ $('panel-close').addEventListener('click', () => {
 });
 $('notice-close').addEventListener('click', () => setNotice(null));
 
+// Lot B7 : entrées sans compte de la landing page (LP-20, LP-22), invitation et menu du visiteur.
+$('landing-map').addEventListener('click', enterVisitor);
+$('landing-find').addEventListener('click', () => {
+  enterVisitor();
+  openSearch();
+});
+for (const button of document.querySelectorAll('[data-auth]')) {
+  button.addEventListener('click', () => goToAuth(button.dataset.auth));
+}
+$('invite-dialog').querySelector('[data-action="cancel"]').addEventListener('click', () => $('invite-dialog').close());
+// La recherche de lieux demande un compte (A-02) : dit dès le toucher du champ, avant la saisie.
+$('search-form').elements.searchQuery.addEventListener('click', (event) => {
+  if (!requireAccount()) event.target.blur();
+});
+
 // Lot 13 : bouton « Se connecter » de l'en-tête (téléphone) : amène au formulaire de connexion.
 $('header-login').addEventListener('click', () => {
   showTab('login');
@@ -789,6 +879,7 @@ onLanguageChange(() => {
   renderLanguageButtons();
   renderLegalLinks();
   renderNotice();
+  if (visitor) $('user-login').textContent = t('visitor.label');
   retranslateErrors();
   mapView?.relocalize();
   placeSearch?.relocalize();
@@ -847,18 +938,33 @@ async function start() {
   showTab('login');
 
   if (await handleLink()) return;
+  const shared = takeSharedLink();
 
   // LP-15 : déjà connecté → directement dans l'application.
   if (getToken()) {
     const res = await api('GET', '/auth/me');
-    if (res.ok) return enterApp(res.data.user);
+    if (res.ok) {
+      resume = shared;
+      return enterApp(res.data.user);
+    }
     if (res.status === 401) setToken(null);
     else if (res.code === 'NETWORK') setNotice('error.NETWORK', 'error');
   }
+  if (shared && !getToken()) {
+    enterVisitor();
+    return openShared(shared);
+  }
   leaveApp();
+  resume = shared; // serveur injoignable : la fiche s'ouvrira après la connexion
+  return undefined;
 }
 
 // Lien ouvert dans un onglet où Traceo est déjà chargé : seul le fragment change.
-window.addEventListener('hashchange', handleLink);
+window.addEventListener('hashchange', () => {
+  const shared = takeSharedLink();
+  if (!shared) return handleLink();
+  if (!currentUser && !visitor) enterVisitor();
+  return openShared(shared);
+});
 
 start();

@@ -92,8 +92,10 @@ beforeEach(async () => {
   logs.length = 0;
 });
 
-test('visiteur sans jeton : toutes les API des randonnées sont refusées', { skip }, async () => {
-  for (const [method, path] of [['GET', '/hikes'], ['POST', '/hikes'], ['GET', `/hikes/${new mongoose.Types.ObjectId()}`]]) {
+// Lecture des randonnées publiques sans compte (lot B7) : visitor.test.js.
+test('visiteur sans jeton : ni liste personnelle, ni écriture', { skip }, async () => {
+  const id = new mongoose.Types.ObjectId();
+  for (const [method, path] of [['GET', '/hikes'], ['POST', '/hikes'], ['PATCH', `/hikes/${id}`], ['DELETE', `/hikes/${id}`]]) {
     const res = await call(method, path, { body: method === 'POST' ? { title: 'x' } : undefined });
     assert.equal(res.status, 401, `${method} ${path}`);
   }
@@ -467,7 +469,7 @@ test('traces de la zone visible : les miennes, toutes pour l\'admin, seulement c
   assert.deepEqual(ids(all), ids(await call('GET', '/hikes?sort=title', { token })));
   assert.ok(all.body.hikes.length >= 2);
   assert.equal((await call('GET', '/hikes?bbox=1,2,3', { token })).status, 400);
-  assert.equal((await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005')).status, 401);
+  assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005')), [], 'visiteur : aucune randonnée privée');
 
   // Contour recalculé quand la trace change, pas pour un simple renommage ; copie comprise.
   await call('PUT', `/hikes/${later}/track`, { token, body: trackOf([{ lat: 51, lon: 6 }, { lat: 51.01, lon: 6 }]) });
@@ -561,7 +563,7 @@ test('lot B2 : une randonnée publique se lit, sans se modifier ; privée, elle 
 
   await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
   const before = (await Hike.findById(id)).updatedAt.getTime();
-  assert.equal((await call('GET', `/hikes/${id}`)).status, 401);
+  assert.equal((await call('GET', `/hikes/${id}`)).status, 200, 'sans compte aussi (lot B7)');
   assert.deepEqual((await call('GET', '/hikes', { token: bob })).body.hikes, []);
   const read = (await call('GET', `/hikes/${id}`, { token: bob })).body.hike;
   assert.deepEqual([read.title, read.description, read.author.login, read.mine, read.canEdit], ['Crêtes', 'Deux jours', 'alice', false, false]);

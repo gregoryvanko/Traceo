@@ -38,8 +38,9 @@ export function ratingBadge(summary, { t, getLanguage }) {
   return badge;
 }
 
-// onOpenProfile(login) : pseudo de l'auteur d'un avis touché (B-40).
-export function setupReviews({ t, getLanguage, onUnauthorized, onMessage, onOpenProfile }) {
+// onOpenProfile(login) : pseudo de l'auteur d'un avis touché (B-40). requireAccount() : faux pour un visiteur,
+// qui est alors invité à se connecter (LP-21).
+export function setupReviews({ requireAccount, t, getLanguage, onUnauthorized, onMessage, onOpenProfile }) {
   const dialog = $('review-dialog');
   const form = dialog.querySelector('form');
   const deleteDialog = $('review-delete-dialog');
@@ -202,7 +203,7 @@ export function setupReviews({ t, getLanguage, onUnauthorized, onMessage, onOpen
       head.append(el('h3', 'reviews__title', t('reviews.title')));
       const badge = ratingBadge(data.summary, { t, getLanguage });
       if (badge) head.append(badge);
-      if (data.canReview) head.append(iconButton('add', 'reviews.add', () => openForm(section, null), 'button button--secondary button--small button--icon reviews__add'));
+      if (data.canReview) head.append(iconButton('add', 'reviews.add', () => requireAccount() && openForm(section, null), 'button button--secondary button--small button--icon reviews__add'));
       root.append(head);
       if (!data.summary.count) {
         root.append(el('p', 'hint', t('reviews.empty')));

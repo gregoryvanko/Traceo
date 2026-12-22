@@ -27,7 +27,7 @@ L'administration des comptes est décrite dans [administration.md](administratio
     - le sien s'ouvre depuis « Mon compte » (« Voir mon profil public ») et montre exactement ce que voient les autres, donc ni randonnée privée ni point de moins de 24 h ;
     - **tout compte a un profil**, même sans contenu public, l'administrateur compris, sans marque particulière ; il ne peut pas être masqué. Les avis écrits n'y sont pas listés ;
     - pseudo inconnu ou compte supprimé : `404` ; « Utilisateur supprimé » ne se touche pas ;
-    - API : `GET /api/users/:login`, `/hikes?page=`, `/places?page=`, réservée aux connectés jusqu'au lot B7. La politique de confidentialité mentionnera le profil au lot B8.
+    - API : `GET /api/users/:login`, `/hikes?page=`, `/places?page=`, ouverte aux visiteurs depuis le lot B7. La politique de confidentialité mentionnera le profil au lot B8.
 - **B-41** Favoris : retirés le 18/12/2026, **rétablis** le 22/12/2026 (décision de Gregory) pour les randonnées publiques, les bivouacs et les POI communautaires des autres. Voir [reprise-randonnee.md](reprise-randonnee.md).
 
 ## Hypothèses et questions
