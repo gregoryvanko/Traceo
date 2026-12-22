@@ -743,6 +743,31 @@
         </div>
       </section>
 
+      <!-- Lot B6 : profil public d'un utilisateur (B-40), même présentation que « Rechercher ».
+           user-profile.js. -->
+      <section id="profile-view" class="admin-view records-view" aria-labelledby="profile-login" hidden>
+        <div class="admin-view__inner">
+          <div class="admin-head">
+            <div class="profile-head">
+              <span id="profile-initial" class="profile-initial" aria-hidden="true"></span>
+              <div class="profile-head__text">
+                <h1 id="profile-login"></h1>
+                <p id="profile-since" class="hint"></p>
+              </div>
+            </div>
+            <button type="button" id="profile-close" class="icon-button" data-i18n-attr="aria-label:profilePage.close;title:profilePage.close" aria-label="Fermer le profil" title="Fermer le profil"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+          </div>
+          <div class="admin-tabs" role="tablist" aria-labelledby="profile-login">
+            <button type="button" class="admin-tab profile-tab" role="tab" data-profile-tab="hikes" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg><span data-count></span></button>
+            <button type="button" class="admin-tab profile-tab" role="tab" data-profile-tab="places" aria-selected="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-count></span></button>
+          </div>
+          <h2 id="profile-section" class="profile-section"></h2>
+          <p id="profile-status" class="status" role="status"></p>
+          <ul id="profile-results" class="admin-list"></ul>
+          <button type="button" id="profile-more" class="button button--secondary button--small button--icon admin-more" data-i18n-attr="aria-label:find.more;title:find.more" aria-label="Afficher plus de résultats" title="Afficher plus de résultats" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </section>
+
       <!-- Lot 11 : administration (ADM-02), pour l'administrateur seul. Page opaque par-dessus la carte
            et le panneau (choix de Claude, à valider), remplie par admin.js. Onglets à icônes. -->
       <section id="admin-view" class="admin-view" aria-labelledby="admin-title" hidden>
@@ -1111,6 +1136,7 @@
         <dt data-i18n="account.login">Pseudo</dt><dd id="account-login"></dd>
         <dt data-i18n="account.email">E-mail</dt><dd><span id="account-email"></span> <span id="account-email-unverified" class="hint" data-i18n="account.emailUnverified">(non vérifiée)</span></dd>
       </dl>
+      <button type="button" id="account-profile" class="button button--secondary dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span data-i18n="account.profile">Voir mon profil public</span></button>
       <p class="hint" data-i18n="account.export.hint">Une archive ZIP avec vos données (JSON), vos randonnées en GPX, et les photos de vos bivouacs et POI.</p>
       <p id="account-export-status" class="status" role="status" hidden></p>
       <p class="error-box" data-role="error" role="alert" hidden></p>

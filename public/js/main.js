@@ -17,6 +17,7 @@ import { setupAdmin } from './admin.js';
 import { setupRecords } from './records.js';
 import { setupReviews } from './reviews.js';
 import { setupSearch } from './search.js';
+import { setupUserProfile } from './user-profile.js';
 import { setupAccount } from './account.js';
 import { createMarkerGroup } from './marker-groups.js';
 
@@ -32,6 +33,7 @@ let hikesPanel = null; // « Mes randonnées » (lot 4), onglet de « Mes enregi
 let records = null; // page « Mes enregistrements » (19/12/2026)
 let reviews = null; // avis des fiches (lot B5)
 let search = null; // page « Rechercher » (lot B4)
+let userProfile = null; // page du profil public d'un utilisateur (lot B6)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 let hikeTraces = null; // traces des randonnées de la zone visible à partir du zoom 12, icônes en dessous
@@ -226,7 +228,7 @@ function ensureMap() {
   // Un seul groupe d'icônes pour les randonnées (sous le zoom 12), les bivouacs et les POI : leurs
   // groupes ne se superposent plus (décision de Gregory, 17/12/2026).
   const markerGroup = createMarkerGroup(mapView.map, { isBusy: () => places?.takesMapClick() ?? false });
-  reviews = setupReviews({ t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice });
+  reviews = setupReviews({ t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice, onOpenProfile: openProfile });
   places = setupPlaces({
     reviews,
     mapView,
@@ -249,6 +251,7 @@ function ensureMap() {
       // Téléphone : la fiche s'efface le temps de toucher la carte (CSS).
       document.body.classList.toggle('is-placing', on);
     },
+    onOpenProfile: openProfile,
     onBivouacChanged: (change) => trackEditor?.bivouacChanged(change),
     // Panneau « Sur la carte » (19/12/2026) : randonnées de la zone dans la liste, filtre appliqué
     // aussi à leurs traces.
@@ -354,6 +357,7 @@ function enterApp(user, token) {
     onCreateOpen: () => {
       records?.close();
       search?.close();
+      userProfile?.close();
       places?.closeSheet();
       if (!$('stages-view').hidden) setStagesOpen(false);
       if (isPhone()) setPanelOpen(false);
@@ -408,6 +412,17 @@ function enterApp(user, token) {
     onOpenPlace: (kind, id) => places?.open(kind, id),
     onClose: () => $('find-toggle').setAttribute('aria-expanded', 'false'),
   });
+  // Lot B6 : profil public, ouvert en touchant un pseudo.
+  userProfile ??= setupUserProfile({
+    t,
+    getLanguage,
+    onUnauthorized: sessionExpired,
+    onOpenHike: (id) => {
+      closeFloatCards();
+      return openHikeById(id, { fit: true });
+    },
+    onOpenPlace: (kind, id) => places?.open(kind, id),
+  });
   // À l'arrivée, seule la carte s'affiche (décision de Gregory, 19/12/2026, qui remplace LP-12) ;
   // la liste des randonnées est chargée pour « Mes enregistrements ».
   hikesPanel.show();
@@ -446,6 +461,7 @@ function openRecords(tab) {
   if (!records) return;
   admin?.close();
   search?.close();
+  userProfile?.close();
   records.open(tab);
   $('records-toggle').setAttribute('aria-expanded', 'true');
 }
@@ -454,6 +470,7 @@ function openSearch() {
   if (!search || !mapView) return;
   records?.close();
   admin?.close();
+  userProfile?.close();
   search.open();
   $('find-toggle').setAttribute('aria-expanded', 'true');
 }
@@ -462,8 +479,18 @@ function openAdmin() {
   if (!admin) return;
   records?.close();
   search?.close();
+  userProfile?.close();
   admin.open();
   $('admin-toggle').setAttribute('aria-expanded', 'true');
+}
+
+// Lot B6 (B-40) : la fiche d'où l'on vient reste ouverte dessous, et revient à la fermeture.
+function openProfile(login) {
+  if (!userProfile) return;
+  records?.close();
+  search?.close();
+  admin?.close();
+  userProfile.open(login);
 }
 
 // Lot 5 : la randonnée s'ouvre sur la carte, panneau refermé pour laisser la place à la trace
@@ -486,6 +513,7 @@ function openHike(hike, options) {
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onClearMessage: clearNotice,
+    onOpenProfile: openProfile,
     places,
     reviews,
     covered: panelCover,
@@ -529,6 +557,7 @@ function leaveApp() {
   hikesPanel?.reset();
   records?.reset();
   search?.reset();
+  userProfile?.reset();
   places?.reset();
   hikeTraces?.reset();
   admin?.reset();
@@ -656,6 +685,7 @@ $('account-toggle').addEventListener('click', () => {
     getLanguage,
     getUser: () => currentUser,
     onUnauthorized: sessionExpired,
+    onOpenProfile: openProfile,
     onDeleted: () => {
       leaveApp();
       setNotice('account.deleted');
@@ -702,6 +732,7 @@ $('place-add-toggle').addEventListener('click', () => {
   admin?.close();
   records?.close();
   search?.close();
+  userProfile?.close();
   places?.create();
 });
 $('track-stages-toggle').addEventListener('click', () => {
@@ -767,6 +798,7 @@ onLanguageChange(() => {
   admin?.relocalize();
   records?.relocalize();
   search?.relocalize();
+  userProfile?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------

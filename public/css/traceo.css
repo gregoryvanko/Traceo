@@ -1372,3 +1372,13 @@ body.map-maximized .app-view .map-area { left: 0; }
   .find-rating { width: 100%; }
   .find-rating span { flex: 1; }
 }
+
+/* Lot B6 : profil public (B-40). Un pseudo se touche comme un lien. */
+.login-link { padding: 0.4rem 0; margin: -0.4rem 0; border: 0; background: none; font: inherit; color: var(--color-blue); text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; }
+.review__author .login-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.profile-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.profile-head__text { min-width: 0; }
+.profile-head__text p { margin: 0; }
+.profile-initial { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--color-blue); color: var(--color-white); font-size: 1.4rem; font-weight: 700; }
+.profile-tab { gap: var(--space-1); padding: 0 var(--space-2); font: inherit; font-weight: 600; }
+.profile-section { margin: 0 0 var(--space-2); font-size: 1rem; }

@@ -1,5 +1,6 @@
 // Mon compte (lot 12, T-07) : dialogue ouvert par l'entrée « Mon compte » du menu hamburger.
-//   - pseudo et e-mail (jamais affichés ailleurs) ;
+//   - pseudo, et e-mail (jamais affiché ailleurs) ;
+//   - « Voir mon profil public » (B-40, lot B6) : la page que voient les autres ;
 //   - « Exporter mes données » : archive ZIP (GET /api/account/export) ;
 //   - « Supprimer mon compte » (pas pour l'administrateur, défini dans le .env) : second dialogue
 //     qui dit ce qui sera effacé (GET /api/account/footprint) et demande de retaper son pseudo
@@ -10,8 +11,8 @@ import { api, apiDownload, saveBlob } from './api.js';
 const $ = (id) => document.getElementById(id);
 
 // getUser() : utilisateur connecté { login, email, emailVerified, role } ; onUnauthorized() : jeton
-// expiré ; onDeleted() : compte supprimé (quitter l'application).
-export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onDeleted }) {
+// expiré ; onOpenProfile(login) : son profil public ; onDeleted() : compte supprimé (quitter l'application).
+export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenProfile, onDeleted }) {
   const dialog = $('account-dialog');
   const error = dialog.querySelector('[data-role="error"]');
   const status = $('account-export-status');
@@ -40,6 +41,11 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onDelete
   }
 
   dialog.querySelector('[data-action="cancel"]').addEventListener('click', () => dialog.close());
+
+  $('account-profile').addEventListener('click', () => {
+    dialog.close();
+    onOpenProfile(getUser().login);
+  });
 
   $('account-export').addEventListener('click', async () => {
     const button = $('account-export');

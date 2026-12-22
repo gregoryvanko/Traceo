@@ -8,8 +8,7 @@
 //   - toucher un résultat ferme la page : randonnée ouverte et cadrée, ou fiche du point.
 
 import { api } from './api.js';
-import { placeIcon } from './places.js';
-import { ratingBadge } from './reviews.js';
+import { resultRows } from './result-rows.js';
 import { rangeFilters } from './range-filters.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,21 +19,13 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   const view = $('find-view');
   const form = $('find-form');
   const ranges = rangeFilters($('find-filters'));
+  const rows = resultRows({ t, getLanguage });
   let tab = 'hikes';
   let items = [];
   let page = 1;
   let more = false;
   let status = null; // clé du message affiché
   let request = 0;
-
-  const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
 
   function setStatus(key) {
     status = key;
@@ -114,60 +105,16 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     return undefined;
   }
 
-  function addRating(meta, item) {
-    const badge = ratingBadge(item.reviews, { t, getLanguage });
-    if (badge) meta.append(' · ', badge);
-  }
-
-  function hikeRow(hike) {
-    const open = el('button', 'admin-row__body admin-row__open');
-    open.append(el('span', 'admin-row__title', hike.title));
-    let author = t('hikes.byDeleted');
-    if (hike.mine) author = t('find.mine');
-    else if (hike.author.login) author = t('hikes.by', { login: hike.author.login });
-    const meta = el('span', 'admin-row__meta', [
-      author,
-      t(hike.stageCount > 1 ? 'find.stages' : 'find.stage', { count: hike.stageCount }),
-      t('hikes.km', { value: number(hike.distance / 1000, 1) }),
-      `↑ ${t('hikes.meters', { value: number(Math.round(hike.ascent)) })}`,
-    ].join(' · '));
-    addRating(meta, hike);
-    open.append(meta);
-    open.addEventListener('click', () => {
-      close();
-      onOpenHike(hike.id);
-    });
-    return open;
-  }
-
-  function placeRow(place) {
-    const open = el('button', 'admin-row__body admin-row__open admin-row__open--place');
-    const icon = el('span', `place-card__icon place-marker--${place.kind}`);
-    icon.innerHTML = placeIcon(place, 18);
-    const text = el('span', 'place-card__body');
-    text.append(el('span', 'admin-row__title', place.name));
-    const meta = [t(`places.kind.${place.kind}`)];
-    if (place.elevation !== null) meta.push(t('hikes.meters', { value: number(place.elevation) }));
-    const line = el('span', 'admin-row__meta', meta.join(' · '));
-    if (place.kind === 'bivouac') addRating(line, place);
-    text.append(line);
-    open.append(icon, text);
-    open.addEventListener('click', () => {
-      close();
-      onOpenPlace(place.kind, place.id);
-    });
-    return open;
-  }
-
   function render() {
-    $('find-results').replaceChildren(...items.map((item) => {
-      const li = el('li', 'admin-row');
-      const open = tab === 'hikes' ? hikeRow(item) : placeRow(item);
-      open.type = 'button';
-      open.title = t('records.places.open');
-      li.append(open);
-      return li;
-    }));
+    $('find-results').replaceChildren(...items.map((item) => (tab === 'hikes'
+      ? rows.hike(item, () => {
+        close();
+        onOpenHike(item.id);
+      })
+      : rows.place(item, () => {
+        close();
+        onOpenPlace(item.kind, item.id);
+      }))));
     $('find-more').hidden = !more;
   }
 

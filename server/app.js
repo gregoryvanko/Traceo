@@ -13,6 +13,7 @@ import { bivouacsRouter } from './routes/bivouacs.js';
 import { poisRouter } from './routes/pois.js';
 import { adminRouter } from './routes/admin.js';
 import { searchRouter } from './routes/search.js';
+import { usersRouter } from './routes/users.js';
 import { accountRouter } from './routes/account.js';
 import { legalRouter } from './routes/legal.js';
 import { createElevation } from './services/elevation.js';
@@ -81,6 +82,8 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use('/pois', poisRouter({ logger, elevationOf, maxPhotos }));
     // Recherche dans le contenu public (lot B4).
     api.use('/search', searchRouter());
+    // Profils publics (lot B6, B-40).
+    api.use('/users', usersRouter());
     // Données personnelles (lot 12, T-07) : export ZIP et suppression de son compte.
     api.use('/account', accountRouter({ logger }));
     // Administration (lot 11) : réservée à l'administrateur, contrôlé côté serveur.

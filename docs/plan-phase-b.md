@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.5 du 22/12/2026** : lots **B1** à **B5 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md), [reprise-randonnee.md](reprise-randonnee.md) et [avis.md](avis.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.6 du 22/12/2026** : lots **B1** à **B6 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md), [reprise-randonnee.md](reprise-randonnee.md), [avis.md](avis.md) et [compte-utilisateur.md](compte-utilisateur.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -113,6 +113,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 - *Testable* : critère B-3 côté connecté ; deux avis du même utilisateur refusés (`409 REVIEW_EXISTS`) ; moyenne recalculée à la suppression.
 
 ### Lot B6 : profil public
+- **Développé le 22/12/2026** : voir `B-40` dans [compte-utilisateur.md](compte-utilisateur.md).
 - Profil public (B-40) : pseudo, date d'inscription, randonnées publiques, bivouacs et POI communautaires créés (X6), avatar selon Q11 ; ouvert en touchant un pseudo. `GET /api/users/:login`.
 - *Dépend de* : B2.
 - *Testable* : profil d'un compte supprimé introuvable (`404`), ses contenus conservés affichent « Utilisateur supprimé ».
