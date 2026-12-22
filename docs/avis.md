@@ -11,7 +11,7 @@ La fraîcheur des avis sur un bivouac (`B-31`) et la détection de doublons (`B-
 
 ## Mise en œuvre (lot B5)
 
-Choix de Claude du 22/12/2026, à valider par Gregory.
+Choix validés par Gregory (22/12/2026).
 
 - **Commentaire obligatoire** (2 000 caractères au plus), note entière de 1 à 5 ; seule la date de passage est facultative, et jamais dans le futur.
 - **Bivouac** : son créateur peut aussi donner un avis, puisque le bivouac appartient à la communauté. L'administrateur donne des avis comme tout le monde.
