@@ -11,7 +11,7 @@
 //                                    → { places, truncated } ; bivouac : hikes = nombre de MES
 //                                    randonnées qui l'utilisent
 //   GET  /api/account/footprint      ce que la suppression effacerait { hikes, bivouacs, pois,
-//                                    otherHikes } (même calcul que pour l'admin, ADM-04)
+//                                    otherHikes, kept, keptHikes } (même calcul que pour l'admin, ADM-04)
 //   POST /api/account/delete { login }  supprime son compte, avec les règles de l'admin (ADM-08,
 //                                    server/services/account-deletion.js) → 200 { deleted }.
 //                                    Confirmation : retaper son pseudo, sans tenir compte des

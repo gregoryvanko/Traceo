@@ -523,6 +523,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       saveState = 'failed';
       renderSaveState();
       if (res.code === 'HIKE_NOT_FOUND') return onMessage('error.HIKE_NOT_FOUND', 'error');
+      // Randonnée publique vidée de sa trace (Gregory, 22/12/2026) : la dernière version enregistrée
+      // reste ; la prochaine modification qui redonne une trace sera enregistrée.
+      if (res.code === 'PUBLISH_WITHOUT_TRACK') return onMessage('track.publicEmpty', 'error');
       // Trace refusée (trop grande, 400 ou 413) : réessayer ne servirait à rien ; la prochaine
       // modification (annuler, supprimer des points) relancera l'enregistrement.
       if (res.status === 400 || res.status === 413) return onMessage('track.tooLarge', 'error');
@@ -535,6 +538,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     // Connexion revenue : le message de coupure disparaît tout seul (Gregory, 14/12/2026).
     if (outageShown) onClearMessage?.('track.save.failed');
     outageShown = false;
+    onClearMessage?.('track.publicEmpty');
     // Lot 7 : bivouacs créés (clé → id) et état des bivouacs de la randonnée.
     if (hike?.id === hikeId) {
       for (const [key, id] of Object.entries(res.data.created ?? {})) keyMap.set(key, id);

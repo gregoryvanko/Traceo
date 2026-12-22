@@ -389,6 +389,7 @@ function enterApp(user, token) {
 // Lot 11 : écran d'administration, créé à la première entrée de l'administrateur.
 function setupAdminView() {
   admin ??= setupAdmin({
+    getUser: () => currentUser,
     t,
     getLanguage,
     onUnauthorized: sessionExpired,

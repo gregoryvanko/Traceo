@@ -22,10 +22,10 @@ function normalize(text) {
 }
 
 // onOpenHike(id) : ouvrir une randonnée sur la carte ; onOpenPlace(kind, id) : la fiche d'un bivouac
-// ou d'un POI ; onHikeAction(action, hike, done) : renommer, dupliquer, exporter ou supprimer avec
+// ou d'un POI ; onHikeAction(action, hike, done) : renommer, dupliquer, publier, exporter ou supprimer avec
 // les dialogues de « Mes randonnées » (menu ⋯, choix 15 de Gregory, 16/12/2026).
 // onPlacesChanged() : une demande acceptée a déplacé ou supprimé un point (couche de la carte à jour).
-export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose, onPlacesChanged }) {
+export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose, onPlacesChanged }) {
   const view = $('admin-view');
   let tab = 'users';
   let users = null;
@@ -216,6 +216,8 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
       const owner = el('span', 'admin-row__meta admin-owner');
       owner.innerHTML = icon('user', 14);
       owner.append(el('span', '', ownerName(hike.owner)), el('span', '', `· ${formatDate(hike.updatedAt)}`));
+      // Randonnée publique : même pastille que dans « Mes randonnées » (lot B1, ADM-08).
+      if (hike.visibility === 'public') owner.append(el('span', 'hike-badge hike-badge--public', t('hikes.visibility.public')));
       open.append(el('span', 'admin-row__title', hike.title), stats, owner);
       open.addEventListener('click', () => {
         close();
@@ -239,6 +241,10 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     closeHikeMenu();
     menuFor = { hike, button };
     button.setAttribute('aria-expanded', 'true');
+    // Lot B1 : l'administrateur dépublie toute randonnée, mais ne publie que les siennes.
+    const isPublic = hike.visibility === 'public';
+    hikeMenu.querySelector('[data-action="publish"]').hidden = isPublic || hike.owner?.id !== getUser()?.id;
+    hikeMenu.querySelector('[data-action="unpublish"]').hidden = !isPublic;
     hikeMenu.hidden = false;
     const box = button.getBoundingClientRect();
     const host = view.getBoundingClientRect();
@@ -265,7 +271,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     });
   }
   hikeMenu.addEventListener('keydown', (event) => {
-    const items = [...hikeMenu.querySelectorAll('[role="menuitem"]')];
+    const items = [...hikeMenu.querySelectorAll('[role="menuitem"]:not([hidden])')];
     const index = items.indexOf(document.activeElement);
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -285,6 +291,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
   function hikeActionDone(action, result) {
     if (!hikes) return;
     if (action === 'delete') hikes = hikes.filter((h) => h.id !== result.id);
+    if (action === 'visibility') hikes = hikes.map((h) => (h.id === result.id ? { ...h, visibility: result.visibility, publishedAt: result.publishedAt, updatedAt: result.updatedAt } : h));
     if (action === 'rename') hikes = hikes.map((h) => (h.id === result.id ? { ...h, title: result.title, updatedAt: result.updatedAt } : h));
     // La copie appartient à l'administrateur (ADM-09) : rechargée pour avoir son auteur.
     if (action === 'duplicate') return loadHikes();
@@ -454,6 +461,7 @@ export function setupAdmin({ t, getLanguage, onUnauthorized, onMessage, onOpenHi
     deleteError.hidden = true;
     $('admin-delete-text').textContent = t('admin.users.deleteQuestion', { login: user.login });
     $('admin-delete-detail').textContent = t('admin.users.deleteDetail', { hikes: f.hikes, bivouacs: f.bivouacs + (f.pois ?? 0) })
+      + (f.keptHikes ? ` ${t('admin.users.deleteKeptHikes', { count: f.keptHikes })}` : '')
       + (f.kept ? ` ${t('admin.users.deleteKept', { count: f.kept })}` : '');
     $('admin-delete-extra').textContent = f.otherHikes ? t('admin.users.deleteShared', { count: f.otherHikes }) : '';
     $('admin-delete-extra').hidden = !f.otherHikes;

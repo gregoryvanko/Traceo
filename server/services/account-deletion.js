@@ -45,10 +45,11 @@ export class AccountDeletionError extends Error {
 
 // Ce que la suppression effacerait : nombre de randonnées, de bivouacs et de POI encore dans leurs
 // 24 h, randonnées d'autres utilisateurs qui perdraient un bivouac, et ce qui reste : bivouacs et POI
-// communautaires créés (kept). Sert au dialogue de confirmation.
+// communautaires créés (kept), randonnées publiques (keptHikes). Sert au dialogue de confirmation.
 export async function accountFootprint(userId) {
-  const [hikes, bivouacIds, pois, keptBivouacs, keptPois] = await Promise.all([
+  const [hikes, keptHikes, bivouacIds, pois, keptBivouacs, keptPois] = await Promise.all([
     Hike.countDocuments({ owner: userId, ...PRIVATE_HIKE }),
+    Hike.countDocuments({ owner: userId, visibility: 'public' }),
     Bivouac.distinct('_id', { creator: userId, ...pendingFilter() }),
     Poi.countDocuments({ creator: userId, ...pendingFilter() }),
     Bivouac.countDocuments({ creator: userId, ...communityFilter() }),
@@ -57,7 +58,7 @@ export async function accountFootprint(userId) {
   const otherHikes = bivouacIds.length
     ? await Hike.countDocuments({ owner: { $ne: userId }, bivouacs: { $in: bivouacIds } })
     : 0;
-  return { hikes, bivouacs: bivouacIds.length, pois, otherHikes, kept: keptBivouacs + keptPois };
+  return { hikes, bivouacs: bivouacIds.length, pois, otherHikes, kept: keptBivouacs + keptPois, keptHikes };
 }
 
 // by : 'admin' (lot 11) ou 'self' (lot 12). req : requête en cours, pour journaliser la suppression

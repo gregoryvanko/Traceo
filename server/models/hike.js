@@ -17,7 +17,7 @@ import { hikeOutline } from '../services/hike-outline.js';
 export const TITLE_MAX_LENGTH = 120;
 export const DESCRIPTION_MAX_LENGTH = 5000;
 
-// Visibilité (A-53, publication en phase B) : tout est privé en phase A.
+// Visibilité (B-01, lot B1) : privée par défaut, publique une fois publiée par son auteur.
 export const VISIBILITIES = Object.freeze(['private', 'public']);
 // Mode d'un segment (A-12, A-13) et état de son calcul (A-21, T-09).
 // 'jump' : saut (transport…), ligne droite qui ne compte ni dans la distance ni dans le D+ / D-
@@ -66,6 +66,8 @@ const hikeSchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true, maxlength: TITLE_MAX_LENGTH },
     description: { type: String, default: '', maxlength: DESCRIPTION_MAX_LENGTH },
     visibility: { type: String, enum: VISIBILITIES, default: 'private' },
+    // Date de la dernière publication (B-06), null tant que la randonnée est privée.
+    publishedAt: { type: Date, default: null },
 
     waypoints: { type: [waypointSchema], default: [] },
     segments: { type: [segmentSchema], default: [] },
@@ -134,6 +136,7 @@ hikeSchema.methods.toSummaryJSON = function toSummaryJSON() {
     id: this._id.toString(),
     title: this.title,
     visibility: this.visibility,
+    publishedAt: this.publishedAt ?? null,
     distance: this.stats?.distance ?? 0,
     ascent: this.stats?.ascent ?? 0,
     descent: this.stats?.descent ?? 0,
