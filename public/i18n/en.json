@@ -492,5 +492,10 @@
   "places.warning": "Point suggested by the community, not verified; check the local rules.",
   "places.publicHikes": "{count} public hike(s)",
   "places.publicHikesToo": "and {count} public hike(s) of other users",
-  "error.HIKE_READ_ONLY": "This hike belongs to someone else: you can view it, not change it."
+  "error.HIKE_READ_ONLY": "This hike belongs to someone else: you can view it, not change it.",
+  "hikes.reuse": "Reuse",
+  "hikes.reuse.hint": "Create my own private copy, free to edit",
+  "hikes.reused": "Private copy created in “My records”.",
+  "hikes.inspiredBy": "Inspired by “{title}”, by {login}.",
+  "hikes.inspiredByDeleted": "Inspired by “{title}” (Deleted user)."
 }

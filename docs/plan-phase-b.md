@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.2 du 22/12/2026** : lots **B1** et **B2 développés** (voir [publication.md](publication.md) et [recherche.md](recherche.md)), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.3 du 22/12/2026** : lots **B1**, **B2** et **B3 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md) et [reprise-randonnee.md](reprise-randonnee.md)), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -91,7 +91,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 - *Testable* : bob voit la randonnée publique d'alice sur la carte et dans sa fiche, ne peut pas la modifier (API `404` ou `403` sur `PUT …/track`) ; la randonnée privée d'alice reste invisible.
 
 ### Lot B3 : reprise et export sans reprise
-- **Reprise** (B-20) : `POST /api/hikes/:id/copy` sur une randonnée publique d'un autre (aujourd'hui réservé à l'auteur et à l'admin) ; copie **privée**, appartenant à qui la fait ; bivouacs **partagés** (comme la duplication, A-55) ; champ `inspiredBy` (B-21, Q6) ; activité `hike.copied`.
+- **Reprise** (B-20) : `POST /api/hikes/:id/duplicate` sur une randonnée publique d'un autre (aujourd'hui réservé à l'auteur et à l'admin) ; copie **privée**, appartenant à qui la fait ; bivouacs **partagés** (comme la duplication, A-55) ; champ `inspiredBy` (B-21, Q6) ; activité `copy`.
 - B-24 : la copie et l'original survivent à la suppression du compte de l'auteur (déjà vrai pour l'original public, à tester).
 - **Export GPX** d'une randonnée publique sans la reprendre (B-22) : `GET /api/hikes/:id/gpx` ouvert aux connectés sur une randonnée publique.
 - Front : boutons « Reprendre » et « Exporter » sur la fiche publique ; la copie s'ouvre en édition.

@@ -23,6 +23,8 @@
 // - Lot B2 (B-13, B-15) : la randonnée publique d'un autre s'ouvre en LECTURE (canEdit: false) : ni
 //   crayon, ni calcul, ni enregistrement ; l'auteur est sous le titre, et la carte des étapes devient
 //   sa fiche publique (auteur, date, description), comme pour toute randonnée publique.
+// - Lot B3 : cette fiche porte « Reprendre » (B-20) et l'export GPX (B-22) pour la randonnée d'un autre, et
+//   la mention « inspirée de… » (B-21) d'une reprise, même privée.
 
 import { api } from './api.js';
 import * as Track from './track-model.js';
@@ -92,7 +94,7 @@ const toPoint = (latlng) => {
 // getLanguage() : langue active (format des nombres du profil).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onReuse, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -140,7 +142,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     onOpenBivouac: (key) => places?.open('bivouac', resolve(key), { center: false }),
   });
   const readOnly = () => hike?.canEdit === false;
-  const publicFields = ({ description, visibility, publishedAt }) => ({ description, visibility, publishedAt });
+  const publicFields = ({ description, visibility, publishedAt, inspiredBy }) => ({ description, visibility, publishedAt, inspiredBy });
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
   let crosshair = false;
@@ -272,7 +274,17 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   function renderSheetHead() {
     $('stages-hike').textContent = hike?.title ?? '';
     const isPublic = hike?.visibility === 'public';
-    $('hike-sheet').hidden = !isPublic;
+    const inspired = hike?.inspiredBy;
+    $('hike-sheet').hidden = !isPublic && !inspired;
+    for (const id of ['hike-sheet-author', 'hike-sheet-description']) $(id).hidden = !isPublic;
+    $('hike-sheet-actions').hidden = !isPublic || hike.mine !== false;
+    $('hike-sheet-inspired').hidden = !inspired;
+    if (inspired) {
+      const { title, author } = inspired;
+      $('hike-sheet-inspired').textContent = author.login
+        ? t('hikes.inspiredBy', { title, login: author.login })
+        : t('hikes.inspiredByDeleted', { title });
+    }
     if (isPublic) {
       const date = new Date(hike.publishedAt).toLocaleDateString(getLanguage(), { day: '2-digit', month: '2-digit', year: 'numeric' });
       $('hike-sheet-author').textContent = hike.author?.login
@@ -284,6 +296,21 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     $('stages-import').hidden = readOnly();
     $('stages-help-button').hidden = readOnly();
     if (readOnly()) $('stages-help').hidden = true;
+  }
+
+  // Lot B3 : ce qui reste à enregistrer (administrateur) part d'abord ; un second toucher attend la fin.
+  for (const [id, action] of [['hike-sheet-copy', onReuse], ['hike-sheet-export', onExport]]) {
+    $(id).addEventListener('click', async () => {
+      if (!hike) return;
+      const source = { id: hike.id, title: hike.title };
+      $(id).disabled = true;
+      try {
+        if (dirty) await save();
+        await action?.(source);
+      } finally {
+        $(id).disabled = false;
+      }
+    });
   }
 
   function drawStageHighlight(stage) {
@@ -931,8 +958,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: false : la carte ne bouge pas
   // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
   // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
+  // startEditing : ouvrir en édition (reprise d'une randonnée publique, lot B3).
   // discard : la trace ouverte est remplacée sans enregistrer ce qui restait.
-  async function open(fullHike, { fit: fitMap = true, keepEditing = false, discard = false } = {}) {
+  async function open(fullHike, { fit: fitMap = true, keepEditing = false, startEditing = false, discard = false } = {}) {
     const wasEditing = editing;
     if (hike) await close({ silent: true, discard });
     hike = {
@@ -965,7 +993,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     }
     history = Track.createHistory(initial);
     // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
-    editing = !readOnly() && ((keepEditing && wasEditing) || fullHike.waypoints.length === 0);
+    editing = !readOnly() && (startEditing || (keepEditing && wasEditing) || fullHike.waypoints.length === 0);
     saveState = 'saved';
     dirty = false;
     $('track-toolbar').hidden = false;

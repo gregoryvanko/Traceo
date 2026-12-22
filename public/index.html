@@ -406,7 +406,14 @@
           <!-- Lot B2 : fiche publique (B-13, B-06), en tête des étapes d'une randonnée publique. -->
           <div id="hike-sheet" class="hike-sheet" hidden>
             <p id="hike-sheet-author" class="hint"></p>
+            <!-- Lot B3 (B-21) : texte simple, sans lien. -->
+            <p id="hike-sheet-inspired" class="hint" hidden></p>
             <p id="hike-sheet-description" class="hike-sheet__text"></p>
+            <!-- Lot B3 (B-20, B-22) : randonnée publique d'un autre. -->
+            <div id="hike-sheet-actions" class="hike-sheet__actions" hidden>
+              <button type="button" id="hike-sheet-copy" class="button button--small button--icon" data-i18n-attr="title:hikes.reuse.hint" title="Créer ma copie privée, à modifier librement"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></svg><span data-i18n="hikes.reuse">Reprendre</span></button>
+              <button type="button" id="hike-sheet-export" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:gpx.export;title:gpx.export" aria-label="Exporter en GPX" title="Exporter en GPX"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
           </div>
           <p id="stages-empty" class="status" data-i18n="stages.empty" hidden></p>
           <ol id="stages-list" class="stages-list"></ol>

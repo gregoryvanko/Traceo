@@ -492,5 +492,10 @@
   "places.warning": "Point proposé par la communauté, non vérifié ; renseignez-vous sur les règles locales.",
   "places.publicHikes": "{count} randonnée(s) publique(s)",
   "places.publicHikesToo": "et {count} randonnée(s) publique(s) d'autres utilisateurs",
-  "error.HIKE_READ_ONLY": "Cette randonnée est celle d'un autre : elle se consulte, sans modification."
+  "error.HIKE_READ_ONLY": "Cette randonnée est celle d'un autre : elle se consulte, sans modification.",
+  "hikes.reuse": "Reprendre",
+  "hikes.reuse.hint": "Créer ma copie privée, à modifier librement",
+  "hikes.reused": "Copie privée créée dans « Mes enregistrements ».",
+  "hikes.inspiredBy": "Inspirée de « {title} », de {login}.",
+  "hikes.inspiredByDeleted": "Inspirée de « {title} » (Utilisateur supprimé)."
 }

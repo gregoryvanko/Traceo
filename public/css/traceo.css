@@ -1309,3 +1309,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-card__icon--hike-other { border-color: #48627d; background: #48627d; }
 #stages-back { margin-left: auto; }
 .help-button:not([hidden]) + #stages-back { margin-left: 0; }
+/* Lot B3 : reprendre ou exporter la randonnée publique d'un autre. */
+.hike-sheet__actions:not([hidden]) { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.hike-sheet__actions .button { gap: var(--space-1); }

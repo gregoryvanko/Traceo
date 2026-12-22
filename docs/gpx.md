@@ -32,7 +32,7 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
   - **GPX standard seul**, sans extension propre à Traceo (décision de Gregory, 16/12/2026) : au réimport, les segments deviennent libres et le mode routé est perdu. Le format 1 (une seule trace) réimporté perd ses étapes et ses bivouacs (conséquence acceptée du choix sur les `trkseg`).
 - **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants. Critère : ouverture testée dans **Komoot** et **Wikiloc** (décision de Gregory, 13/12/2026).
 - **A-66** Tout GPX exporté contient la mention « © contributeurs OpenStreetMap (ODbL) » dans ses métadonnées.
-- **B-22** Exporter le GPX d'une randonnée publique sans la reprendre. Réservé aux utilisateurs connectés : un visiteur sans compte ne peut pas exporter.
+- **B-22** Exporter le GPX d'une randonnée publique sans la reprendre. Réservé aux utilisateurs connectés : un visiteur sans compte ne peut pas exporter. Mise en œuvre (lot B3, 22/12/2026) : bouton d'export sur la fiche publique, même dialogue et mêmes formats que `A-64`, bivouacs de moins de 24 h compris (`B-26`).
 - **C-14** Exporter le GPX depuis le téléphone, y compris hors ligne.
 
 ## Hypothèses
