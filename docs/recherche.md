@@ -20,10 +20,10 @@ Choix validés par Gregory (22/12/2026).
 - **Contenu** : les randonnées publiques, les miennes comprises (« par moi »), et les bivouacs et POI communautaires. Jamais une randonnée privée ni un point de moins de 24 h, même pour l'administrateur.
 - **Texte** : cherché à la validation, dans le titre et la description d'une randonnée, dans le **nom seulement** d'un bivouac ou d'un POI. **Tous** les mots saisis doivent être présents, **même en partie**, n'importe où dans un mot : « alcon » trouve « balcons » (demande de Gregory, 22/12/2026). Accents et majuscules sont ignorés. Mise en œuvre par expressions régulières, sans index texte (il ne cherche que des mots entiers) : MongoDB relit tous les textes publics à chaque recherche, à revoir si le contenu devient très gros.
 - **Zone** : case « Seulement dans la zone visible de la carte », décochée au départ, pour les deux onglets. Une randonnée compte si sa trace passe dans la zone.
-- **Filtres** (`B-11`, randonnées seulement, repliés derrière un bouton) : étapes, distance (km) et D+ en minimum et maximum, bornes comprises ; « Avec bivouac ». La note moyenne arrive au lot B5.
+- **Filtres** (`B-11`, randonnées seulement, repliés derrière un bouton) : étapes, distance (km) et D+ en minimum et maximum, bornes comprises ; « Avec bivouac ». « Note moyenne » minimale (2, 3, 4 ou 4,5 et plus, lot B5) : une randonnée sans avis n'y répond jamais (validé par Gregory, 22/12/2026).
 - **Ordre** : avec un texte, d'abord les titres ou noms dont un mot **commence** par ce qui est saisi, puis ceux qui le contiennent ailleurs, puis les descriptions ; sinon les plus récents. Sans aucun critère, tout le contenu public s'affiche. 50 résultats par page, 1 000 au plus.
 - **Toucher un résultat** ferme la page et ouvre la randonnée, cadrée sur sa trace, ou la fiche du point, carte centrée dessus. Les critères sont gardés jusqu'à la déconnexion ; les résultats sont rechargés à chaque ouverture.
-- API : `GET /api/search?kind=hikes|places&q=&bbox=&stages=&distance=&ascent=&bivouacs=1&page=` (bornes « min,max », distance et D+ en mètres ; `400 INVALID_SEARCH`, `INVALID_FILTER`), réservée aux connectés jusqu'au lot B7.
+- API : `GET /api/search?kind=hikes|places&q=&bbox=&stages=&distance=&ascent=&bivouacs=1&rating=&page=` (bornes « min,max », distance et D+ en mètres ; `400 INVALID_SEARCH`, `INVALID_FILTER`), réservée aux connectés jusqu'au lot B7.
 
 ## Filtres du panneau « Sur la carte »
 

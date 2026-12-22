@@ -11,6 +11,7 @@ import { Hike } from './models/hike.js';
 import { Bivouac } from './models/bivouac.js';
 import { Poi } from './models/poi.js';
 import { Photo } from './models/photo.js';
+import { Review } from './models/review.js';
 import { ensureAdmin, AdminLoginConflictError } from './auth/admin.js';
 import { createMailer } from './mail/mailer.js';
 import { createGeocoder } from './services/geocoding.js';
@@ -61,7 +62,7 @@ async function main() {
 
   // Comptes : index (unicité des pseudos et e-mails, expiration des jetons), puis administrateur.
   try {
-    await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init(), Poi.init(), Photo.init()]);
+    await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init(), Poi.init(), Photo.init(), Review.init()]);
   } catch {
     fatal('Impossible de créer les index des comptes et des randonnées dans MongoDB (vérifier les droits de MONGODB_URI).');
   }

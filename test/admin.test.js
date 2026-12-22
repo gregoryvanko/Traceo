@@ -176,11 +176,11 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
   assert.ok(await Log.exists({ userId: anna.id }), 'Anna a des logs');
 
   const footprint = await call('GET', `/admin/users/${anna.id}/footprint`, { token: admin });
-  assert.deepEqual(footprint.body, { hikes: 1, bivouacs: 2, pois: 0, otherHikes: 1, kept: 1, keptHikes: 0 });
+  assert.deepEqual(footprint.body, { hikes: 1, bivouacs: 2, pois: 0, otherHikes: 1, kept: 1, keptHikes: 0, reviews: 0 });
 
   const res = await call('DELETE', `/admin/users/${anna.id}`, { token: admin });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.deleted, { hikes: 1, bivouacs: 2, pois: 0, photos: 1, detachedHikes: 1 });
+  assert.deepEqual(res.body.deleted, { hikes: 1, bivouacs: 2, pois: 0, photos: 1, reviews: 0, detachedHikes: 1 });
   await settle();
 
   assert.equal(await User.exists({ _id: anna.id }), null);

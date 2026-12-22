@@ -57,6 +57,7 @@
 //                                     Gregory, 22/12/2026) → { favorite: true } ; sans effet si elle y est
 //   DELETE /api/hikes/:id/favorite    la retirer → 204, même si elle n'y est pas ou n'est plus publique.
 //                                     Liste : GET /api/account/favorites
+//   …/:id/reviews…                    avis (B-30) : voir routes/reviews.js
 //   DELETE /api/hikes/:id             supprimer → 204 ; ses bivouacs sont gardés (décision de
 //                                     Gregory, 14/12/2026)
 //
@@ -84,6 +85,8 @@ import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH, VISIBILITIES } from '..
 import { Bivouac } from '../models/bivouac.js';
 import { isFavorite, deleteFavoritesOf } from '../models/favorite.js';
 import { mountFavoriteRoutes } from './favorites.js';
+import { mountReviewRoutes } from './reviews.js';
+import { deleteReviewsOf } from '../services/reviews.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT, MAX_WAYPOINTS, MAX_TRACK_POINTS } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
 import { haversine } from '../../public/js/track-stats.js';
@@ -165,6 +168,9 @@ function requirePublicTrack(stats) {
 }
 
 const isOwner = (hike, user) => hike.owner.toString() === user.id;
+
+// Peut être mise en favori (B-41) et recevoir un avis de cet utilisateur (B-30).
+const isPublicOfOther = (hike, user) => hike.visibility === 'public' && !isOwner(hike, user);
 
 const canEdit = (hike, user) => isOwner(hike, user) || user.role === 'admin';
 
@@ -351,7 +357,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     const order = typeof sortName === 'string' && Object.hasOwn(SORTS, sortName) ? SORTS[sortName] : null;
     if (!order) throw new ApiError(400, 'INVALID_SORT', `Tri inconnu (${Object.keys(SORTS).join(', ')})`);
     let query = Hike.find({ owner: req.user.id })
-      .select('title visibility publishedAt stats createdAt updatedAt')
+      .select('title visibility publishedAt stats reviewStats createdAt updatedAt')
       .sort(order.sort);
     if (order.collation) query = query.collation(order.collation);
     const hikes = await query;
@@ -646,10 +652,14 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
   mountFavoriteRoutes(router, {
     kind: 'hike',
     load: loadReadable,
-    allowed: (hike, user) => hike.visibility === 'public' && !isOwner(hike, user),
+    allowed: isPublicOfOther,
     notFound,
     activity,
   });
+
+  // ---- Avis (B-30) ----------------------------------------------------------------------------
+
+  mountReviewRoutes(router, { kind: 'hike', load: loadReadable, allowed: isPublicOfOther, logger });
 
   router.delete('/:id', async (req, res) => {
     const hike = await loadHike(req);
@@ -657,6 +667,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     // 14/12/2026).
     await hike.deleteOne();
     await deleteFavoritesOf([hike._id]);
+    await deleteReviewsOf([hike._id]);
     activity(req, ACTIVITIES.DELETE, hike);
     res.status(204).end();
   });

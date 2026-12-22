@@ -15,6 +15,7 @@ import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 import { setupAdmin } from './admin.js';
 import { setupRecords } from './records.js';
+import { setupReviews } from './reviews.js';
 import { setupSearch } from './search.js';
 import { setupAccount } from './account.js';
 import { createMarkerGroup } from './marker-groups.js';
@@ -29,6 +30,7 @@ let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
 let hikesPanel = null; // « Mes randonnées » (lot 4), onglet de « Mes enregistrements »
 let records = null; // page « Mes enregistrements » (19/12/2026)
+let reviews = null; // avis des fiches (lot B5)
 let search = null; // page « Rechercher » (lot B4)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
@@ -224,7 +226,9 @@ function ensureMap() {
   // Un seul groupe d'icônes pour les randonnées (sous le zoom 12), les bivouacs et les POI : leurs
   // groupes ne se superposent plus (décision de Gregory, 17/12/2026).
   const markerGroup = createMarkerGroup(mapView.map, { isBusy: () => places?.takesMapClick() ?? false });
+  reviews = setupReviews({ t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice });
   places = setupPlaces({
+    reviews,
     mapView,
     markerGroup,
     t,
@@ -483,6 +487,7 @@ function openHike(hike, options) {
     onMessage: setNotice,
     onClearMessage: clearNotice,
     places,
+    reviews,
     covered: panelCover,
     // Sur téléphone, le tiroir cache la carte : il se referme pour montrer l'étape choisie.
     onFocusStage: (index) => {

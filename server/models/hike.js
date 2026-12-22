@@ -13,6 +13,7 @@
 
 import mongoose from 'mongoose';
 import { hikeOutline } from '../services/hike-outline.js';
+import { reviewStatsSchema, reviewStatsJSON } from './review.js';
 
 export const TITLE_MAX_LENGTH = 120;
 export const DESCRIPTION_MAX_LENGTH = 5000;
@@ -93,6 +94,9 @@ const hikeSchema = new mongoose.Schema(
       stageCount: { type: Number, default: 1 },
     },
 
+    // Note moyenne, nombre et date des avis (lot B5).
+    reviewStats: reviewStatsSchema,
+
     // Contour (emprise + trace simplifiée), recalculé dès que les segments changent : traces des
     // randonnées de la zone visible sur la carte (demande de Gregory, 15/12/2026). null sans trace.
     // Jamais renvoyé par toFullJSON ; GET /api/hikes?bbox= en donne la trace simplifiée.
@@ -143,6 +147,7 @@ hikeSchema.methods.toSummaryJSON = function toSummaryJSON() {
     ascent: this.stats?.ascent ?? 0,
     descent: this.stats?.descent ?? 0,
     stageCount: stageCount(this),
+    reviews: reviewStatsJSON(this),
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };

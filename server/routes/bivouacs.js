@@ -31,6 +31,7 @@
 //                                                  devient une fin d'étape sans bivouac (décision de
 //                                                  Gregory, 15/12/2026) ; ses photos sont supprimées
 //   …/:id/favorite                                favoris (B-41) : voir routes/favorites.js
+//   …/:id/reviews…                                 avis (B-30) : voir routes/reviews.js
 //   …/:id/photos…                                  photos (lot 9) : voir routes/photos.js
 //   …/:id/requests…                                demandes à l'admin : voir routes/place-requests.js
 // L'altitude est demandée à BRouter à la création et à chaque déplacement (A-51).
@@ -50,6 +51,7 @@ import { assertNotTooClose, findNearPlace } from '../services/place-proximity.js
 import { movePlace, deletePlace } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
+import { mountReviewRoutes } from './reviews.js';
 import { mountRequestRoutes } from './place-requests.js';
 import { placeSheet } from './place-sheet.js';
 import { BBOX_LIMIT, readBbox, bboxFilter, readPosition, readText, readElevation, placeLocked } from './place-fields.js';
@@ -216,6 +218,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
 
   mountPhotoRoutes(router, { kind: 'bivouac', load, loadReadable, logger, maxPhotos });
   mountFavoriteRoutes(router, { kind: 'bivouac', load, allowed: canFavoritePlace, notFound, activity });
+  mountReviewRoutes(router, { kind: 'bivouac', load: loadReadable, allowed: (doc) => doc.isCommunity, logger });
   mountRequestRoutes(router, { kind: 'bivouac', load, logger, applySheet: applyBivouacSheet, sheetFields: BIVOUAC_SHEET_FIELDS });
 
   return router;
