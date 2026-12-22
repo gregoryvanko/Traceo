@@ -69,21 +69,6 @@ const hikeSchema = new mongoose.Schema(
     // Date de la dernière publication (B-06), null tant que la randonnée est privée.
     publishedAt: { type: Date, default: null },
 
-    // Randonnée publique d'un autre dont celle-ci est la reprise (lot B3, B-20, B-21) : mention « inspirée
-    // de… ». Le titre est celui du jour de la reprise : l'original peut changer, redevenir privé ou être
-    // supprimé sans rien révéler de nouveau. null : pas une reprise.
-    inspiredBy: {
-      type: new mongoose.Schema(
-        {
-          hike: { type: mongoose.Schema.Types.ObjectId, ref: 'Hike', required: true },
-          owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-          title: { type: String, required: true, maxlength: TITLE_MAX_LENGTH },
-        },
-        { _id: false },
-      ),
-      default: null,
-    },
-
     waypoints: { type: [waypointSchema], default: [] },
     segments: { type: [segmentSchema], default: [] },
     // Nom et note de la dernière étape quand le dernier point n'est pas un arrêt (lot 7).
@@ -173,8 +158,6 @@ hikeSchema.methods.toFullJSON = function toFullJSON() {
     minElevation: this.stats?.minElevation ?? null,
     maxElevation: this.stats?.maxElevation ?? null,
     description: this.description,
-    // L'API y ajoute l'auteur ; l'identifiant de l'original n'est pas donné (B-21 : texte simple).
-    inspiredBy: this.inspiredBy ? { title: this.inspiredBy.title } : null,
     waypoints: (this.waypoints ?? []).map((w) => ({
       lat: w.lat,
       lon: w.lon,

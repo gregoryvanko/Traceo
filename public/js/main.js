@@ -438,14 +438,6 @@ function openHike(hike, options) {
     t,
     getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
-    // Lot B3 : fiche publique d'un autre. La copie s'ouvre à la place de l'original, prête à modifier.
-    onReuse: async (source) => {
-      const copy = await hikesPanel?.reuse(source);
-      if (!copy || !currentUser) return;
-      hikeTraces?.refresh();
-      openHike(copy, { fit: false, startEditing: true });
-    },
-    onExport: (source) => hikesPanel?.act('export', source),
     onStateChange: (state) => hikeTraces?.setState(state),
     // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
     // Randonnée fermée : ses étapes aussi.

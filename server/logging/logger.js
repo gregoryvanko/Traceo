@@ -29,7 +29,6 @@ export const ACTIVITIES = Object.freeze({
   DELETE: 'delete',
   PUBLISH: 'publish',
   UNPUBLISH: 'unpublish',
-  COPY: 'copy', // randonnée publique d'un autre reprise (lot B3, B-20)
   IMPORT: 'import',
   EXPORT: 'export',
   // Demandes à l'administrateur sur un bivouac ou un POI communautaire (18/12/2026).

@@ -261,17 +261,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     externalDone?.('duplicate', res.data.hike);
   }
 
-  // Reprendre la randonnée publique d'un autre (lot B3, B-20) : ma copie, privée, au même titre (la
-  // mention « inspirée de… » dit d'où elle vient). Renvoie la copie, ou null si l'appel a échoué.
-  async function reuse(hike) {
-    const res = await api('POST', `/hikes/${encodeURIComponent(hike.id)}/duplicate`, {});
-    if (failed(res)) return null;
-    if (loaded) upsert(res.data.hike);
-    renderList();
-    onMessage('hikes.reused', 'ok');
-    return res.data.hike;
-  }
-
   // Publier (lot B1, B-02) : la description, obligatoire, se complète dans le dialogue. Le bouton
   // attend qu'elle soit lue, pour ne pas écraser celle du serveur.
   async function openPublish(hike) {
@@ -573,7 +562,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   });
 
   return {
-    reuse,
     // Lot 11 : renommer, dupliquer, publier ou rendre privée (lot B1), exporter ou supprimer la randonnée d'un autre depuis la liste
     // globale de l'administration, avec les mêmes dialogues. done(action, randonnée) à la fin.
     act(action, hike, done) {
