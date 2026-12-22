@@ -318,6 +318,8 @@
           <!-- Lot 7 : liste des étapes dans le panneau (option choisie par Gregory, 15/12/2026), icône liste numérotée (validée le 15/12/2026). -->
           <button type="button" id="track-stages-toggle" class="icon-button track-tool track-tool--toggle" aria-pressed="false" data-i18n-attr="aria-label:stages.show;title:stages.show" aria-label="Afficher les étapes" title="Afficher les étapes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 6h11M10 12h11M10 18h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 4.5 5 3.5v5M3 13.2c.3-.9 2.6-1.2 2.6.3 0 1.2-2.6 2-2.6 3h2.8M3 19.8c.4.6 2.7.7 2.7-.6 0-.8-1-1-1.6-1 .6 0 1.5-.3 1.5-1 0-1.2-2.1-1.1-2.5-.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="track-profile-toggle" class="icon-button track-tool track-tool--profile" aria-pressed="false" aria-controls="track-profile" data-i18n-attr="aria-label:profile.show;title:profile.show" aria-label="Afficher le profil" title="Afficher le profil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 19h18M3 16l5-7 4 4 3-5 6 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <!-- B-41 (demande de Gregory, 22/12/2026) : favori, pour la randonnée publique d'un autre. -->
+          <button type="button" id="track-favorite" class="icon-button track-tool favorite-button" aria-pressed="false" data-i18n-attr="aria-label:favorites.add;title:favorites.add" aria-label="Ajouter à mes favoris" title="Ajouter à mes favoris" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
           <button type="button" id="track-edit" class="icon-button track-tool track-tool--edit" data-i18n-attr="aria-label:track.edit.start;title:track.edit.start" aria-label="Modifier la trace" title="Modifier la trace"><svg class="track-tool__off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="track-tool__on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
@@ -384,6 +386,8 @@
             <!-- Ajouter un GPX en étape(s) supplémentaire(s) à la fin de la randonnée (demande de Gregory,
                  18/12/2026) : même icône que l'import de « Mes randonnées ». -->
             <button type="button" id="stages-import" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:stages.import;title:stages.import" aria-label="Ajouter une étape depuis un GPX" title="Ajouter une étape depuis un GPX"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M12 10.5v7M9 14.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <!-- Lot B3 (B-22) : exporter en GPX la randonnée publique d'un autre. -->
+            <button type="button" id="stages-export" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:gpx.export;title:gpx.export" aria-label="Exporter en GPX" title="Exporter en GPX" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <!-- Aide « ? » : comment créer une étape (demande de Gregory, 15/12/2026). Bulle montrée au
                  survol (souris) ou au toucher (iPad, iPhone : pas de survol), gérée par help-bubble.js. -->
             <button type="button" id="stages-help-button" class="icon-button help-button" data-help="stages-help" aria-expanded="false" aria-controls="stages-help" data-i18n-attr="aria-label:stages.help" aria-label="Comment créer une étape ?"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
@@ -560,13 +564,14 @@
         </div>
           <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:records.title">
             <button type="button" class="admin-tab" role="tab" data-records-tab="hikes" aria-selected="true" data-i18n-attr="aria-label:records.tab.hikes;title:records.tab.hikes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg></button>
+            <!-- Randonnées publiques des autres gardées en favoris (B-41, demande de Gregory, 22/12/2026). -->
+            <button type="button" class="admin-tab" role="tab" data-records-tab="favorites" aria-selected="false" data-i18n-attr="aria-label:records.tab.favorites;title:records.tab.favorites" aria-label="Favoris" title="Favoris"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
             <button type="button" class="admin-tab" role="tab" data-records-tab="places" aria-selected="false" data-i18n-attr="aria-label:records.tab.places;title:records.tab.places"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
 
-            <!-- Menu ⋯ d'une randonnée : renommer, dupliquer, supprimer (une seule copie, déplacée sous la carte visée). -->
+            <!-- Menu ⋯ d'une randonnée : renommer, publier, exporter, supprimer (une seule copie, déplacée sous la carte visée). -->
             <div id="hike-menu" class="hike-menu" role="menu" hidden>
               <button type="button" role="menuitem" data-action="rename"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="hikes.rename">Renommer</span></button>
-              <button type="button" role="menuitem" data-action="duplicate"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></svg><span data-i18n="hikes.duplicate">Dupliquer</span></button>
               <!-- Lot B1 (B-01 à B-03) : une seule des deux actions est montrée, selon la visibilité. -->
               <button type="button" role="menuitem" data-action="publish"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></svg><span data-i18n="hikes.publish">Publier</span></button>
               <button type="button" role="menuitem" data-action="unpublish"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg><span data-i18n="hikes.unpublish">Rendre privée</span></button>
@@ -600,6 +605,15 @@
               <ul id="hikes-list" class="hikes-list"></ul>
             </div>
 
+          </div>
+
+          <!-- Mes favoris (GET /api/account/favorites). -->
+          <div data-records-pane="favorites" hidden>
+            <div class="admin-filters">
+              <input id="records-favorites-search" class="admin-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:records.favorites.search;aria-label:records.favorites.search">
+            </div>
+            <p id="records-favorites-status" class="status" role="status"></p>
+            <ul id="records-favorites" class="admin-list"></ul>
           </div>
 
           <!-- Mes bivouacs et POI : ceux que j'ai créés, partout (GET /api/account/places). -->
@@ -643,7 +657,6 @@
           <!-- Choix 15 (Gregory, 16/12/2026) : menu ⋯ d'une randonnée de la liste globale. -->
           <div id="admin-hike-menu" class="hike-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-action="rename"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="hikes.rename">Renommer</span></button>
-            <button type="button" role="menuitem" data-action="duplicate"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></g></svg><span data-i18n="hikes.duplicate">Dupliquer</span></button>
             <!-- Lot B1 (B-01 à B-03) : une seule des deux actions est montrée, selon la visibilité. -->
             <button type="button" role="menuitem" data-action="publish"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></svg><span data-i18n="hikes.publish">Publier</span></button>
             <button type="button" role="menuitem" data-action="unpublish"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg><span data-i18n="hikes.unpublish">Rendre privée</span></button>

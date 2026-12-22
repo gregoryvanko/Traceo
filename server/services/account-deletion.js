@@ -7,7 +7,7 @@
 //     requête ne crée de contenu pendant la suppression ;
 //   - ses randonnées PRIVÉES sont supprimées ; ses randonnées PUBLIÉES (phase B) sont conservées ;
 //   - ses bivouacs PRIVÉS (sans nom) sont supprimés avec leurs photos ; un de ces bivouacs utilisé par
-//     la randonnée d'un AUTRE (copie faite par l'administrateur) : dans cette randonnée, son point
+//     la randonnée d'un AUTRE (repris en traçant, ou ancienne copie) : dans cette randonnée, son point
 //     devient une fin d'étape sans bivouac (décision de Gregory, 16/12/2026) ;
 //   - bivouacs et POI COMMUNAUTAIRES qu'il a créés, et toutes les photos qu'il a envoyées sur des
 //     points communautaires, sont CONSERVÉS : ils appartiennent à la communauté et s'affichent
@@ -21,6 +21,7 @@
 import { User } from '../models/user.js';
 import { AuthToken, EmailToken } from '../models/auth-token.js';
 import { Hike } from '../models/hike.js';
+import { Favorite } from '../models/favorite.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { deletePhotosOf } from '../models/photo.js';
@@ -74,7 +75,10 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   await Promise.all([AuthToken.deleteMany({ userId: id }), EmailToken.deleteMany({ userId: id })]);
 
   // 2. Randonnées privées. Ses bivouacs ne sont pas encore touchés.
+  // Ses favoris, et ceux des autres sur ces randonnées (B-41) ; ceux sur ses publiques restent.
+  const privateIds = await Hike.distinct('_id', { owner: id, ...PRIVATE_HIKE });
   const hikes = await Hike.deleteMany({ owner: id, ...PRIVATE_HIKE });
+  await Favorite.deleteMany({ $or: [{ user: id }, { hike: { $in: privateIds } }] });
 
   // 3. Bivouacs encore dans leurs 24 h : retirés des randonnées d'autres utilisateurs qui les
   // utilisent (repris en traçant, N7).

@@ -377,6 +377,9 @@ function enterApp(user, token) {
     onShowHikes: () => hikesPanel?.show(),
     // Bivouac ou POI : carte centrée dessus seulement (décision de Gregory, 19/12/2026).
     onOpenPlace: (place) => places?.show(place),
+    // Favori (B-41) : ouvert comme depuis la carte, en lecture, cadré sur sa trace.
+    onOpenHike: (id) => openHikeById(id, { fit: true }),
+    onFavoriteChanged: (id, favorite) => trackEditor?.favoriteChanged(id, favorite),
     onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
   });
   // À l'arrivée, seule la carte s'affiche (décision de Gregory, 19/12/2026, qui remplace LP-12) ;
@@ -406,7 +409,7 @@ function setupAdminView() {
     onPlacesChanged: () => {
       places?.refresh();
     },
-    // Renommer, dupliquer, exporter, supprimer : mêmes dialogues que « Mes randonnées »
+    // Renommer, exporter, supprimer : mêmes dialogues que « Mes randonnées »
     // (choix 15, Gregory, 16/12/2026) ; hikes.js prévient déjà l'éditeur et les traces.
     onHikeAction: (action, hike, done) => hikesPanel?.act(action, hike, done),
     onClose: () => $('admin-toggle').setAttribute('aria-expanded', 'false'),
@@ -438,6 +441,8 @@ function openHike(hike, options) {
     t,
     getLanguage,
     onSaved: (saved) => hikesPanel?.update(saved),
+    // Lot B3 (B-22) : export GPX de la randonnée publique d'un autre, même dialogue que les miennes.
+    onExport: (source) => hikesPanel?.act('export', source),
     onStateChange: (state) => hikeTraces?.setState(state),
     // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
     // Randonnée fermée : ses étapes aussi.

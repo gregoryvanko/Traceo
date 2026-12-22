@@ -16,6 +16,10 @@ import { User } from '../server/models/user.js';
 import { AuthToken, EmailToken } from '../server/models/auth-token.js';
 import { Hike } from '../server/models/hike.js';
 import { Bivouac } from '../server/models/bivouac.js';
+import { Favorite } from '../server/models/favorite.js';
+import { cloneHike } from './clone-hike.js';
+import { deleteAccount } from '../server/services/account-deletion.js';
+import { buildAccountExport } from '../server/services/account-export.js';
 import { RoutingSettings, loadRoutingSettings, ROUTING_DEFAULTS } from '../server/models/routing-settings.js';
 
 const uri = process.env.TEST_MONGODB_URI;
@@ -61,7 +65,7 @@ before(async () => {
   const dbName = `${new URL(uri).pathname.slice(1) || 'traceo-test'}-hikes`;
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000, dbName });
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init()]);
+  await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init(), Favorite.init()]);
   const logger = createLogger({ store: { insert: async (e) => logs.push(e) } });
   const app = createApp({
     isDatabaseConnected: () => true,
@@ -83,7 +87,7 @@ after(async () => {
 
 beforeEach(async () => {
   if (skip) return;
-  await Promise.all([User.deleteMany({}), AuthToken.deleteMany({}), EmailToken.deleteMany({}), Hike.deleteMany({}), Bivouac.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), AuthToken.deleteMany({}), EmailToken.deleteMany({}), Hike.deleteMany({}), Bivouac.deleteMany({}), Favorite.deleteMany({})]);
   await ensureAdmin(ADMIN);
   logs.length = 0;
 });
@@ -172,7 +176,6 @@ test('un utilisateur ne voit ni ne modifie jamais la randonnée d\'un autre', { 
   for (const [method, path, body] of [
     ['GET', `/hikes/${id}`],
     ['PATCH', `/hikes/${id}`, { title: 'Volée' }],
-    ['POST', `/hikes/${id}/duplicate`, {}],
     ['DELETE', `/hikes/${id}`],
   ]) {
     const res = await call(method, path, { token: bob, body });
@@ -192,18 +195,15 @@ test('l\'administrateur fait tout sur la randonnée d\'un autre, sans la voir da
   assert.equal(opened.status, 200);
   assert.equal(opened.body.hike.title, 'Privée');
   assert.deepEqual((await call('GET', '/hikes', { token: admin })).body.hikes, []);
-  // Décision de Gregory (14/12/2026) : l'admin modifie, duplique et supprime comme l'auteur.
+  // Décision de Gregory (14/12/2026) : l'admin modifie et supprime comme l'auteur.
   const renamed = await call('PATCH', `/hikes/${id}`, { token: admin, body: { title: 'Renommée' } });
   assert.equal(renamed.status, 200);
   assert.equal(renamed.body.hike.owner, (await Hike.findById(id)).owner.toString(), 'l\'auteur ne change pas');
-  const copy = await call('POST', `/hikes/${id}/duplicate`, { token: admin });
-  assert.equal(copy.status, 201);
-  assert.deepEqual((await call('GET', '/hikes', { token: admin })).body.hikes.map((h) => h.id), [copy.body.hike.id], 'la copie appartient à l\'admin');
   assert.equal((await call('DELETE', `/hikes/${id}`, { token: admin })).status, 204);
   assert.deepEqual((await call('GET', '/hikes', { token: alice })).body.hikes, []);
 });
 
-test('dupliquer : nouvelle randonnée, bivouacs partagés ; supprimer garde les bivouacs', { skip }, async () => {
+test('aucune randonnée ne se duplique ; supprimer garde les bivouacs partagés', { skip }, async () => {
   const token = await signup('marcheur');
   const source = (await create(token, { title: 'Original', description: 'desc' })).body.hike;
 
@@ -221,27 +221,13 @@ test('dupliquer : nouvelle randonnée, bivouacs partagés ; supprimer garde les 
   hikeDoc.bivouacs = [shared._id];
   await hikeDoc.save();
 
-  const dup = await call('POST', `/hikes/${source.id}/duplicate`, { token, body: { title: 'Original (copie)' } });
-  assert.equal(dup.status, 201);
-  const copy = dup.body.hike;
-  assert.notEqual(copy.id, source.id);
-  assert.equal(copy.title, 'Original (copie)');
-  assert.equal(copy.description, 'desc');
-  assert.equal(copy.waypoints.length, 3);
-  assert.equal(copy.stageCount, 2);
-  // Bivouacs partagés : mêmes références (décision de Gregory, 14/12/2026).
-  assert.deepEqual(copy.bivouacs.map((b) => b.id), [shared._id.toString()]);
-  assert.equal(copy.bivouacs[0].otherHikes, 1, 'utilisé aussi par l\'original');
-  assert.equal(copy.waypoints[1].bivouac, shared._id.toString());
-
-  // La copie est une randonnée à part : renommer l'une ne touche pas l'autre.
-  await call('PATCH', `/hikes/${copy.id}`, { token, body: { title: 'Variante' } });
-  assert.equal((await call('GET', `/hikes/${source.id}`, { token })).body.hike.title, 'Original');
-
-  // Sans titre fourni : celui de l'original.
-  const dup2 = await call('POST', `/hikes/${source.id}/duplicate`, { token });
-  assert.equal(dup2.body.hike.title, 'Original');
-  await call('DELETE', `/hikes/${dup2.body.hike.id}`, { token });
+  // Fonction retirée (décision de Gregory, 22/12/2026).
+  assert.equal((await call('POST', `/hikes/${source.id}/duplicate`, { token, body: {} })).status, 404);
+  assert.equal(await Hike.countDocuments(), 1);
+  // Bivouac partagé par deux randonnées.
+  const copy = await cloneHike(source.id);
+  const opened = (await call('GET', `/hikes/${copy.id}`, { token })).body.hike;
+  assert.equal(opened.bivouacs[0].otherHikes, 1);
 
   // Supprimer les randonnées garde les bivouacs (décision de Gregory, 14/12/2026).
   await Hike.updateOne({ _id: source.id }, { $push: { bivouacs: own._id } });
@@ -398,7 +384,7 @@ test('bivouacs : nom automatique, cachés 24 h, puis communautaires, gardés tan
 
   // Utilisé par une copie : gardé quand le point redevient simple. Le déplacer depuis la copie (créateur,
   // moins de 24 h) le déplace pour toutes.
-  const copy = (await call('POST', `/hikes/${id}/duplicate`, { token })).body.hike;
+  const copy = await cloneHike(id);
   await call('PUT', `/hikes/${id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { lat: 50.01, lon: 5 }]) });
   assert.equal(await Bivouac.countDocuments({ _id: bivId }), 1, 'la copie l\'utilise encore');
   await call('PUT', `/hikes/${copy.id}/track`, { token, body: trackOf([{ lat: 50, lon: 5 }, { ...pts[1], lat: 50.02, bivouac: bivId }]) });
@@ -433,9 +419,6 @@ test('bivouacs : seul le propriétaire les déplace, l\'administrateur a tous le
   assert.equal(opened.body.hike.bivouacs[0].canMove, true);
   await call('PUT', `/hikes/${id}/track`, { token: admin, body: trackOf([{ lat: 50, lon: 5 }, { lat: 50.05, lon: 5, stop: 'bivouac', bivouac: bivId }]) });
   assert.equal((await Bivouac.findById(bivId)).lat, 50.05);
-  // Copie faite par l'admin : elle lui appartient, le bivouac reste à l'auteur. L'admin le déplace quand même.
-  const copy = (await call('POST', `/hikes/${id}/duplicate`, { token: admin })).body.hike;
-  assert.equal(copy.bivouacs[0].creator.id, opened.body.hike.owner);
 });
 
 test('paramètres de routage : valeurs par défaut, puis celles de l\'administrateur sans redémarrage', { skip }, async () => {
@@ -489,7 +472,7 @@ test('traces de la zone visible : les miennes, toutes pour l\'admin, seulement c
   // Contour recalculé quand la trace change, pas pour un simple renommage ; copie comprise.
   await call('PUT', `/hikes/${later}/track`, { token, body: trackOf([{ lat: 51, lon: 6 }, { lat: 51.01, lon: 6 }]) });
   assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005', { token })), [mine]);
-  const copy = (await call('POST', `/hikes/${mine}/duplicate`, { token })).body.hike.id;
+  const copy = (await cloneHike(mine)).id;
   assert.deepEqual(ids(await call('GET', '/hikes?bbox=4.99,49.99,5.11,50.005', { token })), [mine, copy]);
 
   // Randonnée enregistrée avant le contour : calculé au démarrage, sans changer sa date de modification.
@@ -564,9 +547,7 @@ test('lot B2 : une randonnée publique se lit, sans se modifier ; privée, elle 
   const writes = [
     ['PATCH', `/hikes/${id}`, { visibility: 'private' }],
     ['PUT', `/hikes/${id}/track`, TRACK],
-    ['POST', `/hikes/${id}/duplicate`, {}],
     ['POST', `/hikes/${id}/import`, {}],
-    ['GET', `/hikes/${id}/gpx`],
     ['DELETE', `/hikes/${id}`],
   ];
   const refused = async (status, code) => {
@@ -599,6 +580,93 @@ test('lot B2 : une randonnée publique se lit, sans se modifier ; privée, elle 
   assert.equal((await call('GET', `/hikes/${id}`, { token: bob })).body.hike.author.login, null);
 });
 
+test('favoris (B-41) : randonnée publique d\'un autre seulement, sans copie', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
+  const fav = (method, token, hikeId = id) => call(method, `/hikes/${hikeId}/favorite`, { token });
+  const list = async (token) => (await call('GET', '/account/favorites', { token })).body.hikes;
+  const setVisibility = (visibility) => call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility } });
+
+  // Privée : introuvable pour bob, refusée à son auteur et à l'admin.
+  assert.equal((await fav('PUT', bob)).status, 404);
+  for (const token of [alice, await adminToken()]) assert.equal((await fav('PUT', token)).body.error.code, 'FAVORITE_NOT_ALLOWED');
+  await setVisibility('public');
+  assert.equal((await fav('PUT', alice)).body.error.code, 'FAVORITE_NOT_ALLOWED');
+  assert.deepEqual([(await fav('PUT')).status, (await call('GET', '/account/favorites')).status], [401, 401]);
+  assert.equal((await fav('PUT', bob, 'zzz')).status, 404);
+  assert.equal((await fav('DELETE', bob, 'zzz')).status, 404);
+
+  const read = async () => (await call('GET', `/hikes/${id}`, { token: bob })).body.hike.favorite;
+  assert.equal(await read(), false);
+  // Deux ajouts en même temps : un seul favori.
+  const added = await Promise.all([fav('PUT', bob), fav('PUT', bob)]);
+  assert.deepEqual(added.map((r) => [r.status, r.body]), [[200, { favorite: true }], [200, { favorite: true }]]);
+  assert.deepEqual([await read(), await Favorite.countDocuments(), await Hike.countDocuments()], [true, 1, 1]);
+  const [hike] = await list(bob);
+  assert.deepEqual([hike.id, hike.title, hike.author.login, hike.distance > 0, Boolean(hike.addedAt)], [id, 'Crêtes', 'alice', true, true]);
+  assert.deepEqual([await list(alice), (await call('GET', '/hikes', { token: bob })).body.hikes], [[], []]);
+
+  // Toujours la version actuelle de l'original.
+  await call('PATCH', `/hikes/${id}`, { token: alice, body: { title: 'Grandes crêtes' } });
+  assert.equal((await list(bob))[0].title, 'Grandes crêtes');
+  // Redevenue privée : plus montrée ; publiée à nouveau, elle revient.
+  await setVisibility('private');
+  assert.deepEqual(await list(bob), []);
+  await setVisibility('public');
+  assert.equal((await list(bob)).length, 1);
+
+  assert.equal((await fav('DELETE', bob)).status, 204);
+  assert.equal((await fav('DELETE', bob)).status, 204);
+  assert.deepEqual([await list(bob), await read()], [[], false]);
+
+  // Supprimée : ses favoris aussi.
+  await fav('PUT', bob);
+  await call('DELETE', `/hikes/${id}`, { token: alice });
+  assert.equal(await Favorite.countDocuments(), 0);
+});
+
+test('lot B3 : exporter le GPX d\'une randonnée publique d\'un autre (B-22)', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
+  const gpx = async (token) => {
+    const res = await fetch(`${baseUrl}/api/hikes/${id}/gpx`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    return [res.status, (await res.text()).replace(/<time>.*?<\/time>/g, '')];
+  };
+  assert.equal((await gpx(bob))[0], 404);
+  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
+  assert.equal((await gpx())[0], 401);
+  const [status, content] = await gpx(bob);
+  assert.equal(status, 200);
+  assert.equal(content, (await gpx(alice))[1]);
+});
+
+test('favoris (B-41) : suppression de compte et export des données', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const publish = async (token, title) => {
+    const { id } = await createTraced(token, { title, description: 'x' });
+    await call('PATCH', `/hikes/${id}`, { token, body: { visibility: 'public' } });
+    return id;
+  };
+  const kept = await publish(alice, 'Reste');
+  const hidden = await publish(alice, 'Cachée');
+  const bobs = await publish(bob, 'À bob');
+  for (const [token, id] of [[bob, kept], [bob, hidden], [alice, bobs]]) assert.equal((await call('PUT', `/hikes/${id}/favorite`, { token })).status, 200);
+  await call('PATCH', `/hikes/${hidden}`, { token: alice, body: { visibility: 'private' } });
+
+  const { files } = await buildAccountExport((await User.findOne({ login: 'bob' }))._id);
+  const data = JSON.parse(files.find((f) => f.name === 'donnees.json').content);
+  assert.deepEqual(data.favorites.map((f) => [f.id, f.title, f.author]), [[kept, 'Reste', 'alice']]);
+
+  // Compte d'alice supprimé : ses favoris et sa randonnée privée partent, la publique reste chez bob.
+  await deleteAccount((await User.findOne({ login: 'alice' }))._id, { by: 'self', logger: createLogger({ store: { insert: async () => {} } }) });
+  const left = (await call('GET', '/account/favorites', { token: bob })).body.hikes;
+  assert.deepEqual(left.map((h) => [h.id, h.author.login]), [[kept, null]]);
+  assert.equal(await Favorite.countDocuments(), 1);
+});
+
 test('l\'administrateur dépublie la randonnée d\'un autre, mais ne la publie pas', { skip }, async () => {
   const alice = await signup('alice');
   const admin = await adminToken();
@@ -615,15 +683,6 @@ test('l\'administrateur dépublie la randonnée d\'un autre, mais ne la publie p
   // Les siennes : comme tout utilisateur (ADM-10).
   const own = (await createTraced(admin, { title: 'À moi', description: 'x' })).id;
   assert.equal((await call('PATCH', `/hikes/${own}`, { token: admin, body: { visibility: 'public' } })).status, 200);
-});
-
-test('la copie d\'une randonnée publique est privée', { skip }, async () => {
-  const alice = await signup('alice');
-  const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
-  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
-  const copy = (await call('POST', `/hikes/${id}/duplicate`, { token: alice, body: {} })).body.hike;
-  assert.deepEqual([copy.visibility, copy.publishedAt], ['private', null]);
-  assert.equal((await Hike.findById(id)).visibility, 'public');
 });
 
 test('publier demande une trace, et une randonnée publique la garde', { skip }, async () => {

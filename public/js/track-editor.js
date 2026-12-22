@@ -22,7 +22,9 @@
 //   Un bivouac créé ici a une clé temporaire jusqu'à l'enregistrement qui le crée (keyMap).
 // - Lot B2 (B-13, B-15) : la randonnée publique d'un autre s'ouvre en LECTURE (canEdit: false) : ni
 //   crayon, ni calcul, ni enregistrement ; l'auteur est sous le titre, et la carte des étapes devient
-//   sa fiche publique (auteur, date, description), comme pour toute randonnée publique.
+//   sa fiche publique (auteur, date, description), comme pour toute randonnée publique. Une étoile
+//   dans la barre la met en favori (B-41, demande de Gregory, 22/12/2026) ; sa fiche
+//   l'exporte en GPX (B-22). Aucune copie.
 
 import { api } from './api.js';
 import * as Track from './track-model.js';
@@ -92,7 +94,7 @@ const toPoint = (latlng) => {
 // getLanguage() : langue active (format des nombres du profil).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, places, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -113,7 +115,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
   let menu = null;
   let menuWasOpen = false;
 
-  let hike = null; // { id, title, owner, mine, canEdit, author, description, visibility, publishedAt }
+  let hike = null; // { id, title, owner, mine, canEdit, favorite, author, description, visibility, publishedAt }
   let history = null;
   let editing = false;
   let defaultMode = readDefaultMode();
@@ -282,6 +284,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     }
     // Ce qui sert à modifier n'a pas de sens en lecture.
     $('stages-import').hidden = readOnly();
+    $('stages-export').hidden = hike?.mine !== false || !isPublic;
     $('stages-help-button').hidden = readOnly();
     if (readOnly()) $('stages-help').hidden = true;
   }
@@ -439,12 +442,43 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
     }
   }
 
+  $('stages-export').addEventListener('click', async () => {
+    if (!hike) return;
+    const source = { id: hike.id, title: hike.title };
+    if (dirty) await save(); // administrateur : l'export part de la trace à jour
+    onExport?.(source);
+  });
+  $('track-favorite').addEventListener('click', async () => {
+    if (!hike) return;
+    const { id, favorite } = hike;
+    $('track-favorite').disabled = true;
+    const res = await api(favorite ? 'DELETE' : 'PUT', `/hikes/${encodeURIComponent(id)}/favorite`);
+    $('track-favorite').disabled = false;
+    if (res.status === 401) {
+      onUnauthorized();
+      return;
+    }
+    if (!res.ok) {
+      const key = `error.${res.code}`;
+      onMessage(t(key) === key ? 'error.UNKNOWN' : key, 'error');
+      return;
+    }
+    favoriteChanged(id, !favorite);
+  });
+  function favoriteChanged(id, favorite) {
+    if (hike?.id !== id) return;
+    hike = { ...hike, favorite };
+    renderToolbar();
+  }
+
   function renderToolbar() {
     $('track-title').textContent = hike?.title ?? '';
     // Randonnée d'un autre : son auteur sous le titre (B-06).
     $('track-author').hidden = !hike || hike.mine !== false;
     $('track-author').textContent = $('track-author').hidden ? '' : authorText();
     $('track-edit').hidden = readOnly();
+    setButton('track-favorite', { hidden: hike?.mine !== false || hike.visibility !== 'public', label: t(hike?.favorite ? 'favorites.remove' : 'favorites.add') });
+    $('track-favorite').setAttribute('aria-pressed', String(Boolean(hike?.favorite)));
     setButton('track-stages-toggle', { label: t(hike?.visibility === 'public' ? 'hikes.sheet.show' : 'stages.show') });
     $('track-toolbar').classList.toggle('is-editing', editing);
     // Curseur en croix sur la carte pendant l'édition de la trace (demande de Gregory, 19/12/2026).
@@ -941,6 +975,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       owner: fullHike.owner,
       mine: fullHike.mine,
       canEdit: fullHike.canEdit,
+      favorite: fullHike.favorite,
       author: fullHike.author,
       ...publicFields(fullHike),
     };
@@ -996,6 +1031,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onClose, on
       renderSheetHead();
     },
     bivouacChanged,
+    // Favori ajouté ou retiré depuis « Mes enregistrements ».
+    favoriteChanged,
     get openHikeId() {
       return hike?.id ?? null;
     },

@@ -4,6 +4,7 @@
 //     ouvertes (dates seulement, jamais le jeton), ses randonnées complètes, les bivouacs et POI
 //     qu'il a CRÉÉS et les bivouacs utilisés par ses randonnées (fiches complètes, createdByMe), et la
 //     liste de leurs photos avec le nom du fichier dans l'archive (décision de Gregory, 18/12/2026) ;
+//     Ses favoris (B-41) : titre, auteur et date d'ajout, seulement les randonnées encore publiques ;
 //   - pas de journal : les logs ne sont pas exportés ; ils restent fournis sur demande à
 //     l'administrateur (décision de Gregory, 17/12/2026) ;
 //   - gpx/<titre>.gpx : chaque randonnée qui a une trace, au format d'export par défaut (une trk par
@@ -16,6 +17,8 @@
 import { User } from '../models/user.js';
 import { AuthToken } from '../models/auth-token.js';
 import { Hike } from '../models/hike.js';
+import { visibleFavorites } from '../models/favorite.js';
+import { loginsOf } from './place-actions.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { Photo } from '../models/photo.js';
@@ -109,6 +112,9 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
     photos: photosByParent.get(doc._id.toString()) ?? [],
   });
 
+  const favorites = await visibleFavorites(id, 'title owner');
+  const authors = await loginsOf(favorites.map(({ hike }) => hike.owner));
+
   const data = {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
@@ -126,6 +132,7 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
     // Connexions ouvertes (appareils) : dates seulement, le jeton n'est jamais exporté.
     sessions: tokens.map((t) => ({ createdAt: iso(t.createdAt), lastUsedAt: iso(t.lastUsedAt), expiresAt: iso(t.expiresAt) })),
     hikes: hikesJSON,
+    favorites: favorites.map(({ hike, addedAt }) => ({ id: hike._id.toString(), title: hike.title, author: authors.get(hike.owner.toString()) ?? null, addedAt: iso(addedAt) })),
     bivouacs: bivouacs.map(placeJSON),
     pois: pois.map(placeJSON),
   };

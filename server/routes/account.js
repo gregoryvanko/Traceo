@@ -10,6 +10,9 @@
 //                                    récents d'abord, PLACES_LIMIT par sorte au plus
 //                                    → { places, truncated } ; bivouac : hikes = nombre de MES
 //                                    randonnées qui l'utilisent
+//   GET  /api/account/favorites      mes randonnées favorites (B-41, Gregory, 22/12/2026), publiques, des
+//                                    autres, dernières ajoutées d'abord → { hikes } : forme courte et
+//                                    author { id, login } (login null : compte supprimé), addedAt
 //   GET  /api/account/footprint      ce que la suppression effacerait { hikes, bivouacs, pois,
 //                                    otherHikes, kept, keptHikes } (même calcul que pour l'admin, ADM-04)
 //   POST /api/account/delete { login }  supprime son compte, avec les règles de l'admin (ADM-08,
@@ -28,6 +31,8 @@ import { createZip } from '../services/zip.js';
 import { User } from '../models/user.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
+import { visibleFavorites } from '../models/favorite.js';
+import { loginsOf } from '../services/place-actions.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 
 export const EXPORT_INTERVAL_S = 60;
@@ -72,6 +77,17 @@ export function accountRouter({ logger }) {
       ...pois.slice(0, PLACES_LIMIT).map((p) => ({ ...p.toSummaryJSON(), updatedAt: p.updatedAt })),
     ].sort((a, b) => b.updatedAt - a.updatedAt);
     res.json({ places, truncated: bivs.length > PLACES_LIMIT || pois.length > PLACES_LIMIT });
+  });
+
+  router.get('/favorites', async (req, res) => {
+    const favorites = await visibleFavorites(req.user.id, 'title owner visibility publishedAt stats createdAt updatedAt');
+    const logins = await loginsOf(favorites.map(({ hike }) => hike.owner));
+    res.json({
+      hikes: favorites.map(({ hike, addedAt }) => {
+        const id = hike.owner.toString();
+        return { ...hike.toSummaryJSON(), author: { id, login: logins.get(id) ?? null }, addedAt };
+      }),
+    });
   });
 
   router.get('/footprint', async (req, res) => {

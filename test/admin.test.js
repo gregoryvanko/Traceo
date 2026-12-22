@@ -5,6 +5,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { createApp } from '../server/app.js';
+import { cloneHike } from './clone-hike.js';
 import { createLogger } from '../server/logging/logger.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
 import { ensureAdmin } from '../server/auth/admin.js';
@@ -167,8 +168,8 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
     { owner: anna.id, parentKind: 'bivouac', parent: bivouacId, image: img, thumb: img, width: 1, height: 1 },
     { owner: anna.id, parentKind: 'poi', parent: poi.id, image: img, thumb: img, width: 1, height: 1 },
   ]);
-  // L'admin copie la randonnée d'Anna : la copie (à lui) partage le bivouac d'Anna.
-  const copy = (await call('POST', `/hikes/${hike.id}/duplicate`, { token: admin })).body.hike;
+  // Une randonnée de l'admin utilise aussi le bivouac d'Anna.
+  const copy = await cloneHike(hike.id, (await User.findOne({ role: 'admin' }))._id);
   // Bruno n'est pas touché.
   await call('POST', '/hikes', { token: bruno.token, body: { title: 'Bruno' } });
   await settle();
@@ -194,7 +195,7 @@ test('suppression d\'un utilisateur : données, photos, jetons et logs effacés,
   // Son ancien jeton ne marche plus.
   assert.equal((await call('GET', '/auth/me', { token: anna.token })).status, 401);
 
-  // La copie de l'admin reste : le point devient une fin d'étape sans bivouac.
+  // La randonnée de l'admin reste : le point devient une fin d'étape sans bivouac.
   const kept = await Hike.findById(copy.id);
   assert.equal(kept.waypoints[1].stop, 'end');
   assert.equal(kept.waypoints[1].bivouac, null);
