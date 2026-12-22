@@ -4,7 +4,7 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
 
 > **Texte** (lot 13) : `public/legal/privacy.fr.html` et `privacy.en.html`, rédigé par Claude, publié sans bandeau « projet » (décision de Gregory, 17/12/2026), relecture juridique encore à faire. Version en vigueur : `PRIVACY_VERSION` dans `server/legal.js`. Contact : variable `CONTACT_EMAIL`.
 >
-> **Mise à jour du lot B8** (22/12/2026, version `2026-12-22`, à relire par Gregory) : contenus publics, profil, visiteurs, avis, favoris, demandes, suppression du compte.
+> **Mise à jour du lot B8** (version `2026-12-22`, acceptée par Gregory le 22/12/2026, sans relecture juridique) : contenus publics, profil, visiteurs, avis, favoris, demandes, suppression du compte.
 >
 > Document **séparé des CGU**, comme c'est l'usage pour le RGPD (décision de Gregory, 12/12/2026). Ce fichier décrit **ce que la politique doit contenir**. Ce n'est pas le texte juridique final, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 
@@ -29,7 +29,7 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
   - compte : jusqu'à sa suppression ;
   - photo vue par un visiteur : 5 minutes au plus dans son navigateur ;
   - jeton de connexion : expire après 30 jours sans utilisation (durée configurable).
-- **Suppression du compte** (par l'utilisateur ou par l'administrateur) : pseudo, e-mail, mot de passe, jetons, profil, avis, favoris, randonnées privées, bivouacs et POI de moins de 24 h (avec leurs photos) et logs sont supprimés. Les **randonnées publiques**, les **bivouacs et POI communautaires**, les photos ajoutées à des points communautaires et les demandes en attente sont **conservés**, sous le libellé « Utilisateur supprimé ». Limite connue : le pseudo peut rester jusqu'à 90 jours dans les logs d'autres utilisateurs qui ont consulté le profil (`/api/users/<pseudo>`) ; la politique le dit.
+- **Suppression du compte** (par l'utilisateur ou par l'administrateur) : pseudo, e-mail, mot de passe, jetons, profil, avis, favoris, randonnées privées, bivouacs et POI de moins de 24 h (avec leurs photos) et logs sont supprimés. Les **randonnées publiques**, les **bivouacs et POI communautaires**, les photos ajoutées à des points communautaires et les demandes en attente sont **conservés**, sous le libellé « Utilisateur supprimé ». Limite connue : le pseudo peut rester jusqu'à 90 jours dans les logs d'autres utilisateurs qui ont consulté le profil (`/api/users/<pseudo>`) ; la politique le dit, sans effacer ces traces (option A, décision de Gregory, 22/12/2026).
 - **Droits de l'utilisateur** : accès et export de ses données, suppression du compte, et les autres droits prévus par le RGPD.
 - **Services tiers** :
   - recherche de lieux : le texte recherché est envoyé à OpenRouteService par le serveur de Traceo (pas directement par le navigateur) ;

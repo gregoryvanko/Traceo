@@ -4,7 +4,7 @@ Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'
 
 > **Texte** (lot 13) : `public/legal/terms.fr.html` et `terms.en.html`, rédigé par Claude d'après ce fichier et publié sans bandeau « projet » (décision de Gregory, 17/12/2026) ; relecture juridique encore à faire ; pas de clause de droit applicable (retirée, décision de Gregory, 17/12/2026). Version en vigueur : `CGU_VERSION` dans `server/legal.js`.
 >
-> **Mise à jour du lot B8** (22/12/2026, version `2026-12-22`, à relire par Gregory) : contenus publics, bivouacs communautaires, avis, profil, visiteurs, suppression du compte ; clause des copies retirée.
+> **Mise à jour du lot B8** (version `2026-12-22`, acceptée par Gregory le 22/12/2026, sans relecture juridique) : contenus publics, bivouacs communautaires, avis, profil, visiteurs, suppression du compte ; clause des copies retirée.
 >
 > Ce fichier décrit **ce que les CGU doivent contenir et où elles apparaissent**. Ce n'est pas le texte juridique des CGU, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 
