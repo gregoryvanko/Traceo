@@ -14,7 +14,7 @@ Phase : **B**. Retour à la [vue d'ensemble](README.md).
 
 ## Mise en œuvre de la recherche (lot B4)
 
-Choix de Claude du 22/12/2026, à valider par Gregory.
+Choix validés par Gregory (22/12/2026).
 
 - **Écran** : page « Rechercher », en verre dépoli comme « Mes enregistrements », ouverte par le menu hamburger ou par une loupe (avec une tente) en haut à gauche de la carte, sous le bouton du panneau. La recherche de **lieux** (`A-02`) reste à part, en haut au centre. Deux onglets : randonnées ; bivouacs et POI.
 - **Contenu** : les randonnées publiques, les miennes comprises (« par moi »), et les bivouacs et POI communautaires. Jamais une randonnée privée ni un point de moins de 24 h, même pour l'administrateur.
@@ -28,7 +28,7 @@ Choix de Claude du 22/12/2026, à valider par Gregory.
 ## Filtres du panneau « Sur la carte »
 
 - **B-17** Le panneau de gauche filtre aussi les randonnées par **distance, D+ et étapes, minimum et maximum**, sur la carte comme dans la liste (demande de Gregory, 22/12/2026). Ces filtres ne servent que pour les randonnées : ils sont **masqués** quand la sorte choisie est bivouacs ou un type de POI (décision de Gregory, 22/12/2026).
-  - Choix de Claude, à valider : avec « Tout », ils restent visibles, sans effet sur les bivouacs et POI ; section repliée au départ ; ils valent aussi pour mes propres randonnées, jamais pour celle qui est ouverte ; gardés dans le navigateur comme les filtres existants, avec une **pastille rouge** sur le bouton du panneau tant qu'ils cachent peut-être des randonnées ; indépendants de ceux de la page « Rechercher ».
+  - Choix validés par Gregory (22/12/2026) : avec « Tout », ils restent visibles, sans effet sur les bivouacs et POI ; section repliée au départ ; ils valent aussi pour mes propres randonnées, jamais pour celle qui est ouverte ; gardés dans le navigateur comme les filtres existants, avec une **pastille bleue** sur le bouton du panneau tant qu'ils cachent peut-être des randonnées ; indépendants de ceux de la page « Rechercher ».
   - API : `GET /api/hikes?bbox=` accepte `stages`, `distance` et `ascent`, comme la recherche (`server/routes/hike-filters.js`).
 
 La couche des bivouacs communautaires (`B-12`) et leur fiche (`B-14`) sont dans [bivouacs.md](bivouacs.md).

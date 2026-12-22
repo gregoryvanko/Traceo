@@ -1337,4 +1337,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .map-filters .find-range legend { flex: none; width: 6.5rem; }
 .map-filters .find-range input { flex: 1; width: auto; min-width: 0; }
 #panel-toggle { position: absolute; }
-#panel-toggle.is-filtered::after { content: ""; position: absolute; top: 0.3rem; right: 0.3rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--color-error); }
+#panel-toggle.is-filtered::after { content: ""; position: absolute; top: 0.3rem; right: 0.3rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--color-blue); }
+/* Panneau ouvert (téléphone) : le bouton est bleu, la pastille devient blanche. */
+#panel-toggle.is-filtered[aria-expanded="true"]::after { background: var(--color-white); }
