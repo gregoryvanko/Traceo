@@ -9,16 +9,16 @@
 
 import { api } from './api.js';
 import { placeIcon } from './places.js';
+import { rangeFilters } from './range-filters.js';
 
 const $ = (id) => document.getElementById(id);
-// Champs min / max : paramètre de l'API et facteur vers son unité (kilomètres → mètres).
-const RANGES = [['stages', 1], ['distance', 1000], ['ascent', 1]];
 
 // getBbox() : zone visible « ouest,sud,est,nord » ; onOpenHike(id), onOpenPlace(kind, id) : résultat
 // touché ; onClose() : page refermée.
 export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHike, onOpenPlace, onClose }) {
   const view = $('find-view');
   const form = $('find-form');
+  const ranges = rangeFilters($('find-filters'));
   let tab = 'hikes';
   let items = [];
   let page = 1;
@@ -43,8 +43,6 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
 
   // ---- Critères -------------------------------------------------------------------
 
-  const rangeInputs = (name) => [form.elements[`${name}Min`], form.elements[`${name}Max`]];
-
   // Paramètres de l'API, ou null si une saisie est invalide (message affiché).
   function readParams() {
     const params = new URLSearchParams({ kind: tab });
@@ -52,13 +50,9 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     if (q) params.set('q', q);
     if ($('find-zone').checked) params.set('bbox', getBbox());
     if (tab !== 'hikes') return params;
-    for (const [name, factor] of RANGES) {
-      const inputs = rangeInputs(name);
-      if (inputs.some((input) => !input.validity.valid)) return invalid('find.invalidNumber');
-      const [min, max] = inputs.map((input) => (input.value === '' ? '' : Number(input.value) * factor));
-      if (min !== '' && max !== '' && min > max) return invalid('find.invalidRange');
-      if (min !== '' || max !== '') params.set(name, `${min},${max}`);
-    }
+    const { params: bounds, error } = ranges.read();
+    if (error) return invalid(error);
+    for (const [name, value] of Object.entries(bounds)) params.set(name, value);
     if ($('find-bivouacs').checked) params.set('bivouacs', '1');
     return params;
   }
@@ -73,7 +67,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   // Filtres repliés : le bouton reste marqué tant que l'un d'eux est actif.
   function renderFilters() {
     const hikes = tab === 'hikes';
-    const active = hikes && ($('find-bivouacs').checked || RANGES.some(([name]) => rangeInputs(name).some((input) => input.value !== '' || !input.validity.valid)));
+    const active = hikes && ($('find-bivouacs').checked || ranges.isActive());
     $('find-filters-toggle').hidden = !hikes;
     $('find-filters-toggle').classList.toggle('is-active', active);
     $('find-filters').hidden = !hikes || $('find-filters-toggle').getAttribute('aria-expanded') !== 'true';
@@ -199,7 +193,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     renderFilters();
   });
   function clearFilters() {
-    for (const [name] of RANGES) for (const input of rangeInputs(name)) input.value = '';
+    ranges.clear();
     $('find-bivouacs').checked = false;
   }
   $('find-filters-clear').addEventListener('click', () => {

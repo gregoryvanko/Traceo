@@ -359,6 +359,33 @@
                 <span data-i18n="places.mine">Créés par moi</span>
               </label>
             </div>
+            <!-- Filtres des randonnées, sur la carte comme dans la liste (demande de Gregory, 22/12/2026).
+                 Bivouacs et POI n'ont ni distance, ni D+, ni étapes : ils restent affichés. -->
+            <details id="map-filters" class="map-filters">
+              <summary><span data-i18n="panel.filters">Filtrer les randonnées</span> <span id="map-filters-active" class="map-filters__active" data-i18n="panel.filters.active" hidden>actif</span></summary>
+              <div class="find-filters">
+              <fieldset class="find-range">
+                <legend data-i18n="find.filter.stages">Étapes</legend>
+                <input type="number" data-range="stages" data-bound="min" min="0" max="999" step="1" inputmode="numeric" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
+                <span aria-hidden="true">–</span>
+                <input type="number" data-range="stages" data-bound="max" min="0" max="999" step="1" inputmode="numeric" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
+              </fieldset>
+              <fieldset class="find-range">
+                <legend data-i18n="find.filter.distance">Distance (km)</legend>
+                <input type="number" data-range="distance" data-bound="min" min="0" max="99999" step="any" inputmode="decimal" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
+                <span aria-hidden="true">–</span>
+                <input type="number" data-range="distance" data-bound="max" min="0" max="99999" step="any" inputmode="decimal" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
+              </fieldset>
+              <fieldset class="find-range">
+                <legend data-i18n="find.filter.ascent">D+ (m)</legend>
+                <input type="number" data-range="ascent" data-bound="min" min="0" max="999999" step="1" inputmode="numeric" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
+                <span aria-hidden="true">–</span>
+                <input type="number" data-range="ascent" data-bound="max" min="0" max="999999" step="1" inputmode="numeric" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
+              </fieldset>
+              <button type="button" id="map-filters-clear" class="icon-button" data-i18n-attr="aria-label:find.filters.clear;title:find.filters.clear" aria-label="Effacer les filtres" title="Effacer les filtres" hidden>×</button>
+              </div>
+              <p id="map-filters-error" class="error-box" role="alert" hidden></p>
+            </details>
             <p class="hint places-zone" data-i18n="places.zone">Randonnées, bivouacs et POI de la zone visible de la carte. Le filtre vaut aussi pour la carte.</p>
             <p id="places-status" class="status" role="status"></p>
             <ul id="places-list" class="places-list"></ul>
@@ -676,21 +703,21 @@
             <div id="find-filters" class="find-filters" hidden>
               <fieldset class="find-range">
                 <legend data-i18n="find.filter.stages">Étapes</legend>
-                <input type="number" name="stagesMin" min="0" max="999" step="1" inputmode="numeric" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
+                <input type="number" data-range="stages" data-bound="min" min="0" max="999" step="1" inputmode="numeric" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
                 <span aria-hidden="true">–</span>
-                <input type="number" name="stagesMax" min="0" max="999" step="1" inputmode="numeric" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
+                <input type="number" data-range="stages" data-bound="max" min="0" max="999" step="1" inputmode="numeric" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
               </fieldset>
               <fieldset class="find-range">
                 <legend data-i18n="find.filter.distance">Distance (km)</legend>
-                <input type="number" name="distanceMin" min="0" max="99999" step="any" inputmode="decimal" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
+                <input type="number" data-range="distance" data-bound="min" min="0" max="99999" step="any" inputmode="decimal" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
                 <span aria-hidden="true">–</span>
-                <input type="number" name="distanceMax" min="0" max="99999" step="any" inputmode="decimal" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
+                <input type="number" data-range="distance" data-bound="max" min="0" max="99999" step="any" inputmode="decimal" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
               </fieldset>
               <fieldset class="find-range">
                 <legend data-i18n="find.filter.ascent">D+ (m)</legend>
-                <input type="number" name="ascentMin" min="0" max="999999" step="1" inputmode="numeric" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
+                <input type="number" data-range="ascent" data-bound="min" min="0" max="999999" step="1" inputmode="numeric" placeholder="min" data-i18n-attr="aria-label:find.min;placeholder:find.min">
                 <span aria-hidden="true">–</span>
-                <input type="number" name="ascentMax" min="0" max="999999" step="1" inputmode="numeric" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
+                <input type="number" data-range="ascent" data-bound="max" min="0" max="999999" step="1" inputmode="numeric" placeholder="max" data-i18n-attr="aria-label:find.max;placeholder:find.max">
               </fieldset>
               <label class="places-mine"><input type="checkbox" id="find-bivouacs"><span data-i18n="find.filter.bivouacs">Avec bivouac</span></label>
               <button type="button" id="find-filters-clear" class="icon-button" data-i18n-attr="aria-label:find.filters.clear;title:find.filters.clear" aria-label="Effacer les filtres" title="Effacer les filtres" hidden>×</button>

@@ -13,7 +13,6 @@
 
 import mongoose from 'mongoose';
 import { hikeOutline } from '../services/hike-outline.js';
-import { TEXT_INDEX_OPTIONS } from '../services/text-search.js';
 
 export const TITLE_MAX_LENGTH = 120;
 export const DESCRIPTION_MAX_LENGTH = 5000;
@@ -118,9 +117,7 @@ const hikeSchema = new mongoose.Schema(
 hikeSchema.index({ owner: 1, updatedAt: -1 });
 // Traces de la zone visible : recherche par emprise.
 hikeSchema.index({ 'outline.south': 1, 'outline.north': 1 });
-// Recherche par texte (lot B4, B-10) : un mot du titre compte plus qu'un mot de la description.
-hikeSchema.index({ title: 'text', description: 'text' }, { ...TEXT_INDEX_OPTIONS, weights: { title: 5, description: 1 } });
-// Recherche sans texte : les plus récemment publiées d'abord.
+// Recherche (lot B4) : randonnées publiques, les plus récemment publiées d'abord.
 hikeSchema.index({ visibility: 1, publishedAt: -1 });
 
 hikeSchema.pre('save', function updateOutline() {

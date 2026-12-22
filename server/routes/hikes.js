@@ -13,6 +13,9 @@
 //                                     author, mine, createdAt, line }], truncated }. line : trace
 //                                     simplifiée [[lon, lat]…]. Les miennes d'abord, puis les plus
 //                                     anciennes ; au plus HIKES_BBOX_LIMIT.
+//                                     &stages=&distance=&ascent= : <min>,<max> facultatifs (filtres du
+//                                     panneau « Sur la carte », Gregory, 22/12/2026, hike-filters.js),
+//                                     aussi avec markers=1.
 //   GET    /api/hikes?bbox=…&markers=1  icônes sous le zoom 12 (demande de Gregory, 17/12/2026) :
 //                                     mêmes randonnées, celles dont le DÉPART est dans la zone →
 //                                     { hikes: [{ id, title, owner, author, mine, createdAt, point: [lon, lat] }], truncated } ;
@@ -67,7 +70,7 @@
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_VISIBILITY, PUBLISH_INCOMPLETE,
 // PUBLISH_WITHOUT_TRACK, INVALID_SORT,
-// INVALID_TRACK, INVALID_BBOX, FAVORITE_NOT_ALLOWED (la mienne, ou une privée pour l'admin) ; 403 PUBLISH_FORBIDDEN, HIKE_READ_ONLY ; 404 HIKE_NOT_FOUND.
+// INVALID_TRACK, INVALID_BBOX, INVALID_FILTER, FAVORITE_NOT_ALLOWED (la mienne, ou une privée pour l'admin) ; 403 PUBLISH_FORBIDDEN, HIKE_READ_ONLY ; 404 HIKE_NOT_FOUND.
 // Forme complète : bivouacs = [{ id, name, lat, lon, creator, pending, communityAt, canMove, otherHikes }] (lot 7) ;
 // author = { id, login } (login null : « Utilisateur supprimé », B-06), mine, canEdit (lot B2) ;
 // favorite (dans mes favoris, B-41). Pour un
@@ -87,6 +90,7 @@ import { haversine } from '../../public/js/track-stats.js';
 import { moveInHikes } from '../services/bivouac-hikes.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
+import { readHikeRanges } from './hike-filters.js';
 import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity.js';
 import { deletePlace, loginsOf } from '../services/place-actions.js';
 import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, appendPlan, appendBudget, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
@@ -362,6 +366,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     const bbox = readBbox(req.query.bbox);
     const markers = req.query.markers === '1';
     const filter = {
+      ...readHikeRanges(req.query),
       'outline.south': { $lte: bbox.north },
       'outline.north': { $gte: bbox.south },
       'outline.west': { $lte: bbox.east },

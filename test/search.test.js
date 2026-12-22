@@ -12,7 +12,7 @@ import { AuthToken, EmailToken } from '../server/models/auth-token.js';
 import { Hike } from '../server/models/hike.js';
 import { Bivouac } from '../server/models/bivouac.js';
 import { Poi } from '../server/models/poi.js';
-import { textQuery } from '../server/services/text-search.js';
+import { textPatterns } from '../server/services/text-search.js';
 import { SEARCH_PAGE_SIZE } from '../server/routes/search.js';
 
 const uri = process.env.TEST_MONGODB_URI;
@@ -100,11 +100,19 @@ beforeEach(async () => {
   bob = await signup('bob');
 });
 
-test('texte saisi : tous les mots exigés, aucun opérateur de recherche', () => {
-  assert.deepEqual(textQuery('Tour des Écrins'), { $search: '"Tour" "des" "Écrins"' });
-  assert.deepEqual(textQuery('-corse "gr" l\'abbaye'), { $search: '"corse" "gr" "l" "abbaye"' });
-  assert.equal(textQuery(' -"… '), null);
-  assert.equal(textQuery(''), null);
+const finds = (query, text) => {
+  const patterns = textPatterns(query);
+  return patterns.length > 0 && patterns.every((p) => new RegExp(p, 'iu').test(text));
+};
+
+test('texte saisi : morceaux de mots, accents facultatifs des deux côtés, aucun opérateur', () => {
+  for (const [query, text] of [['alcon', 'Balcons'], ['ecrins', 'Tour des ÉCRINS'], ['écrins', 'tour des ecrins'], ['coeur', 'Cœur'], ['cœur', 'COEUR'], ['randonnee', 'Randonne\u0301e'], ['l\'abb', 'L’Abbaye'], ['mont blanc', 'Blancs monts']]) {
+    assert.ok(finds(query, text), `${query} / ${text}`);
+  }
+  for (const [query, text] of [['écrns', 'Écrins'], ['mont corse', 'Mont Blanc'], ['.*', 'Corse']]) {
+    assert.ok(!finds(query, text), `${query} / ${text}`);
+  }
+  assert.deepEqual(textPatterns(' -"… '), []);
 });
 
 test('la recherche exige un compte (visiteur : lot B7)', { skip }, async () => {
@@ -120,6 +128,10 @@ test('randonnées : titre et description, sans accent ni majuscule, tous les mot
   assert.deepEqual(await titles({ q: 'gr20 corse' }), ['GR20']);
   assert.deepEqual(await titles({ q: 'écrns' }), [], 'pas de tolérance aux fautes');
   assert.deepEqual(await titles({ q: '-"' }), []);
+  assert.deepEqual(await titles({ q: 'crin' }), ['Tour des Écrins', 'Traversée du Vercors'], 'au milieu d\'un mot');
+  await addHike('Belvercorse');
+  assert.deepEqual(await titles({ q: 'vercor' }), ['Traversée du Vercors', 'Belvercorse'], 'début de mot d\'abord');
+  await Hike.deleteOne({ title: 'Belvercorse' });
   assert.deepEqual(await titles({}), ['GR20', 'Traversée du Vercors', 'Tour des Écrins'], 'sans texte : publiées récemment d\'abord');
 });
 
@@ -167,6 +179,7 @@ test('bivouacs et POI : communautaires seulement, par nom et par zone', { skip }
   await addBivouac('Lac caché', { communityAt: new Date(Date.now() + DAY_MS) });
   assert.deepEqual((await names({ q: 'LAC' })).sort(), ['Lac Bleu', 'Source du lac']);
   assert.deepEqual((await names({ q: 'lac' }, alice.token)).sort(), ['Lac Bleu', 'Source du lac'], 'pas le mien de moins de 24 h');
+  assert.deepEqual(await names({ q: 'ALAIS' }), ['Falaise'], 'morceau du nom');
   assert.deepEqual(await names({ bbox: '5,49,7,51' }), ['Falaise']);
   const [danger] = (await search({ kind: 'places', q: 'falaise' })).places;
   assert.equal(danger.kind, 'danger');
@@ -187,11 +200,30 @@ test('pagination : pas de doublon ni d\'oubli, avec et sans zone, deux collectio
 });
 
 test('paramètres invalides : 400 au code stable', { skip }, async () => {
-  const cases = ['kind=users', 'page=0', 'page=abc', 'page=999', 'stages=3', 'stages=4,2', 'distance=a,b', 'bivouacs=oui', `q=${'a'.repeat(201)}`, 'q=a&q=b'];
+  const cases = ['kind=users', 'page=0', 'page=abc', 'page=999', 'bivouacs=oui', `q=${'a'.repeat(201)}`, 'q=a&q=b'];
   for (const query of cases) {
     const res = await call('GET', `/search?${query}`, { token: bob.token });
     assert.equal(res.status, 400, query);
     assert.equal(res.body.error.code, 'INVALID_SEARCH', query);
   }
+  for (const query of ['stages=3', 'stages=4,2', 'distance=a,b']) {
+    for (const path of ['/search?', '/hikes?bbox=5,44,7,46&']) {
+      const res = await call('GET', `${path}${query}`, { token: bob.token });
+      assert.equal(res.status, 400, path + query);
+      assert.equal(res.body.error.code, 'INVALID_FILTER', path + query);
+    }
+  }
   assert.equal((await call('GET', '/search?bbox=1,2', { token: bob.token })).body.error.code, 'INVALID_BBOX');
+});
+
+test('zone visible de la carte : mêmes filtres, traces et icônes, les miennes comprises', { skip }, async () => {
+  await addHike('Courte', { stages: 1, distance: 8000, ascent: 200 });
+  await addHike('Longue', { stages: 4, distance: 70000, ascent: 4000 });
+  await addHike('Privée longue', { stages: 5, distance: 90000, ascent: 5000, visibility: 'private', owner: bob.id });
+  for (const markers of ['', '&markers=1']) {
+    const shown = async (query) => (await call('GET', `/hikes?bbox=5,44,7,46${markers}${query}`, { token: bob.token })).body.hikes.map((h) => h.title);
+    assert.deepEqual(await shown(''), ['Privée longue', 'Courte', 'Longue']);
+    assert.deepEqual(await shown('&stages=2,'), ['Privée longue', 'Longue']);
+    assert.deepEqual(await shown('&distance=,70000&ascent=1000,'), ['Longue']);
+  }
 });

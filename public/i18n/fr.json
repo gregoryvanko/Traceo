@@ -186,7 +186,7 @@
   "places.filter.viewpoint": "Points de vue",
   "places.filter.danger": "Dangers",
   "places.empty": "Aucun bivouac ni POI dans cette zone de la carte. Ajoutez-en un par le menu, ou faites d'un point de votre trace un bivouac.",
-  "places.emptyFilter": "Rien de ce type dans cette zone de la carte.",
+  "places.emptyFilter": "Rien ne correspond aux filtres dans cette zone de la carte.",
   "places.open": "Voir sur la carte et ouvrir la fiche",
   "places.usedBy.none": "Dans aucune de mes randonnées",
   "places.new": "Ajouter un bivouac ou un POI",
@@ -499,7 +499,7 @@
   "find.title": "Rechercher",
   "find.open": "Rechercher une randonnée, un bivouac ou un POI",
   "find.close": "Fermer la recherche",
-  "find.placeholder": "Mots du titre, de la description ou du nom",
+  "find.placeholder": "Titre, description ou nom",
   "find.filters": "Filtres",
   "find.filters.clear": "Effacer les filtres",
   "find.filter.stages": "Étapes",
@@ -515,5 +515,8 @@
   "find.stages": "{count} étapes",
   "find.invalidNumber": "Un filtre contient une valeur invalide.",
   "find.invalidRange": "Dans un filtre, le minimum dépasse le maximum.",
-  "error.INVALID_SEARCH": "Recherche invalide : vérifiez le texte et les filtres."
+  "error.INVALID_SEARCH": "Recherche invalide : vérifiez le texte et les filtres.",
+  "panel.filters": "Filtrer les randonnées",
+  "panel.filters.active": "actif",
+  "error.INVALID_FILTER": "Filtre invalide."
 }

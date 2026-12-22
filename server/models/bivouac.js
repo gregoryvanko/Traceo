@@ -11,7 +11,6 @@
 
 import mongoose from 'mongoose';
 import { placeRights } from './place-rights.js';
-import { TEXT_INDEX_OPTIONS } from '../services/text-search.js';
 
 // Eau, abri, terrain plat : oui / non / inconnu (A-51).
 export const TRISTATE = Object.freeze(['yes', 'no', 'unknown']);
@@ -53,8 +52,6 @@ const bivouacSchema = new mongoose.Schema(
 
 // Couche de la zone visible, et recherche des voisins (règle des 50 m).
 bivouacSchema.index({ lat: 1, lon: 1 });
-// Recherche par nom (lot B4, B-10).
-bivouacSchema.index({ name: 'text' }, { ...TEXT_INDEX_OPTIONS });
 
 placeRights(bivouacSchema);
 

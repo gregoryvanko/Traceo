@@ -18,11 +18,17 @@ Choix de Claude du 22/12/2026, à valider par Gregory.
 
 - **Écran** : page « Rechercher », en verre dépoli comme « Mes enregistrements », ouverte par le menu hamburger ou par une loupe (avec une tente) en haut à gauche de la carte, sous le bouton du panneau. La recherche de **lieux** (`A-02`) reste à part, en haut au centre. Deux onglets : randonnées ; bivouacs et POI.
 - **Contenu** : les randonnées publiques, les miennes comprises (« par moi »), et les bivouacs et POI communautaires. Jamais une randonnée privée ni un point de moins de 24 h, même pour l'administrateur.
-- **Texte** : cherché à la validation, dans le titre et la description d'une randonnée, dans le **nom seulement** d'un bivouac ou d'un POI. **Tous** les mots saisis doivent être présents. Index texte MongoDB sans langue : les accents sont ignorés, mais la recherche se fait par **mots entiers** (« balcon » ne trouve pas « balcons » ; avec la langue française, MongoDB trouverait le pluriel mais « randonnee » ne trouverait plus « randonnée »).
+- **Texte** : cherché à la validation, dans le titre et la description d'une randonnée, dans le **nom seulement** d'un bivouac ou d'un POI. **Tous** les mots saisis doivent être présents, **même en partie**, n'importe où dans un mot : « alcon » trouve « balcons » (demande de Gregory, 22/12/2026). Accents et majuscules sont ignorés. Mise en œuvre par expressions régulières, sans index texte (il ne cherche que des mots entiers) : MongoDB relit tous les textes publics à chaque recherche, à revoir si le contenu devient très gros.
 - **Zone** : case « Seulement dans la zone visible de la carte », décochée au départ, pour les deux onglets. Une randonnée compte si sa trace passe dans la zone.
 - **Filtres** (`B-11`, randonnées seulement, repliés derrière un bouton) : étapes, distance (km) et D+ en minimum et maximum, bornes comprises ; « Avec bivouac ». La note moyenne arrive au lot B5.
-- **Ordre** : les plus pertinents d'abord avec un texte (le titre compte plus que la description) ; sinon les plus récents. Sans aucun critère, tout le contenu public s'affiche. 50 résultats par page, 1 000 au plus.
+- **Ordre** : avec un texte, d'abord les titres ou noms dont un mot **commence** par ce qui est saisi, puis ceux qui le contiennent ailleurs, puis les descriptions ; sinon les plus récents. Sans aucun critère, tout le contenu public s'affiche. 50 résultats par page, 1 000 au plus.
 - **Toucher un résultat** ferme la page et ouvre la randonnée, cadrée sur sa trace, ou la fiche du point, carte centrée dessus. Les critères sont gardés jusqu'à la déconnexion ; les résultats sont rechargés à chaque ouverture.
-- API : `GET /api/search?kind=hikes|places&q=&bbox=&stages=&distance=&ascent=&bivouacs=1&page=` (bornes « min,max », distance et D+ en mètres ; `400 INVALID_SEARCH`), réservée aux connectés jusqu'au lot B7.
+- API : `GET /api/search?kind=hikes|places&q=&bbox=&stages=&distance=&ascent=&bivouacs=1&page=` (bornes « min,max », distance et D+ en mètres ; `400 INVALID_SEARCH`, `INVALID_FILTER`), réservée aux connectés jusqu'au lot B7.
+
+## Filtres du panneau « Sur la carte »
+
+- **B-17** Le panneau de gauche filtre aussi les randonnées par **distance, D+ et étapes, minimum et maximum**, sur la carte comme dans la liste (demande de Gregory, 22/12/2026). Ces filtres ne servent que pour les randonnées : ils sont **masqués** quand la sorte choisie est bivouacs ou un type de POI (décision de Gregory, 22/12/2026).
+  - Choix de Claude, à valider : avec « Tout », ils restent visibles, sans effet sur les bivouacs et POI ; section repliée au départ ; ils valent aussi pour mes propres randonnées, jamais pour celle qui est ouverte ; gardés dans le navigateur comme les filtres existants, avec une **pastille rouge** sur le bouton du panneau tant qu'ils cachent peut-être des randonnées ; indépendants de ceux de la page « Rechercher ».
+  - API : `GET /api/hikes?bbox=` accepte `stages`, `distance` et `ascent`, comme la recherche (`server/routes/hike-filters.js`).
 
 La couche des bivouacs communautaires (`B-12`) et leur fiche (`B-14`) sont dans [bivouacs.md](bivouacs.md).

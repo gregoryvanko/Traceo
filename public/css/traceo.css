@@ -1327,3 +1327,14 @@ body.map-maximized .app-view .map-area { left: 0; }
   .find-range legend { flex: 1; width: 7rem; }
   .find-range input { flex: 1; width: auto; min-width: 0; }
 }
+/* Filtres des randonnées dans le panneau « Sur la carte » : une ligne par critère. */
+.map-filters { position: relative; margin-bottom: var(--space-3); }
+#map-filters-clear { position: absolute; top: -0.35rem; right: 0; }
+.map-filters summary { min-height: 2rem; font-size: 0.9rem; cursor: pointer; }
+.map-filters__active { padding: 0 var(--space-2); border-radius: 1rem; background: var(--color-blue); color: var(--color-white); font-size: 0.8rem; }
+.map-filters .find-filters { margin: var(--space-1) 0 0; }
+.map-filters .find-range { width: 100%; }
+.map-filters .find-range legend { flex: none; width: 6.5rem; }
+.map-filters .find-range input { flex: 1; width: auto; min-width: 0; }
+#panel-toggle { position: absolute; }
+#panel-toggle.is-filtered::after { content: ""; position: absolute; top: 0.3rem; right: 0.3rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--color-error); }

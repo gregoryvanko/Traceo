@@ -250,6 +250,7 @@ function ensureMap() {
     // aussi à leurs traces.
     getHikes: () => hikeTraces?.list() ?? [],
     onOpenHike: (id) => openHikeById(id, { fit: true }),
+    onRangesChange: (params) => hikeTraces?.setRanges(params),
     onFilterChange: () => hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() }),
   });
   hikeTraces = setupHikeTraces({
@@ -262,6 +263,7 @@ function ensureMap() {
     isBusy: () => places?.takesMapClick() ?? false,
   });
   hikeTraces.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });
+  hikeTraces.setRanges(places.hikeRanges());
   return undefined;
 }
 

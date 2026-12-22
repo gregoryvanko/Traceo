@@ -22,6 +22,7 @@
 // l'éditeur le demande par setInterceptor.
 
 import { replaceMarkers } from './marker-groups.js';
+import { rangeFilters } from './range-filters.js';
 import { api } from './api.js';
 import { translatePage } from './i18n.js';
 import { setupPhotos } from './photos.js';
@@ -39,6 +40,7 @@ export const HIKE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-h
   + '<path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const FILTER_KEY = 'traceo.placesFilter';
 const MINE_KEY = 'traceo.placesMine';
+const RANGES_KEY = 'traceo.hikeRanges'; // filtres étapes, distance, D+ des randonnées
 const LAYER_DELAY_MS = 300;
 const PLACE_ZOOM = 15;
 // Regroupement des marqueurs proches, avec les icônes des randonnées : marker-groups.js
@@ -89,7 +91,7 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // Panneau « Sur la carte » (demande de Gregory, 19/12/2026) : la liste montre aussi les randonnées
 // de la zone (getHikes() → [{ id, title }], onOpenHike(id)), et son filtre vaut aussi pour la carte
 // (onFilterChange(filtre) : traces montrées ou cachées).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, getHikes = () => [], onOpenHike, onFilterChange }) {
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -262,7 +264,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const hikes = showsHikes() ? getHikes().filter((h) => !mine || h.mine) : [];
     for (const hike of hikes) list.append(hikeRow(hike));
     const total = layerItems.length + getHikes().length;
-    status.textContent = !layerLoaded ? t('app.loading') : items.length || hikes.length ? '' : t(total ? 'places.emptyFilter' : 'places.empty');
+    const filtered = total || Object.keys(rangeParams).length; // le serveur ne renvoie que les randonnées filtrées
+    status.textContent = !layerLoaded ? t('app.loading') : items.length || hikes.length ? '' : t(filtered ? 'places.emptyFilter' : 'places.empty');
     status.hidden = !status.textContent;
     for (const item of items) {
       const li = document.createElement('li');
@@ -297,6 +300,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   $('places-filter').addEventListener('change', (event) => {
     filter = event.target.value;
     store(FILTER_KEY, filter);
+    renderRanges();
     renderList();
     renderLayer();
     onFilterChange?.(filter);
@@ -308,6 +312,46 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     renderLayer();
     onFilterChange?.(filter);
   });
+
+  // ---- Filtres des randonnées : étapes, distance, D+ (Gregory, 22/12/2026) ---------------------
+
+  const ranges = rangeFilters($('map-filters'));
+  try {
+    ranges.restore(JSON.parse(readStored(RANGES_KEY, '{}')));
+  } catch {
+    // Valeur illisible : aucun filtre.
+  }
+  let rangeError = null; // clé du message affiché
+  let rangeParams = ranges.read().params ?? {};
+
+  function renderRanges() {
+    const active = Object.keys(rangeParams).length > 0;
+    $('map-filters').hidden = !showsHikes();
+    $('map-filters-active').hidden = !active;
+    $('map-filters-clear').hidden = !ranges.isActive();
+    $('map-filters-error').textContent = rangeError ? t(rangeError) : '';
+    $('map-filters-error').hidden = !rangeError;
+    // Panneau fermé : une pastille rappelle que des randonnées sont cachées.
+    $('panel-toggle').classList.toggle('is-filtered', active && showsHikes());
+  }
+
+  // Saisie invalide : message, et la carte garde les filtres d'avant.
+  function applyRanges() {
+    const { params, error } = ranges.read();
+    rangeError = error ?? null;
+    if (!error) {
+      rangeParams = params;
+      store(RANGES_KEY, JSON.stringify(ranges.save()));
+      onRangesChange?.(rangeParams);
+    }
+    renderRanges();
+  }
+  $('map-filters').addEventListener('change', applyRanges);
+  $('map-filters-clear').addEventListener('click', () => {
+    ranges.clear();
+    applyRanges();
+  });
+  renderRanges();
 
   // ---- Création (menu) : type, toucher la carte, fiche ---------------------------------------
 
@@ -954,6 +998,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     favoriteChanged,
     // Filtre du panneau : les randonnées sont-elles montrées (carte et liste) ?
     showsHikes,
+    // Filtres étapes, distance, D+ des randonnées : paramètres de l'API.
+    hikeRanges: () => rangeParams,
     // « Créés par moi » : il vaut aussi pour les randonnées (lot B2).
     mineOnly: () => mine,
     // Randonnées de la zone rechargées (hike-traces.js) : liste à jour si elle est affichée.

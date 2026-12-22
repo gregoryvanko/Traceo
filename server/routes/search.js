@@ -5,18 +5,19 @@
 //
 //   GET /api/search?kind=hikes|places&q=&bbox=ouest,sud,est,nord&page=
 //     kind : hikes (défaut) ou places (bivouacs et POI ensemble).
-//     q : tous les mots doivent être présents (titre et description d'une randonnée, nom d'un bivouac ou
-//       d'un POI), sans tenir compte des accents ni des majuscules, sans tolérance aux fautes ; index
-//       texte MongoDB, donc par mots entiers (« balcon » ne trouve pas « balcons »).
+//     q : tous les mots doivent être présents, même en partie (« alcon » trouve « balcons »), dans le
+//       titre ou la description d'une randonnée, dans le nom d'un bivouac ou d'un POI ; sans tenir
+//       compte des accents ni des majuscules, sans tolérance aux fautes (services/text-search.js).
 //     bbox : randonnées dont la trace passe dans la zone, points qui s'y trouvent.
-//     Randonnées seulement : stages, distance, ascent = <min>,<max>, bornes comprises, chacune
-//       facultative (« 2,4 », « 2, », « ,4 ») ; distance et ascent en mètres ; bivouacs=1 : au moins un.
+//     Randonnées seulement : stages, distance, ascent = <min>,<max> (hike-filters.js) ; bivouacs=1 :
+//       au moins un.
 //     page : à partir de 1, SEARCH_PAGE_SIZE résultats par page, SEARCH_MAX_PAGE pages au plus.
 //   → { hikes, page, more } : forme courte d'une randonnée, author { id, login }, mine
 //   → { places, page, more } : forme courte d'un bivouac ou d'un POI
-//   Ordre : les plus pertinents d'abord avec q ; sinon les plus récents (publication d'une randonnée,
+//   Ordre : avec q, les mots qui commencent un mot du titre ou du nom d'abord, puis ceux qui y sont
+//   ailleurs, puis ceux de la description ; à égalité, ou sans q, les plus récents (publication d'une randonnée,
 //   passage en communautaire d'un point).
-// Erreurs : 400 INVALID_SEARCH (kind, q, page ou bornes), INVALID_BBOX.
+// Erreurs : 400 INVALID_SEARCH (kind, q, page ou bivouacs), INVALID_FILTER, INVALID_BBOX.
 
 import { Router } from 'express';
 import { ApiError } from '../middleware/errors.js';
@@ -26,7 +27,8 @@ import { Poi } from '../models/poi.js';
 import { communityFilter } from '../models/place-rights.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { loginsOf } from '../services/place-actions.js';
-import { textQuery } from '../services/text-search.js';
+import { textPatterns, textFilter, textRank } from '../services/text-search.js';
+import { readHikeRanges } from './hike-filters.js';
 import { readBbox, bboxFilter } from './place-fields.js';
 
 export const SEARCH_PAGE_SIZE = 50;
@@ -53,23 +55,8 @@ function readPage(value = '1') {
   return page;
 }
 
-// « min,max », chaque borne facultative → filtre MongoDB, ou null sans borne.
-function readRange(value, name) {
-  if (value === undefined) return null;
-  const match = typeof value === 'string' && /^(\d{1,9}(?:\.\d+)?)?,(\d{1,9}(?:\.\d+)?)?$/.exec(value);
-  if (!match) throw invalid(`${name} attendu : min,max`);
-  const [min, max] = [match[1], match[2]].map((v) => (v === undefined ? null : Number(v)));
-  if (min !== null && max !== null && min > max) throw invalid(`${name} : le minimum dépasse le maximum`);
-  if (min === null && max === null) return null;
-  return { ...(min === null ? {} : { $gte: min }), ...(max === null ? {} : { $lte: max }) };
-}
-
 function hikeFilters(query) {
-  const filter = {};
-  for (const [name, field] of [['stages', 'stats.stageCount'], ['distance', 'stats.distance'], ['ascent', 'stats.ascent']]) {
-    const range = readRange(query[name], name);
-    if (range) filter[field] = range;
-  }
+  const filter = readHikeRanges(query);
   if (query.bivouacs === '1') filter['bivouacs.0'] = { $exists: true };
   else if (query.bivouacs !== undefined) throw invalid('bivouacs attendu : 1');
   return filter;
@@ -84,10 +71,10 @@ export function searchRouter() {
     const page = readPage(req.query.page);
     const bbox = req.query.bbox === undefined ? null : readBbox(req.query.bbox);
     const filters = kind === 'hikes' ? hikeFilters(req.query) : {};
-    const text = textQuery(q);
+    const patterns = textPatterns(q);
     // Texte sans aucun mot (ponctuation seule) : rien ne peut correspondre.
-    if (q && !text) return res.json({ [kind]: [], page, more: false });
-    const search = { text, bbox, skip: (page - 1) * SEARCH_PAGE_SIZE };
+    if (q && !patterns.length) return res.json({ [kind]: [], page, more: false });
+    const search = { patterns, bbox, skip: (page - 1) * SEARCH_PAGE_SIZE };
     const { items, more } = kind === 'hikes'
       ? await searchHikes({ ...search, filters, user: req.user })
       : await searchPlaces(search);
@@ -97,8 +84,15 @@ export function searchRouter() {
   return router;
 }
 
-async function searchHikes({ text, bbox, skip, filters, user }) {
-  const filter = { ...filters, visibility: 'public', ...(text ? { $text: text } : {}) };
+// Pertinence calculée puis tri ; sans texte, tous à égalité.
+const ranked = (filter, patterns, field, sort) => [
+  { $match: filter },
+  { $addFields: { rank: patterns.length ? textRank(patterns, field) : { $literal: 0 } } },
+  { $sort: { rank: -1, ...sort, _id: 1 } },
+];
+
+async function searchHikes({ patterns, bbox, skip, filters, user }) {
+  const filter = { ...filters, visibility: 'public', ...textFilter(patterns, ['title', 'description']) };
   if (bbox) {
     // L'emprise trie grossièrement, la trace simplifiée confirme (comme GET /api/hikes?bbox=).
     filter['outline.south'] = { $lte: bbox.north };
@@ -106,15 +100,16 @@ async function searchHikes({ text, bbox, skip, filters, user }) {
     filter['outline.west'] = { $lte: bbox.east };
     filter['outline.east'] = { $gte: bbox.west };
   }
-  const query = Hike.find(filter)
-    .select(`title owner visibility publishedAt stats createdAt updatedAt${bbox ? ' outline' : ''}`)
-    .sort({ ...(text ? { score: { $meta: 'textScore' } } : {}), publishedAt: -1, _id: 1 });
+  // Champs utiles seulement, choisis avant le tri : la trace entière pèserait lourd en mémoire.
+  const fields = Object.fromEntries(['title', 'owner', 'visibility', 'publishedAt', 'stats', 'createdAt', 'updatedAt', ...(bbox ? ['outline'] : [])].map((f) => [f, 1]));
+  const [match, rank, sort] = ranked(filter, patterns, 'title', { publishedAt: -1 });
+  const stages = [match, rank, { $project: { ...fields, rank: 1 } }, sort];
 
   let found;
   if (bbox) {
     found = [];
     let passed = 0;
-    const cursor = query.cursor();
+    const cursor = Hike.aggregate(stages).cursor();
     for await (const hike of cursor) {
       if (!lineCrossesBbox(hike.outline?.line, bbox)) continue;
       passed += 1;
@@ -124,10 +119,10 @@ async function searchHikes({ text, bbox, skip, filters, user }) {
     }
     await cursor.close();
   } else {
-    found = await query.skip(skip).limit(SEARCH_PAGE_SIZE + 1);
+    found = await Hike.aggregate([...stages, { $skip: skip }, { $limit: SEARCH_PAGE_SIZE + 1 }]);
   }
 
-  const hikes = found.slice(0, SEARCH_PAGE_SIZE);
+  const hikes = found.slice(0, SEARCH_PAGE_SIZE).map((plain) => Hike.hydrate(plain));
   const logins = await loginsOf(hikes.map((h) => h.owner));
   return {
     more: found.length > SEARCH_PAGE_SIZE,
@@ -139,14 +134,13 @@ async function searchHikes({ text, bbox, skip, filters, user }) {
 }
 
 // Deux collections, un seul classement : chacune donne ses premiers résultats jusqu'à la page demandée.
-async function searchPlaces({ text, bbox, skip }) {
-  const filter = { ...communityFilter(), ...(bbox ? bboxFilter(bbox) : {}), ...(text ? { $text: text } : {}) };
+async function searchPlaces({ patterns, bbox, skip }) {
+  const filter = { ...communityFilter(), ...(bbox ? bboxFilter(bbox) : {}), ...textFilter(patterns, ['name']) };
   const end = skip + SEARCH_PAGE_SIZE;
-  const lists = await Promise.all([Bivouac, Poi].map((Model) => Model
-    .find(filter, text ? { score: { $meta: 'textScore' } } : {})
-    .sort({ ...(text ? { score: { $meta: 'textScore' } } : {}), communityAt: -1, _id: 1 })
-    .limit(end + 1)));
-  const score = (doc) => (text ? doc.get('score') : 0);
-  const all = lists.flat().sort((a, b) => score(b) - score(a) || b.communityAt - a.communityAt || (a.id < b.id ? -1 : 1));
-  return { more: all.length > end, items: all.slice(skip, end).map((doc) => doc.toSummaryJSON()) };
+  const lists = await Promise.all([Bivouac, Poi].map(async (Model) => {
+    const found = await Model.aggregate([...ranked(filter, patterns, 'name', { communityAt: -1 }), { $limit: end + 1 }]);
+    return found.map((plain) => ({ rank: plain.rank, doc: Model.hydrate(plain) }));
+  }));
+  const all = lists.flat().sort((a, b) => b.rank - a.rank || b.doc.communityAt - a.doc.communityAt || (a.doc.id < b.doc.id ? -1 : 1));
+  return { more: all.length > end, items: all.slice(skip, end).map(({ doc }) => doc.toSummaryJSON()) };
 }
