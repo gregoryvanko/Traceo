@@ -81,15 +81,13 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   let request = 0;
   let truncatedShown = false;
   let shown = true; // filtre du panneau « Sur la carte » : randonnées montrées sur la carte
+  let ranges = {}; // étapes, distance, D+ : paramètres « min,max » de l'API
   let mineOnly = false; // « Créés par moi » : seulement les miennes
   const matches = (hike) => shown && (!mineOnly || hike.mine);
   const otherClass = (hike, base) => (hike.mine ? '' : ` ${base}--other`);
 
-  function bboxParam() {
-    const b = map.getBounds();
-    const clamp = (v, max) => Math.max(-max, Math.min(max, v));
-    return [clamp(b.getWest(), 180), clamp(b.getSouth(), 90), clamp(b.getEast(), 180), clamp(b.getNorth(), 90)].map((v) => v.toFixed(5)).join(',');
-  }
+  // Filtré par le serveur : la limite du nombre de randonnées ne compte que celles qui correspondent.
+  const query = (extra = {}) => new URLSearchParams({ bbox: mapView.bboxParam(), ...ranges, ...extra });
 
   function clear() {
     items = [];
@@ -120,7 +118,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   async function loadMarkers() {
     if (!active || map.getZoom() >= TRACES_MIN_ZOOM) return;
     const current = (request += 1);
-    const res = await api('GET', `/hikes?bbox=${bboxParam()}&markers=1`);
+    const res = await api('GET', `/hikes?${query({ markers: '1' })}`);
     if (current !== request || !active) return;
     if (res.status === 401) return onUnauthorized();
     if (!res.ok) return;
@@ -158,7 +156,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   async function load() {
     if (!active || map.getZoom() < TRACES_MIN_ZOOM) return;
     const current = (request += 1);
-    const res = await api('GET', `/hikes?bbox=${bboxParam()}`);
+    const res = await api('GET', `/hikes?${query()}`);
     if (current !== request || !active) return; // une demande plus récente est partie
     if (res.status === 401) return onUnauthorized();
     if (!res.ok) return; // couche d'aide : sans elle, le reste continue
@@ -252,6 +250,11 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       mineOnly = own;
       render();
       renderMarkers();
+    },
+    // Filtres étapes, distance, D+ du panneau (Gregory, 22/12/2026) : la zone est rechargée.
+    setRanges(params) {
+      ranges = params;
+      schedule();
     },
     // Randonnées de la zone (traces, ou icônes de départ sous le zoom 12), sauf celle qui est ouverte.
     list() {

@@ -354,7 +354,7 @@ body.is-app .app-header { justify-content: flex-end; }
   .map-panel-toggle { top: calc(var(--panel-gap) + var(--top-inset)); left: var(--panel-gap); }
 }
 #panel-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
-#records-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
+#records-toggle[aria-expanded="true"], #find-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
 .records-view .banner { margin-bottom: var(--space-3); }
 /* « Mes enregistrements » : verre dépoli, plus transparent que le panneau de gauche (décision de
    Gregory, 19/12/2026) ; les lignes gardent un fond plus clair pour rester lisibles. */
@@ -1312,3 +1312,31 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Favoris (B-41) : étoile, pleine quand la randonnée est dans mes favoris. */
 .favorite-button { flex: 0 0 auto; color: var(--color-blue); }
 .favorite-button[aria-pressed="true"] path { fill: currentColor; }
+/* Lot B4 : recherche dans le contenu public. Son bouton est sous celui du panneau de gauche. */
+.map-find-toggle { top: calc(var(--space-2) + var(--top-inset) + 2.75rem + var(--space-2)); }
+@media (min-width: 48rem) { .map-find-toggle { top: calc(var(--panel-gap) + var(--top-inset) + 2.75rem + var(--space-2)); } }
+.find-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.find-filters[hidden] { display: none; }
+.find-range { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.find-range legend { float: left; margin-right: var(--space-1); padding: 0; font-size: 0.9rem; }
+.find-range input { box-sizing: border-box; width: 4.4rem; min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-size: 1rem; }
+.find-filters-toggle.is-active { background: var(--color-blue); color: var(--color-white); }
+.find-zone { margin-bottom: var(--space-2); }
+@media (max-width: 47.99rem) {
+  .find-range { width: 100%; }
+  .find-range legend { flex: 1; width: 7rem; }
+  .find-range input { flex: 1; width: auto; min-width: 0; }
+}
+/* Filtres des randonnées dans le panneau « Sur la carte » : une ligne par critère. */
+.map-filters { position: relative; margin-bottom: var(--space-3); }
+#map-filters-clear { position: absolute; top: -0.35rem; right: 0; }
+.map-filters summary { min-height: 2rem; font-size: 0.9rem; cursor: pointer; }
+.map-filters__active { padding: 0 var(--space-2); border-radius: 1rem; background: var(--color-blue); color: var(--color-white); font-size: 0.8rem; }
+.map-filters .find-filters { margin: var(--space-1) 0 0; }
+.map-filters .find-range { width: 100%; }
+.map-filters .find-range legend { flex: none; width: 6.5rem; }
+.map-filters .find-range input { flex: 1; width: auto; min-width: 0; }
+#panel-toggle { position: absolute; }
+#panel-toggle.is-filtered::after { content: ""; position: absolute; top: 0.3rem; right: 0.3rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--color-blue); }
+/* Panneau ouvert (téléphone) : le bouton est bleu, la pastille devient blanche. */
+#panel-toggle.is-filtered[aria-expanded="true"]::after { background: var(--color-white); }

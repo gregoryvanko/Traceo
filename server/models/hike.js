@@ -117,6 +117,8 @@ const hikeSchema = new mongoose.Schema(
 hikeSchema.index({ owner: 1, updatedAt: -1 });
 // Traces de la zone visible : recherche par emprise.
 hikeSchema.index({ 'outline.south': 1, 'outline.north': 1 });
+// Recherche (lot B4) : randonnées publiques, les plus récemment publiées d'abord.
+hikeSchema.index({ visibility: 1, publishedAt: -1 });
 
 hikeSchema.pre('save', function updateOutline() {
   if (this.isNew || this.isModified('segments')) this.outline = hikeOutline(this.segments);

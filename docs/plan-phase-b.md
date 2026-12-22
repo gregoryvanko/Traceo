@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.3 du 22/12/2026** : lots **B1**, **B2** et **B3 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md) et [reprise-randonnee.md](reprise-randonnee.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.4 du 22/12/2026** : lots **B1** à **B4 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md) et [reprise-randonnee.md](reprise-randonnee.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -98,7 +98,8 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 - *Testable* : critère B-2 réécrit ; une randonnée dépubliée quitte les favoris ; l'export d'une privée d'autrui reste `404`.
 
 ### Lot B4 : recherche
-- API `GET /api/search?q=&kind=hikes|places&bbox=&days=&distance=&ascent=&bivouacs=&rating=` (B-10, B-11) : index texte (Q7), filtres nombre de jours, distance, D+, présence de bivouacs ; filtre « note moyenne » ajouté au lot B5 ; pagination ; 50 résultats par page.
+- **Développé** le 22/12/2026 ; mise en œuvre et choix dans [recherche.md](recherche.md).
+- API `GET /api/search?q=&kind=hikes|places&bbox=&days=&distance=&ascent=&bivouacs=&rating=` (B-10, B-11) : recherche par morceaux de mots (Q7, modifiée par Gregory le 22/12/2026 : pas d'index texte), filtres nombre de jours, distance, D+, présence de bivouacs ; filtre « note moyenne » ajouté au lot B5 ; pagination ; 50 résultats par page.
 - Front : écran « Rechercher » dans le panneau (entrée du menu hamburger + bouton loupe), liste des résultats, toucher = fiche publique et carte centrée.
 - *Dépend de* : B2.
 - *Testable* : critère B-1 côté recherche (randonnée et bivouacs trouvés par texte et par la carte) ; une randonnée dépubliée n'apparaît plus.

@@ -15,6 +15,7 @@ import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 import { setupAdmin } from './admin.js';
 import { setupRecords } from './records.js';
+import { setupSearch } from './search.js';
 import { setupAccount } from './account.js';
 import { createMarkerGroup } from './marker-groups.js';
 
@@ -28,6 +29,7 @@ let mapView = null; // carte, créée à la première entrée dans l'application
 let placeSearch = null;
 let hikesPanel = null; // « Mes randonnées » (lot 4), onglet de « Mes enregistrements »
 let records = null; // page « Mes enregistrements » (19/12/2026)
+let search = null; // page « Rechercher » (lot B4)
 let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5)
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 let hikeTraces = null; // traces des randonnées de la zone visible à partir du zoom 12, icônes en dessous
@@ -248,6 +250,7 @@ function ensureMap() {
     // aussi à leurs traces.
     getHikes: () => hikeTraces?.list() ?? [],
     onOpenHike: (id) => openHikeById(id, { fit: true }),
+    onRangesChange: (params) => hikeTraces?.setRanges(params),
     onFilterChange: () => hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() }),
   });
   hikeTraces = setupHikeTraces({
@@ -260,6 +263,7 @@ function ensureMap() {
     isBusy: () => places?.takesMapClick() ?? false,
   });
   hikeTraces.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });
+  hikeTraces.setRanges(places.hikeRanges());
   return undefined;
 }
 
@@ -345,6 +349,7 @@ function enterApp(user, token) {
     // Carte « Nouvelle randonnée » ouverte : elle prend la place des autres cartes flottantes.
     onCreateOpen: () => {
       records?.close();
+      search?.close();
       places?.closeSheet();
       if (!$('stages-view').hidden) setStagesOpen(false);
       if (isPhone()) setPanelOpen(false);
@@ -385,6 +390,20 @@ function enterApp(user, token) {
     },
     onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
   });
+  // Lot B4 : contenu public, par texte, zone et filtres.
+  search ??= setupSearch({
+    t,
+    getLanguage,
+    getBbox: () => mapView.bboxParam(),
+    onUnauthorized: sessionExpired,
+    // Une fiche restée ouverte cacherait la randonnée sur téléphone.
+    onOpenHike: (id) => {
+      closeFloatCards();
+      return openHikeById(id, { fit: true });
+    },
+    onOpenPlace: (kind, id) => places?.open(kind, id),
+    onClose: () => $('find-toggle').setAttribute('aria-expanded', 'false'),
+  });
   // À l'arrivée, seule la carte s'affiche (décision de Gregory, 19/12/2026, qui remplace LP-12) ;
   // la liste des randonnées est chargée pour « Mes enregistrements ».
   hikesPanel.show();
@@ -422,13 +441,23 @@ function setupAdminView() {
 function openRecords(tab) {
   if (!records) return;
   admin?.close();
+  search?.close();
   records.open(tab);
   $('records-toggle').setAttribute('aria-expanded', 'true');
+}
+
+function openSearch() {
+  if (!search || !mapView) return;
+  records?.close();
+  admin?.close();
+  search.open();
+  $('find-toggle').setAttribute('aria-expanded', 'true');
 }
 
 function openAdmin() {
   if (!admin) return;
   records?.close();
+  search?.close();
   admin.open();
   $('admin-toggle').setAttribute('aria-expanded', 'true');
 }
@@ -494,6 +523,7 @@ function leaveApp() {
   closeFloatCards();
   hikesPanel?.reset();
   records?.reset();
+  search?.reset();
   places?.reset();
   hikeTraces?.reset();
   admin?.reset();
@@ -641,6 +671,13 @@ $('records-toggle').addEventListener('click', () => {
   if (records?.isOpen()) records.close();
   else openRecords();
 });
+// Lot B4 : « Rechercher », depuis le menu ou la loupe de la carte.
+$('find-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  if (search?.isOpen()) search.close();
+  else openSearch();
+});
+$('find-map-toggle').addEventListener('click', openSearch);
 // Bouton de la carte : panneau de la liste de la carte (bivouacs et POI de la zone visible).
 $('panel-toggle').addEventListener('click', () => {
   if ($('view-app').classList.contains('panel-open')) return setPanelOpen(false);
@@ -659,6 +696,7 @@ $('place-add-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
   admin?.close();
   records?.close();
+  search?.close();
   places?.create();
 });
 $('track-stages-toggle').addEventListener('click', () => {
@@ -723,6 +761,7 @@ onLanguageChange(() => {
   places?.relocalize();
   admin?.relocalize();
   records?.relocalize();
+  search?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------
