@@ -75,7 +75,7 @@
 Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque lot donne une PR vers `dev`.
 
 ### Lot B1 : publication
-- API : `PATCH /api/hikes/:id` accepte `visibility` (`private` / `public`) ; publier exige un titre et une description non vides (B-02, `400 PUBLISH_INCOMPLETE`) ; région selon Q2. Activité journalisée : `publish` / `unpublish` (objet `hike`), comme les autres activités (`create`, `update`…).
+- API : `PATCH /api/hikes/:id` accepte `visibility` (`private` / `public`) ; publier exige un titre et une description non vides (B-02, `400 PUBLISH_INCOMPLETE`) et une trace (`400 PUBLISH_WITHOUT_TRACK`, décision de Gregory, 22/12/2026) ; région selon Q2. Activité journalisée : `publish` / `unpublish` (objet `hike`), comme les autres activités (`create`, `update`…).
 - Dépublier (B-03) : la randonnée sort des recherches ; les copies restent chez leurs auteurs.
 - Front : dans le menu ⋯ de « Mes randonnées », « Publier » / « Rendre privée » (dialogue `dialog--action`) ; icône « public » sur la ligne. L'admin peut dépublier toute randonnée (ADM-08, ADM-09).
 - Rien n'est encore visible des autres à la fin de ce lot (seul l'état change).

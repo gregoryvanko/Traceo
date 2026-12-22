@@ -503,11 +503,18 @@ test('traces de la zone visible : les miennes, toutes pour l\'admin, seulement c
 
 // ---- Publication (lot B1) -------------------------------------------------------------------
 
+async function createTraced(token, body) {
+  const { id } = (await create(token, body)).body.hike;
+  const res = await call('PUT', `/hikes/${id}/track`, { token, body: TRACK });
+  assert.equal(res.status, 200);
+  return res.body.hike;
+}
+
 const hikeActions = () => logs.filter((l) => l.type === 'activity' && l.details?.object === 'hike').map((l) => l.action);
 
 test('publier puis rendre privée : état, date et journal', { skip }, async () => {
   const alice = await signup('alice');
-  const hike = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike;
+  const hike = await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' });
   assert.equal(hike.publishedAt, null);
   logs.length = 0;
 
@@ -530,7 +537,7 @@ test('publier puis rendre privée : état, date et journal', { skip }, async () 
 
 test('publier demande une description, et une randonnée publique la garde', { skip }, async () => {
   const alice = await signup('alice');
-  const id = (await create(alice, { title: 'Sans texte' })).body.hike.id;
+  const id = (await createTraced(alice, { title: 'Sans texte' })).id;
   const patch = (body) => call('PATCH', `/hikes/${id}`, { token: alice, body });
 
   for (const body of [{ visibility: 'public' }, { visibility: 'public', description: '   ' }]) {
@@ -553,7 +560,7 @@ test('publier demande une description, et une randonnée publique la garde', { s
 test('lot B1 : une randonnée publique n\'est pas encore lisible ni modifiable par un autre', { skip }, async () => {
   const alice = await signup('alice');
   const bob = await signup('bob');
-  const id = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike.id;
+  const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
   await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
 
   assert.equal((await call('GET', `/hikes/${id}`)).status, 401);
@@ -572,7 +579,7 @@ test('lot B1 : une randonnée publique n\'est pas encore lisible ni modifiable p
 test('l\'administrateur dépublie la randonnée d\'un autre, mais ne la publie pas', { skip }, async () => {
   const alice = await signup('alice');
   const admin = await adminToken();
-  const id = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike.id;
+  const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
   const patch = (visibility) => call('PATCH', `/hikes/${id}`, { token: admin, body: { visibility } });
 
   const refused = await patch('public');
@@ -583,15 +590,39 @@ test('l\'administrateur dépublie la randonnée d\'un autre, mais ne la publie p
   assert.equal((await patch('private')).body.hike.visibility, 'private');
 
   // Les siennes : comme tout utilisateur (ADM-10).
-  const own = (await create(admin, { title: 'À moi', description: 'x' })).body.hike.id;
+  const own = (await createTraced(admin, { title: 'À moi', description: 'x' })).id;
   assert.equal((await call('PATCH', `/hikes/${own}`, { token: admin, body: { visibility: 'public' } })).status, 200);
 });
 
 test('la copie d\'une randonnée publique est privée', { skip }, async () => {
   const alice = await signup('alice');
-  const id = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike.id;
+  const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
   await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
   const copy = (await call('POST', `/hikes/${id}/duplicate`, { token: alice, body: {} })).body.hike;
   assert.deepEqual([copy.visibility, copy.publishedAt], ['private', null]);
   assert.equal((await Hike.findById(id)).visibility, 'public');
+});
+
+test('publier demande une trace, et une randonnée publique la garde', { skip }, async () => {
+  const alice = await signup('alice');
+  const id = (await create(alice, { title: 'Vide', description: 'Sans trace' })).body.hike.id;
+  const publish = () => call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
+  const track = (body) => call('PUT', `/hikes/${id}/track`, { token: alice, body });
+  const empty = { waypoints: [], segments: [] };
+
+  const refused = await publish();
+  assert.deepEqual([refused.status, refused.body.error.code], [400, 'PUBLISH_WITHOUT_TRACK']);
+  assert.equal((await Hike.findById(id)).visibility, 'private');
+  assert.equal((await track(TRACK)).status, 200);
+  assert.equal((await publish()).status, 200);
+
+  // Vider la trace, ou n'en garder qu'un point : refusé, la version publique reste entière.
+  for (const body of [empty, { waypoints: [TRACK.waypoints[0]], segments: [] }]) {
+    const res = await track(body);
+    assert.deepEqual([res.status, res.body.error.code], [400, 'PUBLISH_WITHOUT_TRACK']);
+  }
+  assert.equal((await Hike.findById(id)).waypoints.length, TRACK.waypoints.length);
+  // Redevenue privée, elle peut être vidée.
+  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'private' } });
+  assert.equal((await track(empty)).status, 200);
 });

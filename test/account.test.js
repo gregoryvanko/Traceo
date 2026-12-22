@@ -250,14 +250,13 @@ test('places : mes bivouacs et POI, partout, rien des autres', { skip }, async (
 
 test('footprint : ce que la suppression effacerait', { skip }, async () => {
   const anna = await signup('anna');
-  await fill(anna.token);
+  const { hikeId } = await fill(anna.token);
   const res = await call('GET', '/account/footprint', { token: anna.token });
   assert.equal(res.status, 200);
   assert.deepEqual(res.body, { hikes: 2, bivouacs: 1, pois: 0, otherHikes: 0, kept: 1, keptHikes: 0 });
 
   // Une randonnée publiée (lot B1) reste après la suppression : elle est comptée à part.
-  const [first] = (await call('GET', '/hikes', { token: anna.token })).body.hikes;
-  const published = await call('PATCH', `/hikes/${first.id}`, { token: anna.token, body: { visibility: 'public', description: 'Belle' } });
+  const published = await call('PATCH', `/hikes/${hikeId}`, { token: anna.token, body: { visibility: 'public', description: 'Belle' } });
   assert.equal(published.status, 200);
   const after = (await call('GET', '/account/footprint', { token: anna.token })).body;
   assert.deepEqual([after.hikes, after.keptHikes], [1, 1]);

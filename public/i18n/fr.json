@@ -481,5 +481,7 @@
   "error.PUBLISH_FORBIDDEN": "Seul l'auteur peut publier sa randonnée.",
   "error.INVALID_VISIBILITY": "Visibilité inconnue.",
   "admin.users.deleteKeptHikes": "{count} randonnée(s) publique(s) sont gardées, au nom d'« Utilisateur supprimé ».",
-  "account.delete.keptHikes": "{count} randonnée(s) publique(s) restent, au nom d'« Utilisateur supprimé ». Pour les effacer, rendez-les privées avant."
+  "account.delete.keptHikes": "{count} randonnée(s) publique(s) restent, au nom d'« Utilisateur supprimé ». Pour les effacer, rendez-les privées avant.",
+  "error.PUBLISH_WITHOUT_TRACK": "Pour être publiée, une randonnée doit avoir une trace.",
+  "track.publicEmpty": "Une randonnée publique doit garder une trace : ce changement n'est pas enregistré. Tracez à nouveau, ou rendez-la privée."
 }

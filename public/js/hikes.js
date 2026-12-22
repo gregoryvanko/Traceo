@@ -277,6 +277,11 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     if (pendingAction !== hike) return; // un autre dialogue a été ouvert entre-temps
     if (failed(res, form.querySelector('[data-role="error"]'))) return;
     form.description.value = res.data.hike.description;
+    // Sans trace, pas de publication (Gregory, 22/12/2026) : dit tout de suite, le bouton reste inactif.
+    if (!(res.data.hike.distance > 0)) {
+      failed({ ok: false, code: 'PUBLISH_WITHOUT_TRACK' }, form.querySelector('[data-role="error"]'));
+      return;
+    }
     form.description.disabled = false;
     submit.disabled = false;
   }

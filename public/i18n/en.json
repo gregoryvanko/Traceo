@@ -481,5 +481,7 @@
   "error.PUBLISH_FORBIDDEN": "Only the author can publish their hike.",
   "error.INVALID_VISIBILITY": "Unknown visibility.",
   "admin.users.deleteKeptHikes": "{count} public hike(s) are kept, under “Deleted user”.",
-  "account.delete.keptHikes": "{count} public hike(s) remain, under “Deleted user”. To erase them, make them private first."
+  "account.delete.keptHikes": "{count} public hike(s) remain, under “Deleted user”. To erase them, make them private first.",
+  "error.PUBLISH_WITHOUT_TRACK": "A hike needs a track to be published.",
+  "track.publicEmpty": "A public hike must keep a track: this change is not saved. Draw a track again, or make the hike private."
 }
