@@ -133,12 +133,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   // ---- Couche de la carte -------------------------------------------------------------------
 
-  function bboxParam() {
-    const b = map.getBounds();
-    const clamp = (v, max) => Math.max(-max, Math.min(max, v));
-    return [clamp(b.getWest(), 180), clamp(b.getSouth(), 90), clamp(b.getEast(), 180), clamp(b.getNorth(), 90)].map((v) => v.toFixed(5)).join(',');
-  }
-
   const wanted = () => active && (visible || listShown);
 
   function scheduleLayer() {
@@ -149,7 +143,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   async function loadLayer() {
     if (!wanted()) return;
-    const bbox = bboxParam();
+    const bbox = mapView.bboxParam();
     const request = (layerRequest += 1);
     const [bivs, pois] = await Promise.all([api('GET', `/bivouacs?bbox=${bbox}`), api('GET', `/pois?bbox=${bbox}`)]);
     if (request !== layerRequest || !active) return; // une demande plus récente est partie

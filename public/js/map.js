@@ -212,6 +212,13 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
   }
   relocalize();
 
+  // Zone visible pour l'API : « ouest,sud,est,nord ».
+  function bboxParam() {
+    const b = map.getBounds();
+    const clamp = (v, max) => Math.max(-max, Math.min(max, v));
+    return [clamp(b.getWest(), 180), clamp(b.getSouth(), 90), clamp(b.getEast(), 180), clamp(b.getNorth(), 90)].map((v) => v.toFixed(5)).join(',');
+  }
+
   // Centre un point dans la partie visible de la carte (hors panneau).
   function centerOn(latlng, zoom) {
     const { left = 0, right = 0, bottom = 0 } = covered();
@@ -245,6 +252,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     showPlace,
     clearPlace,
     centerOn,
+    bboxParam,
     center() {
       const { lat, lng } = map.getCenter().wrap();
       return { lat, lon: lng };

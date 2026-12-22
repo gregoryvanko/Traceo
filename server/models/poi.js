@@ -8,6 +8,7 @@
 
 import mongoose from 'mongoose';
 import { placeRights } from './place-rights.js';
+import { TEXT_INDEX_OPTIONS } from '../services/text-search.js';
 
 // Types, liste fermée (A-54) ; d'autres pourront s'ajouter.
 export const POI_TYPES = Object.freeze(['water', 'viewpoint', 'danger']);
@@ -35,6 +36,8 @@ const poiSchema = new mongoose.Schema(
 
 // Couche de la zone visible, et recherche des voisins (règle des 50 m).
 poiSchema.index({ lat: 1, lon: 1 });
+// Recherche par nom (lot B4, B-10).
+poiSchema.index({ name: 'text' }, { ...TEXT_INDEX_OPTIONS });
 
 placeRights(poiSchema);
 
