@@ -121,6 +121,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     const res = await api('GET', `/hikes?${query({ markers: '1' })}`);
     if (current !== request || !active) return;
     if (res.status === 401) return onUnauthorized();
+    if (res.status === 429) return onMessage(`error.${res.code}`, 'error');
     if (!res.ok) return;
     markers = res.data.hikes;
     renderMarkers();
@@ -159,6 +160,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     const res = await api('GET', `/hikes?${query()}`);
     if (current !== request || !active) return; // une demande plus récente est partie
     if (res.status === 401) return onUnauthorized();
+    if (res.status === 429) return onMessage(`error.${res.code}`, 'error');
     if (!res.ok) return; // couche d'aide : sans elle, le reste continue
     items = res.data.hikes;
     if (res.data.truncated && !truncatedShown) onMessage('traces.truncated');

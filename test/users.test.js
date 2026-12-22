@@ -165,6 +165,9 @@ test('profil : pseudo inconnu ou compte supprimé introuvable, contenus gardés 
   assert.equal(kept.body.hike.author.login, null);
 });
 
-test('profil : connexion exigée jusqu\'au lot B7', { skip }, async () => {
-  for (const path of ['alice', 'alice/hikes', 'alice/places']) assert.equal((await call('GET', `/users/${path}`)).status, 401);
+test('profil : lisible sans compte (lot B7), même réponse que pour un membre', { skip }, async () => {
+  for (const path of ['alice', 'alice/hikes', 'alice/places']) {
+    const visitor = await call('GET', `/users/${path}`);
+    assert.equal(visitor.status, 200, path);
+  }
 });

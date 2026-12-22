@@ -25,6 +25,7 @@
 //   sa fiche publique (auteur, date, description), comme pour toute randonnée publique. Une étoile
 //   dans la barre la met en favori (B-41, demande de Gregory, 22/12/2026) ; sa fiche
 //   l'exporte en GPX (B-22). Aucune copie.
+// - Lot B7 : sans compte, même lecture ; le lien de partage (B-27) est sur la fiche d'une randonnée publique.
 
 import { ratingBadge } from './reviews.js';
 import { textWithLogin } from './user-profile.js';
@@ -94,10 +95,10 @@ const toPoint = (latlng) => {
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
-// onOpenProfile(login) : pseudo de l'auteur touché (B-40).
+// onOpenProfile(login) : pseudo de l'auteur touché (B-40). onShare({ kind, id, title }) : lien de partage (B-27).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -301,6 +302,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     // Ce qui sert à modifier n'a pas de sens en lecture.
     $('stages-import').hidden = readOnly();
     $('stages-export').hidden = hike?.mine !== false || !isPublic;
+    $('stages-share').hidden = !isPublic;
     $('stages-help-button').hidden = readOnly();
     if (readOnly()) $('stages-help').hidden = true;
   }
@@ -463,6 +465,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     const source = { id: hike.id, title: hike.title };
     if (dirty) await save(); // administrateur : l'export part de la trace à jour
     onExport?.(source);
+  });
+  $('stages-share').addEventListener('click', () => {
+    if (hike) onShare({ kind: 'hike', id: hike.id, title: hike.title });
   });
   $('track-favorite').addEventListener('click', async () => {
     if (!hike) return;

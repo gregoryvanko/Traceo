@@ -215,7 +215,7 @@ test('refus à l\'envoi : HEIC, plus de 10 Mo, sans jeton, bivouac caché d\'un 
   // Une photo d'alice n'est lisible ni par bruno, ni sans jeton ; l'admin la lit.
   const photoId = (await call('POST', `/bivouacs/${id}/photos`, { token, raw: await jpegWithMetadata() })).body.photo.id;
   assert.equal((await call('GET', `/bivouacs/${id}/photos/${photoId}/thumb`, { token: other })).status, 404);
-  assert.equal((await call('GET', `/bivouacs/${id}/photos/${photoId}/thumb`)).status, 401);
+  assert.equal((await call('GET', `/bivouacs/${id}/photos/${photoId}/thumb`)).status, 404);
   const admin = (await call('POST', '/auth/login', { body: ADMIN })).body.token;
   assert.equal((await call('GET', `/bivouacs/${id}/photos/${photoId}/thumb`, { token: admin })).status, 200);
 });

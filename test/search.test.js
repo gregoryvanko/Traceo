@@ -115,8 +115,8 @@ test('texte saisi : morceaux de mots, accents facultatifs des deux côtés, aucu
   assert.deepEqual(textPatterns(' -"… '), []);
 });
 
-test('la recherche exige un compte (visiteur : lot B7)', { skip }, async () => {
-  assert.equal((await call('GET', '/search?q=corse')).status, 401);
+test('la recherche est ouverte sans compte (lot B7)', { skip }, async () => {
+  assert.equal((await call('GET', '/search?q=corse')).status, 200);
 });
 
 test('randonnées : titre et description, sans accent ni majuscule, tous les mots', { skip }, async () => {

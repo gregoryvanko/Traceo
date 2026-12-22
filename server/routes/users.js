@@ -1,4 +1,4 @@
-// Profil public d'un utilisateur (B-40, lot B6), réservé aux connectés jusqu'au lot B7 :
+// Profil public d'un utilisateur (B-40, lot B6), lisible sans compte (lot B7) :
 //   GET /api/users/:login                 → { user: { id, login, since, hikes, places } }
 //     since : mois d'inscription « AAAA-MM » (le jour n'est pas donné) ; hikes, places : nombre de
 //     randonnées publiques, de bivouacs et POI communautaires qu'il a créés

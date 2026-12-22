@@ -19,6 +19,7 @@ import { legalRouter } from './routes/legal.js';
 import { createElevation } from './services/elevation.js';
 import { createImportElevation } from './services/gpx-elevation.js';
 import { accessControl, authenticate, requireAdmin } from './middleware/auth.js';
+import { visitorLimit } from './middleware/visitor-limit.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
 import { silentLogger } from './logging/logger.js';
@@ -50,8 +51,9 @@ const VENDOR = Object.freeze({
 // geocoder : recherche de lieux (lot 3, server/services/geocoding.js), réservée aux connectés.
 // elevationSettings : paramètres BRouter pour l'altitude des bivouacs (tests ; défaut : en base).
 // maxPhotos : nombre maximal de photos d'un bivouac ou d'un POI (MAX_PHOTOS, lot 9).
+// visitorRateLimit : appels par minute et par adresse IP sans compte (tests ; défaut : visitor-limit.js).
 // contactEmail : adresse de contact de l'éditeur, affichée par les pages juridiques (CONTACT_EMAIL, lot 13).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, contactEmail = null } = {}) {
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, visitorRateLimit, contactEmail = null } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -59,6 +61,11 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
 
   // API (JSON uniquement).
   const api = express.Router();
+  // Pas de référencement du contenu public par les moteurs de recherche (B-27).
+  api.use((req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex');
+    next();
+  });
   // Seuls les appels d'API sont journalisés, hors sonde de santé et hors fichiers du front
   // (décision de Gregory, 13/12/2026).
   api.use('/health', healthRouter({ isDatabaseConnected }));
@@ -70,8 +77,9 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     // Identifie l'utilisateur (req.user) puis refuse tout ce qui n'est pas public sans jeton.
     api.use(authenticate({ tokenTtlDays: auth.tokenTtlDays }));
     api.use(accessControl());
+    api.use(visitorLimit({ limit: visitorRateLimit }));
     api.use('/auth', authRouter({ ...auth, logger }));
-    // Randonnées (lot 4), bivouacs (lots 7 et 8) et POI (lot 8) : réservés aux connectés. L'altitude
+    // Randonnées (lot 4), bivouacs (lots 7 et 8) et POI (lot 8) : lecture du public sans compte. L'altitude
     // d'un bivouac ou d'un POI vient de BRouter (A-51), si le service de routage est fourni.
     const elevationOf = createElevation({ router, logger, loadSettings: elevationSettings });
     // Import GPX sans altitude : altitudes demandées à BRouter, géométrie inchangée (18/12/2026).

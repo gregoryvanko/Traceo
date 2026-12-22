@@ -84,7 +84,9 @@ const toPoint = (latlng) => {
 const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 
 // mapView : carte (map.js). onUnauthorized() : jeton refusé. onMessage(key, kind) : message global.
-// getUser() : utilisateur connecté ({ id, role }).
+// getUser() : utilisateur connecté ({ id, role }), null pour un visiteur sans compte (lot B7).
+// requireAccount() : faux pour un visiteur, qui est alors invité à se connecter (LP-21).
+// onShare({ kind, id, title }) : lien de partage d'un point communautaire (B-27).
 // onShowPanel() : montre la vue « Bivouacs et POI » dans le panneau (et l'ouvre).
 // onPlacing(on) : début / fin du choix d'une position sur la carte (sur téléphone, le tiroir se
 // referme pour libérer la carte). onBivouacChanged({ type: 'moved' | 'deleted' | 'renamed', ... }) :
@@ -93,7 +95,7 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // de la zone (getHikes() → [{ id, title }], onOpenHike(id)), et son filtre vaut aussi pour la carte
 // (onFilterChange(filtre) : traces montrées ou cachées).
 // onOpenProfile(login) : pseudo du créateur touché sur la fiche (B-40).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, onOpenProfile, reviews, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
+export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, onOpenProfile, requireAccount, onShare, reviews, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -113,6 +115,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   if (filter !== 'all' && filter !== 'hikes' && !KINDS.includes(filter)) filter = 'all';
   let active = false; // utilisateur connecté, application affichée
   let mine = readStored(MINE_KEY, 'false') === 'true';
+  // « Créés par moi » n'a pas de sens sans compte ; le choix gardé dans le navigateur reviendra avec lui.
+  const mineOnly = () => mine && Boolean(getUser());
   let layerItems = []; // zone visible (couche et liste)
   let layerLoaded = false;
   let layerTimer = null;
@@ -155,6 +159,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const [bivs, pois] = await Promise.all([api('GET', `/bivouacs?bbox=${bbox}`), api('GET', `/pois?bbox=${bbox}`)]);
     if (request !== layerRequest || !active) return; // une demande plus récente est partie
     if (bivs.status === 401 || pois.status === 401) return onUnauthorized();
+    if (bivs.status === 429 || pois.status === 429) return onMessage('error.TOO_MANY_REQUESTS', 'error');
     if (!bivs.ok || !pois.ok) return; // couche d'aide : sans elle, le reste continue
     layerItems = [...bivs.data.bivouacs, ...pois.data.pois].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
     layerLoaded = true;
@@ -228,7 +233,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   // Filtre par sorte (tout, randonnées, bivouacs, points d'eau…) et « créés par moi ».
   function matches(item) {
     if (filter !== 'all' && item.kind !== filter) return false;
-    return !mine || item.creator?.id === getUser?.()?.id;
+    return !mineOnly() || item.creator?.id === getUser().id;
   }
   const showsHikes = () => filter === 'all' || filter === 'hikes';
 
@@ -266,7 +271,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     $('places-mine').checked = mine;
     const status = $('places-status');
     const items = layerItems.filter(matches);
-    const hikes = showsHikes() ? getHikes().filter((h) => !mine || h.mine) : [];
+    const hikes = showsHikes() ? getHikes().filter((h) => !mineOnly() || h.mine) : [];
     for (const hike of hikes) list.append(hikeRow(hike));
     const total = layerItems.length + getHikes().length;
     const filtered = total || Object.keys(rangeParams).length; // le serveur ne renvoie que les randonnées filtrées
@@ -500,11 +505,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     delete box.dataset.key;
   }
 
-  async function openPlace(kind, id, { center }) {
+  // goneKey : message si le point n'est plus lisible (lien de partage).
+  async function openPlace(kind, id, { center, goneKey = null }) {
     const res = await api('GET', `/${pathOf(kind)}/${encodeURIComponent(id)}`);
     if (res.status === 401) return onUnauthorized();
     if (!res.ok) {
-      onMessage(errorKey(res.code), 'error');
+      onMessage(goneKey && res.status === 404 ? goneKey : errorKey(res.code), 'error');
       refresh();
       return undefined;
     }
@@ -561,6 +567,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     photos.setEditable(mode === 'edit');
     $('place-card-title').textContent = draft ? t(`places.newKind.${data.kind}`) : placeName(data);
     renderFavorite();
+    // Moins de 24 h : pas encore de lien (B-27).
+    $('place-share').hidden = mode !== 'read' || Boolean(data.pending);
     if (mode === 'read') renderRead();
   }
 
@@ -611,7 +619,10 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     form.name.focus({ preventScroll: true });
     return undefined;
   }
-  $('place-edit').addEventListener('click', () => setMode('edit'));
+  $('place-edit').addEventListener('click', () => requireAccount() && setMode('edit'));
+  $('place-share').addEventListener('click', () => {
+    if (current) onShare({ ...current.data, kind: current.kind === 'bivouac' ? 'bivouac' : 'poi', title: placeName(current.data) });
+  });
 
   // Favori (B-41, Gregory, 22/12/2026) : point communautaire d'un autre, sur sa fiche en lecture.
   function renderFavorite() {
@@ -660,7 +671,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       if (data.pending && data.canEdit && !isAdmin()) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
       else if (data.pending && data.communityAt) parts.push(t('places.communityFrom', { date: dateTime(data.communityAt) }));
       // Après : les changements sont proposés à l'administrateur (N2).
-      if (!data.canEdit && !data.readOnly) parts.push(t('places.proposeNote'));
+      if (getUser() && !data.canEdit && !data.readOnly) parts.push(t('places.proposeNote'));
     }
     // Avertissement B-07 : tout point communautaire, et le bivouac récent d'un autre lu par une
     // randonnée publique.
@@ -969,9 +980,10 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   relabelKinds();
 
   return {
-    // Application affichée (connecté) ou quittée.
+    // Application affichée (connecté ou visiteur) ou quittée.
     start() {
       active = true;
+      $('places-mine').closest('label').hidden = !getUser();
       loadLayer();
     },
     reset() {
@@ -1013,7 +1025,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // Filtres étapes, distance, D+ des randonnées : paramètres de l'API.
     hikeRanges: () => rangeParams,
     // « Créés par moi » : il vaut aussi pour les randonnées (lot B2).
-    mineOnly: () => mine,
+    mineOnly,
     // Randonnées de la zone rechargées (hike-traces.js) : liste à jour si elle est affichée.
     hikesChanged() {
       if (listShown) renderList();
@@ -1029,9 +1041,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     },
     // Fiche d'un bivouac ou d'un POI : depuis l'administration (carte centrée), ou après la conversion
     // d'un point en bivouac dans l'éditeur (center false : le point est déjà sous les yeux).
-    open(kind, id, { center = true } = {}) {
-      return openPlace(kind, id, { center });
+    open(kind, id, { center = true, goneKey } = {}) {
+      return openPlace(kind, id, { center, goneKey });
     },
+    // Point dont la fiche est ouverte : { kind, id }, ou null.
+    openTarget: () => (current && !current.draft ? { kind: current.kind === 'bivouac' ? 'bivouac' : 'poi', id: current.data.id } : null),
     // Fiche vide d'un bivouac pour un point de la trace (éditeur, N4) : rien n'est créé avant
     // « Enregistrer » ; onCreated(bivouac, { reused }) le rattache alors au point.
     createForTrack(point, onCreated) {

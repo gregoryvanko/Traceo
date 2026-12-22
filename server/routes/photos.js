@@ -11,8 +11,10 @@
 // photos et peut en AJOUTER (dans la limite partagée MAX_PHOTOS) ; une photo appartient à celui qui
 // l'envoie. La RETIRER : son auteur ou l'administrateur ; pour la photo d'un autre, c'est une demande à
 // l'administrateur (403 PHOTO_LOCKED ici, voir place-requests.js). Contenu invisible : 404. Les images exigent le
-// jeton comme toute l'API : le navigateur les télécharge par fetch (décision de Gregory, 16/12/2026).
-// Le corps n'est lu qu'après le contrôle d'accès. Les images ne sont pas mises en cache (no-store).
+// jeton : le navigateur les télécharge par fetch (décision de Gregory, 16/12/2026), sauf celles d'un point
+// COMMUNAUTAIRE, lisibles sans compte (lot B7, choix Q10 validé par Gregory, 18/12/2026).
+// Le corps n'est lu qu'après le contrôle d'accès. Les images ne sont pas mises en cache (no-store), sauf
+// quelques minutes dans le navigateur d'un visiteur.
 // Erreurs : 400 EMPTY_PHOTO, INVALID_PHOTO ; 403 PHOTO_LOCKED ; 404 PHOTO_NOT_FOUND ; 409 PHOTO_LIMIT_REACHED ;
 //           413 PHOTO_TOO_LARGE ; 415 UNSUPPORTED_PHOTO_FORMAT.
 
@@ -27,6 +29,8 @@ import { PHOTO_MAX_BYTES, processPhoto } from '../services/photos.js';
 // Aucun cache : rien ne reste sur l'appareil (décision de Gregory, 16/12/2026). La fiche ouverte garde
 // ses images en mémoire tant qu'elle reste ouverte (public/js/photos.js).
 const IMAGE_CACHE = 'no-store';
+// Visiteur : cache court, dans son navigateur seulement (jamais sur un proxy partagé).
+const VISITOR_IMAGE_CACHE = 'private, max-age=300';
 
 // Corps brut, quel que soit son Content-Type : le format est vérifié sur les octets.
 const rawBody = express.raw({ type: () => true, limit: PHOTO_MAX_BYTES });
@@ -55,8 +59,16 @@ export function mountPhotoRoutes(router, { kind, load, loadReadable = load, logg
     return photo;
   }
 
-  router.get('/:id/photos', async (req, res) => {
+  // Visiteur : photos d'un point communautaire seulement, même si une randonnée publique montre un point
+  // plus récent (B-26).
+  async function loadForPhotos(req) {
     const parent = await loadReadable(req);
+    if (req.user.visitor && !parent.isCommunity) throw notFound();
+    return parent;
+  }
+
+  router.get('/:id/photos', async (req, res) => {
+    const parent = await loadForPhotos(req);
     res.json({ photos: await photosFor(parent._id, req.user), limit: maxPhotos });
   });
 
@@ -73,9 +85,10 @@ export function mountPhotoRoutes(router, { kind, load, loadReadable = load, logg
   for (const size of ['full', 'thumb']) {
     const field = size === 'full' ? 'image' : 'thumb';
     router.get(`/:id/photos/:photoId/${size}`, async (req, res) => {
-      const parent = await loadReadable(req);
+      const parent = await loadForPhotos(req);
       const photo = await loadPhoto(req, parent, { [field]: 1 });
-      res.set('Cache-Control', IMAGE_CACHE).type('jpeg').send(photo[field]);
+      if (req.user.visitor) res.vary('Authorization');
+      res.set('Cache-Control', req.user.visitor ? VISITOR_IMAGE_CACHE : IMAGE_CACHE).type('jpeg').send(photo[field]);
     });
   }
 

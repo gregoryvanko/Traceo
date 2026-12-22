@@ -1,5 +1,6 @@
 // API des randonnées (lot 4) : « Mes randonnées » (A-70, A-71) et création (A-10).
-// Réservée aux utilisateurs connectés (pas dans PUBLIC_ROUTES ; l'accès sans compte arrive au lot B7).
+// Sans compte (lot B7, B-09) : GET ?bbox= , GET /:id et les avis, randonnées PUBLIQUES seulement ; tout le
+// reste, export GPX compris, demande un compte (401).
 //
 //   GET    /api/hikes?sort=           mes randonnées (forme courte). sort (tri au choix, décision de
 //                                     Gregory, 14/12/2026) : updated (défaut, modifiée le plus
@@ -353,6 +354,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
 
   router.get('/', async (req, res) => {
     if (req.query.bbox !== undefined) return visibleHikes(req, res);
+    if (req.user.visitor) throw new ApiError(401, 'UNAUTHENTICATED', 'Authentification requise');
     const sortName = req.query.sort ?? 'updated';
     const order = typeof sortName === 'string' && Object.hasOwn(SORTS, sortName) ? SORTS[sortName] : null;
     if (!order) throw new ApiError(400, 'INVALID_SORT', `Tri inconnu (${Object.keys(SORTS).join(', ')})`);
@@ -384,7 +386,8 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     const found = [];
     let truncated = false;
     // Les miennes d'abord : celles des autres ne les font jamais sortir de la limite (lot B2).
-    for (const scope of [{ owner: req.user.id }, others]) {
+    const scopes = req.user.visitor ? [{ visibility: 'public' }] : [{ owner: req.user.id }, others];
+    for (const scope of scopes) {
       if (truncated) break;
       const cursor = Hike.find({ ...filter, ...scope }).select('title owner createdAt outline').sort({ createdAt: 1, _id: 1 }).cursor();
       for await (const hike of cursor) {

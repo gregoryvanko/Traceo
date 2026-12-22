@@ -1,4 +1,5 @@
-// API des bivouacs (lots 7 et 8), réservée aux utilisateurs connectés. Un bivouac est indépendant des
+// API des bivouacs (lots 7 et 8). Sans compte (lot B7) : lecture seule (GET : zone, fiche, photos, avis) des
+// bivouacs communautaires, et de ceux d'une randonnée publique (B-26). Un bivouac est indépendant des
 // randonnées : il est créé en convertissant un point de la trace (PUT /api/hikes/:id/track, lot 7),
 // à l'import GPX, ou seul, par le menu (bivouac isolé, A-57).
 // Bivouacs COMMUNAUTAIRES (décisions de Gregory, 18/12/2026, règles dans models/place-rights.js) :
@@ -121,7 +122,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
 
   const find = async (id) => (mongoose.isValidObjectId(id) ? Bivouac.findById(id) : null);
   // Bivouac que l'utilisateur voit partout : communautaire, le sien, ou repris dans une de ses randonnées.
-  const sees = async (doc, user) => doc.canView(user) || Boolean(await Hike.exists({ owner: user.id, bivouacs: doc._id }));
+  const sees = async (doc, user) => doc.canView(user) || Boolean(user.id && await Hike.exists({ owner: user.id, bivouacs: doc._id }));
 
   // Pour agir (modifier, supprimer, ajouter une photo, demander) : un bivouac que l'utilisateur voit, sinon 404.
   async function load(req) {
@@ -144,9 +145,9 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   // combien de randonnées seront touchées.
   async function fullJSON(doc, user) {
     const [usage, publicHikes, total] = await Promise.all([
-      hikesUsing([doc._id], user),
+      user.visitor ? new Map() : hikesUsing([doc._id], user),
       // L'administrateur a déjà les titres de toutes les randonnées dans hikes.
-      user.role === 'admin' ? 0 : Hike.countDocuments({ bivouacs: doc._id, visibility: 'public', owner: { $ne: user.id } }),
+      user.role === 'admin' ? 0 : Hike.countDocuments({ bivouacs: doc._id, visibility: 'public', ...(user.visitor ? {} : { owner: { $ne: user.id } }) }),
       Hike.countDocuments({ bivouacs: doc._id }),
     ]);
     const hikes = usage.get(doc._id.toString()) ?? [];
@@ -159,7 +160,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
   router.get('/', async (req, res) => {
     const bbox = bboxFilter(readBbox(req.query.bbox));
     // Bivouacs encore cachés repris dans mes randonnées (N7).
-    const mine = req.user.role === 'admin' ? [] : await Hike.distinct('bivouacs', { owner: req.user.id });
+    const mine = req.user.role === 'admin' || req.user.visitor ? [] : await Hike.distinct('bivouacs', { owner: req.user.id });
     const filter = { ...bbox, ...visibleFilter(req.user, mine) };
     const docs = await Bivouac.find(filter).sort({ updatedAt: -1 }).limit(BBOX_LIMIT + 1);
     res.json({

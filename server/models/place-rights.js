@@ -56,9 +56,10 @@ export const communityFilter = () => ({ communityAt: { $lte: new Date() } });
 export const pendingFilter = () => ({ communityAt: { $gt: new Date() } });
 
 // Filtre MongoDB des points qu'un utilisateur voit : communautaires, les siens, et extraIds (points
-// repris dans ses randonnées). Tous pour l'admin.
+// repris dans ses randonnées). Tous pour l'admin ; communautaires seulement pour un visiteur (lot B7).
 export function visibleFilter(user, extraIds = []) {
   if (isAdmin(user)) return {};
+  if (!user?.id) return communityFilter();
   const or = [communityFilter(), { creator: user.id }];
   if (extraIds.length) or.push({ _id: { $in: extraIds } });
   return { $or: or };

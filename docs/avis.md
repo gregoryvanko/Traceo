@@ -21,7 +21,7 @@ Choix validés par Gregory (22/12/2026).
 - **Compte supprimé** : ses avis disparaissent et les moyennes sont recalculées ; le dialogue de suppression en dit le nombre. Les avis sont dans l'export des données (`T-07`).
 - **Affichage** : section « Avis » en bas de la carte des étapes d'une randonnée publique (rappel de la note en tête, qui y mène) et de la fiche en lecture d'un bivouac communautaire. Mon avis d'abord, puis ceux des autres, 20 par page. Étoiles bleues. La note est aussi dans les résultats de la recherche.
 - **Moyenne** arrondie au dixième, gardée avec la randonnée ou le bivouac ; donner un avis ne change pas sa date de modification.
-- API : `GET|POST /api/<hikes|bivouacs>/:id/reviews`, `PATCH|DELETE …/reviews/:reviewId` (`server/routes/reviews.js`), réservée aux connectés jusqu'au lot B7.
+- API : `GET|POST /api/<hikes|bivouacs>/:id/reviews`, `PATCH|DELETE …/reviews/:reviewId` (`server/routes/reviews.js`), la lecture (`GET`) étant ouverte aux visiteurs depuis le lot B7.
 
 ## Reporté : signalements et modération
 

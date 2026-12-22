@@ -1,4 +1,5 @@
-// API des POI (lot 8, A-54) : point d'eau, point de vue, danger. Réservée aux connectés. Un POI est
+// API des POI (lot 8, A-54) : point d'eau, point de vue, danger. Sans compte (lot B7) :
+// lecture seule (GET : zone, fiche, photos) des POI communautaires. Un POI est
 // indépendant des randonnées. Son NOM est OBLIGATOIRE ; mêmes règles que les bivouacs (décisions de
 // Gregory, 18/12/2026, models/place-rights.js) : 24 h visible de son créateur seul, puis
 // communautaire ; toute modification, tout déplacement, toute suppression se demande alors à

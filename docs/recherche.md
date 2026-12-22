@@ -5,6 +5,8 @@ Phase : **B**. Retour à la [vue d'ensemble](README.md).
 ## Exigences
 
 - **B-09** Un **visiteur sans compte** peut **tout voir et faire des recherches sur tout** le contenu public : randonnées, bivouacs, avis, profils. Il ne peut **ni créer, ni copier, ni exporter** (décision de Gregory, 12/12/2026). « Créer » couvre aussi les avis et les favoris (validé par Gregory, 12/12/2026). Il ne peut pas non plus rechercher un lieu (`A-02`) ni utiliser le fond vectoriel (`C-09`).
+  - Mise en œuvre (lot B7, 22/12/2026) : seules des routes `GET` sont ouvertes sans compte (liste `VISITOR_ROUTES` de `server/middleware/auth.js`), et chacune ne renvoie que du contenu public ; tout le reste répond `401`. **120 appels par minute et par adresse IP** au plus pour les visiteurs, puis `429 TOO_MANY_REQUESTS` (Q15 du plan de la phase B) ; les personnes derrière une même adresse partagent cette limite.
+  - Limite connue : l'export GPX est refusé à un visiteur, mais la trace complète est forcément envoyée à son navigateur pour l'afficher. Une personne technicienne peut donc la récupérer.
 - **B-10** Rechercher des randonnées publiques **et les bivouacs et POI communautaires** par zone sur la carte et par texte (titre, description, nom ; sans tenir compte des accents ni des majuscules, sans tolérance aux fautes de frappe) (décision de Gregory, 18/12/2026, plan de la phase B).
 - **B-11** Filtrer par nombre de jours, distance, dénivelé, présence de bivouacs, note moyenne. Le filtre par difficulté viendra **plus tard**, avec le calcul de la difficulté.
 - **B-15** Sur la carte, à partir du zoom 12, les traces **publiques des autres** s'affichent comme les siennes (`A-08`), dans une **autre couleur** (bleu-gris) ; les toucher ouvre leur fiche publique, en lecture (décision de Gregory, 18/12/2026, plan de la phase B). Mise en œuvre (lot B2) : bleu-gris aussi pour les icônes sous le zoom 12 et, chez l'administrateur, pour toutes les randonnées des autres ; mes randonnées passent d'abord dans les limites (200 traces, 500 icônes) ; « Créés par moi » du panneau « Sur la carte » vaut aussi pour les randonnées (validé par Gregory, 22/12/2026).
@@ -23,7 +25,7 @@ Choix validés par Gregory (22/12/2026).
 - **Filtres** (`B-11`, randonnées seulement, repliés derrière un bouton) : étapes, distance (km) et D+ en minimum et maximum, bornes comprises ; « Avec bivouac ». « Note moyenne » minimale (2, 3, 4 ou 4,5 et plus, lot B5) : une randonnée sans avis n'y répond jamais (validé par Gregory, 22/12/2026).
 - **Ordre** : avec un texte, d'abord les titres ou noms dont un mot **commence** par ce qui est saisi, puis ceux qui le contiennent ailleurs, puis les descriptions ; sinon les plus récents. Sans aucun critère, tout le contenu public s'affiche. 50 résultats par page, 1 000 au plus.
 - **Toucher un résultat** ferme la page et ouvre la randonnée, cadrée sur sa trace, ou la fiche du point, carte centrée dessus. Les critères sont gardés jusqu'à la déconnexion ; les résultats sont rechargés à chaque ouverture.
-- API : `GET /api/search?kind=hikes|places&q=&bbox=&stages=&distance=&ascent=&bivouacs=1&rating=&page=` (bornes « min,max », distance et D+ en mètres ; `400 INVALID_SEARCH`, `INVALID_FILTER`), réservée aux connectés jusqu'au lot B7.
+- API : `GET /api/search?kind=hikes|places&q=&bbox=&stages=&distance=&ascent=&bivouacs=1&rating=&page=` (bornes « min,max », distance et D+ en mètres ; `400 INVALID_SEARCH`, `INVALID_FILTER`), ouverte aux visiteurs depuis le lot B7.
 
 ## Filtres du panneau « Sur la carte »
 
