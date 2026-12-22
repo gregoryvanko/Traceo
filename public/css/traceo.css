@@ -1274,6 +1274,12 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-read__actions .place-delete { margin-right: 0; }
 .place-sheet .form-actions { display: flex; gap: var(--space-2); }
 .place-sheet .form-actions .place-delete { margin-right: 0; }
+/* L'en-tête de la fiche (icône, nom, ×) reste visible : seul le contenu défile. Marges négatives : la
+   barre de défilement va au bord et le contour des champs n'est pas coupé. */
+.place-sheet { overflow: hidden; }
+.place-sheet .float-card__head { flex: none; }
+.place-sheet .float-card__body { min-height: 0; margin: 0 calc(-1 * var(--space-3)); padding: 4px var(--space-3); overflow-y: auto; overscroll-behavior: contain; }
+.place-sheet .float-card__body > * { flex-shrink: 0; }
 @media (max-width: 47.99rem) {
   .float-card {
     top: auto;
