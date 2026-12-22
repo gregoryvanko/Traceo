@@ -373,7 +373,10 @@ body.is-app .app-header { justify-content: flex-end; }
   .admin-view.records-view { background: rgb(255 255 255 / 0.92); }
 }
 
-.app-view { position: absolute; inset: 0; }
+/* clip : le tiroir fermé, sous le bord de l'écran, rendait la page défilable sur téléphone ; après une
+   connexion depuis le bas de la landing page, l'application s'affichait décalée vers le haut (lot B9).
+   hidden pour les navigateurs sans clip. */
+.app-view { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
 .map-area { position: absolute; inset: 0; }
 .map { position: absolute; inset: 0; background: #e5e3df; }
 
@@ -520,6 +523,15 @@ body.map-maximized .app-view .map-area { left: 0; }
    du panneau (les boutons de la carte, en bas à droite, ne bougent pas). */
 @media (min-width: 48rem) {
   .app-view.panel-open .map-search { left: calc(var(--panel-width) + var(--panel-gap) + var(--space-2)); }
+  /* Les messages aussi : sur iPad, ils couvraient le × du panneau (lot B9). */
+  body.is-app:has(.app-view.panel-open) .notice {
+    left: calc(var(--panel-width) + var(--panel-gap) + var(--space-2));
+    right: var(--app-corner);
+    width: auto;
+    max-width: 32rem;
+    margin: 0 auto;
+    transform: none;
+  }
 }
 
 /* Téléphone : tiroir flottant en bas de l'écran (T-02), au-dessus de l'attribution de la carte,
