@@ -30,7 +30,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 - **LP-20** En plus de la connexion, la landing page propose un **accès direct à la carte**, sans compte : un **simple bouton qui ouvre l'application** en lecture seule (décisions de Gregory, 12/12/2026). Le visiteur peut tout voir, mais ne peut ni créer, ni copier, ni exporter, ni rechercher un lieu (`A-02`). **Ce bouton arrive en phase B**, avec le bouton de recherche (`LP-22`) : en phase A, aucun contenu n'est public et il ouvrirait une carte vide (décision de Gregory, 13/12/2026).
 - **LP-22** En **phase B**, un second bouton donne un **accès direct à la recherche** de randonnées et de bivouacs publics. Il n'existe pas en phase A, où aucun contenu n'est public (décision de Gregory, 12/12/2026).
 - **LP-21** Quand un visiteur tente une action réservée (créer, copier, exporter, donner un avis, rechercher un lieu), l'application lui propose de se connecter ou de créer un compte (`H-23`).
-  - Mise en œuvre de `LP-20` à `LP-22` (lot B7, 22/12/2026, hypothèses à valider) :
+  - Mise en œuvre de `LP-20` à `LP-22` (lot B7, 22/12/2026, hypothèses sans objection de Gregory, donc acceptées) :
     - deux boutons sur la landing page : « Voir la carte » et « Rechercher » ;
     - les boutons réservés **restent visibles** et ouvrent l'invitation (« Créer un compte », « Se connecter ») : export GPX, favori, avis, proposition de modification, création, recherche de lieu. « Mes enregistrements », « Mon compte » et le filtre « Créés par moi », qui n'ont pas de sens sans compte, sont masqués ;
     - après la connexion, la fiche d'où venait le visiteur se rouvre ;
