@@ -16,7 +16,7 @@ Choix validés par Gregory (22/12/2026).
 - **Commentaire obligatoire** (2 000 caractères au plus), note entière de 1 à 5 ; seule la date de passage est facultative, et jamais dans le futur.
 - **Bivouac** : son créateur peut aussi donner un avis, puisque le bivouac appartient à la communauté. L'administrateur donne des avis comme tout le monde.
 - **Modifier** un avis change sa date : c'est la date affichée, celle du tri (derniers écrits ou modifiés d'abord) et celle du « Dernier avis » d'un bivouac (`B-31`).
-- **Administrateur** : il supprime l'avis d'un autre, sans pouvoir le réécrire ; son auteur n'est pas prévenu. L'auteur d'une randonnée ne peut ni supprimer un avis reçu, ni y répondre. La liste « Avis » de l'administration (`B-35`) arrive au lot B8.
+- **Administrateur** : il supprime l'avis d'un autre, sans pouvoir le réécrire ; son auteur n'est pas prévenu. L'auteur d'une randonnée ne peut ni supprimer un avis reçu, ni y répondre. La liste « Avis » de l'administration (`B-35`, lot B8) est décrite dans [administration.md](administration.md) (`ADM-15`).
 - **Randonnée redevenue privée** : ses avis sont gardés, cachés, et reviennent si elle est publiée à nouveau. Randonnée ou bivouac supprimé : ses avis aussi.
 - **Compte supprimé** : ses avis disparaissent et les moyennes sont recalculées ; le dialogue de suppression en dit le nombre. Les avis sont dans l'export des données (`T-07`).
 - **Affichage** : section « Avis » en bas de la carte des étapes d'une randonnée publique (rappel de la note en tête, qui y mène) et de la fiche en lecture d'un bivouac communautaire. Mon avis d'abord, puis ceux des autres, 20 par page. Étoiles bleues. La note est aussi dans les résultats de la recherche.

@@ -16,6 +16,12 @@
 //   GET    /api/admin/hikes                   liste globale des randonnées, privées comprises (ADM-09)
 //                                            → { hikes: [{ …résumé, owner: { id, login } }], truncated }
 //   GET    /api/admin/places                  liste globale des bivouacs et POI → { places, truncated }
+//   GET    /api/admin/reviews                 liste globale des avis (B-35, lot B8), derniers écrits ou modifiés
+//                                            d'abord, y compris ceux d'une randonnée redevenue privée
+//                                            → { reviews: [{ id, rating, comment, visitedOn, createdAt,
+//                                            updatedAt, author: { id, login }, target: { kind, id, title,
+//                                            visibility (randonnée) } }], truncated } ; supprimer un avis :
+//                                            DELETE /api/<hikes|bivouacs>/:id/reviews/:reviewId
 //   GET    /api/admin/requests                demandes en attente sur les bivouacs et POI communautaires
 //                                            (décisions de Gregory, 18/12/2026), plus anciennes d'abord
 //                                            → { requests: [{ …demande, place: { id, kind, name, lat,
@@ -41,6 +47,7 @@ import { Log, LOG_TYPES } from '../models/log.js';
 import { RoutingSettings, ROUTING_DEFAULTS, loadRoutingSettings } from '../models/routing-settings.js';
 import { deleteAccount, accountFootprint, AccountDeletionError } from '../services/account-deletion.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
+import { Review } from '../models/review.js';
 import { Photo } from '../models/photo.js';
 import { PlaceRequest } from '../models/place-request.js';
 import { PLACE_MODELS, proximityKind, movePlace, deletePlace, deletePhoto } from '../services/place-actions.js';
@@ -283,6 +290,38 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
       }))
       .sort((a, b) => b.updatedAt - a.updatedAt);
     res.json({ places, truncated: bivs.length > ADMIN_LIST_LIMIT || pois.length > ADMIN_LIST_LIMIT });
+  });
+
+  // ---- Avis (B-35) ----
+
+  router.get('/reviews', async (req, res) => {
+    const docs = await Review.find().sort({ updatedAt: -1, _id: -1 }).limit(ADMIN_LIST_LIMIT + 1);
+    const list = docs.slice(0, ADMIN_LIST_LIMIT);
+    const targetsOf = (kind) => list.filter((r) => r.kind === kind).map((r) => r.target);
+    const [hikes, bivouacs, logins] = await Promise.all([
+      Hike.find({ _id: { $in: targetsOf('hike') } }).select('title visibility'),
+      Bivouac.find({ _id: { $in: targetsOf('bivouac') } }).select('name'),
+      loginsOf(list.map((r) => r.author)),
+    ]);
+    const targets = new Map([
+      ...hikes.map((h) => [h._id.toString(), { title: h.title, visibility: h.visibility }]),
+      ...bivouacs.map((b) => [b._id.toString(), { title: b.name }]),
+    ]);
+    res.json({
+      reviews: list
+        .filter((r) => targets.has(r.target.toString()))
+        .map((r) => ({
+          id: r._id.toString(),
+          rating: r.rating,
+          comment: r.comment,
+          visitedOn: r.visitedOn ?? null,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+          author: ownerOf(r.author, logins),
+          target: { kind: r.kind, id: r.target.toString(), ...targets.get(r.target.toString()) },
+        })),
+      truncated: docs.length > ADMIN_LIST_LIMIT,
+    });
   });
 
   // ---- Demandes sur les bivouacs et POI communautaires (décisions de Gregory, 18/12/2026) ----

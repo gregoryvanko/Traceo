@@ -112,7 +112,7 @@ test('toutes les routes admin : 401 sans jeton, 403 pour un utilisateur', { skip
   const routes = [
     ['GET', '/admin/users'], ['GET', `/admin/users/${id}/footprint`], ['DELETE', `/admin/users/${id}`],
     ['GET', '/admin/logs'], ['GET', '/admin/routing-settings'], ['PUT', '/admin/routing-settings'],
-    ['GET', '/admin/hikes'], ['GET', '/admin/places'],
+    ['GET', '/admin/hikes'], ['GET', '/admin/places'], ['GET', '/admin/reviews'],
   ];
   for (const [method, path] of routes) {
     const body = method === 'PUT' ? { SAC_scale_limit: 6 } : undefined;
@@ -222,6 +222,10 @@ test('le contenu publié (phase B) et les bivouacs communautaires sont conservé
   await call('DELETE', `/admin/users/${anna.id}`, { token: admin });
   assert.equal(await Hike.countDocuments({ owner: anna.id }), 1);
   assert.equal(await Bivouac.countDocuments({ creator: anna.id }), 1);
+  // Seul l'administrateur la modifie ou la rend privée (ADM-08).
+  const bruno = await signup('bruno');
+  assert.equal((await call('PATCH', `/hikes/${hike.id}`, { token: bruno.token, body: { title: 'À moi' } })).status, 403);
+  assert.equal((await call('PATCH', `/hikes/${hike.id}`, { token: admin, body: { visibility: 'private' } })).body.hike.visibility, 'private');
   // Affichée sans pseudo dans la liste globale ; la fiche du bivouac aussi (« Utilisateur supprimé »).
   const list = await call('GET', '/admin/hikes', { token: admin });
   assert.deepEqual(list.body.hikes[0].owner, { id: anna.id, login: null });

@@ -23,7 +23,7 @@ function el(tag, className, text) {
   return node;
 }
 
-const starIcon = (full, size) => `<svg class="star${full ? ' star--full' : ''}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false"><path d="${STAR}"/></svg>`;
+export const starIcon = (full, size) => `<svg class="star${full ? ' star--full' : ''}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false"><path d="${STAR}"/></svg>`;
 
 // « ★ 4,3 (12) », ou null sans avis : résultats de la recherche, en-têtes. summary : { average, count }.
 export function ratingBadge(summary, { t, getLanguage }) {

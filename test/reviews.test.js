@@ -197,6 +197,28 @@ test('supprimer : son auteur ou l\'administrateur (B-35), moyenne recalculée', 
   refused(await remove(carl, second.id), 404, 'REVIEW_NOT_FOUND');
 });
 
+test('liste globale de l\'administration (B-35) : tous les avis, derniers d\'abord, randonnée redevenue privée comprise', { skip }, async () => {
+  const hike = await addHike();
+  const bivouac = await addBivouac();
+  await post(`/hikes/${hike._id}`, bob, { rating: 2, comment: 'Trop long' });
+  await post(`/bivouacs/${bivouac._id}`, carl, { rating: 5 });
+  await Hike.updateOne({ _id: hike._id }, { visibility: 'private' });
+  refused(await call('GET', '/admin/reviews', { token: bob.token }), 403, 'FORBIDDEN');
+
+  const read = async () => (await call('GET', '/admin/reviews', { token: admin.token })).body;
+  const { reviews, truncated } = await read();
+  assert.equal(truncated, false);
+  assert.deepEqual(reviews.map((r) => [r.author.login, r.rating, r.target]), [
+    ['carl', 5, { kind: 'bivouac', id: bivouac._id.toString(), title: 'Replat' }],
+    ['bob', 2, { kind: 'hike', id: hike._id.toString(), title: 'Tour des Écrins', visibility: 'private' }],
+  ]);
+
+  const removed = await call('DELETE', `/hikes/${hike._id}/reviews/${reviews[1].id}`, { token: admin.token });
+  assert.equal(removed.status, 200);
+  await deleteAccount(carl.id, { by: 'admin' });
+  assert.deepEqual((await read()).reviews, []);
+});
+
 test('randonnée redevenue privée : avis cachés, gardés, revus à la republication', { skip }, async () => {
   const hike = await addHike();
   const path = `/hikes/${hike._id}`;

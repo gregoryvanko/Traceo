@@ -31,6 +31,8 @@ test('chaque clé utilisée dans index.html existe en français', () => {
     ...[...HTML.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]),
     ...[...HTML.matchAll(/data-i18n-attr="([^"]+)"/g)].flatMap((m) => m[1].split(';').map((p) => p.split(':')[1].trim())),
   ];
+  // Titre de la section ouverte dans l'administration (admin.js).
+  keys.push(...[...HTML.matchAll(/data-admin-tab="([^"]+)"/g)].map((m) => `admin.tab.${m[1]}`));
   assert.ok(keys.length > 0);
   for (const key of keys) assert.ok(key in fr, key);
 });
