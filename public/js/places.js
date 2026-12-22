@@ -496,7 +496,13 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       $('place-photos').hidden = true;
     } else photos.show(kind, data);
     renderMode();
+    scrollToTop();
     renderLayer();
+  }
+
+  // Contenu de la fiche remis en haut : autre point, ou passage de la lecture à la modification.
+  function scrollToTop() {
+    card.querySelector('.float-card__body').scrollTop = 0;
   }
 
   function renderMode() {
@@ -549,6 +555,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     current.mode = mode;
     clearError();
     renderMode();
+    scrollToTop();
     renderLayer(); // le marqueur devient glissable
     form.name.focus({ preventScroll: true });
     return undefined;
