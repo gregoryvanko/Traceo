@@ -41,8 +41,9 @@ function readRaw(req, res) {
 }
 
 // router : routeur du contenu ; kind : 'bivouac' | 'poi' ; load(req) : charge le contenu visible par
-// l'utilisateur ou lève son 404 ; maxPhotos : MAX_PHOTOS ; process : traitement (injectable pour les tests).
-export function mountPhotoRoutes(router, { kind, load, logger, maxPhotos, process = processPhoto }) {
+// l'utilisateur ou lève son 404 ; loadReadable(req) : même chose pour lire seulement (bivouac de moins
+// de 24 h d'une randonnée publique, B-26) ; maxPhotos : MAX_PHOTOS ; process : traitement (injectable pour les tests).
+export function mountPhotoRoutes(router, { kind, load, loadReadable = load, logger, maxPhotos, process = processPhoto }) {
   const notFound = () => new ApiError(404, 'PHOTO_NOT_FOUND', 'Photo introuvable');
   const activity = (req, action, parent, photoId) =>
     logger.activity(action, { req, details: { object: 'photo', parentKind: kind, parentId: parent._id.toString(), photoId } });
@@ -55,7 +56,7 @@ export function mountPhotoRoutes(router, { kind, load, logger, maxPhotos, proces
   }
 
   router.get('/:id/photos', async (req, res) => {
-    const parent = await load(req);
+    const parent = await loadReadable(req);
     res.json({ photos: await photosFor(parent._id, req.user), limit: maxPhotos });
   });
 
@@ -72,7 +73,7 @@ export function mountPhotoRoutes(router, { kind, load, logger, maxPhotos, proces
   for (const size of ['full', 'thumb']) {
     const field = size === 'full' ? 'image' : 'thumb';
     router.get(`/:id/photos/:photoId/${size}`, async (req, res) => {
-      const parent = await load(req);
+      const parent = await loadReadable(req);
       const photo = await loadPhoto(req, parent, { [field]: 1 });
       res.set('Cache-Control', IMAGE_CACHE).type('jpeg').send(photo[field]);
     });

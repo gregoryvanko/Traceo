@@ -248,7 +248,7 @@ function ensureMap() {
     // aussi à leurs traces.
     getHikes: () => hikeTraces?.list() ?? [],
     onOpenHike: (id) => openHikeById(id, { fit: true }),
-    onFilterChange: () => hikeTraces?.setShown(places.showsHikes()),
+    onFilterChange: () => hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() }),
   });
   hikeTraces = setupHikeTraces({
     mapView,
@@ -259,7 +259,7 @@ function ensureMap() {
     onItems: () => places?.hikesChanged(),
     isBusy: () => places?.takesMapClick() ?? false,
   });
-  hikeTraces.setShown(places.showsHikes());
+  hikeTraces.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });
   return undefined;
 }
 
@@ -359,7 +359,7 @@ function enterApp(user, token) {
       return openHike(hike);
     },
     onChanged: (hike) => {
-      trackEditor?.rename(hike.id, hike.title);
+      trackEditor?.changed(hike);
       hikeTraces?.refresh();
     },
     onDeleted: (id) => {
@@ -455,6 +455,12 @@ function openHike(hike, options) {
   setStagesOpen(false);
   if (isPhone()) setPanelOpen(false);
   trackEditor.open(hike, options);
+  // Randonnée publique d'un autre (lot B2, X12) : sa fiche s'ouvre avec elle ; sur téléphone, elle
+  // cacherait la trace : le bouton de la barre l'ouvre.
+  if (hike.canEdit === false && !isPhone()) {
+    setStagesOpen(true);
+    if (options?.fit !== false) trackEditor.fit();
+  }
   return undefined;
 }
 

@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.1 du 22/12/2026** : lot **B1 développé** (voir [publication.md](publication.md)), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.2 du 22/12/2026** : lots **B1** et **B2 développés** (voir [publication.md](publication.md) et [recherche.md](recherche.md)), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B

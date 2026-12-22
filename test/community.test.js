@@ -238,7 +238,8 @@ test('demandes : déplacement et suppression validés par l\'administrateur', { 
   const sheet = (await call('GET', `/bivouacs/${biv.id}`, { token: alice })).body.bivouac;
   assert.deepEqual(sheet.requests.map((r) => [r.kind, r.mine, r.comment]), [['move', false, 'Le pré est plus haut'], ['move', true, '']]);
   assert.deepEqual(sheet.hikes, []);
-  assert.equal(sheet.otherHikes, 1);
+  // La randonnée privée de Bob n'est pas comptée (B-14, décision de Gregory, 18/12/2026).
+  assert.deepEqual([sheet.publicHikes, sheet.otherHikes], [0, undefined]);
   assert.deepEqual((await call('GET', `/bivouacs/${biv.id}`, { token: bob })).body.bivouac.hikes.map((h) => h.title), ['Boucle de Bob']);
 
   assert.equal((await call('GET', '/admin/requests', { token: bob })).status, 403);
@@ -402,4 +403,38 @@ test('compte supprimé : points de moins de 24 h effacés, les autres gardés ; 
   assert.deepEqual(list.map((r) => [r.kind, r.comment, r.requester.login]), [['delete', 'Tarie', null]]);
   assert.equal((await call('POST', `/admin/requests/${list[0].id}/accept`, { token: admin })).status, 200);
   assert.equal(await Poi.countDocuments({ _id: poi.id }), 0);
+});
+
+test('lot B2 : bivouac de moins de 24 h lu par une randonnée publique (B-26), nombre de randonnées publiques (B-14)', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const { hike } = await hikeWith(alice, 'Crêtes', [{ lat: 45, lon: 6 }, { lat: 45.01, lon: 6, stop: 'bivouac', bivouac: 'new:1' }, { lat: 45.02, lon: 6 }]);
+  const id = hike.bivouacs[0].id;
+  const photo = (await call('POST', `/bivouacs/${id}/photos`, { token: alice, raw: await jpeg() })).body.photo;
+  const thumb = async (token) => (await fetch(`${baseUrl}/api/bivouacs/${id}/photos/${photo.id}/thumb`, { headers: { Authorization: `Bearer ${token}` } })).status;
+  assert.equal((await call('GET', `/bivouacs/${id}`, { token: bob })).status, 404);
+  assert.equal(await thumb(bob), 404);
+
+  const publish = (visibility) => call('PATCH', `/hikes/${hike.id}`, { token: alice, body: { visibility, description: 'Belle vue' } });
+  assert.equal((await publish('public')).status, 200);
+  const read = (await call('GET', `/hikes/${hike.id}`, { token: bob })).body.hike;
+  assert.deepEqual(read.bivouacs.map((b) => [b.id, b.pending, b.canMove, b.otherHikes]), [[id, true, false, undefined]]);
+  const sheet = (await call('GET', `/bivouacs/${id}`, { token: bob })).body.bivouac;
+  assert.deepEqual([sheet.readOnly, sheet.canEdit, sheet.publicHikes, sheet.hikes, sheet.otherHikes, sheet.photos.length], [true, false, 1, [], undefined, 1]);
+  assert.equal(await thumb(bob), 200);
+  // Lecture seulement, et toujours absent de la couche communautaire.
+  assert.equal((await call('PATCH', `/bivouacs/${id}`, { token: bob, body: { name: 'x' } })).status, 404);
+  assert.equal((await call('POST', `/bivouacs/${id}/photos`, { token: bob, raw: await jpeg() })).status, 404);
+  assert.equal((await call('POST', `/bivouacs/${id}/requests`, { token: bob, body: { kind: 'delete' } })).status, 404);
+  assert.deepEqual((await call('GET', '/bivouacs?bbox=5.9,44.9,6.1,45.1', { token: bob })).body.bivouacs, []);
+
+  // Communautaire : une randonnée privée qui l'utilise n'est jamais comptée pour les autres.
+  await age(Bivouac, id);
+  await hikeWith(alice, 'Secrète', [{ lat: 45.005, lon: 6 }, { lat: 45.01, lon: 6, stop: 'bivouac', bivouac: id }]);
+  const shared = (await call('GET', `/bivouacs/${id}`, { token: bob })).body.bivouac;
+  assert.deepEqual([shared.readOnly, shared.publicHikes, shared.otherHikes], [false, 1, undefined]);
+  const reused = await hikeWith(bob, 'À bob', [{ lat: 45.005, lon: 6 }, { lat: 45.01, lon: 6, stop: 'bivouac', bivouac: id }]);
+  assert.equal(reused.hike.bivouacs[0].otherHikes, 1, 'la publique, pas la privée');
+  await publish('private');
+  assert.equal((await call('GET', `/bivouacs/${id}`, { token: bob })).body.bivouac.publicHikes, 0);
 });

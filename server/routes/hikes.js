@@ -1,5 +1,5 @@
 // API des randonnées (lot 4) : « Mes randonnées » (A-70, A-71) et création (A-10).
-// Réservée aux utilisateurs connectés (pas dans PUBLIC_ROUTES ; la lecture publique arrive en phase B).
+// Réservée aux utilisateurs connectés (pas dans PUBLIC_ROUTES ; l'accès sans compte arrive au lot B7).
 //
 //   GET    /api/hikes?sort=           mes randonnées (forme courte). sort (tri au choix, décision de
 //                                     Gregory, 14/12/2026) : updated (défaut, modifiée le plus
@@ -7,16 +7,19 @@
 //                                     Toujours TOUTES les miennes (filtre « zone visible » ?area=
 //                                     retiré le 19/12/2026, demande de Gregory).
 //   GET    /api/hikes?bbox=ouest,sud,est,nord  traces de la zone visible (demande de Gregory,
-//                                     15/12/2026) : mes randonnées, celles de TOUS pour l'admin, dont
+//                                     15/12/2026) : mes randonnées, puis les randonnées PUBLIQUES des
+//                                     autres (lot B2, B-15), celles de TOUS pour l'admin, dont
 //                                     une partie passe dans la zone → { hikes: [{ id, title, owner,
-//                                     createdAt, line }], truncated }. line : trace simplifiée
-//                                     [[lon, lat]…]. Les plus anciennes d'abord ; au plus BBOX_LIMIT.
+//                                     author, mine, createdAt, line }], truncated }. line : trace
+//                                     simplifiée [[lon, lat]…]. Les miennes d'abord, puis les plus
+//                                     anciennes ; au plus HIKES_BBOX_LIMIT.
 //   GET    /api/hikes?bbox=…&markers=1  icônes sous le zoom 12 (demande de Gregory, 17/12/2026) :
 //                                     mêmes randonnées, celles dont le DÉPART est dans la zone →
-//                                     { hikes: [{ id, title, createdAt, point: [lon, lat] }], truncated } ;
+//                                     { hikes: [{ id, title, owner, author, mine, createdAt, point: [lon, lat] }], truncated } ;
 //                                     au plus HIKE_MARKERS_LIMIT.
 //   POST   /api/hikes                 créer { title, description? } → 201
-//   GET    /api/hikes/:id             ouvrir (forme complète)
+//   GET    /api/hikes/:id             ouvrir (forme complète) ; une randonnée publique s'ouvre pour tout
+//                                     connecté, en lecture (canEdit: false, lot B2, B-13)
 //   PATCH  /api/hikes/:id             renommer / modifier { title?, description?, visibility? }.
 //                                     visibility 'public' publie, 'private' dépublie (lot B1, B-01 à
 //                                     B-03) : une randonnée publique a toujours un titre et une
@@ -54,13 +57,16 @@
 // Droits : l'auteur et l'administrateur font tout, sur toutes les randonnées (ADM-09 ; décision de
 // Gregory, 14/12/2026). Une copie faite par l'administrateur lui appartient.
 // Une randonnée inaccessible répond 404 HIKE_NOT_FOUND, comme une randonnée inexistante, pour ne
-// pas révéler son existence.
+// pas révéler son existence. La randonnée PUBLIQUE d'un autre se lit (GET /:id) ; toute autre action
+// répond 403 HIKE_READ_ONLY (lot B2 ; la reprise et l'export arrivent au lot B3).
 // Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_VISIBILITY, PUBLISH_INCOMPLETE,
 // PUBLISH_WITHOUT_TRACK, INVALID_SORT,
-// INVALID_TRACK, INVALID_BBOX ; 403 PUBLISH_FORBIDDEN ; 404 HIKE_NOT_FOUND.
-// Forme complète : bivouacs = [{ id, name, lat, lon, creator, pending, communityAt, canMove, otherHikes }] (lot 7).
+// INVALID_TRACK, INVALID_BBOX ; 403 PUBLISH_FORBIDDEN, HIKE_READ_ONLY ; 404 HIKE_NOT_FOUND.
+// Forme complète : bivouacs = [{ id, name, lat, lon, creator, pending, communityAt, canMove, otherHikes }] (lot 7) ;
+// author = { id, login } (login null : « Utilisateur supprimé », B-06), mine, canEdit (lot B2). Pour un
+// lecteur, otherHikes est absent : il compterait des randonnées privées.
 
 import express, { Router } from 'express';
 import mongoose from 'mongoose';
@@ -75,7 +81,7 @@ import { moveInHikes } from '../services/bivouac-hikes.js';
 import { lineCrossesBbox } from '../services/hike-outline.js';
 import { readBbox } from './place-fields.js';
 import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity.js';
-import { deletePlace } from '../services/place-actions.js';
+import { deletePlace, loginsOf } from '../services/place-actions.js';
 import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, appendPlan, appendBudget, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
 import { createZip } from '../services/zip.js';
 
@@ -149,26 +155,39 @@ function requirePublicTrack(stats) {
 
 const isOwner = (hike, user) => hike.owner.toString() === user.id;
 
-// Charge la randonnée si l'utilisateur y a droit : son auteur ou l'administrateur.
-async function loadHike(req) {
+const canEdit = (hike, user) => isOwner(hike, user) || user.role === 'admin';
+
+// Randonnée que l'utilisateur peut LIRE : la sienne, une randonnée publique, toutes pour l'admin.
+async function loadReadable(req) {
   if (!mongoose.isValidObjectId(req.params.id)) throw notFound();
   const hike = await Hike.findById(req.params.id);
-  if (!hike) throw notFound();
-  if (isOwner(hike, req.user) || req.user.role === 'admin') return hike;
-  throw notFound();
+  if (!hike || !(canEdit(hike, req.user) || hike.visibility === 'public')) throw notFound();
+  return hike;
 }
+
+// Randonnée que l'utilisateur peut MODIFIER : son auteur ou l'administrateur.
+async function loadHike(req) {
+  const hike = await loadReadable(req);
+  if (!canEdit(hike, req.user)) throw new ApiError(403, 'HIKE_READ_ONLY', 'Randonnée publique d\'un autre : lecture seule');
+  return hike;
+}
+
+// Auteur affiché (B-06) ; login null pour un compte supprimé. logins : Map(id → pseudo).
+const authorJSON = (hike, logins) => ({ id: hike.owner.toString(), login: logins.get(hike.owner.toString()) ?? null });
 
 // Bivouacs de la randonnée, pour l'éditeur (lot 7) : position, nom, encore dans ses 24 h (pending) ou
 // communautaire, droit de les déplacer (canMove : son créateur pendant 24 h, admin ; sinon le
 // déplacement se demande à l'administrateur, décisions de Gregory, 18/12/2026) et nombre d'AUTRES
-// randonnées qui les utilisent (otherHikes).
+// randonnées qui les utilisent (otherHikes), parmi celles que l'utilisateur voit : les siennes et les
+// publiques, jamais les privées des autres (B-14) ; toutes pour l'admin.
 async function bivouacDetails(hike, user) {
   const ids = hike.bivouacs ?? [];
   if (!ids.length) return [];
+  const visible = user.role === 'admin' ? {} : { $or: [{ visibility: 'public' }, { owner: new mongoose.Types.ObjectId(user.id) }] };
   const [docs, usage] = await Promise.all([
     Bivouac.find({ _id: { $in: ids } }),
     Hike.aggregate([
-      { $match: { bivouacs: { $in: ids }, _id: { $ne: hike._id } } },
+      { $match: { bivouacs: { $in: ids }, _id: { $ne: hike._id }, ...visible } },
       { $unwind: '$bivouacs' },
       { $match: { bivouacs: { $in: ids } } },
       { $group: { _id: '$bivouacs', count: { $sum: 1 } } },
@@ -179,7 +198,19 @@ async function bivouacDetails(hike, user) {
 }
 
 async function fullJSON(hike, user) {
-  return { ...hike.toFullJSON(), bivouacs: await bivouacDetails(hike, user) };
+  const editable = canEdit(hike, user);
+  const [bivouacs, logins] = await Promise.all([
+    editable ? bivouacDetails(hike, user) : readerBivouacs(hike),
+    loginsOf([hike.owner]),
+  ]);
+  return { ...hike.toFullJSON(), bivouacs, author: authorJSON(hike, logins), mine: isOwner(hike, user), canEdit: editable };
+}
+
+// Bivouacs d'une randonnée publique pour un lecteur : ceux de moins de 24 h aussi (B-26, décision de
+// Gregory, 18/12/2026), sans droit de les déplacer ni nombre de randonnées.
+async function readerBivouacs(hike) {
+  const docs = await Bivouac.find({ _id: { $in: hike.bivouacs ?? [] } });
+  return docs.map((b) => ({ ...b.toSummaryJSON(), canMove: false }));
 }
 
 const invalidTrack = (message) => new ApiError(400, 'INVALID_TRACK', message);
@@ -328,35 +359,37 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
       'outline.west': { $lte: bbox.east },
       'outline.east': { $gte: bbox.west },
     };
-    if (req.user.role !== 'admin') filter.owner = req.user.id;
-    const hikes = [];
+    const others = { owner: { $ne: req.user.id } };
+    if (req.user.role !== 'admin') others.visibility = 'public';
+    const limit = markers ? HIKE_MARKERS_LIMIT : HIKES_BBOX_LIMIT;
+    const found = [];
     let truncated = false;
-    const cursor = Hike.find(filter).select('title owner createdAt outline').sort({ createdAt: 1, _id: 1 }).cursor();
-    for await (const hike of cursor) {
-      if (markers) {
-        const start = hike.outline?.line?.[0];
-        if (!start || !pointInBbox(start, bbox)) continue;
-        if (hikes.length === HIKE_MARKERS_LIMIT) {
+    // Les miennes d'abord : celles des autres ne les font jamais sortir de la limite (lot B2).
+    for (const scope of [{ owner: req.user.id }, others]) {
+      if (truncated) break;
+      const cursor = Hike.find({ ...filter, ...scope }).select('title owner createdAt outline').sort({ createdAt: 1, _id: 1 }).cursor();
+      for await (const hike of cursor) {
+        const line = hike.outline?.line;
+        const shown = markers ? line?.[0] && pointInBbox(line[0], bbox) : lineCrossesBbox(line, bbox);
+        if (!shown) continue;
+        if (found.length === limit) {
           truncated = true;
           break;
         }
-        hikes.push({ id: hike._id.toString(), title: hike.title, createdAt: hike.createdAt, point: start });
-        continue;
+        found.push(hike);
       }
-      if (!lineCrossesBbox(hike.outline?.line, bbox)) continue;
-      if (hikes.length === HIKES_BBOX_LIMIT) {
-        truncated = true;
-        break;
-      }
-      hikes.push({
-        id: hike._id.toString(),
-        title: hike.title,
-        owner: hike.owner.toString(),
-        createdAt: hike.createdAt,
-        line: hike.outline.line,
-      });
+      await cursor.close();
     }
-    await cursor.close();
+    const logins = await loginsOf(found.map((h) => h.owner));
+    const hikes = found.map((hike) => ({
+      id: hike._id.toString(),
+      title: hike.title,
+      owner: hike.owner.toString(),
+      author: authorJSON(hike, logins),
+      mine: isOwner(hike, req.user),
+      createdAt: hike.createdAt,
+      ...(markers ? { point: hike.outline.line[0] } : { line: hike.outline.line }),
+    }));
     res.json({ hikes, truncated });
   }
 
@@ -371,7 +404,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
   });
 
   router.get('/:id', async (req, res) => {
-    const hike = await loadHike(req);
+    const hike = await loadReadable(req);
     res.json({ hike: await fullJSON(hike, req.user) });
   });
 

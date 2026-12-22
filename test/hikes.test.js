@@ -557,23 +557,46 @@ test('publier demande une description, et une randonnée publique la garde', { s
   assert.equal((await patch({ visibility: 'private', description: '' })).status, 200);
 });
 
-test('lot B1 : une randonnée publique n\'est pas encore lisible ni modifiable par un autre', { skip }, async () => {
+test('lot B2 : une randonnée publique se lit, sans se modifier ; privée, elle reste introuvable', { skip }, async () => {
   const alice = await signup('alice');
   const bob = await signup('bob');
   const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
-  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
+  const writes = [
+    ['PATCH', `/hikes/${id}`, { visibility: 'private' }],
+    ['PUT', `/hikes/${id}/track`, TRACK],
+    ['POST', `/hikes/${id}/duplicate`, {}],
+    ['POST', `/hikes/${id}/import`, {}],
+    ['GET', `/hikes/${id}/gpx`],
+    ['DELETE', `/hikes/${id}`],
+  ];
+  const refused = async (status, code) => {
+    for (const [method, path, body] of writes) {
+      const res = await call(method, path, { token: bob, body });
+      assert.deepEqual([res.status, res.body.error.code], [status, code], `${method} ${path}`);
+    }
+  };
+  assert.equal((await call('GET', `/hikes/${id}`, { token: bob })).status, 404);
+  await refused(404, 'HIKE_NOT_FOUND');
 
+  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
+  const before = (await Hike.findById(id)).updatedAt.getTime();
   assert.equal((await call('GET', `/hikes/${id}`)).status, 401);
   assert.deepEqual((await call('GET', '/hikes', { token: bob })).body.hikes, []);
-  for (const [method, path, body] of [
-    ['GET', `/hikes/${id}`],
-    ['PATCH', `/hikes/${id}`, { visibility: 'private' }],
-    ['POST', `/hikes/${id}/duplicate`, {}],
-    ['DELETE', `/hikes/${id}`],
-  ]) {
-    assert.equal((await call(method, path, { token: bob, body })).status, 404, `${method} ${path}`);
-  }
-  assert.equal((await Hike.findById(id)).visibility, 'public');
+  const read = (await call('GET', `/hikes/${id}`, { token: bob })).body.hike;
+  assert.deepEqual([read.title, read.description, read.author.login, read.mine, read.canEdit], ['Crêtes', 'Deux jours', 'alice', false, false]);
+  assert.equal(read.waypoints.length, TRACK.waypoints.length);
+  assert.ok(read.publishedAt);
+  await refused(403, 'HIKE_READ_ONLY');
+  assert.deepEqual([(await Hike.findById(id)).visibility, (await Hike.findById(id)).updatedAt.getTime()], ['public', before]);
+
+  const own = (await call('GET', `/hikes/${id}`, { token: alice })).body.hike;
+  assert.deepEqual([own.mine, own.canEdit], [true, true]);
+  const asAdmin = (await call('GET', `/hikes/${id}`, { token: await adminToken() })).body.hike;
+  assert.deepEqual([asAdmin.mine, asAdmin.canEdit], [false, true]);
+
+  // Compte supprimé : la randonnée publique reste, sans pseudo (B-06).
+  await User.deleteOne({ login: 'alice' });
+  assert.equal((await call('GET', `/hikes/${id}`, { token: bob })).body.hike.author.login, null);
 });
 
 test('l\'administrateur dépublie la randonnée d\'un autre, mais ne la publie pas', { skip }, async () => {
@@ -625,4 +648,25 @@ test('publier demande une trace, et une randonnée publique la garde', { skip },
   // Redevenue privée, elle peut être vidée.
   await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'private' } });
   assert.equal((await track(empty)).status, 200);
+});
+
+test('lot B2 : carte, les miennes d\'abord, puis les publiques des autres', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const shared = (await createTraced(alice, { title: 'Publique', description: 'x' })).id;
+  const secret = (await createTraced(alice, { title: 'Privée', description: 'x' })).id;
+  await call('PATCH', `/hikes/${shared}`, { token: alice, body: { visibility: 'public' } });
+  const own = (await createTraced(bob, { title: 'À bob' })).id;
+
+  for (const extra of ['', '&markers=1']) {
+    const list = async (token) => (await call('GET', `/hikes?bbox=-180,-90,180,90${extra}`, { token })).body.hikes;
+    assert.deepEqual((await list(bob)).map((h) => [h.id, h.mine, h.author.login]), [[own, true, 'bob'], [shared, false, 'alice']]);
+    assert.deepEqual((await list(alice)).map((h) => h.id), [shared, secret]);
+    assert.deepEqual((await list(await adminToken())).map((h) => h.id), [shared, secret, own]);
+  }
+
+  // Dépubliée (B-03) : elle disparaît de la carte des autres et ne se lit plus.
+  await call('PATCH', `/hikes/${shared}`, { token: alice, body: { visibility: 'private' } });
+  assert.deepEqual((await call('GET', '/hikes?bbox=-180,-90,180,90', { token: bob })).body.hikes.map((h) => h.id), [own]);
+  assert.equal((await call('GET', `/hikes/${shared}`, { token: bob })).status, 404);
 });

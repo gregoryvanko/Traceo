@@ -418,7 +418,6 @@
   "error.REQUEST_NOT_FOUND": "Cette demande n'existe plus.",
   "error.INVALID_REQUEST": "Demande invalide.",
   "error.INVALID_BBOX": "Zone de la carte invalide.",
-  "places.otherHikes": "et {count} randonnée(s) d'autres utilisateurs",
   "places.hikesAll": "Utilisé par :",
   "places.delete.others": "Il est aussi utilisé par {count} randonnée(s) d'autres utilisateurs : son point y deviendra une fin d'étape sans bivouac.",
   "admin.requests.deleteQuestion": "Supprimer « {name} » ?",
@@ -483,5 +482,15 @@
   "admin.users.deleteKeptHikes": "{count} randonnée(s) publique(s) sont gardées, au nom d'« Utilisateur supprimé ».",
   "account.delete.keptHikes": "{count} randonnée(s) publique(s) restent, au nom d'« Utilisateur supprimé ». Pour les effacer, rendez-les privées avant.",
   "error.PUBLISH_WITHOUT_TRACK": "Pour être publiée, une randonnée doit avoir une trace.",
-  "track.publicEmpty": "Une randonnée publique doit garder une trace : ce changement n'est pas enregistré. Tracez à nouveau, ou rendez-la privée."
+  "track.publicEmpty": "Une randonnée publique doit garder une trace : ce changement n'est pas enregistré. Tracez à nouveau, ou rendez-la privée.",
+  "hikes.by": "par {login}",
+  "hikes.byDeleted": "par un utilisateur supprimé",
+  "hikes.publishedBy": "Publiée par {login} le {date}.",
+  "hikes.publishedByDeleted": "Utilisateur supprimé · publiée le {date}.",
+  "hikes.sheet.show": "Afficher la fiche et les étapes",
+  "stages.openBivouac": "Ouvrir la fiche du bivouac",
+  "places.warning": "Point proposé par la communauté, non vérifié ; renseignez-vous sur les règles locales.",
+  "places.publicHikes": "{count} randonnée(s) publique(s)",
+  "places.publicHikesToo": "et {count} randonnée(s) publique(s) d'autres utilisateurs",
+  "error.HIKE_READ_ONLY": "Cette randonnée est celle d'un autre : elle se consulte, sans modification."
 }
