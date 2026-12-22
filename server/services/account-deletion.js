@@ -13,7 +13,9 @@
 //     points communautaires, sont CONSERVÉS : ils appartiennent à la communauté et s'affichent
 //     « Utilisateur supprimé » (décision de Gregory, 18/12/2026) ;
 //   - ses avis sont supprimés et les notes moyennes recalculées (T-07) ;
-//   - ses demandes en attente auprès de l'administrateur sont effacées (choix de Claude, à valider) ;
+//   - ses favoris sont supprimés (B-41) ;
+//   - ses demandes en attente auprès de l'administrateur sont gardées, anonymes (décision de Gregory,
+//     18/12/2026) ;
 //   - ses logs sont supprimés ; la suppression elle-même est journalisée sans pseudo ni e-mail, mais
 //     avec l'identifiant interne du compte (deletedUserId), pour la relier plus tard à ses contenus
 //     publiés conservés (décision de Gregory, 16/12/2026).

@@ -34,18 +34,24 @@
     <h2>2. Données collectées et pourquoi</h2>
     <ul>
       <li><strong>Compte</strong> : pseudo (public), adresse e-mail (obligatoire, vérifiée, jamais affichée, sert à la réinitialisation du mot de passe), mot de passe (enregistré uniquement sous forme hachée), date et version des CGU acceptées. Base : l'exécution du service que vous demandez.</li>
-      <li><strong>Vos contenus</strong> : randonnées, étapes, bivouacs, points d'intérêt, photos. Base : l'exécution du service.</li>
-      <li><strong>Journal technique</strong> : chaque appel au serveur (adresse, méthode, résultat, durée, date), avec votre <strong>adresse IP</strong> et votre <strong>navigateur</strong> (User-Agent) ; vos activités (connexion, création, modification, suppression, import, export…) ; les erreurs du serveur. Le contenu des requêtes, les mots de passe et les jetons ne sont jamais enregistrés. Base : l'intérêt légitime de faire fonctionner et de sécuriser le service.</li>
-      <li><strong>Dans votre navigateur</strong> : votre jeton de connexion, votre langue et quelques réglages d'affichage (dernière vue de la carte, fond choisi) sont gardés dans le stockage local du navigateur. Traceo n'utilise ni cookie publicitaire ni outil de mesure d'audience.</li>
+      <li><strong>Vos contenus</strong> : randonnées, étapes, bivouacs, points d'intérêt, photos, avis (note, commentaire, date de passage si vous l'indiquez), favoris, et demandes de modification adressées à l'administrateur. Base : l'exécution du service.</li>
+      <li><strong>Journal technique</strong> : chaque appel au serveur, avec ou sans compte (adresse demandée, méthode, résultat, durée, date), avec votre <strong>adresse IP</strong> et votre <strong>navigateur</strong> (User-Agent) ; vos activités (connexion, création, modification, suppression, import, export…) ; les erreurs du serveur. L'adresse demandée contient, selon le cas, le texte que vous cherchez, la zone de carte affichée ou le pseudo du profil consulté. Le contenu envoyé, les mots de passe et les jetons ne sont jamais enregistrés. Base : l'intérêt légitime de faire fonctionner et de sécuriser le service.</li>
+      <li><strong>Consultation sans compte</strong> : aucune inscription n'est demandée. Votre adresse IP sert aussi à limiter le nombre d'appels par minute ; ce compteur reste en mémoire une minute et n'est pas enregistré. Base : l'intérêt légitime de protéger le service.</li>
+      <li><strong>Dans votre navigateur</strong> : votre jeton de connexion, votre langue, la version de ces textes dont vous avez été informé et quelques réglages d'affichage (dernière vue de la carte, fond choisi, tri, filtres) sont gardés dans le stockage local du navigateur. Traceo n'utilise ni cookie publicitaire ni outil de mesure d'audience.</li>
     </ul>
 
     <h2>3. Photos et localisation</h2>
-    <p>Toutes les métadonnées des photos sont retirées à l'envoi, localisation GPS comprise. Aucune position n'est conservée dans les photos.</p>
+    <p>Toutes les métadonnées des photos sont retirées à l'envoi, localisation GPS comprise. Aucune position n'est conservée dans les photos. Une photo reste en revanche rattachée au bivouac ou au point d'intérêt où vous l'ajoutez, donc à son emplacement.</p>
 
     <h2>4. Qui voit vos données</h2>
     <ul>
-      <li>Un contenu privé n'est visible par aucun autre utilisateur. L'<strong>administrateur</strong> de Traceo peut le consulter, ainsi que le journal technique.</li>
-      <li>Les contenus publics (quand la publication sera disponible) sont visibles par tout le monde, visiteurs sans compte compris, avec votre pseudo.</li>
+      <li><strong>Tout le monde, même sans compte</strong> : vos randonnées publiées (trace, étapes et leurs notes, description, date de publication), les bivouacs et points d'intérêt que vous avez créés, <strong>24 heures après leur création</strong>, avec leurs photos, et vos avis. Votre pseudo y figure, sauf sur les photos.</li>
+      <li><strong>Votre profil public</strong>, visible par tout le monde lui aussi : pseudo, mois et année d'inscription, randonnées publiques, bivouacs et points d'intérêt publics que vous avez créés. Tout compte en a un ; il ne peut pas être masqué. Votre adresse e-mail n'y figure jamais.</li>
+      <li><strong>Attention aux lieux</strong> : une trace ou un bivouac peut révéler où vous habitez ou où vous serez. Vérifiez le départ, les notes et les dates avant de publier.</li>
+      <li><strong>Vous et l'administrateur seulement</strong> : vos randonnées privées, vos favoris et vos demandes. L'administrateur peut aussi consulter le journal technique.</li>
+      <li><strong>Bivouacs et points d'intérêt de moins de 24 heures</strong> : vous, l'administrateur, les utilisateurs qui les ont repris dans leur randonnée, et les lecteurs d'une randonnée publique qui les utilise.</li>
+      <li>Les utilisateurs connectés peuvent exporter une randonnée publique en GPX. Un fichier déjà exporté reste chez eux si vous la rendez privée.</li>
+      <li>Traceo demande aux moteurs de recherche de ne pas référencer ces contenus, sans pouvoir garantir qu'ils le respectent.</li>
       <li>Vos données ne sont ni vendues ni cédées.</li>
     </ul>
 
@@ -59,17 +65,23 @@
 
     <h2>6. Durées de conservation</h2>
     <ul>
-      <li>Compte et contenus : jusqu'à la suppression du compte.</li>
-      <li>Journal technique : 90 jours, puis effacé automatiquement ; effacé immédiatement à la suppression du compte concerné (la suppression elle-même reste journalisée, sans donnée personnelle).</li>
+      <li>Compte et contenus : jusqu'à ce que vous les supprimiez, ou jusqu'à la suppression du compte, sauf les contenus publics conservés (section 7).</li>
+      <li>Journal technique : 90 jours, puis effacé automatiquement ; effacé immédiatement à la suppression du compte concerné (la suppression elle-même reste journalisée, sans pseudo ni e-mail, avec un identifiant interne).</li>
+      <li>Photos vues sans compte : gardées 5 minutes au plus par le navigateur du visiteur, même si elles sont supprimées entre-temps.</li>
       <li>Jeton de connexion : expire après 30 jours sans utilisation.</li>
       <li>Lien de réinitialisation du mot de passe : 1 heure, utilisable une seule fois.</li>
     </ul>
 
     <h2>7. Suppression du compte</h2>
-    <p>Que la suppression vienne de vous ou de l'administrateur, sont effacés : pseudo, e-mail, mot de passe, jetons, contenus privés (avec leurs photos), avis et journal. Les contenus publiés sont conservés sous le libellé « Utilisateur supprimé ». Les copies faites par d'autres utilisateurs leur appartiennent.</p>
+    <p>Que la suppression vienne de vous ou de l'administrateur :</p>
+    <ul>
+      <li><strong>sont effacés</strong> : pseudo, e-mail, mot de passe, jetons, profil public, randonnées privées, bivouacs et points d'intérêt de moins de 24 heures avec leurs photos, avis, favoris et journal ;</li>
+      <li><strong>sont conservés</strong>, sous le libellé « Utilisateur supprimé » : vos randonnées publiques, vos bivouacs et points d'intérêt publics, les photos que vous avez ajoutées à des bivouacs et points d'intérêt publics, et vos demandes en attente. Pour effacer aussi une randonnée publique, rendez-la privée ou supprimez-la avant ;</li>
+      <li>votre pseudo peut rester jusqu'à 90 jours dans le journal d'autres personnes, si elles ont consulté votre profil. Seul l'administrateur y a accès.</li>
+    </ul>
 
     <h2>8. Vos droits</h2>
-    <p>Vous pouvez à tout moment exporter vos données (archive ZIP) et supprimer votre compte depuis « Mon compte ». Vous disposez aussi des autres droits prévus par le RGPD (rectification, limitation, opposition, et réclamation auprès de l'autorité de protection des données de votre pays). Pour les exercer, écrivez à <span data-legal="contact">l'adresse indiquée sur cette page</span>.</p>
+    <p>Vous pouvez à tout moment exporter vos données (archive ZIP, avis et favoris compris ; le journal est fourni sur demande) et supprimer votre compte depuis « Mon compte ». Vous disposez aussi des autres droits prévus par le RGPD (rectification, effacement, limitation, opposition, et réclamation auprès de l'autorité de protection des données de votre pays). Pour les exercer, écrivez à <span data-legal="contact">l'adresse indiquée sur cette page</span>.</p>
 
     <h2>9. Modification de cette politique</h2>
     <p>Cette politique peut évoluer. Vous en êtes informé dans l'application ; aucune nouvelle acceptation n'est demandée. La date de la version en vigueur figure en haut de cette page.</p>

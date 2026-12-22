@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.7 du 22/12/2026** : lots **B1** à **B7 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md), [reprise-randonnee.md](reprise-randonnee.md), [avis.md](avis.md), [compte-utilisateur.md](compte-utilisateur.md) et [landing-page.md](landing-page.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), les lots B8 et B9 ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.8 du 22/12/2026** : lots **B1** à **B8 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md), [reprise-randonnee.md](reprise-randonnee.md), [avis.md](avis.md), [compte-utilisateur.md](compte-utilisateur.md) et [landing-page.md](landing-page.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), le lot B9 n'est pas commencé. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -127,6 +127,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 - *Testable* : critère B-3 côté visiteur (il voit l'avis, ne peut pas en laisser) ; un appel sans jeton à toute autre route reste `401`.
 
 ### Lot B8 : comptes, textes et administration
+- **Développé le 22/12/2026** : voir `ADM-15` dans [administration.md](administration.md), [cgu.md](cgu.md), [confidentialite.md](confidentialite.md) et [landing-page.md](landing-page.md). La suppression et l'export des avis et des favoris existaient depuis les lots B3 et B5.
 - Suppression de compte (T-07, ADM-04, ADM-08) : avis supprimés, profil supprimé, randonnées publiques gardées « Utilisateur supprimé », modifiables ou dépubliables par l'admin seul.
 - Export (T-07) : ajouter les avis à `donnees.json`.
 - Administration : colonne visibilité dans les listes globales ; liste « Avis » si Q9 = A.

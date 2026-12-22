@@ -34,18 +34,24 @@
     <h2>2. Data collected and why</h2>
     <ul>
       <li><strong>Account</strong>: username (public), email address (required, verified, never shown, used to reset your password), password (stored only in hashed form), date and version of the accepted terms. Basis: performing the service you request.</li>
-      <li><strong>Your content</strong>: hikes, stages, bivouacs, points of interest, photos. Basis: performing the service.</li>
-      <li><strong>Technical log</strong>: every call to the server (address, method, result, duration, date), with your <strong>IP address</strong> and your <strong>browser</strong> (User-Agent); your activities (sign-in, creation, modification, deletion, import, export…); server errors. Request bodies, passwords and tokens are never recorded. Basis: the legitimate interest of running and securing the service.</li>
-      <li><strong>In your browser</strong>: your sign-in token, your language and a few display settings (last map view, chosen base map) are kept in the browser's local storage. Traceo uses no advertising cookies and no audience measurement tool.</li>
+      <li><strong>Your content</strong>: hikes, stages, bivouacs, points of interest, photos, reviews (rating, comment, date of your visit if you give it), favourites, and change requests sent to the administrator. Basis: performing the service.</li>
+      <li><strong>Technical log</strong>: every call to the server, with or without an account (address requested, method, result, duration, date), with your <strong>IP address</strong> and your <strong>browser</strong> (User-Agent); your activities (sign-in, creation, modification, deletion, import, export…); server errors. Depending on the call, the address requested contains the text you search for, the map area displayed or the username of the profile viewed. The content you send, passwords and tokens are never recorded. Basis: the legitimate interest of running and securing the service.</li>
+      <li><strong>Browsing without an account</strong>: no sign-up is required. Your IP address is also used to limit the number of calls per minute; this counter stays in memory for one minute and is not recorded. Basis: the legitimate interest of protecting the service.</li>
+      <li><strong>In your browser</strong>: your sign-in token, your language, the version of these texts you were informed about and a few display settings (last map view, chosen base map, sorting, filters) are kept in the browser's local storage. Traceo uses no advertising cookies and no audience measurement tool.</li>
     </ul>
 
     <h2>3. Photos and location</h2>
-    <p>All photo metadata is removed on upload, GPS location included. No position is kept in photos.</p>
+    <p>All photo metadata is removed on upload, GPS location included. No position is kept in photos. A photo does remain attached to the bivouac or point of interest you add it to, and therefore to its location.</p>
 
     <h2>4. Who sees your data</h2>
     <ul>
-      <li>Private content is not visible to any other user. The Traceo <strong>administrator</strong> can view it, as well as the technical log.</li>
-      <li>Public content (once publishing is available) is visible to everyone, including visitors without an account, with your username.</li>
+      <li><strong>Everyone, even without an account</strong>: your published hikes (route, stages and their notes, description, publication date), the bivouacs and points of interest you created, <strong>24 hours after they are created</strong>, with their photos, and your reviews. Your username is shown on them, except on photos.</li>
+      <li><strong>Your public profile</strong>, also visible to everyone: username, month and year of sign-up, public hikes, public bivouacs and points of interest you created. Every account has one; it cannot be hidden. Your email address is never shown on it.</li>
+      <li><strong>Be careful with places</strong>: a route or a bivouac can reveal where you live or where you will be. Check the start, the notes and the dates before publishing.</li>
+      <li><strong>You and the administrator only</strong>: your private hikes, your favourites and your requests. The administrator can also view the technical log.</li>
+      <li><strong>Bivouacs and points of interest less than 24 hours old</strong>: you, the administrator, users who added them to their own hike, and readers of a public hike that uses them.</li>
+      <li>Signed-in users can export a public hike to GPX. A file already exported stays with them if you make the hike private.</li>
+      <li>Traceo asks search engines not to index this content, but cannot guarantee that they comply.</li>
       <li>Your data is neither sold nor transferred.</li>
     </ul>
 
@@ -59,17 +65,23 @@
 
     <h2>6. Retention periods</h2>
     <ul>
-      <li>Account and content: until the account is deleted.</li>
-      <li>Technical log: 90 days, then deleted automatically; deleted immediately when the account concerned is deleted (the deletion itself stays logged, without personal data).</li>
+      <li>Account and content: until you delete them, or until the account is deleted, except for the public content that is kept (section 7).</li>
+      <li>Technical log: 90 days, then deleted automatically; deleted immediately when the account concerned is deleted (the deletion itself stays logged, without username or email, with an internal identifier).</li>
+      <li>Photos viewed without an account: kept for 5 minutes at most by the visitor's browser, even if they are deleted in the meantime.</li>
       <li>Sign-in token: expires after 30 days without use.</li>
       <li>Password reset link: 1 hour, single use.</li>
     </ul>
 
     <h2>7. Account deletion</h2>
-    <p>Whether you or the administrator deletes the account, the following are erased: username, email, password, tokens, private content (with its photos), reviews and log. Published content is kept under the label “Deleted user”. Copies made by other users belong to them.</p>
+    <p>Whether you or the administrator deletes the account:</p>
+    <ul>
+      <li><strong>erased</strong>: username, email, password, tokens, public profile, private hikes, bivouacs and points of interest less than 24 hours old with their photos, reviews, favourites and log;</li>
+      <li><strong>kept</strong>, under the label “Deleted user”: your public hikes, your public bivouacs and points of interest, the photos you added to public bivouacs and points of interest, and your pending requests. To have a public hike erased too, make it private or delete it beforehand;</li>
+      <li>your username may remain for up to 90 days in the log of other people who viewed your profile. Only the administrator has access to it.</li>
+    </ul>
 
     <h2>8. Your rights</h2>
-    <p>You can export your data (ZIP archive) and delete your account at any time from “My account”. You also have the other rights provided by the GDPR (rectification, restriction, objection, and complaint to your country's data protection authority). To exercise them, write to <span data-legal="contact">the address shown on this page</span>.</p>
+    <p>You can export your data (ZIP archive, including reviews and favourites; the log is provided on request) and delete your account at any time from “My account”. You also have the other rights provided by the GDPR (rectification, erasure, restriction, objection, and complaint to your country's data protection authority). To exercise them, write to <span data-legal="contact">the address shown on this page</span>.</p>
 
     <h2>9. Changes to this policy</h2>
     <p>This policy may change. You are informed in the application; no new acceptance is required. The date of the current version is shown at the top of this page.</p>

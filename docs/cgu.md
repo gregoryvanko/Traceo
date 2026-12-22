@@ -4,6 +4,8 @@ Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'
 
 > **Texte** (lot 13) : `public/legal/terms.fr.html` et `terms.en.html`, rédigé par Claude d'après ce fichier et publié sans bandeau « projet » (décision de Gregory, 17/12/2026) ; relecture juridique encore à faire ; pas de clause de droit applicable (retirée, décision de Gregory, 17/12/2026). Version en vigueur : `CGU_VERSION` dans `server/legal.js`.
 >
+> **Mise à jour du lot B8** (22/12/2026, version `2026-12-22`, à relire par Gregory) : contenus publics, bivouacs communautaires, avis, profil, visiteurs, suppression du compte ; clause des copies retirée.
+>
 > Ce fichier décrit **ce que les CGU doivent contenir et où elles apparaissent**. Ce n'est pas le texte juridique des CGU, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 
 ## Exigences
@@ -20,6 +22,7 @@ Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'
 - **Bivouacs** : les bivouacs sont proposés par la communauté, non vérifiés ; l'utilisateur doit se renseigner sur les règles locales.
 - **Licences** : données cartographiques © contributeurs OpenStreetMap (ODbL), mention obligatoire à l'affichage et dans les exports GPX. Altitudes : fournies par BRouter (Open-Meteo abandonné, décision de Gregory, 15/12/2026) ; les CGU disent seulement « calculés par BRouter » (décision de Gregory, 17/12/2026). Les segments officiels de BRouter utilisent le modèle de terrain SRTM 90 m v4.1 du CGIAR-CSI (README de BRouter), dont la licence (a priori usage non commercial avec citation) reste à vérifier, surtout si Traceo devient payant. Pour **tout ce qu'il envoie**, publié ou privé (traces, textes, bivouacs, avis, photos), l'utilisateur accorde à Traceo une **licence d'utilisation non exclusive, gratuite et sans limite de durée** (décisions de Gregory, 12/12/2026, « au plus simple » ; jugé compatible avec l'ODbL par Gregory).
 - **Photos** : l'utilisateur accorde à Traceo une **licence d'utilisation non exclusive, gratuite et sans limite de durée** sur les photos qu'il envoie. Le traitement de leurs métadonnées (dont la localisation GPS) est décrit dans la [politique de confidentialité](confidentialite.md). Formats JPEG et PNG, 10 Mo au maximum. Formulation juridique à faire relire.
-- **Copies** : une randonnée copiée appartient à celui qui l'a copiée et survit à la suppression du compte de l'auteur original.
-- **Compte supprimé** : ses contenus publiés sont conservés sous le libellé « Utilisateur supprimé » et seul l'administrateur peut ensuite les modifier ou les dépublier ; ses contenus privés et ses avis sont supprimés.
-- **Modération** : reportée à plus tard (pas de signalements pour le moment).
+- **Ce qui est public** (lot B8) : une randonnée seulement si son auteur la publie, et il peut la rendre privée ; un bivouac ou un POI **automatiquement après 24 h**, ensuite les changements passent par l'administrateur ; les avis ; le profil public. Lisible sans compte, partageable par lien, exportable en GPX par les connectés. Les CGU valent aussi sans compte.
+- ~~**Copies**~~ : clause retirée, la copie est abandonnée (décision de Gregory, 22/12/2026).
+- **Compte supprimé** : ses randonnées publiques, ses bivouacs et POI communautaires et les photos qu'il y a ajoutées sont conservés sous le libellé « Utilisateur supprimé » et seul l'administrateur peut ensuite modifier ou dépublier ces randonnées ; le reste (randonnées privées, points de moins de 24 h, avis, favoris, profil) est supprimé.
+- **Modération** : reportée à plus tard (pas de signalements pour le moment). Les CGU disent que les contenus ne sont pas contrôlés avant d'être publics, que l'administrateur peut modifier, rendre privé ou supprimer un contenu ou un avis sans préavis (`ADM-08`, `ADM-09`, `B-35`), et donnent l'adresse de contact pour signaler un contenu (lot B8).

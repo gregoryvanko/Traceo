@@ -17,7 +17,7 @@ Phase : **B**. Retour à la [vue d'ensemble](README.md).
 - Bivouacs et POI : **communautaires** seulement (plus de 24 h) et créés par un **autre** ; les siens sont déjà dans l'onglet « Bivouacs et POI » (à valider). Point supprimé : le favori l'est aussi ; déplacé ou modifié : le favori suit.
 - Pas sur ses propres randonnées. L'administrateur : seulement les contenus des autres, comme tout le monde.
 - Les favoris sont **privés** : l'auteur n'est ni prévenu ni informé de leur nombre.
-- Ils sont supprimés avec le compte et inclus dans l'export des données (`T-07`) ; textes juridiques au lot B8.
+- Ils sont supprimés avec le compte et inclus dans l'export des données (`T-07`)  ; les CGU et la politique de confidentialité en parlent depuis le lot B8.
 - API : `PUT` et `DELETE /api/<hikes|bivouacs|pois>/:id/favorite` (`400 FAVORITE_NOT_ALLOWED`), `GET /api/account/favorites` → `{ favorites }`, champ `favorite` de la forme complète d'une randonnée, `favorite` et `canFavorite` de la fiche d'un point. Collection `favorites`.
 
 L'export GPX de la randonnée d'un autre (`B-22`) est gardé (décision de Gregory, 22/12/2026) : [gpx.md](gpx.md).

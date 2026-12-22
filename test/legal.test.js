@@ -71,6 +71,17 @@ test('les pages juridiques existent en français et en anglais', async () => {
       assert.match(html, new RegExp(`<html lang="${lang}">`));
       assert.match(html, new RegExp(`data-doc="${doc}"`));
       assert.match(html, /data-legal="contact"/, `${doc}.${lang} : contact`);
+      const numbers = [...html.matchAll(/<h2>(\d+)\. /g)].map((m) => Number(m[1]));
+      assert.deepEqual(numbers, numbers.map((_, i) => i + 1), `${doc}.${lang} : sections numérotées dans l'ordre`);
+    }
+  }
+});
+
+test('les deux langues d\'un texte ont les mêmes sections et le même nombre de points', () => {
+  const read = (name) => readFileSync(new URL(`../public/legal/${name}.html`, import.meta.url), 'utf8');
+  for (const doc of ['terms', 'privacy']) {
+    for (const tag of [/<h2>/g, /<li>/g, /<p>/g]) {
+      assert.equal(read(`${doc}.fr`).match(tag).length, read(`${doc}.en`).match(tag).length, `${doc} ${tag}`);
     }
   }
 });

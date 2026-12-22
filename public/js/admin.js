@@ -1,18 +1,20 @@
 // Écran d'administration (lot 11), visible et utilisable par l'administrateur seul : les routes
 // /api/admin sont de toute façon refusées côté serveur à tout autre utilisateur.
 // Une page opaque par-dessus la carte (choix de Claude, à valider), ouverte par le menu hamburger,
-// en six onglets à icônes :
+// en sept onglets à icônes :
 //   - utilisateurs (ADM-03) : liste, logs d'un utilisateur, suppression confirmée (ADM-04) ;
 //   - randonnées (ADM-09) : liste globale, privées comprises ; toucher = l'ouvrir sur la carte ;
 //     menu ⋯ : renommer, exporter, supprimer (dialogues de « Mes randonnées ») ;
 //   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
 //   - demandes (18/12/2026) : déplacer, supprimer un bivouac / POI communautaire, retirer la photo
 //     d'un autre ; accepter (exécutée) ou refuser (sans motif) ; toucher = la fiche du point ;
+//   - avis (B-35, lot B8) : liste globale ; toucher = le contenu visé ; corbeille = supprimer, confirmé ;
 //   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
 //   - routage (ADM-13) : paramètres du profil BRouter hiking-mountain.
 
 import { api } from './api.js';
 import { kindIcon, placeIcon } from './places.js';
+import { starIcon } from './reviews.js';
 
 const $ = (id) => document.getElementById(id);
 const BOOLEAN_SETTINGS = ['consider_elevation', 'consider_noise', 'consider_river', 'consider_forest', 'consider_town', 'iswet', 'allow_steps', 'allow_ferries'];
@@ -32,12 +34,13 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
   let hikes = null;
   let places = null;
   let requests = null;
+  let reviews = null;
   let logs = [];
   let logsNext = null;
   let logsLoaded = false;
   let settings = null;
   let defaults = null;
-  let pendingDelete = null; // { item } : utilisateur à supprimer ; { request } : suppression demandée à accepter
+  let pendingDelete = null; // { item } : utilisateur à supprimer ; { request } : suppression demandée à accepter ; { review } : avis
 
   // ---- Formats ----------------------------------------------------------------
 
@@ -126,6 +129,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     if (name === 'hikes') loadHikes();
     if (name === 'places') loadPlaces();
     if (name === 'requests') loadRequests();
+    if (name === 'reviews') loadReviews();
     if (name === 'logs') {
       if (!users) loadUsers();
       if (!logsLoaded) loadLogs();
@@ -323,7 +327,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       open.type = 'button';
       open.title = t('admin.places.open');
       const iconBox = el('span', `place-card__icon place-marker--${place.kind}`);
-      iconBox.innerHTML = kindIcon(place.kind, 18);
+      iconBox.innerHTML = placeIcon(place, 18);
       const text = el('span', 'place-card__body');
       text.append(el('span', 'admin-row__title', place.name || t(`places.kind.${place.kind}`)));
       const owner = el('span', 'admin-row__meta admin-owner');
@@ -331,6 +335,8 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       owner.append(el('span', '', ownerName(place.creator)));
       if (place.kind === 'bivouac') owner.append(el('span', '', `· ${t('admin.places.usedBy', { count: place.hikes ?? 0 })}`));
       owner.append(el('span', '', `· ${formatDate(place.updatedAt)}`));
+      // Visible de son créateur seulement pendant ses 24 h (COM-01), comme dans « Mes enregistrements ».
+      if (place.pending) owner.append(el('span', '', `· ${t('places.pending')}`));
       text.append(owner);
       open.append(iconBox, text);
       open.addEventListener('click', () => {
@@ -444,7 +450,55 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     onPlacesChanged?.();
   }
 
-  // ---- Suppression (utilisateur, randonnée) ------------------------------------------
+  // ---- Avis (B-35, lot B8) ----------------------------------------------------------
+
+  async function loadReviews() {
+    if (!reviews) setStatus('admin-reviews-status', 'app.loading');
+    const res = await api('GET', '/admin/reviews');
+    if (failed(res)) return;
+    reviews = res.data.reviews;
+    if (res.data.truncated) onMessage('admin.truncated');
+    renderReviews();
+  }
+
+  function renderReviews() {
+    const list = $('admin-reviews');
+    list.replaceChildren();
+    if (!reviews) return;
+    const query = normalize($('admin-reviews-search').value.trim());
+    const shown = reviews.filter((r) => !query || [r.comment, r.target.title, ownerName(r.author)].some((text) => normalize(text).includes(query)));
+    setStatus('admin-reviews-status', shown.length ? 'admin.reviews.count' : 'admin.empty', { count: shown.length, total: reviews.length });
+    for (const review of shown) {
+      const { target } = review;
+      const li = el('li', 'admin-row');
+      const open = el('button', 'admin-row__body admin-row__open');
+      open.type = 'button';
+      open.title = t('admin.reviews.open');
+      const title = el('span', 'admin-row__title admin-review__title');
+      title.innerHTML = target.kind === 'hike' ? icon('hikes', 16) : icon('bivouacs', 16);
+      title.append(el('span', '', target.title));
+      const stars = el('span', 'review__stars');
+      stars.innerHTML = [1, 2, 3, 4, 5].map((n) => starIcon(n <= review.rating, 15)).join('');
+      stars.setAttribute('role', 'img');
+      stars.setAttribute('aria-label', t('reviews.stars', { count: review.rating }));
+      const meta = el('span', 'admin-row__meta admin-owner');
+      meta.innerHTML = icon('user', 14);
+      meta.append(el('span', '', ownerName(review.author)), el('span', '', `· ${formatDate(review.updatedAt)}`));
+      // Randonnée redevenue privée : son avis est caché de tous, sauf ici.
+      if (target.visibility === 'private') meta.append(el('span', '', `· ${t('admin.reviews.hidden')}`));
+      open.append(title, stars, el('span', 'review__text', review.comment), meta);
+      open.addEventListener('click', () => {
+        close();
+        if (target.kind === 'hike') onOpenHike(target.id);
+        else onOpenPlace(target.kind, target.id);
+      });
+      li.append(open, iconButton('trash', 'reviews.delete', () => confirmDeleteReview(review), 'admin-row__action--danger'));
+      list.append(li);
+    }
+  }
+  $('admin-reviews-search').addEventListener('input', renderReviews);
+
+  // ---- Suppression (utilisateur, avis, randonnée) ------------------------------------------
 
   const deleteDialog = $('admin-delete-dialog');
   const deleteForm = deleteDialog.querySelector('form');
@@ -477,6 +531,28 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     deleteDialog.showModal();
   }
 
+  function confirmDeleteReview(review) {
+    pendingDelete = { review };
+    deleteError.hidden = true;
+    $('admin-delete-text').textContent = t('reviews.delete.other', { login: ownerName(review.author) });
+    $('admin-delete-detail').textContent = t('admin.reviews.deleteDetail', { title: review.target.title });
+    $('admin-delete-extra').hidden = true;
+    deleteDialog.showModal();
+  }
+
+  async function deleteReview(review) {
+    const { target } = review;
+    const path = target.kind === 'hike' ? 'hikes' : 'bivouacs';
+    const res = await api('DELETE', `/${path}/${encodeURIComponent(target.id)}/reviews/${encodeURIComponent(review.id)}`);
+    // Déjà supprimé ailleurs : le résultat est le même.
+    if (res.status !== 404 && failed(res, deleteError)) return;
+    deleteDialog.close();
+    pendingDelete = null;
+    reviews = reviews.filter((r) => r.id !== review.id);
+    renderReviews();
+    onMessage('admin.reviews.deleted');
+  }
+
   deleteDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => deleteDialog.close());
   deleteForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -490,6 +566,11 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     }
     const button = deleteForm.querySelector('button[type="submit"]');
     button.disabled = true;
+    if (pendingDelete.review) {
+      await deleteReview(pendingDelete.review);
+      button.disabled = false;
+      return;
+    }
     const { item } = pendingDelete;
     const res = await api('DELETE', `/admin/users/${encodeURIComponent(item.id)}`);
     button.disabled = false;
@@ -500,6 +581,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     users = users.filter((u) => u.id !== item.id);
     hikes = null;
     places = null;
+    reviews = null; // les siens sont supprimés avec lui
     logsLoaded = false;
     renderUsers();
     renderUserFilter();
@@ -690,6 +772,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     hikes = null;
     places = null;
     requests = null;
+    reviews = null;
     logsLoaded = false;
     showTab(name);
     if (name !== 'requests') loadRequests(); // nombre de demandes en attente sur l'onglet
@@ -710,6 +793,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     renderHikes();
     renderPlaces();
     renderRequests();
+    renderReviews();
     renderUserFilter();
     $('admin-logs').replaceChildren();
     if (logsLoaded) renderLogs(logs);
@@ -727,13 +811,14 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       hikes = null;
       places = null;
       requests = null;
+      reviews = null;
       renderBadge();
       logs = [];
       logsNext = null;
       logsLoaded = false;
       tab = 'users';
       $('admin-logs-form').reset();
-      for (const id of ['admin-users', 'admin-hikes', 'admin-places', 'admin-requests', 'admin-logs']) $(id).replaceChildren();
+      for (const id of ['admin-users', 'admin-hikes', 'admin-places', 'admin-requests', 'admin-reviews', 'admin-logs']) $(id).replaceChildren();
     },
   };
 }
