@@ -379,7 +379,10 @@ function enterApp(user, token) {
     onOpenPlace: (place) => places?.show(place),
     // Favori (B-41) : ouvert comme depuis la carte, en lecture, cadré sur sa trace.
     onOpenHike: (id) => openHikeById(id, { fit: true }),
-    onFavoriteChanged: (id, favorite) => trackEditor?.favoriteChanged(id, favorite),
+    onFavoriteChanged: (id, favorite) => {
+      trackEditor?.favoriteChanged(id, favorite);
+      places?.favoriteChanged(id, favorite);
+    },
     onClose: () => $('records-toggle').setAttribute('aria-expanded', 'false'),
   });
   // À l'arrivée, seule la carte s'affiche (décision de Gregory, 19/12/2026, qui remplace LP-12) ;

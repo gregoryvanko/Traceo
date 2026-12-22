@@ -10,6 +10,7 @@
 //   PATCH  /api/pois/:id                        { type?, name?, remarks?, elevation?, lat?, lon? } → { poi }
 //                                               (canEdit)
 //   DELETE /api/pois/:id                        → 204 (canDelete ; ses photos sont supprimées avec lui)
+//   …/:id/favorite                                favoris (B-41) : voir routes/favorites.js
 //   …/:id/photos…                               photos (lot 9) : voir routes/photos.js
 //   …/:id/requests…                             demandes à l'admin : voir routes/place-requests.js
 // L'altitude est demandée à BRouter à la création et à chaque déplacement, comme pour un bivouac.
@@ -26,6 +27,7 @@ import { visibleFilter } from '../models/place-rights.js';
 import { assertNotTooClose } from '../services/place-proximity.js';
 import { movePlace, deletePlace } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
+import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
 import { mountRequestRoutes } from './place-requests.js';
 import { placeSheet } from './place-sheet.js';
 import { BBOX_LIMIT, readBbox, bboxFilter, readPosition, readText, readElevation, placeLocked } from './place-fields.js';
@@ -124,6 +126,7 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
   });
 
   mountPhotoRoutes(router, { kind: 'poi', load, logger, maxPhotos });
+  mountFavoriteRoutes(router, { kind: 'poi', load, allowed: canFavoritePlace, notFound, activity });
   mountRequestRoutes(router, { kind: 'poi', load, logger, applySheet: applyPoiSheet, sheetFields: POI_SHEET_FIELDS });
 
   return router;

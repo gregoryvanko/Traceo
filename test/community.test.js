@@ -19,6 +19,7 @@ import { Hike } from '../server/models/hike.js';
 import { Bivouac } from '../server/models/bivouac.js';
 import { Poi } from '../server/models/poi.js';
 import { Photo } from '../server/models/photo.js';
+import { Favorite } from '../server/models/favorite.js';
 import { PlaceRequest } from '../server/models/place-request.js';
 import { CREATOR_FREE_MS } from '../server/models/place-rights.js';
 import { RoutingError } from '../server/services/routing.js';
@@ -82,7 +83,7 @@ before(async () => {
   const dbName = `${new URL(uri).pathname.slice(1) || 'traceo-test'}-community`;
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000, dbName });
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init(), Poi.init(), Photo.init(), PlaceRequest.init()]);
+  await Promise.all([User.init(), AuthToken.init(), EmailToken.init(), Hike.init(), Bivouac.init(), Poi.init(), Photo.init(), PlaceRequest.init(), Favorite.init()]);
   const app = createApp({
     isDatabaseConnected: () => true,
     logger: createLogger({ store: { insert: async (e) => logs.push(e) } }),
@@ -106,7 +107,7 @@ after(async () => {
 
 beforeEach(async () => {
   if (skip) return;
-  await Promise.all([User, AuthToken, EmailToken, Hike, Bivouac, Poi, Photo, PlaceRequest].map((m) => m.deleteMany({})));
+  await Promise.all([User, AuthToken, EmailToken, Hike, Bivouac, Poi, Photo, PlaceRequest, Favorite].map((m) => m.deleteMany({})));
   await ensureAdmin(ADMIN);
   logs.length = 0;
 });
@@ -437,4 +438,45 @@ test('lot B2 : bivouac de moins de 24 h lu par une randonnée publique (B-26), n
   assert.equal(reused.hike.bivouacs[0].otherHikes, 1, 'la publique, pas la privée');
   await publish('private');
   assert.equal((await call('GET', `/bivouacs/${id}`, { token: bob })).body.bivouac.publicHikes, 0);
+});
+
+test('favoris : bivouacs et POI communautaires des autres, avec les randonnées', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const favorites = async (token) => (await call('GET', '/account/favorites', { token })).body.favorites;
+  const bivouac = (await call('POST', '/bivouacs', { token: alice, body: { lat: 45, lon: 6, name: 'Pré du lac' } })).body.bivouac.id;
+  const poi = (await call('POST', '/pois', { token: alice, body: { type: 'water', lat: 45.1, lon: 6, name: 'Source' } })).body.poi.id;
+  // Moins de 24 h : invisible des autres ; jamais son propre point.
+  assert.equal((await call('PUT', `/bivouacs/${bivouac}/favorite`, { token: bob })).status, 404);
+  assert.equal((await call('PUT', `/bivouacs/${bivouac}/favorite`, { token: alice })).body.error.code, 'FAVORITE_NOT_ALLOWED');
+  // Visible de l'admin, mais pas encore communautaire.
+  assert.equal((await call('PUT', `/pois/${poi}/favorite`, { token: await adminToken() })).body.error.code, 'FAVORITE_NOT_ALLOWED');
+  await age(Bivouac, bivouac);
+  await age(Poi, poi);
+  assert.equal((await call('PUT', `/pois/${poi}/favorite`, { token: alice })).body.error.code, 'FAVORITE_NOT_ALLOWED');
+  assert.equal((await call('GET', `/pois/${poi}`, { token: alice })).body.poi.canFavorite, false);
+
+  let sheet = (await call('GET', `/bivouacs/${bivouac}`, { token: bob })).body.bivouac;
+  assert.deepEqual([sheet.canFavorite, sheet.favorite], [true, false]);
+  logs.length = 0;
+  for (const path of [`/bivouacs/${bivouac}/favorite`, `/bivouacs/${bivouac}/favorite`, `/pois/${poi}/favorite`]) {
+    const res = await call('PUT', path, { token: bob });
+    assert.deepEqual([res.status, res.body], [200, { favorite: true }]);
+  }
+  assert.equal(logs.filter((l) => l.type === 'activity' && l.action === 'favorite').length, 2, 'une fois par favori');
+  sheet = (await call('GET', `/bivouacs/${bivouac}`, { token: bob })).body.bivouac;
+  assert.equal(sheet.favorite, true);
+  assert.deepEqual((await favorites(bob)).map((f) => [f.id, f.kind, f.name, f.author.login]), [
+    [poi, 'water', 'Source', 'alice'],
+    [bivouac, 'bivouac', 'Pré du lac', 'alice'],
+  ], 'derniers ajoutés d\'abord');
+  assert.deepEqual(await favorites(alice), []);
+
+
+  // Retrait ; point supprimé : son favori aussi.
+  assert.equal((await call('DELETE', `/pois/${poi}/favorite`, { token: bob })).status, 204);
+  assert.equal((await call('DELETE', `/pois/${poi}/favorite`, { token: bob })).status, 204, 'sans effet la seconde fois');
+  assert.deepEqual((await favorites(bob)).map((f) => f.id), [bivouac]);
+  assert.equal((await call('DELETE', `/bivouacs/${bivouac}`, { token: await adminToken() })).status, 200);
+  assert.equal(await Favorite.countDocuments({}), 0);
 });

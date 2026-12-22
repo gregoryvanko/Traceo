@@ -6,6 +6,7 @@ import { User } from '../models/user.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { Photo, deletePhotosOf } from '../models/photo.js';
+import { deleteFavoritesOf } from '../models/favorite.js';
 import { deleteRequestsOf } from '../models/place-request.js';
 import { moveInHikes, detachFromHikes } from './bivouac-hikes.js';
 
@@ -25,13 +26,14 @@ export async function movePlace(placeKind, doc, { lat, lon }, { elevationOf, req
   return doc;
 }
 
-// Supprime le point, ses photos et les demandes qui le visent. Un bivouac encore utilisé : dans
+// Supprime le point, ses photos, ses favoris et les demandes qui le visent. Un bivouac encore utilisé : dans
 // chaque randonnée, son point devient une fin d'étape sans bivouac (décision de Gregory, 15/12/2026).
 // Renvoie les randonnées touchées [{ id, title }].
 export async function deletePlace(placeKind, doc) {
   const detached = placeKind === 'bivouac' ? await detachFromHikes(doc._id) : [];
   await deletePhotosOf(doc._id);
   await deleteRequestsOf({ places: [doc._id] });
+  await deleteFavoritesOf([doc._id]);
   await doc.deleteOne();
   return detached;
 }

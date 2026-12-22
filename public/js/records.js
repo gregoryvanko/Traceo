@@ -2,15 +2,16 @@
 // en liste dans une page opaque par-dessus la carte, comme l'administration. Elle remplace les listes
 // « Mes randonnées » et « Bivouacs et POI » du panneau de gauche ; une seule entrée du menu hamburger.
 //   - onglet Randonnées : la liste de hikes.js (tri, zone visible, recherche, création, import, menu ⋯) ;
-//   - onglet Favoris (B-41, demande de Gregory, 22/12/2026) : randonnées publiques des autres mises en
-//     favori (GET /api/account/favorites), avec leur auteur ; l'étoile retire, ou remet, le favori ;
+//   - onglet Favoris (B-41, demande de Gregory, 22/12/2026) : randonnées publiques, bivouacs et
+//     POI communautaires des autres (GET /api/account/favorites), avec leur auteur, filtre par sorte et
+//     recherche ; l'étoile retire, ou remet, le favori ;
 //   - onglet Bivouacs et POI : ceux que j'ai créés, partout (GET /api/account/places), filtre par type
 //     et recherche.
 // Toucher un élément ferme la page et l'ouvre sur la carte (randonnée cadrée sur sa trace ; bivouac ou
 // POI : carte centrée dessus seulement, sans fiche, décision de Gregory, 19/12/2026).
 
 import { api } from './api.js';
-import { placeIcon } from './places.js';
+import { placeIcon, HIKE_ICON } from './places.js';
 
 const $ = (id) => document.getElementById(id);
 const STAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -148,7 +149,7 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
       setFavoritesStatus(errorKey(res.code));
       return;
     }
-    favorites = res.data.hikes.map((h) => ({ ...h, favorite: true }));
+    favorites = res.data.favorites.map((f) => ({ ...f, favorite: true }));
     renderFavorites();
   }
 
@@ -156,27 +157,33 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
     if (!favorites) return;
     const list = $('records-favorites');
     list.replaceChildren();
-    // Recherche par titre ou auteur.
+    // Recherche par titre ou nom, ou par auteur.
+    const filter = $('records-favorites-filter').value;
     const query = normalize($('records-favorites-search').value.trim());
-    const shown = favorites.filter((h) => !query || normalize(`${h.title} ${h.author.login ?? ''}`).includes(query));
+    const nameOf = (item) => item.title ?? item.name;
+    const shown = favorites.filter((f) => (filter === 'all' || f.kind === filter) && (!query || normalize(`${nameOf(f)} ${f.author.login ?? ''}`).includes(query)));
     if (!favorites.length) setFavoritesStatus('records.favorites.empty');
     else setFavoritesStatus(shown.length ? null : 'records.noMatch');
     const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
-    for (const hike of shown) {
+    for (const item of shown) {
+      const isHike = item.kind === 'hike';
       const li = el('li', 'admin-row');
-      const open = el('button', 'admin-row__body admin-row__open');
+      const open = el('button', 'admin-row__body admin-row__open admin-row__open--place');
       open.type = 'button';
       open.title = t('records.places.open');
-      open.append(el('span', 'admin-row__title', hike.title));
-      const author = hike.author.login ? t('hikes.by', { login: hike.author.login }) : t('hikes.byDeleted');
-      open.append(el('span', 'admin-row__meta', [
-        author,
-        t('hikes.km', { value: number(hike.distance / 1000, 1) }),
-        `↑ ${t('hikes.meters', { value: number(Math.round(hike.ascent)) })}`,
-      ].join(' · ')));
+      const iconBox = el('span', isHike ? 'place-card__icon place-card__icon--hike place-card__icon--hike-other' : `place-card__icon place-marker--${item.kind}`);
+      iconBox.innerHTML = isHike ? HIKE_ICON : placeIcon(item, 18);
+      const text = el('span', 'place-card__body');
+      text.append(el('span', 'admin-row__title', nameOf(item)));
+      const author = item.author.login ? t('hikes.by', { login: item.author.login }) : t('hikes.byDeleted');
+      text.append(el('span', 'admin-row__meta', (isHike
+        ? [author, t('hikes.km', { value: number(item.distance / 1000, 1) }), `↑ ${t('hikes.meters', { value: number(Math.round(item.ascent)) })}`]
+        : [t(`places.kind.${item.kind}`), author]).join(' · ')));
+      open.append(iconBox, text);
       open.addEventListener('click', () => {
         close();
-        onOpenHike(hike.id);
+        if (isHike) onOpenHike(item.id);
+        else onOpenPlace(item);
       });
       // Retiré, le favori reste affiché, étoile vide, jusqu'à la prochaine ouverture : un second
       // toucher le remet.
@@ -184,26 +191,27 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
       star.type = 'button';
       star.innerHTML = STAR;
       const paint = () => {
-        star.setAttribute('aria-pressed', String(hike.favorite));
-        star.title = t(hike.favorite ? 'favorites.remove' : 'favorites.add');
+        star.setAttribute('aria-pressed', String(item.favorite));
+        star.title = t(item.favorite ? 'favorites.remove' : 'favorites.add');
         star.setAttribute('aria-label', star.title);
       };
       paint();
       star.addEventListener('click', async () => {
         star.disabled = true;
-        const res = await api(hike.favorite ? 'DELETE' : 'PUT', `/hikes/${encodeURIComponent(hike.id)}/favorite`);
+        const res = await api(item.favorite ? 'DELETE' : 'PUT', `/${isHike ? 'hikes' : item.kind === 'bivouac' ? 'bivouacs' : 'pois'}/${encodeURIComponent(item.id)}/favorite`);
         star.disabled = false;
         if (res.status === 401) return onUnauthorized();
         if (!res.ok) return onMessage(errorKey(res.code), 'error');
-        hike.favorite = !hike.favorite;
+        item.favorite = !item.favorite;
         paint();
-        onFavoriteChanged(hike.id, hike.favorite);
+        onFavoriteChanged(item.id, item.favorite);
         return undefined;
       });
       li.append(open, star);
       list.append(li);
     }
   }
+  $('records-favorites-filter').addEventListener('change', renderFavorites);
   $('records-favorites-search').addEventListener('input', renderFavorites);
 
   // ---- Ouverture / fermeture --------------------------------------------------------
@@ -246,6 +254,7 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
       favoritesRequest += 1; // une réponse en route ne doit pas remplir la liste du compte suivant
       $('records-favorites').replaceChildren();
       $('records-favorites-search').value = '';
+      $('records-favorites-filter').value = 'all';
       tab = 'hikes';
       $('records-places').replaceChildren();
       $('records-places-search').value = '';

@@ -585,7 +585,7 @@ test('favoris (B-41) : randonnée publique d\'un autre seulement, sans copie', {
   const bob = await signup('bob');
   const id = (await createTraced(alice, { title: 'Crêtes', description: 'Deux jours' })).id;
   const fav = (method, token, hikeId = id) => call(method, `/hikes/${hikeId}/favorite`, { token });
-  const list = async (token) => (await call('GET', '/account/favorites', { token })).body.hikes;
+  const list = async (token) => (await call('GET', '/account/favorites', { token })).body.favorites;
   const setVisibility = (visibility) => call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility } });
 
   // Privée : introuvable pour bob, refusée à son auteur et à l'admin.
@@ -658,11 +658,11 @@ test('favoris (B-41) : suppression de compte et export des données', { skip }, 
 
   const { files } = await buildAccountExport((await User.findOne({ login: 'bob' }))._id);
   const data = JSON.parse(files.find((f) => f.name === 'donnees.json').content);
-  assert.deepEqual(data.favorites.map((f) => [f.id, f.title, f.author]), [[kept, 'Reste', 'alice']]);
+  assert.deepEqual(data.favorites.map((f) => [f.id, f.kind, f.title, f.author]), [[kept, 'hike', 'Reste', 'alice']]);
 
   // Compte d'alice supprimé : ses favoris et sa randonnée privée partent, la publique reste chez bob.
   await deleteAccount((await User.findOne({ login: 'alice' }))._id, { by: 'self', logger: createLogger({ store: { insert: async () => {} } }) });
-  const left = (await call('GET', '/account/favorites', { token: bob })).body.hikes;
+  const left = (await call('GET', '/account/favorites', { token: bob })).body.favorites;
   assert.deepEqual(left.map((h) => [h.id, h.author.login]), [[kept, null]]);
   assert.equal(await Favorite.countDocuments(), 1);
 });

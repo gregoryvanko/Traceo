@@ -79,7 +79,8 @@ import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH, VISIBILITIES } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
-import { Favorite } from '../models/favorite.js';
+import { isFavorite, deleteFavoritesOf } from '../models/favorite.js';
+import { mountFavoriteRoutes } from './favorites.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT, MAX_WAYPOINTS, MAX_TRACK_POINTS } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
 import { haversine } from '../../public/js/track-stats.js';
@@ -208,9 +209,9 @@ async function fullJSON(hike, user) {
   const [bivouacs, logins, favorite] = await Promise.all([
     editable ? bivouacDetails(hike, user) : readerBivouacs(hike),
     loginsOf([hike.owner]),
-    isOwner(hike, user) ? null : Favorite.exists({ user: user.id, hike: hike._id }),
+    isOwner(hike, user) ? false : isFavorite(user, hike._id),
   ]);
-  return { ...hike.toFullJSON(), bivouacs, author: authorJSON(hike, logins), mine: isOwner(hike, user), canEdit: editable, favorite: Boolean(favorite) };
+  return { ...hike.toFullJSON(), bivouacs, author: authorJSON(hike, logins), mine: isOwner(hike, user), canEdit: editable, favorite };
 }
 
 // Bivouacs d'une randonnée publique pour un lecteur : ceux de moins de 24 h aussi (B-26, décision de
@@ -637,23 +638,12 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
 
   // ---- Favoris (B-41) -------------------------------------------------------------------------
 
-  router.put('/:id/favorite', async (req, res) => {
-    const hike = await loadReadable(req);
-    if (isOwner(hike, req.user) || hike.visibility !== 'public') {
-      throw new ApiError(400, 'FAVORITE_NOT_ALLOWED', 'Seule la randonnée publique d\'un autre peut être un favori');
-    }
-    const key = { user: req.user.id, hike: hike._id };
-    const result = await Favorite.updateOne(key, { $setOnInsert: key }, { upsert: true });
-    if (result.upsertedCount) activity(req, ACTIVITIES.FAVORITE, hike);
-    res.json({ favorite: true });
-  });
-
-  router.delete('/:id/favorite', async (req, res) => {
-    if (!mongoose.isValidObjectId(req.params.id)) throw notFound();
-    const hike = { _id: new mongoose.Types.ObjectId(req.params.id) };
-    const { deletedCount } = await Favorite.deleteOne({ user: req.user.id, hike: hike._id });
-    if (deletedCount) activity(req, ACTIVITIES.UNFAVORITE, hike);
-    res.status(204).end();
+  mountFavoriteRoutes(router, {
+    kind: 'hike',
+    load: loadReadable,
+    allowed: (hike, user) => hike.visibility === 'public' && !isOwner(hike, user),
+    notFound,
+    activity,
   });
 
   router.delete('/:id', async (req, res) => {
@@ -661,7 +651,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     // Les bivouacs sont gardés, même s'ils ne servent plus à aucune randonnée (décision de Gregory,
     // 14/12/2026).
     await hike.deleteOne();
-    await Favorite.deleteMany({ hike: hike._id });
+    await deleteFavoritesOf([hike._id]);
     activity(req, ACTIVITIES.DELETE, hike);
     res.status(204).end();
   });

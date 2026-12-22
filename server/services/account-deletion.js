@@ -78,7 +78,7 @@ export async function deleteAccount(userId, { by, logger, req } = {}) {
   // Ses favoris, et ceux des autres sur ces randonnées (B-41) ; ceux sur ses publiques restent.
   const privateIds = await Hike.distinct('_id', { owner: id, ...PRIVATE_HIKE });
   const hikes = await Hike.deleteMany({ owner: id, ...PRIVATE_HIKE });
-  await Favorite.deleteMany({ $or: [{ user: id }, { hike: { $in: privateIds } }] });
+  await Favorite.deleteMany({ $or: [{ user: id }, { target: { $in: privateIds } }] });
 
   // 3. Bivouacs encore dans leurs 24 h : retirés des randonnées d'autres utilisateurs qui les
   // utilisent (repris en traçant, N7).

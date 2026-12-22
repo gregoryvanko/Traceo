@@ -64,7 +64,7 @@
 | Q9 | **Avis injurieux** sans modération (X10) | **A** : l'admin supprime un avis (depuis l'avis même et une liste « Avis » de l'administration), sans signalement. **B** : rien, la modération reste « plus tard ». **C** : signalements dès la phase B. | **A** (minimum responsable, peu de code). |
 | Q10 | **Photos** pour les visiteurs (X7) | **A** : photos des points communautaires lisibles sans jeton, cache navigateur court autorisé. **B** : photos réservées aux connectés (le visiteur voit « connectez-vous pour voir les photos »). | **A**, sinon B-09 (« tout voir ») n'est pas tenu. |
 | Q11 | **Avatar** du profil public (B-40, X13) | **A** : pas d'avatar, une pastille avec l'initiale du pseudo. **B** : photo envoyée (même traitement `sharp`, carrée 256 px). | **A** (moins de données personnelles, pas de modération d'images). |
-| Q12 | **Favoris** (B-41) | **A** : favoris de randonnées et de bivouacs, liste dans « Mes randonnées » (onglet ou filtre « Favoris ») ; supprimés avec le compte ; inclus dans l'export. **B** : randonnées seulement. | **Tranché** : d'abord **pas de favoris** (18/12/2026), puis **B**, randonnées seulement, à la place de la reprise (décision de Gregory, 22/12/2026). |
+| Q12 | **Favoris** (B-41) | **A** : favoris de randonnées et de bivouacs, liste dans « Mes randonnées » (onglet ou filtre « Favoris ») ; supprimés avec le compte ; inclus dans l'export. **B** : randonnées seulement. | **Tranché** : d'abord **pas de favoris** (18/12/2026), puis **favoris de randonnées, de bivouacs et de POI**, à la place de la reprise (décision de Gregory, 22/12/2026). |
 | Q13 | Modifier une randonnée **déjà publique** | **A** : l'auteur la modifie librement, les changements sont publics tout de suite (le dernier enregistrement gagne). **B** : brouillon séparé à republier. | **A** (B ferait deux versions de chaque randonnée). |
 | Q14 | Traces publiques des autres sur la carte (A-08) | Traces publiques de tous à partir du zoom 12, icônes au départ en dessous (même règle, mêmes limites 200 / 500) ; **une autre couleur** que les miennes. Couleur proposée : violet pour les miennes, **bleu-gris** pour celles des autres. | Comme décrit ; à dire si la même couleur suffit. |
 | Q15 | **Protection de l'API publique** | **A** : limite simple par adresse IP sur les routes publiques (ex. 120 requêtes / minute), réponse `429`. **B** : rien de plus que maintenant. | **A** (sans elle, un robot peut aspirer tout le contenu public et charger MongoDB ; BRouter et le géocodage restent réservés aux connectés). |
@@ -92,7 +92,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 
 ### Lot B3 : favoris et export
 - La **reprise est abandonnée** et « Dupliquer » retiré (décision de Gregory, 22/12/2026) : trop de doublons.
-- **Favoris** (B-41) : randonnées publiques des autres, étoile dans la barre, onglet de « Mes enregistrements » ; détails dans [reprise-randonnee.md](reprise-randonnee.md).
+- **Favoris** (B-41) : randonnées publiques, bivouacs et POI communautaires des autres, étoile dans la barre ou sur la fiche, onglet de « Mes enregistrements » ; détails dans [reprise-randonnee.md](reprise-randonnee.md).
 - **Export GPX** de la randonnée publique d'un autre (B-22), depuis sa fiche.
 - *Dépend de* : B2.
 - *Testable* : critère B-2 réécrit ; une randonnée dépubliée quitte les favoris ; l'export d'une privée d'autrui reste `404`.
