@@ -99,7 +99,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 
 ### Lot B4 : recherche
 - **Développé** le 22/12/2026 ; mise en œuvre et choix dans [recherche.md](recherche.md).
-- API `GET /api/search?q=&kind=hikes|places&bbox=&days=&distance=&ascent=&bivouacs=&rating=` (B-10, B-11) : index texte (Q7), filtres nombre de jours, distance, D+, présence de bivouacs ; filtre « note moyenne » ajouté au lot B5 ; pagination ; 50 résultats par page.
+- API `GET /api/search?q=&kind=hikes|places&bbox=&days=&distance=&ascent=&bivouacs=&rating=` (B-10, B-11) : recherche par morceaux de mots (Q7, modifiée par Gregory le 22/12/2026 : pas d'index texte), filtres nombre de jours, distance, D+, présence de bivouacs ; filtre « note moyenne » ajouté au lot B5 ; pagination ; 50 résultats par page.
 - Front : écran « Rechercher » dans le panneau (entrée du menu hamburger + bouton loupe), liste des résultats, toucher = fiche publique et carte centrée.
 - *Dépend de* : B2.
 - *Testable* : critère B-1 côté recherche (randonnée et bivouacs trouvés par texte et par la carte) ; une randonnée dépubliée n'apparaît plus.
