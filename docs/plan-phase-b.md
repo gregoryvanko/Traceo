@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.0 du 18/12/2026** : rien n'est codé. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.1 du 22/12/2026** : lot **B1 développé** (voir [publication.md](publication.md)), les autres lots ne sont pas commencés. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -75,7 +75,7 @@
 Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque lot donne une PR vers `dev`.
 
 ### Lot B1 : publication
-- API : `PATCH /api/hikes/:id` accepte `visibility` (`private` / `public`) ; publier exige un titre et une description non vides (B-02, `400 PUBLISH_INCOMPLETE`) ; région selon Q2. Activité `hike.published` / `hike.unpublished` journalisée.
+- API : `PATCH /api/hikes/:id` accepte `visibility` (`private` / `public`) ; publier exige un titre et une description non vides (B-02, `400 PUBLISH_INCOMPLETE`) ; région selon Q2. Activité journalisée : `publish` / `unpublish` (objet `hike`), comme les autres activités (`create`, `update`…).
 - Dépublier (B-03) : la randonnée sort des recherches ; les copies restent chez leurs auteurs.
 - Front : dans le menu ⋯ de « Mes randonnées », « Publier » / « Rendre privée » (dialogue `dialog--action`) ; icône « public » sur la ligne. L'admin peut dépublier toute randonnée (ADM-08, ADM-09).
 - Rien n'est encore visible des autres à la fin de ce lot (seul l'état change).

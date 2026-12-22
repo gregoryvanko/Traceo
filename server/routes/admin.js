@@ -5,7 +5,7 @@
 //                                            createdAt, lastLoginAt, lastSeenAt, hikes, bivouacs, pois }] }
 //                                            lastSeenAt : dernière utilisation d'une connexion
 //   GET    /api/admin/users/:id/footprint     ce que sa suppression effacerait → { hikes, bivouacs,
-//                                            pois, otherHikes }
+//                                            pois, otherHikes, kept, keptHikes }
 //   DELETE /api/admin/users/:id               supprimer le compte et ses données (ADM-04, ADM-11)
 //                                            → { deleted: { hikes, bivouacs, pois, photos, detachedHikes } }
 //   GET    /api/admin/logs?type=&user=&from=&to=&before=&limit=   logs (ADM-05, ADM-06), les plus

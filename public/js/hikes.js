@@ -1,6 +1,6 @@
 // « Mes randonnées » (lot 4), onglet de la page « Mes enregistrements » depuis le 19/12/2026 (avant,
 // dans le panneau de gauche) : liste en cartes (A-70, option A), création (A-10), ouvrir, menu ⋯ (renommer,
-// dupliquer, supprimer avec confirmation, A-71). Tout passe par l'API /api/hikes.
+// dupliquer, publier ou rendre privée (lot B1), supprimer avec confirmation, A-71). Tout passe par l'API /api/hikes.
 // Ouvrir une randonnée (lot 5) : toucher son titre l'affiche sur la carte, avec sa trace
 // (public/js/track-editor.js, appelé par main.js via onOpen).
 
@@ -101,7 +101,8 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     // Randonnée sans trace : pas d'étapes affichées (A-70, 18/12/2026).
     field('stages').parentElement.hidden = !hike.stageCount;
     const isPublic = hike.visibility === 'public';
-    field('visibility').textContent = t(isPublic ? 'hikes.visibility.public' : 'hikes.visibility.private');
+    field('visibility-text').textContent = t(isPublic ? 'hikes.visibility.public' : 'hikes.visibility.private');
+    field('visibility').querySelector('svg').toggleAttribute('hidden', !isPublic);
     field('visibility').classList.toggle('hike-badge--public', isPublic);
     field('updated').textContent = t('hikes.updated', { date: formatDate(hike.updatedAt) });
     // Toucher la carte ouvre la randonnée sur la carte (lot 5).
@@ -145,6 +146,8 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     menuHike = hike;
     menuButton = button;
     button.setAttribute('aria-expanded', 'true');
+    menu.querySelector('[data-action="publish"]').hidden = hike.visibility === 'public';
+    menu.querySelector('[data-action="unpublish"]').hidden = hike.visibility !== 'public';
     const panel = scroller; // la page « Mes enregistrements », qui défile
     menu.hidden = false;
     const box = button.getBoundingClientRect();
@@ -175,7 +178,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     });
   }
   menu.addEventListener('keydown', (event) => {
-    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    const items = [...menu.querySelectorAll('[role="menuitem"]:not([hidden])')];
     const index = items.indexOf(document.activeElement);
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -227,6 +230,8 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     if (action === 'duplicate') return duplicate(hike);
     if (action === 'delete') return openDelete(hike);
     if (action === 'export') return openExport(hike);
+    if (action === 'publish') return openPublish(hike);
+    if (action === 'unpublish') return openUnpublish(hike);
     return undefined;
   }
 
@@ -254,6 +259,37 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     renderList();
     onMessage('hikes.duplicated', 'ok');
     externalDone?.('duplicate', res.data.hike);
+  }
+
+  // Publier (lot B1, B-02) : la description, obligatoire, se complète dans le dialogue. Le bouton
+  // attend qu'elle soit lue, pour ne pas écraser celle du serveur.
+  async function openPublish(hike) {
+    const dialog = $('hike-publish-dialog');
+    const form = dialog.querySelector('form');
+    const submit = form.querySelector('button[type="submit"]');
+    clearError(form);
+    $('hike-publish-text').textContent = t('hikes.publish.question', { title: hike.title });
+    form.description.value = '';
+    form.description.disabled = true;
+    submit.disabled = true;
+    dialog.showModal();
+    const res = await api('GET', `/hikes/${encodeURIComponent(hike.id)}`);
+    if (pendingAction !== hike) return; // un autre dialogue a été ouvert entre-temps
+    if (failed(res, form.querySelector('[data-role="error"]'))) return;
+    form.description.value = res.data.hike.description;
+    form.description.disabled = false;
+    submit.disabled = false;
+  }
+
+  // Rendre privée (B-03). Pour la randonnée d'un autre, l'administrateur est prévenu que seul son
+  // auteur pourra la publier à nouveau.
+  function openUnpublish(hike) {
+    const dialog = $('hike-unpublish-dialog');
+    clearError(dialog.querySelector('form'));
+    $('hike-unpublish-text').textContent = t('hikes.unpublish.question', { title: hike.title });
+    const other = externalDone && !hikes.some((h) => h.id === hike.id);
+    $('hike-unpublish-note').textContent = t(other ? 'hikes.unpublish.noteAdmin' : 'hikes.unpublish.note');
+    dialog.showModal();
   }
 
   function openDelete(hike) {
@@ -451,9 +487,41 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   });
 
   // Dialogues : × ferme sans rien faire ; Échap aussi (comportement natif de <dialog>).
-  for (const dialog of document.querySelectorAll('#hike-rename-dialog, #hike-delete-dialog, #gpx-export-dialog, #gpx-choice-dialog')) {
+  for (const dialog of document.querySelectorAll('#hike-rename-dialog, #hike-publish-dialog, #hike-unpublish-dialog, #hike-delete-dialog, #gpx-export-dialog, #gpx-choice-dialog')) {
     dialog.querySelector('[data-action="cancel"]').addEventListener('click', () => dialog.close());
   }
+
+  // Changement de visibilité enregistré : mêmes répercussions qu'un renommage.
+  async function sendVisibility(dialog, body, message) {
+    const form = dialog.querySelector('form');
+    const submit = form.querySelector('button[type="submit"]');
+    clearError(form);
+    submit.disabled = true;
+    try {
+      const res = await api('PATCH', `/hikes/${encodeURIComponent(pendingAction.id)}`, body);
+      if (failed(res, form.querySelector('[data-role="error"]'))) return;
+      dialog.close();
+      if (!externalDone || hikes.some((h) => h.id === res.data.hike.id)) upsert(res.data.hike);
+      externalDone?.('visibility', res.data.hike);
+      onChanged?.(res.data.hike);
+      renderList();
+      onMessage(message, 'ok');
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  const publishForm = $('hike-publish-dialog').querySelector('form');
+  publishForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const description = publishForm.description.value.trim();
+    if (!description) return failed({ ok: false, code: 'PUBLISH_INCOMPLETE' }, publishForm.querySelector('[data-role="error"]'));
+    return sendVisibility($('hike-publish-dialog'), { visibility: 'public', description }, 'hikes.published');
+  });
+  $('hike-unpublish-dialog').querySelector('form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    sendVisibility($('hike-unpublish-dialog'), { visibility: 'private' }, 'hikes.unpublished');
+  });
 
   const renameForm = $('hike-rename-dialog').querySelector('form');
   renameForm.addEventListener('submit', async (event) => {
@@ -489,7 +557,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   });
 
   return {
-    // Lot 11 : renommer, dupliquer, exporter ou supprimer la randonnée d'un autre depuis la liste
+    // Lot 11 : renommer, dupliquer, publier ou rendre privée (lot B1), exporter ou supprimer la randonnée d'un autre depuis la liste
     // globale de l'administration, avec les mêmes dialogues. done(action, randonnée) à la fin.
     act(action, hike, done) {
       closeMenu();

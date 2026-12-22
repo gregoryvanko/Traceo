@@ -17,7 +17,11 @@
 //                                     au plus HIKE_MARKERS_LIMIT.
 //   POST   /api/hikes                 créer { title, description? } → 201
 //   GET    /api/hikes/:id             ouvrir (forme complète)
-//   PATCH  /api/hikes/:id             renommer / modifier { title?, description? }
+//   PATCH  /api/hikes/:id             renommer / modifier { title?, description?, visibility? }.
+//                                     visibility 'public' publie, 'private' dépublie (lot B1, B-01 à
+//                                     B-03) : une randonnée publique a toujours un titre et une
+//                                     description (400 PUBLISH_INCOMPLETE) ; seul l'auteur publie
+//                                     (403 PUBLISH_FORBIDDEN), l'auteur et l'admin dépublient.
 //   POST   /api/hikes/:id/duplicate   dupliquer { title? } → 201 ; la copie PARTAGE les bivouacs de
 //                                     l'original (décision de Gregory, 14/12/2026)
 //   PUT    /api/hikes/:id/track       enregistrer la trace { waypoints, segments, finalStage } (lot 5,
@@ -52,14 +56,15 @@
 // pas révéler son existence.
 // Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
-// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_SORT, INVALID_TRACK, INVALID_BBOX ; 404 HIKE_NOT_FOUND.
+// Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_VISIBILITY, PUBLISH_INCOMPLETE, INVALID_SORT,
+// INVALID_TRACK, INVALID_BBOX ; 403 PUBLISH_FORBIDDEN ; 404 HIKE_NOT_FOUND.
 // Forme complète : bivouacs = [{ id, name, lat, lon, creator, pending, communityAt, canMove, otherHikes }] (lot 7).
 
 import express, { Router } from 'express';
 import mongoose from 'mongoose';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
-import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH } from '../models/hike.js';
+import { Hike, TITLE_MAX_LENGTH, DESCRIPTION_MAX_LENGTH, VISIBILITIES } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
 import { readTrack, trackStats, TRACK_BODY_LIMIT, MAX_WAYPOINTS, MAX_TRACK_POINTS } from '../models/track.js';
 import { stageCount } from '../../public/js/stages.js';
@@ -125,6 +130,13 @@ function readDescription(value) {
     throw new ApiError(400, 'INVALID_DESCRIPTION', `Description de ${DESCRIPTION_MAX_LENGTH} caractères au plus`);
   }
   return value.trim();
+}
+
+function readVisibility(value) {
+  if (!VISIBILITIES.includes(value)) {
+    throw new ApiError(400, 'INVALID_VISIBILITY', `Visibilité inconnue (${VISIBILITIES.join(', ')})`);
+  }
+  return value;
 }
 
 const isOwner = (hike, user) => hike.owner.toString() === user.id;
@@ -288,7 +300,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     const order = typeof sortName === 'string' && Object.hasOwn(SORTS, sortName) ? SORTS[sortName] : null;
     if (!order) throw new ApiError(400, 'INVALID_SORT', `Tri inconnu (${Object.keys(SORTS).join(', ')})`);
     let query = Hike.find({ owner: req.user.id })
-      .select('title visibility stats createdAt updatedAt')
+      .select('title visibility publishedAt stats createdAt updatedAt')
       .sort(order.sort);
     if (order.collation) query = query.collation(order.collation);
     const hikes = await query;
@@ -360,8 +372,23 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     const body = req.body ?? {};
     if (body.title !== undefined) hike.title = readTitle(body.title);
     if (body.description !== undefined) hike.description = readDescription(body.description);
+    const visibility = body.visibility === undefined ? hike.visibility : readVisibility(body.visibility);
+    const changed = visibility !== hike.visibility;
+    if (changed) {
+      // L'administrateur peut dépublier la randonnée d'un autre (ADM-08), jamais la publier à sa place.
+      if (visibility === 'public' && !isOwner(hike, req.user)) {
+        throw new ApiError(403, 'PUBLISH_FORBIDDEN', 'Seul l\'auteur peut publier sa randonnée');
+      }
+      hike.visibility = visibility;
+      hike.publishedAt = visibility === 'public' ? new Date() : null;
+    }
+    // Vaut aussi pour une randonnée déjà publique dont on viderait la description (B-02, B-25).
+    if (hike.visibility === 'public' && !hike.description?.trim()) {
+      throw new ApiError(400, 'PUBLISH_INCOMPLETE', 'Une randonnée publique doit avoir un titre et une description');
+    }
     await hike.save();
-    activity(req, ACTIVITIES.UPDATE, hike);
+    if (changed) activity(req, visibility === 'public' ? ACTIVITIES.PUBLISH : ACTIVITIES.UNPUBLISH, hike);
+    if (!changed || body.title !== undefined || body.description !== undefined) activity(req, ACTIVITIES.UPDATE, hike);
     res.json({ hike: await fullJSON(hike, req.user) });
   });
 
@@ -370,7 +397,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     // Titre de la copie fourni par le client (traduit), sinon celui de l'original.
     const title = req.body?.title === undefined ? source.title : readTitle(req.body.title);
     const { _id, createdAt, updatedAt, __v, ...data } = source.toObject();
-    const copy = new Hike({ ...data, title, owner: req.user.id, visibility: 'private' });
+    const copy = new Hike({ ...data, title, owner: req.user.id, visibility: 'private', publishedAt: null });
 
     // bivouacs et waypoints[].bivouac gardent les mêmes références : bivouacs partagés.
     await copy.save();

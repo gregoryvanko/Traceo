@@ -76,6 +76,7 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onDelete
     }
     const f = res.data;
     $('account-delete-detail').textContent = t('account.delete.detail', { hikes: f.hikes, bivouacs: f.bivouacs + (f.pois ?? 0) })
+      + (f.keptHikes ? ` ${t('account.delete.keptHikes', { count: f.keptHikes })}` : '')
       + (f.kept ? ` ${t('account.delete.kept', { count: f.kept })}` : '');
     $('account-delete-extra').textContent = f.otherHikes ? t('account.delete.shared', { count: f.otherHikes }) : '';
     $('account-delete-extra').hidden = !f.otherHikes;

@@ -665,7 +665,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hike-stat { display: inline-flex; align-items: center; gap: var(--space-1); }
 .hike-stat svg { color: var(--color-grey); }
 .hike-card__foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); color: var(--color-grey); font-size: 0.85rem; }
-.hike-badge { padding: 0 0.45rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.75rem; line-height: 1.4; }
+.hike-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.45rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.75rem; line-height: 1.4; }
+.hike-badge svg[hidden] { display: none; }
 .hike-badge--public { border-color: var(--color-blue); color: var(--color-blue); }
 .hike-card__more { min-width: 2.5rem; min-height: 2.5rem; margin: var(--space-1); color: var(--color-black); }
 
@@ -680,7 +681,7 @@ body.map-maximized .app-view .map-area { left: 0; }
   background: var(--color-white);
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
 }
-.hike-menu[hidden] { display: none; }
+.hike-menu[hidden], .hike-menu button[hidden] { display: none; }
 .hike-menu button {
   display: flex;
   align-items: center;

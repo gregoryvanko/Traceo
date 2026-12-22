@@ -500,3 +500,98 @@ test('traces de la zone visible : les miennes, toutes pour l\'admin, seulement c
   assert.equal(filled.outline.west, 5.01);
   assert.equal(filled.updatedAt.getTime(), before);
 });
+
+// ---- Publication (lot B1) -------------------------------------------------------------------
+
+const hikeActions = () => logs.filter((l) => l.type === 'activity' && l.details?.object === 'hike').map((l) => l.action);
+
+test('publier puis rendre privée : état, date et journal', { skip }, async () => {
+  const alice = await signup('alice');
+  const hike = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike;
+  assert.equal(hike.publishedAt, null);
+  logs.length = 0;
+
+  const published = await call('PATCH', `/hikes/${hike.id}`, { token: alice, body: { visibility: 'public' } });
+  assert.equal(published.status, 200);
+  assert.equal(published.body.hike.visibility, 'public');
+  const date = published.body.hike.publishedAt;
+  assert.ok(Date.parse(date));
+  const [listed] = (await call('GET', '/hikes', { token: alice })).body.hikes;
+  assert.deepEqual([listed.visibility, listed.publishedAt], ['public', date]);
+
+  // Déjà publique : la date de publication ne bouge pas ; la modification reste possible (B-25).
+  const again = await call('PATCH', `/hikes/${hike.id}`, { token: alice, body: { visibility: 'public', title: 'Crêtes 2' } });
+  assert.deepEqual([again.status, again.body.hike.publishedAt, again.body.hike.title], [200, date, 'Crêtes 2']);
+
+  const hidden = await call('PATCH', `/hikes/${hike.id}`, { token: alice, body: { visibility: 'private' } });
+  assert.deepEqual([hidden.body.hike.visibility, hidden.body.hike.publishedAt], ['private', null]);
+  assert.deepEqual(hikeActions(), ['publish', 'update', 'unpublish']);
+});
+
+test('publier demande une description, et une randonnée publique la garde', { skip }, async () => {
+  const alice = await signup('alice');
+  const id = (await create(alice, { title: 'Sans texte' })).body.hike.id;
+  const patch = (body) => call('PATCH', `/hikes/${id}`, { token: alice, body });
+
+  for (const body of [{ visibility: 'public' }, { visibility: 'public', description: '   ' }]) {
+    const res = await patch(body);
+    assert.deepEqual([res.status, res.body.error.code], [400, 'PUBLISH_INCOMPLETE']);
+  }
+  assert.equal((await Hike.findById(id)).visibility, 'private');
+  for (const visibility of ['secret', null, true]) {
+    assert.equal((await patch({ visibility })).body.error.code, 'INVALID_VISIBILITY');
+  }
+
+  // Description et publication en un seul appel (dialogue « Publier »).
+  assert.equal((await patch({ visibility: 'public', description: 'Au calme' })).status, 200);
+  assert.equal((await patch({ description: '' })).body.error.code, 'PUBLISH_INCOMPLETE');
+  assert.equal((await Hike.findById(id)).description, 'Au calme');
+  // Rendre privée et vider la description en même temps : permis.
+  assert.equal((await patch({ visibility: 'private', description: '' })).status, 200);
+});
+
+test('lot B1 : une randonnée publique n\'est pas encore lisible ni modifiable par un autre', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  const id = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike.id;
+  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
+
+  assert.equal((await call('GET', `/hikes/${id}`)).status, 401);
+  assert.deepEqual((await call('GET', '/hikes', { token: bob })).body.hikes, []);
+  for (const [method, path, body] of [
+    ['GET', `/hikes/${id}`],
+    ['PATCH', `/hikes/${id}`, { visibility: 'private' }],
+    ['POST', `/hikes/${id}/duplicate`, {}],
+    ['DELETE', `/hikes/${id}`],
+  ]) {
+    assert.equal((await call(method, path, { token: bob, body })).status, 404, `${method} ${path}`);
+  }
+  assert.equal((await Hike.findById(id)).visibility, 'public');
+});
+
+test('l\'administrateur dépublie la randonnée d\'un autre, mais ne la publie pas', { skip }, async () => {
+  const alice = await signup('alice');
+  const admin = await adminToken();
+  const id = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike.id;
+  const patch = (visibility) => call('PATCH', `/hikes/${id}`, { token: admin, body: { visibility } });
+
+  const refused = await patch('public');
+  assert.deepEqual([refused.status, refused.body.error.code], [403, 'PUBLISH_FORBIDDEN']);
+  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
+  // Modifier une randonnée publique d'un autre sans toucher à sa visibilité reste permis (ADM-08).
+  assert.equal((await call('PATCH', `/hikes/${id}`, { token: admin, body: { title: 'Corrigé', visibility: 'public' } })).status, 200);
+  assert.equal((await patch('private')).body.hike.visibility, 'private');
+
+  // Les siennes : comme tout utilisateur (ADM-10).
+  const own = (await create(admin, { title: 'À moi', description: 'x' })).body.hike.id;
+  assert.equal((await call('PATCH', `/hikes/${own}`, { token: admin, body: { visibility: 'public' } })).status, 200);
+});
+
+test('la copie d\'une randonnée publique est privée', { skip }, async () => {
+  const alice = await signup('alice');
+  const id = (await create(alice, { title: 'Crêtes', description: 'Deux jours' })).body.hike.id;
+  await call('PATCH', `/hikes/${id}`, { token: alice, body: { visibility: 'public' } });
+  const copy = (await call('POST', `/hikes/${id}/duplicate`, { token: alice, body: {} })).body.hike;
+  assert.deepEqual([copy.visibility, copy.publishedAt], ['private', null]);
+  assert.equal((await Hike.findById(id)).visibility, 'public');
+});
