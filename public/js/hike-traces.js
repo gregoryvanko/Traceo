@@ -275,7 +275,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     // ouverte comprise (demande de Gregory, 23/12/2026).
     list() {
       const source = map.getZoom() >= TRACES_MIN_ZOOM ? items : markers;
-      return source.map(({ id, title, mine, author }) => ({ id, title, mine, author }));
+      return source.map(({ id, title, mine, author, distance, ascent, stageCount }) => ({ id, title, mine, author, distance, ascent, stageCount }));
     },
     // Une randonnée a changé (créée, renommée, supprimée) : la zone est rechargée.
     refresh() {
