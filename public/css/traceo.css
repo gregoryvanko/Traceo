@@ -814,6 +814,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Crayon pour entrer dans l'édition, ✓ pour en sortir. */
 .track-tool--edit .track-tool__on, .track-tool--edit[aria-pressed="true"] .track-tool__off { display: none; }
 .track-tool--edit[aria-pressed="true"] .track-tool__on { display: block; }
+/* Visibilité (Gregory, 23/12/2026) : cadenas si privée, globe sur fond bleu clair si publique. */
+.track-tool--visibility .track-tool__on, .track-tool--visibility.is-public .track-tool__off { display: none; }
+.track-tool--visibility.is-public .track-tool__on { display: block; }
+.track-tool--visibility.is-public { background: var(--color-blue-light); color: var(--color-blue); }
 #track-crosshair-toggle[aria-pressed="true"] { background: var(--color-blue-light); color: var(--color-blue); }
 
 /* Lot 6 : profil altimétrique dans la barre (option B, Gregory, 15/12/2026). Ouvert, il occupe une
