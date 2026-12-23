@@ -94,6 +94,9 @@ function closest(list, last) {
   });
 }
 
+// Part parcourue, en % entier : 100 seulement quand il ne reste rien.
+export const donePercent = (done, total) => (done >= total ? 100 : Math.min(99, Math.round((done / total) * 100)));
+
 export const farLimit = (position) => FAR_METERS + (position.accuracy || 0);
 const metersBetween = (a, b) => Math.hypot(lonDelta(b.lon - a.lon) * lonScale(a.lat), (b.lat - a.lat) * METERS_PER_DEGREE);
 

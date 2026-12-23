@@ -662,6 +662,7 @@
   "follow.on": "Suivi en cours",
   "follow.done": "{value} km parcourus",
   "follow.left": "{value} km restants",
+  "follow.percent": "{value} % parcourus",
   "follow.far": "Loin de la trace",
   "follow.noPosition": "Position pas encore connue",
   "records.tab.offline": "Hors ligne",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createPositionWatch } from '../public/js/position.js';
-import { createTrackFollower, farLimit } from '../public/js/track-position.js';
+import { createTrackFollower, donePercent, farLimit } from '../public/js/track-position.js';
 import { buildProfile } from '../public/js/track-stats.js';
 
 // Lot C1-4 : place de la position GPS sur la trace (C-13) et suivi de la position (C-10).
@@ -35,6 +35,14 @@ test('au-delà de 20 m plus la précision du GPS, loin de la trace : le point le
   near(found.distance, 500);
   near((found.lat - LAT) / M, 0, 0.1);
   assert.equal(place(points, at(300, 5000)).far, true);
+});
+
+test('part parcourue : 100 % seulement à l\'arrivée', () => {
+  assert.equal(donePercent(0, 57), 0);
+  assert.equal(donePercent(8, 57), 14);
+  assert.equal(donePercent(999, 1000), 99);
+  assert.equal(donePercent(57, 57), 100);
+  assert.equal(donePercent(0, 0), 100);
 });
 
 test('trace vide ou sans altitude', () => {
