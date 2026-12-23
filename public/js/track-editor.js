@@ -43,8 +43,6 @@ const SAVE_DELAY_MS = 800;
 const SAVE_RETRY_MS = 5000;
 const MAX_PARALLEL_ROUTES = 3;
 const MODE_KEY = 'traceo.defaultSegmentMode';
-// Profil affiché ou caché (lot 6) : choix mémorisé dans le navigateur, affiché par défaut.
-const PROFILE_KEY = 'traceo.profileVisible';
 // Distance (pixels) au-delà de laquelle un appui sur la trace devient un glisser (insertion).
 const DRAG_THRESHOLD_PX = 6;
 
@@ -66,14 +64,6 @@ const ICONS = {
   plain: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
   recompute: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-
-function readProfileVisible() {
-  try {
-    return localStorage.getItem(PROFILE_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-}
 
 function readDefaultMode() {
   try {
@@ -130,7 +120,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     getLanguage,
     elements: { stats: $('track-profile-stats'), chart: $('track-profile-chart'), empty: $('track-profile-empty') },
   });
-  let profileVisible = readProfileVisible();
+  // Profil et chiffres cachés à chaque randonnée ouverte : barre minimale (demande de Gregory, 23/12/2026).
+  let profileVisible = false;
   // Lot 7 : étapes et bivouacs.
   const keyMap = new Map(); // clé temporaire (ou id supprimé puis recréé) → id du bivouac
   const bivouacInfo = new Map(); // id → { name, canMove, otherHikes }
@@ -399,7 +390,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   async function reload() {
     const { id } = hike;
     const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
-    if (res.ok && hike?.id === id) open(res.data.hike, { fit: false, discard: true });
+    if (res.ok && hike?.id === id) open(res.data.hike, { fit: false, discard: true, keepProfile: true });
   }
 
   function renderControl() {
@@ -880,11 +871,6 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   $('track-edit').addEventListener('click', () => setEditing(!editing));
   $('track-profile-toggle').addEventListener('click', () => {
     profileVisible = !profileVisible;
-    try {
-      localStorage.setItem(PROFILE_KEY, String(profileVisible));
-    } catch {
-      // Choix valable pour cette visite seulement.
-    }
     renderToolbar();
     // Le graphique prend la largeur de la barre une fois visible.
     if (profileVisible) renderTrack();
@@ -987,8 +973,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: false : la carte ne bouge pas
   // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
   // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
+  // keepProfile : garder le profil affiché ou caché (même randonnée rechargée) ; sinon il est caché.
   // discard : la trace ouverte est remplacée sans enregistrer ce qui restait.
-  async function open(fullHike, { fit: fitMap = true, keepEditing = false, discard = false } = {}) {
+  async function open(fullHike, { fit: fitMap = true, keepEditing = false, keepProfile = keepEditing, discard = false } = {}) {
     const wasEditing = editing;
     if (hike) await close({ silent: true, discard });
     hike = {
@@ -1023,6 +1010,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     history = Track.createHistory(initial);
     // Randonnée vide : directement en édition (exception à A-26, décision de Gregory, 14/12/2026).
     editing = !readOnly() && ((keepEditing && wasEditing) || fullHike.waypoints.length === 0);
+    if (!keepProfile) profileVisible = false;
     saveState = 'saved';
     dirty = false;
     $('track-toolbar').hidden = false;
