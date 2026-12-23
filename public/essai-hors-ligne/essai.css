@@ -1,0 +1,30 @@
+/* Page jetable de l'essai C1-0. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; font: 16px/1.45 system-ui, -apple-system, sans-serif; color: #111; }
+[hidden] { display: none !important; }
+#map { position: fixed; inset: 0; background: #e8e6e1; }
+#status {
+  position: fixed; z-index: 1000; margin: 0; left: 50%; transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top) + 8px); max-width: calc(100vw - 120px);
+  padding: 4px 12px; border-radius: 14px; background: rgba(255, 255, 255, .92); font-size: 13px; text-align: center;
+}
+#status:empty { display: none; }
+.leaflet-top { top: env(safe-area-inset-top); }
+#actions {
+  position: fixed; z-index: 1000; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 64px);
+  display: flex; gap: 8px; max-width: 420px; margin: auto;
+}
+#actions button { flex: 1 1 auto; padding: 0 8px; font-size: 15px; }
+button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #1a56db; color: #fff; font: inherit; font-weight: 600; }
+button.secondary { background: #e8effc; color: #1240a8; }
+button:disabled { opacity: .5; }
+.sheet {
+  position: fixed; z-index: 1100; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px);
+  max-width: 460px; max-height: 80vh; margin: auto; padding: 16px; overflow: auto;
+  background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(0, 0, 0, .25);
+}
+.sheet h1 { margin: 0 0 8px; font-size: 20px; }
+.sheet button, .sheet progress { display: block; width: 100%; margin-top: 10px; }
+.sheet pre { margin: 0; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+.error { color: #c62828; }
+.leaflet-bottom { bottom: env(safe-area-inset-bottom); }

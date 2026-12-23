@@ -37,6 +37,8 @@ const VENDOR = Object.freeze({
   'leaflet-editable': path.join(ROOT_DIR, 'node_modules', 'leaflet-editable', 'src'),
   // Profil altimétrique (lot 6) : version UMD, chargée par une balise <script> classique.
   'chart.js': path.join(ROOT_DIR, 'node_modules', 'chart.js', 'dist'),
+  // Fond vectoriel : essai C1-0 (public/essai-hors-ligne/).
+  'protomaps-leaflet': path.join(ROOT_DIR, 'node_modules', 'protomaps-leaflet', 'dist'),
 });
 
 // logger : journal de l'application (voir server/logging/logger.js).
