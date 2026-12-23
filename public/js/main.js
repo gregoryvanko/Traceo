@@ -11,6 +11,7 @@ import { setupPlaceSearch } from './place-search.js';
 import { setupHikes } from './hikes.js';
 import { setupTrackEditor } from './track-editor.js';
 import { setupPlaces } from './places.js';
+import { setupCreateDialog } from './create-dialog.js';
 import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
 import { setupAdmin } from './admin.js';
@@ -1017,23 +1018,24 @@ $('panel-toggle').addEventListener('click', () => {
   showPlacesPanel();
   return undefined;
 });
-// Nouvelle randonnée depuis le menu (demande de Gregory, 18/12/2026) : carte flottante « Nouvelle
-// randonnée » (option B, 19/12/2026).
-$('hike-add-toggle').addEventListener('click', () => {
-  if (!requireAccount()) return;
-  setAppMenuOpen(false);
-  admin?.close();
-  hikesPanel?.startCreate();
+// « Créer » (demande de Gregory, 23/12/2026) : une randonnée (carte flottante de création), ou un
+// bivouac ou un POI hors édition (toucher la carte, puis remplir la fiche).
+const openCreateDialog = setupCreateDialog({
+  onChoose: (kind) => {
+    admin?.close();
+    if (kind === 'hike') return hikesPanel?.startCreate();
+    records?.close();
+    search?.close();
+    userProfile?.close();
+    return places?.create(kind);
+  },
 });
-// Création d'un bivouac ou d'un POI hors édition (décision de Gregory, 18/12/2026).
-$('place-add-toggle').addEventListener('click', () => {
+$('create-toggle').addEventListener('click', () => {
   if (!requireAccount()) return;
   setAppMenuOpen(false);
-  admin?.close();
-  records?.close();
-  search?.close();
-  userProfile?.close();
-  places?.create();
+  // Le menu est caché : le focus reviendra à son bouton si le dialogue est fermé sans choisir.
+  $('menu-button').focus();
+  openCreateDialog();
 });
 $('track-stages-toggle').addEventListener('click', () => {
   if (!$('stages-view').hidden) return setStagesOpen(false);
