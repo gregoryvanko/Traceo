@@ -971,26 +971,19 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     if (bounds.isValid()) map.fitBounds(bounds, fitOptions());
   }
 
-  // Centre la trace dans la partie visible de la carte, sans changer le zoom (demande de Gregory,
-  // 23/12/2026). Trace plus grande que cette partie : le milieu de son étendue peut être loin du
-  // tracé (boucle), le point de la trace le plus proche de ce milieu est centré à la place.
+  // Centre la trace dans la partie visible de la carte, sans changer le zoom ; plus grande que cette
+  // partie, elle est cadrée en entier (zoom arrière) (demandes de Gregory, 23/12/2026).
   function center() {
     const bounds = trackLayer.getBounds();
     if (!bounds.isValid()) return;
     const { paddingTopLeft: [left, top], paddingBottomRight: [right, bottom] } = fitOptions();
     const size = map.getSize();
     const box = L.bounds([map.latLngToContainerPoint(bounds.getNorthWest()), map.latLngToContainerPoint(bounds.getSouthEast())]);
-    let target = box.getCenter();
     if (box.getSize().x > size.x - left - right || box.getSize().y > size.y - top - bottom) {
-      const points = current().segments.flatMap((s) => toLatLngs(s.coordinates).map((p) => map.latLngToContainerPoint(p)));
-      const middle = target;
-      let best = Infinity;
-      for (const point of points) {
-        const distance = middle.distanceTo(point);
-        if (distance < best) [best, target] = [distance, point];
-      }
+      fit();
+      return;
     }
-    map.panBy(target.subtract([(left + size.x - right) / 2, (top + size.y - bottom) / 2]));
+    map.panBy(box.getCenter().subtract([(left + size.x - right) / 2, (top + size.y - bottom) / 2]));
   }
 
   // Ferme la randonnée ouverte, après avoir enregistré ce qui restait à enregistrer.
@@ -1026,7 +1019,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   }
 
   // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: 'center' : la carte est centrée
-  // sur la trace sans changer de zoom (randonnée touchée sur la carte, demande de Gregory,
+  // sur la trace, sans zoom sauf si elle dépasse de l'écran (randonnée touchée sur la carte, demande de Gregory,
   // 23/12/2026) ; false : la carte ne bouge pas (randonnée rechargée).
   // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
   // keepProfile : garder le profil affiché ou caché (même randonnée rechargée) ; sinon il est caché.
