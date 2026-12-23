@@ -1,5 +1,5 @@
 // Limite des appels sans compte à la lecture du contenu public (lot B7, choix Q15 validé par Gregory,
-// 18/12/2026) : VISITOR_LIMIT appels par minute et par adresse IP, puis 429 TOO_MANY_REQUESTS avec
+// 18/12/2026 ; 200 au lieu de 120 à sa demande, 23/12/2026) : VISITOR_LIMIT appels par minute et par adresse IP, puis 429 TOO_MANY_REQUESTS avec
 // l'en-tête Retry-After. Sans elle, un robot pourrait aspirer tout le contenu public et charger la base.
 // Les utilisateurs connectés ne sont pas concernés.
 // Compteurs en mémoire, propres au processus et remis à zéro à chaque fenêtre d'une minute : rien n'est
@@ -9,7 +9,7 @@
 import { isIPv6 } from 'node:net';
 import { ApiError } from './errors.js';
 
-export const VISITOR_LIMIT = 120;
+export const VISITOR_LIMIT = 200;
 const WINDOW_MS = 60 * 1000;
 
 // Une connexion IPv6 dispose de tout un réseau /64 : c'est lui qui est compté, pas l'adresse.
