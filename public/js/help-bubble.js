@@ -16,6 +16,11 @@ export function setupHelpBubbles(root = document) {
     const show = (open) => {
       bubble.hidden = !open;
       button.setAttribute('aria-expanded', String(open));
+      if (!open) return;
+      // La pointe de la bulle vise le « ? », où qu'il soit dans l'en-tête.
+      const icon = button.getBoundingClientRect();
+      const box = bubble.getBoundingClientRect();
+      bubble.style.setProperty('--help-arrow', `${icon.left + icon.width / 2 - box.left - bubble.clientLeft}px`);
     };
     const close = () => { pinned = false; show(false); };
 

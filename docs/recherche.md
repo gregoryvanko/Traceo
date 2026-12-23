@@ -33,5 +33,6 @@ Choix validés par Gregory (22/12/2026).
 - **B-17** Le panneau de gauche filtre aussi les randonnées par **distance, D+ et étapes, minimum et maximum**, sur la carte comme dans la liste (demande de Gregory, 22/12/2026). Ces filtres ne servent que pour les randonnées : ils sont **masqués** quand la sorte choisie est bivouacs ou un type de POI (décision de Gregory, 22/12/2026).
   - Choix validés par Gregory (22/12/2026) : avec « Tout », ils restent visibles, sans effet sur les bivouacs et POI ; section repliée au départ ; ils valent aussi pour mes propres randonnées, jamais pour celle qui est ouverte ; gardés dans le navigateur comme les filtres existants, avec une **pastille bleue** sur le bouton du panneau tant qu'ils cachent peut-être des randonnées ; indépendants de ceux de la page « Rechercher ».
   - API : `GET /api/hikes?bbox=` accepte `stages`, `distance` et `ascent`, comme la recherche (`server/routes/hike-filters.js`).
+- Le texte qui explique ce que montre le panneau n'est plus affiché en permanence : il s'ouvre par une icône **« ? » à côté du titre**, au survol de la souris ou au toucher (iPad, iPhone), comme l'aide des étapes (demande de Gregory, 23/12/2026).
 
 La couche des bivouacs communautaires (`B-12`) et leur fiche (`B-14`) sont dans [bivouacs.md](bivouacs.md).

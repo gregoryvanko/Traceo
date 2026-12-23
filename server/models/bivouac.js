@@ -28,7 +28,7 @@ const bivouacSchema = new mongoose.Schema(
   {
     // Créateur (le bivouac n'appartient à personne, décision de Gregory, 18/12/2026).
     creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    // Passage en communautaire : création + 24 h (place-rights.js).
+    // Passage en communautaire : création + délai réglé par l'admin (ADM-16, place-rights.js).
     communityAt: { type: Date, default: null },
 
     lat: { type: Number, required: true, min: -90, max: 90 },
