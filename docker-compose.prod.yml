@@ -24,7 +24,7 @@ name: traceo
 
 services:
   traceo:
-    image: gregoryvanko/traceo-test:latest
+    image: gregoryvanko/traceo:latest
     restart: unless-stopped
     env_file:
       - .env
