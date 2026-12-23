@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -66,6 +66,7 @@ test('la version change dès qu\'un fichier du front ou le service worker change
     const version = async () => (await readFrontVersion({ publicDir, vendor })).version;
     const initial = await version();
     assert.equal(await version(), initial);
+    mkdirSync(path.join(publicDir, 'essai-hors-ligne'), { recursive: true });
     writeFileSync(path.join(publicDir, 'essai-hors-ligne', 'essai.js'), '// autre');
     assert.equal(await version(), initial, 'la page d\'essai ne compte pas');
     writeFileSync(path.join(publicDir, 'js', 'delay.js'), '// autre');
