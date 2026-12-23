@@ -247,7 +247,7 @@ function ensureMap() {
   mapView.map.on('click movestart', () => placeSearch.dismissMessage());
   // Un seul groupe d'icônes pour les randonnées (sous le zoom 12), les bivouacs et les POI : leurs
   // groupes ne se superposent plus (décision de Gregory, 17/12/2026).
-  const markerGroup = createMarkerGroup(mapView.map, { isBusy: () => places?.takesMapClick() ?? false });
+  const markerGroup = createMarkerGroup(mapView.map, { zoomInOn: mapView.zoomInOn, isBusy: () => places?.takesMapClick() ?? false });
   reviews = setupReviews({ requireAccount, t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice, onOpenProfile: openProfile });
   places = setupPlaces({
     reviews,
