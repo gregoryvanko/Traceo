@@ -511,6 +511,8 @@
   "find.max": "max",
   "find.zone": "Only in the visible map area",
   "find.more": "Show more results",
+  "find.noHikes": "No public hikes yet.",
+  "find.noHikeMatch": "No public hike matches.",
   "find.mine": "by me",
   "find.stage": "{count} stage",
   "find.stages": "{count} stages",
