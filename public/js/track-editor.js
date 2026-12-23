@@ -26,6 +26,8 @@
 //   dans la barre la met en favori (B-41, demande de Gregory, 22/12/2026) ; sa fiche
 //   l'exporte en GPX (B-22). Aucune copie.
 // - Lot B7 : sans compte, même lecture ; le lien de partage (B-27) est sur la fiche d'une randonnée publique.
+// - Lot C1-4 (C-20) : mode « suivre » : la même randonnée en lecture, seule sur la carte (main.js
+//   cache le reste), avec ma position sur le profil (C-13). × quitte le mode, la randonnée reste ouverte.
 
 import { ratingBadge } from './reviews.js';
 import { textWithLogin } from './user-profile.js';
@@ -35,6 +37,8 @@ import { createProfile } from './profile.js';
 import { createStagesPanel } from './stages-panel.js';
 import { buildProfile } from './track-stats.js';
 import { stagesWithStats } from './stages.js';
+import { createTrackFollower } from './track-position.js';
+import { writeFollowDistance } from './follow-memory.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -87,9 +91,10 @@ const toPoint = (latlng) => {
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
 // onOpenProfile(login) : pseudo de l'auteur touché (B-40). onShare({ kind, id, title }) : lien de partage (B-27).
+// canFollow() : vrai avec un compte (H-C8). onStateChange({ openId, editing, following, distance }).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onHikeAction, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onHikeAction, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, canFollow = () => false, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -113,6 +118,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   let hike = null; // { id, title, owner, mine, canEdit, favorite, author, description, visibility, publishedAt }
   let history = null;
   let editing = false;
+  let following = false; // mode « suivre » (C-20)
+  let follower = createTrackFollower(); // ma place sur la trace (C-13)
+  let placed = null; // { position, place } : dernière position placée
+  const farLine = L.polyline([], { pane: 'position', className: 'track-far-line', interactive: false });
+  let trackPoints = []; // points du profil
   let defaultMode = readDefaultMode();
   // Lot 6 : profil altimétrique et chiffres dans la barre (A-30 à A-34).
   const profile = createProfile({
@@ -137,7 +147,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     onDelete: (index) => commit(Track.removeStage(current(), index)),
     onOpenBivouac: (key) => places?.open('bivouac', resolve(key), { center: false }),
   });
-  const readOnly = () => hike?.canEdit === false;
+  const readOnly = () => following || hike?.canEdit === false;
   const publicFields = ({ description, visibility, publishedAt }) => ({ description, visibility, publishedAt });
   // A-24 : réticule au centre, affiché sur demande, sur tous les appareils (décision de Gregory,
   // 14/12/2026) ; masqué à chaque ouverture d'une randonnée.
@@ -260,6 +270,38 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     const sel = stageList[stagesPanel.selected];
     profile.setStages(cuts, sel ? { from: prof.points[sel.from]?.distance / 1000, to: prof.points[sel.to]?.distance / 1000 } : null);
     drawStageHighlight(sel);
+    trackPoints = prof.points;
+    renderPlace();
+  }
+
+  // Ma place sur la trace, en mode « suivre » (C-13) : km parcourus et restants dans la barre, point sur
+  // le profil ; loin de la trace, ligne rouge pointillée jusqu'au point le plus proche (demandes de
+  // Gregory, 23/12/2026).
+  function renderPlace() {
+    const position = following ? mapView.position.current : null;
+    // La trace ne change pas pendant le suivi : une même position n'est comptée qu'une fois.
+    if (!position) placed = null;
+    else if (placed?.position !== position) placed = { position, place: follower.move(trackPoints, position) };
+    const place = placed?.place;
+    const onTrack = Boolean(place) && !place.far;
+    if (onTrack) writeFollowDistance(hike.id, place.distance);
+    profile.setPlace(onTrack ? place : null);
+    if (place) {
+      // En dixièmes de km, arrondis avant la soustraction : parcourus + restants = longueur affichée.
+      const tenths = (meters) => Math.round(meters / 100);
+      const km = (value) => (value / 10).toLocaleString(getLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const done = tenths(place.distance);
+      $('track-done').textContent = t('follow.done', { value: km(done) });
+      $('track-left').textContent = t('follow.left', { value: km(tenths(place.total) - done) });
+    }
+    $('track-progress').hidden = !place;
+    const text = !following || onTrack ? '' : t(place ? 'follow.far' : 'follow.noPosition');
+    if ($('track-place').textContent !== text) $('track-place').textContent = text;
+    $('track-place').hidden = !text;
+    if (place?.far) {
+      farLine.setLatLngs([[position.lat, position.lon], [place.lat, place.lon]]);
+      if (!map.hasLayer(farLine)) farLine.addTo(map).bringToBack(); // sous le point de ma position
+    } else farLine.remove();
   }
 
   // Fiche d'une randonnée publique (B-13, B-06), en tête de la carte des étapes : auteur, date de
@@ -267,7 +309,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   // Texte avec le pseudo de l'auteur, à toucher pour son profil (B-40), ou « utilisateur supprimé ».
   function authorNodes(key, deletedKey, params = {}) {
     const login = hike?.author?.login;
-    return login ? textWithLogin(key, login, params, { t, onOpenProfile }) : [t(deletedKey, params)];
+    return login ? textWithLogin(key, login, params, { t, onOpenProfile: following ? null : onOpenProfile }) : [t(deletedKey, params)];
   }
   // Avis (lot B5) : en bas de la carte des étapes, avec un rappel de la note en tête, qui y mène.
   const reviewSection = reviews.createSection($('hike-reviews'), {
@@ -279,8 +321,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   });
   $('hike-sheet-rating').addEventListener('click', () => $('hike-reviews').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   function renderReviews() {
-    if (hike?.visibility === 'public') reviewSection.show('hike', hike.id);
-    else reviewSection.clear();
+    if (hike?.visibility === 'public' && !following) reviewSection.show('hike', hike.id);
+    else {
+      reviewSection.clear();
+      $('hike-sheet-rating').hidden = true;
+    }
   }
   function renderSheetHead() {
     $('stages-hike').textContent = hike?.title ?? '';
@@ -293,8 +338,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     }
     // Ce qui sert à modifier n'a pas de sens en lecture.
     $('stages-import').hidden = readOnly();
-    $('stages-export').hidden = hike?.mine !== false || !isPublic;
-    $('stages-share').hidden = !isPublic;
+    // En suivi, l'export reste aussi pour les miennes : les listes ne sont plus accessibles (Q17).
+    $('stages-export').hidden = !following && (hike?.mine !== false || !isPublic);
+    $('stages-share').hidden = !isPublic || following;
     $('stages-help-button').hidden = readOnly();
     if (readOnly()) $('stages-help').hidden = true;
   }
@@ -391,7 +437,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   async function reload() {
     const { id } = hike;
     const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
-    if (res.ok && hike?.id === id) open(res.data.hike, { fit: false, discard: true, keepProfile: true });
+    if (res.ok && hike?.id === id) open(res.data.hike, { fit: false, discard: true, keepProfile: true, follow: following, distance: follower.distance });
   }
 
   function renderControl() {
@@ -509,10 +555,13 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   function renderToolbar() {
     $('track-title').textContent = hike?.title ?? '';
     // Randonnée d'un autre : son auteur sous le titre (B-06).
-    $('track-author').hidden = !hike || hike.mine !== false;
+    $('track-author').hidden = !hike || hike.mine !== false || following;
     $('track-author').replaceChildren(...($('track-author').hidden ? [] : authorNodes('hikes.by', 'hikes.byDeleted')));
     $('track-edit').hidden = readOnly();
-    setButton('track-favorite', { hidden: hike?.mine !== false || hike.visibility !== 'public', label: t(hike?.favorite ? 'favorites.remove' : 'favorites.add') });
+    $('track-following').hidden = !following;
+    setButton('track-close', { label: t(following ? 'follow.stop' : 'track.close') });
+    setButton('track-follow', { hidden: following || editing || !canFollow() || !(history && current().segments.length) });
+    setButton('track-favorite', { hidden: following || hike?.mine !== false || hike.visibility !== 'public', label: t(hike?.favorite ? 'favorites.remove' : 'favorites.add') });
     $('track-favorite').setAttribute('aria-pressed', String(Boolean(hike?.favorite)));
     const isPublic = hike?.visibility === 'public';
     // L'administrateur rend privée la randonnée d'un autre, mais ne la publie pas (B-02).
@@ -521,7 +570,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       label: t(isPublic ? 'track.visibility.public' : 'track.visibility.private'),
     });
     $('track-visibility').classList.toggle('is-public', isPublic);
-    setButton('track-stages-toggle', { label: t(isPublic ? 'hikes.sheet.show' : 'stages.show') });
+    setButton('track-stages-toggle', { label: t(isPublic && !following ? 'hikes.sheet.show' : 'stages.show') });
     $('track-toolbar').classList.toggle('is-editing', editing);
     // Curseur en croix sur la carte pendant l'édition de la trace (demande de Gregory, 19/12/2026).
     map.getContainer().classList.toggle('is-track-editing', editing);
@@ -617,6 +666,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     }
     if (result) {
       routeCache.set(key, result);
+      if (readOnly()) return undefined; // suivi commencé entre-temps : appliqué en le quittant
       const next = Track.applyRoute(current(), key, result);
       if (next !== current()) {
         history.replace(next);
@@ -904,7 +954,38 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
 
   // Randonnée ouverte et mode édition, pour les traces de la zone visible (hike-traces.js).
   function notifyState() {
-    onStateChange?.({ openId: hike?.id ?? null, editing });
+    onStateChange?.({ openId: hike?.id ?? null, editing, following, distance: follower.distance });
+  }
+
+  // ---- Suivre (lot C1-4, C-20) --------------------------------------------------------------
+
+  $('track-follow').addEventListener('click', async () => {
+    if (!hike || !canFollow()) return;
+    const { id } = hike;
+    $('track-follow').disabled = true;
+    await flush(); // en échec (réseau perdu), l'enregistrement est retenté pendant le suivi
+    $('track-follow').disabled = false;
+    if (hike?.id !== id || editing) return;
+    closeMenu();
+    following = true;
+    follower = createTrackFollower();
+    placed = null;
+    renderTrack();
+    renderReviews();
+    notifyState();
+  });
+
+  function stopFollowing() {
+    following = false;
+    follower = createTrackFollower();
+    renderTrack();
+    renderReviews();
+    notifyState();
+    // Segments restés à calculer pendant le suivi.
+    if (!readOnly() && Track.pendingSegments(current()).length) {
+      processRoutes();
+      scheduleSave();
+    }
   }
 
   $('track-edit').addEventListener('click', () => setEditing(!editing));
@@ -914,7 +995,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     // Le graphique prend la largeur de la barre une fois visible.
     if (profileVisible) renderTrack();
   });
-  $('track-close').addEventListener('click', () => close());
+  $('track-close').addEventListener('click', () => (following ? stopFollowing() : close()));
   $('track-undo').addEventListener('click', () => {
     closeMenu();
     history.undo();
@@ -1002,6 +1083,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     hike = null;
     history = null;
     editing = false;
+    following = false;
+    follower = createTrackFollower();
+    placed = null;
+    trackPoints = [];
+    farLine.remove();
+    $('track-progress').hidden = true;
     closeMenu();
     routeCache.clear();
     routingDown = false;
@@ -1030,7 +1117,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
   // keepProfile : garder le profil affiché ou caché (même randonnée rechargée) ; sinon il est caché.
   // discard : la trace ouverte est remplacée sans enregistrer ce qui restait.
-  async function open(fullHike, { fit: fitMap = true, keepEditing = false, keepProfile = keepEditing, discard = false } = {}) {
+  // follow : ouverte en mode « suivre » (reprise au lancement) ; distance : dernière place connue.
+  async function open(fullHike, { follow = false, distance = null, fit: fitMap = true, keepEditing = false, keepProfile = keepEditing, discard = false } = {}) {
     const wasEditing = editing;
     if (hike) await close({ silent: true, discard });
     hike = {
@@ -1043,6 +1131,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       author: fullHike.author,
       ...publicFields(fullHike),
     };
+    following = follow && canFollow() && fullHike.segments?.length > 0;
+    follower = createTrackFollower(following ? distance : null);
+    placed = null;
     storeBivouacs(fullHike.bivouacs);
     bivouacSignature = JSON.stringify((fullHike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
     // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
@@ -1102,6 +1193,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       }
     },
     bivouacChanged,
+    // Position GPS changée.
+    positionChanged() {
+      if (following) renderPlace();
+    },
     // Favori ajouté ou retiré depuis « Mes enregistrements ».
     favoriteChanged,
     get openHikeId() {

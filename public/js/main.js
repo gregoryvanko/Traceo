@@ -23,6 +23,7 @@ import { share, takeSharedLink } from './share.js';
 import { createMarkerGroup } from './marker-groups.js';
 import { connection, watchConnection } from './connection.js';
 import { setupAppUpdate } from './app-update.js';
+import { readFollow, writeFollow } from './follow-memory.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app', 'view-offline'];
@@ -32,6 +33,7 @@ const START_TIMEOUT_MS = 8000;
 let currentUser = null;
 let visitor = false; // application ouverte sans compte, en lecture seule (lot B7)
 let resume = null; // { kind, id } : fiche à rouvrir une fois connecté
+let following = false; // mode « suivre » (lot C1-4)
 let resetToken = null;
 let notice = null; // { key, kind: 'ok' | 'error', legalLinks }
 let mapView = null; // carte, créée à la première entrée dans l'application
@@ -223,7 +225,7 @@ function panelCover() {
 function ensureMap() {
   if (mapView) return mapView.refresh();
   if (!window.L) return setNotice('error.MAP_UNAVAILABLE', 'error'); // script Leaflet non chargé
-  mapView = createMap($('map'), { t, onMessage: setNotice, covered: panelCover });
+  mapView = createMap($('map'), { t, onMessage: setNotice, covered: panelCover, onPosition: () => trackEditor?.positionChanged() });
   placeSearch = setupPlaceSearch({
     form: $('search-form'),
     list: $('search-results'),
@@ -305,7 +307,7 @@ function ensureMap() {
 function renderUser() {
   // Sans réseau, aucune fonction des phases A et B (C-21) : ni menu, ni carte.
   const inApp = (Boolean(currentUser) || visitor) && $('view-offline').hidden;
-  $('user-area').hidden = !inApp;
+  $('user-area').hidden = !inApp || following;
   $('header-lang').hidden = inApp;
   for (const el of document.querySelectorAll('[data-member]')) el.hidden = visitor;
   for (const el of document.querySelectorAll('[data-visitor]')) el.hidden = !visitor;
@@ -390,6 +392,8 @@ function showApp() {
   places?.start();
   hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });
   hikeTraces?.start();
+  // Ma position, si l'autorisation est déjà donnée (C-10) : la carte ne bouge pas.
+  mapView?.position.startIfGranted(() => Boolean(currentUser) || visitor);
   // Lot B4 : contenu public, par texte, zone et filtres.
   search ??= setupSearch({
     t,
@@ -483,8 +487,45 @@ function enterApp(user, token) {
   if (user.role === 'admin') setupAdminView();
   checkLegalUpdates(user);
   // Connexion demandée depuis une fiche (invitation), ou lien de partage reçu : la fiche s'ouvre.
-  if (resume) openShared(resume);
+  // Sinon, la randonnée suivie quand l'application s'est arrêtée reprend (C-20).
+  if (resume) {
+    writeFollow(null);
+    openShared(resume);
+  } else resumeFollow();
   resume = null;
+}
+
+// ---- Mode « suivre » (lot C1-4, C-20) ------------------------------------------
+
+// Seules restent la randonnée suivie, les bivouacs et POI de la zone visible, ma position : ni menu, ni
+// recherche, ni panneau, ni autre randonnée. Dit par l'éditeur à chaque changement.
+function setFollowing({ following: on, openId, distance }) {
+  if (on === following) return;
+  following = on;
+  document.body.classList.toggle('is-following', on);
+  if (on) {
+    setPanelOpen(false);
+    closeFloatCards();
+    mapView.clearPlace();
+    mapView.position.start();
+    writeFollow({ user: currentUser.id, id: openId, distance: distance === null ? null : Math.round(distance) });
+  } else writeFollow(null);
+  places.setFollowing(on);
+  renderUser();
+}
+
+// Téléphone : en suivi, les boutons de la carte restent au-dessus de la barre, profil ouvert compris
+// (CSS), pour toujours pouvoir revenir à ma position (C-11).
+new ResizeObserver(() => {
+  $('view-app').style.setProperty('--track-bar-height', `${$('track-toolbar').offsetHeight}px`);
+}).observe($('track-toolbar'));
+
+// Carte laissée où elle était : la vue est gardée dans le navigateur.
+async function resumeFollow() {
+  const followed = readFollow();
+  if (!followed) return;
+  if (followed.user !== currentUser.id) writeFollow(null);
+  else await openHikeById(followed.id, { fit: false, follow: true, distance: followed.distance ?? null });
 }
 
 // ---- Accès sans compte (lot B7) -----------------------------------------------
@@ -606,10 +647,12 @@ function openHike(hike, options) {
     // randonnée d'un autre (administrateur), comme depuis la liste globale de l'administration.
     onHikeAction: (action, hike) => hikesPanel?.act(action, hike, hike.mine === false ? () => {} : undefined),
     onShare,
+    canFollow: () => Boolean(currentUser),
     onStateChange: (state) => {
       hikeTraces?.setState(state);
       // Recherche de lieux masquée pendant l'édition d'une randonnée (demande de Gregory, 23/12/2026).
-      $('map-search').hidden = state.editing;
+      $('map-search').hidden = state.editing || state.following;
+      setFollowing(state);
     },
     // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
     // Randonnée fermée : ses étapes aussi.
@@ -630,6 +673,8 @@ function openHike(hike, options) {
   // ouvrent (demande de Gregory, 23/12/2026).
   setStagesOpen(false);
   if (isPhone()) setPanelOpen(false);
+  // Une autre randonnée ouverte : celle qui était suivie est oubliée.
+  if (currentUser && !options?.follow) writeFollow(null);
   trackEditor.open(hike, options);
   return undefined;
 }
@@ -637,15 +682,16 @@ function openHike(hike, options) {
 // Randonnée chargée, puis ouverte sur la carte. fit : true, cadrée en entier (listes, lien de
 // partage) ; 'center', centrée sans changer le zoom (trace ou icône touchée sur la carte, hors éventail).
 // goneKey : message si elle n'est plus lisible (lien de partage).
-async function openHikeById(id, { fit = true, goneKey = null } = {}) {
+async function openHikeById(id, { fit = true, goneKey = null, follow = false, distance = null } = {}) {
   const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
   if (res.status === 401) return sessionExpired();
   if (!res.ok) {
     hikeTraces?.refresh(); // supprimée entre-temps : la zone est rechargée
+    if (follow && res.status === 404) writeFollow(null); // supprimée ou redevenue privée
     return setNotice(goneKey && res.status === 404 ? goneKey : errorKey(res.code), 'error');
   }
   if (!currentUser && !visitor) return undefined; // application quittée pendant le chargement
-  return openHike(res.data.hike, { fit });
+  return openHike(res.data.hike, { fit, follow, distance });
 }
 
 function leaveApp() {
@@ -666,6 +712,7 @@ function leaveApp() {
   admin?.reset();
   account?.reset();
   mapView?.exitFullscreen();
+  mapView?.position.stop();
   setAppMenuOpen(false);
   renderUser();
   showTab('login');
@@ -725,7 +772,10 @@ $('offline-retry').addEventListener('click', async (event) => {
 function sessionExpired() {
   if (visitor) return requireAccount();
   setNotice('error.UNAUTHENTICATED', 'error');
+  // La randonnée suivie reprendra à la reconnexion : seule la déconnexion l'oublie.
+  const followed = readFollow();
   leaveApp();
+  writeFollow(followed);
   return undefined;
 }
 
@@ -802,6 +852,7 @@ async function logout() {
 }
 $('logout-button').addEventListener('click', () => {
   setAppMenuOpen(false);
+  writeFollow(null);
   logout();
 });
 
@@ -895,7 +946,8 @@ $('track-stages-toggle').addEventListener('click', () => {
   setStagesOpen(true);
   // Le panneau couvre une partie de la carte : la trace est recadrée à côté (recette du lot 14,
   // point 1, option A).
-  trackEditor?.fit();
+  // En suivi, la carte reste où elle est.
+  if (!following) trackEditor?.fit();
   return undefined;
 });
 $('stages-back').addEventListener('click', () => setStagesOpen(false));

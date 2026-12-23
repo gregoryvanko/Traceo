@@ -222,8 +222,9 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 - C'étaient les courbes de niveau nationales, abandonnées par Q22. Le numéro n'est pas réutilisé, pour ne pas décaler les autres lots.
 
 ### Lot C1-4 : suivre une randonnée et position GPS
+- **Développé le 23/12/2026** ; choix à valider dans [position-gps.md](position-gps.md). Essai sur un vrai iPhone à faire. La proposition d'enregistrer (Q19) attend le lot C1-5.
 - Bouton « Suivre » (décision de Gregory, 23/12/2026) sur une randonnée ouverte, la mienne ou une publique ; ouvrir une randonnée en ligne garde l'affichage actuel ; bouton pour quitter le mode. Seules restent la randonnée suivie, la couche des POI et bivouacs de la zone visible, et la position (C-20).
-- Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; position sur le profil et « loin de la trace » au-delà de 100 m, sans alerte (C-13, Q14).
+- Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; position sur le profil et « loin de la trace » au-delà de 20 m plus la précision du GPS, avec une ligne rouge pointillée jusqu'au point le plus proche (C-13) ; km parcourus et restants (C-23) ; sens de marche déduit des positions successives (demandes de Gregory, 23/12/2026, qui remplacent les 100 m et complètent Q14).
 - Profil, étapes et fiches repliés, ouverts à la demande (Q17). Réseau perdu en chemin : ce qui est chargé reste (Q19). Randonnée suivie retenue d'un lancement à l'autre.
 - *Dépend de* : rien ; peut avancer dès l'essai terminé, avec les fonds actuels.
 - *Testable* : en ligne, aucune autre randonnée ni outil d'édition dans ce mode ; positions simulées, puis vraie marche.

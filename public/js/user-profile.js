@@ -18,10 +18,11 @@ export function loginLink(login, { t, onOpenProfile }) {
   return link;
 }
 
-// Texte traduit dont {login} devient un pseudo à toucher : liste de nœuds.
+// Texte traduit dont {login} devient un pseudo à toucher (simple texte sans onOpenProfile) : liste de
+// nœuds.
 export function textWithLogin(key, login, params, { t, onOpenProfile }) {
   const [before, after = ''] = t(key, { ...params, login: '\u0000' }).split('\u0000');
-  return [before, loginLink(login, { t, onOpenProfile }), after];
+  return [before, onOpenProfile ? loginLink(login, { t, onOpenProfile }) : login, after];
 }
 
 // onOpenHike(id), onOpenPlace(kind, id) : contenu touché ; la page se ferme avant.

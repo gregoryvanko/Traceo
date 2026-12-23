@@ -642,5 +642,12 @@
   "offline.empty": "No hike is saved on this device.",
   "offline.hint": "Without a network, Traceo only shows the hikes saved on the device. Saving them will be possible in a future version. Everything else comes back by itself with the network.",
   "offline.retry": "Try again",
-  "offline.back": "Back online."
+  "offline.back": "Back online.",
+  "follow.start": "Follow this hike",
+  "follow.stop": "Stop following",
+  "follow.on": "Following",
+  "follow.done": "{value} km done",
+  "follow.left": "{value} km left",
+  "follow.far": "Far from the track",
+  "follow.noPosition": "Location not known yet"
 }
