@@ -501,7 +501,6 @@
   "records.favorites.empty": "Aucun favori. Ouvrez la randonnée, le bivouac ou le POI d'un autre sur la carte, puis touchez l'étoile.",
   "error.FAVORITE_NOT_ALLOWED": "Seuls une randonnée publique, un bivouac ou un POI communautaire d'un autre peuvent être mis en favori.",
   "find.title": "Rechercher",
-  "find.open": "Rechercher une randonnée, un bivouac ou un POI",
   "find.close": "Fermer la recherche",
   "find.placeholder": "Titre, description ou nom",
   "find.filters": "Filtres",

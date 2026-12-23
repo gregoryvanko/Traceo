@@ -501,7 +501,6 @@
   "records.favorites.empty": "No favourites yet. Open someone else's hike, bivouac or POI on the map, then tap the star.",
   "error.FAVORITE_NOT_ALLOWED": "Only someone else's public hike, or community bivouac or POI, can be a favourite.",
   "find.title": "Search",
-  "find.open": "Search for a hike, a bivouac or a POI",
   "find.close": "Close search",
   "find.placeholder": "Title, description or name",
   "find.filters": "Filters",
