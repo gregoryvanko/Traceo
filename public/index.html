@@ -1163,26 +1163,53 @@
       <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete.confirm">Supprimer définitivement</span></button>
     </form>
   </dialog>
-  <!-- Lot 12 (T-07) : mon compte. Deux actions, chacune avec sa phrase d'explication : exporter mes
-       données (ZIP) et supprimer mon compte (dialogue suivant, avec le mot de passe). -->
+  <!-- Lot 12 (T-07) : mon compte. Identité, mes chiffres, puis trois actions : profil public, exporter
+       mes données (ZIP) et supprimer mon compte (dialogue suivant, en retapant son pseudo). -->
   <dialog id="account-dialog" class="dialog dialog--action">
     <div class="form">
       <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <h2 class="dialog__title" tabindex="-1" autofocus data-i18n="account.title">Mon compte</h2>
-      <dl class="account-info">
-        <dt data-i18n="account.login">Pseudo</dt><dd id="account-login"></dd>
-        <dt data-i18n="account.email">E-mail</dt><dd><span id="account-email"></span> <span id="account-email-unverified" class="hint" data-i18n="account.emailUnverified">(non vérifiée)</span></dd>
-      </dl>
-      <button type="button" id="account-profile" class="button button--secondary dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span data-i18n="account.profile">Voir mon profil public</span></button>
-      <p class="hint" data-i18n="account.export.hint">Une archive ZIP avec vos données (JSON, avis et favoris compris), vos randonnées en GPX et les photos de vos bivouacs et POI.</p>
+      <div class="profile-head">
+        <span id="account-initial" class="profile-initial" aria-hidden="true"></span>
+        <div class="profile-head__text">
+          <p id="account-login" class="account-login"></p>
+          <p id="account-email-line" class="hint"><span id="account-email"></span> <span id="account-email-unverified" data-i18n="account.emailUnverified">(non vérifiée)</span></p>
+          <p id="account-role" class="hint" data-i18n="app.admin" hidden>Administrateur</p>
+          <p id="account-since" class="hint"></p>
+        </div>
+      </div>
+      <!-- Mes chiffres (GET /api/account/summary), demande de Gregory, 23/12/2026. -->
+      <div id="account-summary" class="account-summary">
+        <h3 class="account-section" data-i18n="account.hikes">Mes randonnées</h3>
+        <dl class="account-tiles">
+          <div class="account-tile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></svg><dd id="account-hikes-public">–</dd><dt data-i18n="account.hikes.public">publiques</dt></div>
+          <div class="account-tile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg><dd id="account-hikes-private">–</dd><dt data-i18n="account.hikes.private">privées</dt></div>
+        </dl>
+        <p id="account-hikes-totals" class="hint"></p>
+        <h3 class="account-section" data-i18n="account.places">Mes bivouacs et POI</h3>
+        <dl class="account-tiles">
+          <div class="account-tile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><dd id="account-bivouacs">–</dd><dt data-i18n="account.bivouacs">bivouacs</dt></div>
+          <div class="account-tile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><dd id="account-pois">–</dd><dt data-i18n="account.pois">POI</dt></div>
+        </dl>
+        <p id="account-pending" class="hint" hidden></p>
+        <h3 class="account-section" data-i18n="account.community">Communauté</h3>
+        <dl class="account-tiles">
+          <div class="account-tile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><dd id="account-favorites">–</dd><dt data-i18n="account.favorites">favoris</dt></div>
+          <div class="account-tile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 5h16v11H11l-4 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><dd id="account-reviews">–</dd><dt data-i18n="account.reviews">avis écrits</dt></div>
+        </dl>
+      </div>
       <p id="account-export-status" class="status" role="status" hidden></p>
       <p class="error-box" data-role="error" role="alert" hidden></p>
-      <button type="button" id="account-export" class="button dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="account.export">Exporter mes données</span></button>
-      <div id="account-delete-area" class="account-danger">
-        <p class="hint" data-i18n="account.delete.hint">La suppression efface définitivement votre compte, votre profil public, vos randonnées privées, vos avis, vos favoris, vos bivouacs et POI de moins de 24 h et votre journal. Vos randonnées publiques, et les bivouacs et POI partagés avec la communauté, restent, sans votre pseudo.</p>
-        <button type="button" id="account-delete" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="account.delete">Supprimer mon compte</span></button>
+      <div class="account-actions">
+        <button type="button" id="account-profile" class="account-action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="account-action__title" data-i18n="account.profile">Voir mon profil public</span></button>
+        <button type="button" id="account-export" class="account-action" aria-describedby="account-export-hint"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="account-action__title" data-i18n="account.export">Exporter mes données</span></button>
+        <p id="account-export-hint" class="hint account-action__hint" data-i18n="account.export.hint">Une archive ZIP avec vos données (JSON, avis et favoris compris), vos randonnées en GPX et les photos de vos bivouacs et POI.</p>
+        <div id="account-delete-area">
+          <button type="button" id="account-delete" class="account-action account-action--danger" aria-describedby="account-delete-hint"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="account-action__title" data-i18n="account.delete">Supprimer mon compte</span></button>
+          <p id="account-delete-hint" class="hint account-action__hint" data-i18n="account.delete.hint">La suppression efface définitivement votre compte, votre profil public, vos randonnées privées, vos avis, vos favoris, vos bivouacs et POI de moins de 24 h et votre journal. Vos randonnées publiques, et les bivouacs et POI partagés avec la communauté, restent, sans votre pseudo.</p>
+        </div>
+        <p id="account-admin-note" class="hint account-action__hint" data-i18n="account.adminNote" hidden>Le compte administrateur ne peut pas être supprimé : il est défini dans le fichier .env du serveur.</p>
       </div>
-      <p id="account-admin-note" class="hint" data-i18n="account.adminNote" hidden>Le compte administrateur ne peut pas être supprimé : il est défini dans le fichier .env du serveur.</p>
     </div>
   </dialog>
 

@@ -1,5 +1,6 @@
 // Mon compte (lot 12, T-07) : dialogue ouvert par l'entrée « Mon compte » du menu hamburger.
-//   - pseudo, et e-mail (jamais affiché ailleurs) ;
+//   - pseudo, mois d'inscription, et e-mail (jamais affiché ailleurs) ;
+//   - mes chiffres, privés compris (GET /api/account/summary, demande de Gregory, 23/12/2026) ;
 //   - « Voir mon profil public » (B-40, lot B6) : la page que voient les autres ;
 //   - « Exporter mes données » : archive ZIP (GET /api/account/export) ;
 //   - « Supprimer mon compte » (pas pour l'administrateur, défini dans le .env) : second dialogue
@@ -20,6 +21,8 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
   const deleteForm = deleteDialog.querySelector('form');
   const deleteError = deleteForm.querySelector('[data-role="error"]');
 
+  let summaryRequest = 0; // une réponse en retard ne remplace pas la suivante
+
   function showError(box, code) {
     const key = `error.${code}`;
     box.textContent = t(t(key) === key ? 'error.UNKNOWN' : key);
@@ -30,14 +33,57 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
     const user = getUser();
     if (!user) return;
     $('account-login').textContent = user.login;
-    $('account-email').textContent = user.email ?? '-';
-    $('account-email-unverified').hidden = !user.email || user.emailVerified;
+    $('account-initial').textContent = user.login.slice(0, 1).toUpperCase();
+    // L'administrateur, défini dans le .env, n'a pas d'e-mail.
+    $('account-email').textContent = user.email ?? '';
+    $('account-email-line').hidden = !user.email;
+    $('account-email-unverified').hidden = user.emailVerified;
     const isAdmin = user.role === 'admin';
+    $('account-role').hidden = !isAdmin;
     $('account-delete-area').hidden = isAdmin;
     $('account-admin-note').hidden = !isAdmin;
     error.hidden = true;
     status.hidden = true;
+    renderSummary(null);
     dialog.showModal();
+    loadSummary();
+  }
+
+  // Chiffres relus à chaque ouverture. summary null : en cours de lecture, un tiret à la place.
+  function renderSummary(summary) {
+    const number = (value) => value.toLocaleString(getLanguage(), { maximumFractionDigits: 0 });
+    const set = (id, value) => { $(`account-${id}`).textContent = summary ? number(value) : '–'; };
+    set('hikes-public', summary?.hikes.public);
+    set('hikes-private', summary?.hikes.private);
+    set('bivouacs', summary?.bivouacs);
+    set('pois', summary?.pois);
+    set('favorites', summary?.favorites);
+    set('reviews', summary?.reviews);
+    // Espace insécable : la ligne garde sa hauteur pendant la lecture.
+    $('account-since').textContent = summary
+      ? t('profilePage.since', { date: new Date(`${summary.since}-01T00:00:00Z`).toLocaleDateString(getLanguage(), { month: 'long', year: 'numeric', timeZone: 'UTC' }) })
+      : '\u00a0';
+    $('account-hikes-totals').textContent = summary
+      ? t('account.hikes.totals', { distance: number(summary.hikes.distance / 1000), ascent: number(summary.hikes.ascent) })
+      : '\u00a0';
+    $('account-pending').textContent = summary?.pending ? t('account.pending', { count: number(summary.pending) }) : '';
+    $('account-pending').hidden = !summary?.pending;
+  }
+
+  async function loadSummary() {
+    const request = ++summaryRequest;
+    const res = await api('GET', '/account/summary');
+    if (request !== summaryRequest || !dialog.open) return;
+    if (res.status === 401) {
+      dialog.close();
+      onUnauthorized();
+      return;
+    }
+    if (!res.ok) {
+      showError(error, res.code);
+      return;
+    }
+    renderSummary(res.data);
   }
 
   dialog.querySelector('[data-action="cancel"]').addEventListener('click', () => dialog.close());
