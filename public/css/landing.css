@@ -1,0 +1,111 @@
+/* Landing page (LP). Exception à la charte minimaliste (T-13), pour cette page seulement (demande de
+   Gregory, 23/12/2026) : illustration pleine largeur, bandes de couleur, captures de l'application.
+   Les couleurs restent celles de la charte, plus le crépuscule de l'illustration. */
+
+.landing {
+  --lp-night: #0a1c44;
+  --lp-gutter: max(5vw, 1rem);
+}
+.page:has(> .landing:not([hidden])) { max-width: none; padding: 0; }
+.page:has(> .landing:not([hidden])) > .notice { max-width: 72rem; margin: var(--space-3) auto; width: calc(100% - 2rem); }
+.landing h2 { max-width: 24ch; margin-bottom: var(--space-2); font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+.landing__lead { max-width: 38rem; margin-bottom: var(--space-4); font-size: 1.15rem; }
+.landing__inner { max-width: 72rem; margin: 0 auto; }
+
+/* Haut de page : l'illustration couvre tout, le sol continue sous elle sur téléphone. */
+.landing__hero {
+  position: relative;
+  display: grid;
+  gap: 15rem;                     /* téléphone : laisse voir la tente entre le texte et le formulaire */
+  padding: var(--space-5) var(--lp-gutter);
+  background: var(--lp-night);
+  overflow: hidden;
+}
+.landing__hero > :not(.landing__scene) { position: relative; }
+.landing__scene { position: absolute; top: 0; left: 0; width: 100%; height: 46rem; }
+.landing__intro { color: var(--color-white); }
+.landing__intro h1 { max-width: 16ch; font-size: clamp(2.1rem, 1.3rem + 3.2vw, 3.75rem); line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
+.landing__intro .landing__lead { max-width: 34rem; }
+.landing__hint { max-width: 32rem; margin: var(--space-3) 0 0; font-size: 0.95rem; }
+.landing__auth .auth-card { max-width: none; padding: var(--space-4); border: 0; border-radius: 1rem; background: var(--color-white); box-shadow: 0 1.5rem 3rem rgb(4 14 40 / 0.35); }
+
+.landing__explore { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.landing__explore .button { display: inline-flex; align-items: center; gap: var(--space-2); }
+.landing__cta { padding-inline: var(--space-4); font-weight: 600; }
+.landing__hero .landing__cta { border-color: var(--color-white); background: var(--color-white); color: var(--color-blue-dark); }
+.landing__hero .landing__cta:hover { background: var(--color-blue-light); }
+.landing__ghost { border-color: rgb(255 255 255 / 0.7); background: rgb(10 28 68 / 0.35); }
+.landing__ghost:hover { border-color: var(--color-white); background: rgb(10 28 68 / 0.6); }
+.landing__intro :focus-visible, .landing__band--blue :focus-visible { outline-color: var(--color-white); }
+
+/* Bandes */
+.landing__band { padding: clamp(3rem, 7vw, 6rem) var(--lp-gutter); }
+.landing__band--tint { background: var(--color-blue-light); }
+.landing__band--blue { background: var(--color-blue-dark); color: var(--color-white); }
+.landing__band--night { background: var(--lp-night); color: var(--color-white); }
+
+.landing__features {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feature h3 { margin: var(--space-2) 0 var(--space-1); font-size: 1.1rem; }
+.feature p { margin: 0; color: var(--color-grey); }
+.feature__icon { display: block; color: var(--color-blue); }
+.landing__band--tint .feature p { color: #474d5a; }
+.landing__band--blue .feature p, .landing__band--blue .feature__icon { color: #dbe6ff; }
+
+/* Captures */
+.landing__screen, .landing__phone { display: block; height: auto; }
+.landing__screen { width: 100%; border: 1px solid var(--color-border); border-radius: 0.75rem; box-shadow: 0 1.5rem 3.5rem rgb(10 28 68 / 0.22); }
+.landing__phone { width: 100%; max-width: 17.5rem; border: 0.5rem solid #0d0f14; border-radius: 2.25rem; box-shadow: 0 1.5rem 3rem rgb(4 14 40 / 0.3); }
+.landing__duo { position: relative; margin-bottom: clamp(3rem, 6vw, 5rem); }
+.landing__duo .landing__phone { display: none; }
+
+.landing__split { display: grid; gap: var(--space-5); align-items: center; }
+.landing__split > .landing__phone { margin: 0 auto; }
+.landing__note { margin: var(--space-4) 0 0; padding: var(--space-3); border-radius: 0.75rem; background: var(--color-white); }
+.landing__aside { max-width: 42rem; margin: var(--space-4) 0 0; color: var(--color-grey); }
+
+.landing__ios { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-5); }
+.landing__ios > div { flex: 1 1 18rem; }
+.landing__ios p { margin-bottom: var(--space-2); }
+.landing__ios-icon { border-radius: 1.7rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25), 0 1rem 2.5rem rgb(0 0 0 / 0.4); }
+
+.landing__end { text-align: center; }
+.landing__end :is(h2, .landing__lead) { margin-inline: auto; }
+
+.landing__footer { padding: var(--space-4) var(--lp-gutter) calc(var(--space-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); font-size: 0.9rem; color: var(--color-grey); }
+.landing__footer .landing__inner { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.landing__footer p { margin: 0; }
+.landing__footer a { color: inherit; }
+
+/* Téléphone et iPad vertical : le texte passe devant les sommets (contraste), titre avant la capture. */
+@media (max-width: 51.99rem) {
+  .landing__peaks, .landing__stars { display: none; }
+  .landing__split { gap: 0; }
+  .landing__split > div { display: contents; }
+  .landing__split :is(h2, .landing__lead) { order: -1; }
+  .landing__split > .landing__phone { margin-block: var(--space-2) var(--space-5); }
+}
+@media (max-width: 36rem) {
+  .landing__screen { aspect-ratio: 1; object-fit: cover; object-position: 52% 100%; }
+  .feature { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); }
+  .feature__icon { grid-row: span 2; }
+  .feature h3 { margin-top: 0; }
+}
+
+@media (min-width: 52rem) {
+  .landing__hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; min-height: 50rem; padding-block: 4.5rem; padding-inline: max(5vw, calc((100% - 72rem) / 2)); }
+  .landing__scene { height: 100%; }
+  .landing__auth { width: 100%; max-width: 25rem; justify-self: end; }
+  .landing__duo { padding-right: 9%; }
+  .landing__duo .landing__phone { position: absolute; right: 0; bottom: -2.5rem; display: block; width: 23%; }
+  .landing__plan .landing__features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landing__split { grid-template-columns: 17.5rem minmax(0, 1fr); gap: clamp(3rem, 7vw, 6rem); }
+  .landing__band--flip .landing__split { grid-template-columns: minmax(0, 1fr) 17.5rem; }
+  .landing__band--flip .landing__phone { order: 1; }
+}

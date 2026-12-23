@@ -1105,12 +1105,17 @@ $('search-form').elements.searchQuery.addEventListener('click', (event) => {
 });
 
 // Lot 13 : bouton « Se connecter » de l'en-tête (téléphone) : amène au formulaire de connexion.
-$('header-login').addEventListener('click', () => {
-  showTab('login');
-  const form = $('login-form');
+// Boutons « Créer un compte » de la landing page : même chose, onglet d'inscription.
+function showAuthForm(tab) {
+  showTab(tab);
+  const form = $(`${tab}-form`);
   form.scrollIntoView({ behavior: 'smooth', block: 'center' });
   form.elements.login.focus({ preventScroll: true });
-});
+}
+$('header-login').addEventListener('click', () => showAuthForm('login'));
+for (const button of document.querySelectorAll('[data-landing-auth]')) {
+  button.addEventListener('click', () => showAuthForm(button.dataset.landingAuth));
+}
 
 for (const el of document.querySelectorAll('[data-tab]')) {
   el.addEventListener('click', () => showTab(el.dataset.tab));

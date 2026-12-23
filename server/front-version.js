@@ -17,6 +17,8 @@ export const VENDOR_FILES = Object.freeze({
 
 // Hors de la version : le service worker lui-même.
 const EXCLUDED = new Set(['sw.js']);
+// Captures de la landing page, jamais montrée sans réseau : inutile de les télécharger à chaque version.
+const EXCLUDED_DIRS = new Set(['landing']);
 
 async function listPublic(dir, prefix = '') {
   const files = [];
@@ -24,6 +26,7 @@ async function listPublic(dir, prefix = '') {
     const name = `${prefix}${entry.name}`;
     // Fichiers cachés : jamais servis par express.static.
     if (entry.name.startsWith('.') || EXCLUDED.has(name)) continue;
+    if (entry.isDirectory() && EXCLUDED_DIRS.has(name)) continue;
     if (entry.isDirectory()) files.push(...await listPublic(dir, `${name}/`));
     else files.push(name);
   }

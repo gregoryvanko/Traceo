@@ -25,6 +25,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/traceo.css">
+  <link rel="stylesheet" href="/css/landing.css">
   <!-- Leaflet : servi depuis node_modules par Express (version figée par package-lock.json). -->
   <script src="/vendor/leaflet/leaflet.js" defer></script>
   <!-- Leaflet.Editable : édition de la trace (lot 5, décision de Gregory, 14/12/2026). -->
@@ -130,47 +131,59 @@
       <button type="button" id="offline-retry" class="button button--secondary offline-retry"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-.6 4M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="offline.retry">Réessayer</span></button>
     </section>
 
-    <!-- Landing page (LP, textes et visuels du lot 13) : ce que Traceo fait aujourd'hui, sans promettre
-         ce qui n'existe pas encore (partage, hors ligne : phases B et C) ni la navigation en direct (LP-04). -->
+    <!-- Landing page (LP). Refonte du 23/12/2026 (demande de Gregory : moins minimaliste, toutes les
+         fonctions, application iOS annoncée). Mise en forme : css/landing.css ; captures : /landing/. Ne décrire
+         que ce que Traceo fait aujourd'hui, sans guidage (LP-04), et sans date pour l'application iOS. -->
     <section id="view-landing" class="view landing" hidden>
       <div class="landing__hero">
+        <svg class="landing__scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" role="img" data-i18n-attr="aria-label:landing.art" aria-label="Une tente éclairée au crépuscule, au pied d'un sentier qui monte vers les sommets">
+          <defs>
+            <linearGradient id="lp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2360"/><stop offset=".5" stop-color="#173f9f"/><stop offset=".8" stop-color="#3a69cd"/></linearGradient>
+            <radialGradient id="lp-dusk"><stop offset="0" stop-color="#ffbf80" stop-opacity=".6"/><stop offset="1" stop-color="#ffbf80" stop-opacity="0"/></radialGradient>
+            <linearGradient id="lp-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4670cb"/><stop offset="1" stop-color="#3f69c6"/></linearGradient>
+            <linearGradient id="lp-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a55b3"/><stop offset="1" stop-color="#2f5cbd"/></linearGradient>
+            <linearGradient id="lp-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17387f"/><stop offset="1" stop-color="#1c4495"/></linearGradient>
+            <linearGradient id="lp-tent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ffe3a8"/></linearGradient>
+            <radialGradient id="lp-glow"><stop offset="0" stop-color="#ffc870" stop-opacity=".55"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#lp-sky)"/>
+          <ellipse class="landing__peaks" cx="1130" cy="640" rx="560" ry="230" fill="url(#lp-dusk)"/>
+          <g class="landing__stars" fill="#ffffff"><circle cx="90" cy="130" r="1.6"/><circle cx="420" cy="118" r="1.5"/><circle cx="610" cy="134" r="1.8"/><circle cx="760" cy="180" r="1.6"/><circle cx="830" cy="118" r="2"/><circle cx="905" cy="38" r="1.6"/><circle cx="730" cy="290" r="1.4"/><circle cx="868" cy="250" r="1.7"/><circle cx="1370" cy="162" r="1.8"/><circle cx="1330" cy="300" r="1.4"/><circle cx="1405" cy="380" r="1.6"/><circle cx="40" cy="330" r="1.5"/></g>
+          <!-- Sommets lointains et leurs neiges -->
+          <path d="M0 700 120 660l110 26 150-46 120 34 100-60 60-34 70-118 66-92 62 74 44-26 88 134 70-46 96 92 90-120 96 104 98-62v380H0Z" fill="url(#lp-far)"/>
+          <g class="landing__peaks">
+            <path d="m796 370 62 74 44-26 52 80-34-14-26 26-32-40-26 34-32-42-48 26-10-22Z" fill="#ffffff" opacity=".92"/>
+            <path d="m1246 478 66 72-34-8-24 24-24-34-32 12Z" fill="#ffffff" opacity=".8"/>
+          </g>
+          <!-- Crêtes intermédiaires -->
+          <path d="M0 740c80-20 130-50 210-56 70-4 110 42 190 30 90-14 140-72 230-70 86 2 120 66 210 64 100-2 150-78 250-76 90 2 130 56 210 52 60-2 100-30 140-44v260H0Z" fill="url(#lp-mid)"/>
+          <path d="M0 790c120-40 220-20 330-42 120-24 190-50 310-32 130 20 190 54 320 46 150-10 260-64 480-30v168H0Z" fill="url(#lp-near)"/>
+          <!-- Sapins de la crête proche -->
+          <g fill="#0f2a63"><path d="m96 792 16-58 16 58ZM126 788l20-76 20 76ZM168 780l15-54 15 54ZM1090 756l15-56 15 56ZM1122 752l20-76 20 76ZM1166 744l14-52 14 52Z"/></g>
+          <!-- Premier plan : replat du bivouac -->
+          <path d="M0 840c160-34 300-36 460-24 170 12 300 24 480 6 180-18 330-20 500 4v74H0Z" fill="#0a1c44"/>
+          <!-- Trace en étapes, du replat au col -->
+          <path d="M690 816c50-20 40-54 90-62s90 0 110-30-20-44 10-70" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13"/>
+          <g stroke="#ffffff" stroke-width="4"><circle cx="780" cy="754" r="9" fill="#1a56db"/><circle cx="900" cy="654" r="9" fill="#1a56db"/></g>
+          <!-- Tente éclairée -->
+          <g transform="translate(218 14)">
+            <ellipse cx="400" cy="800" rx="190" ry="90" fill="url(#lp-glow)"/>
+            <path d="M316 822 392 716l92 104Z" fill="url(#lp-tent)"/>
+            <path d="m392 716 92 104-48 1Z" fill="#e08a2c"/>
+            <path d="m388 822 4-106 26 105Z" fill="#7a3f12"/>
+            <path d="M392 716v-12M316 822l-22 8M484 820l24 8" stroke="#ffe3a8" stroke-width="3" stroke-linecap="round"/>
+          </g>
+        </svg>
         <div class="landing__intro">
           <h1 data-i18n="landing.title">Préparez vos randonnées de plusieurs jours, bivouacs compris</h1>
-          <p class="lead" data-i18n="landing.intro">Tracez l'itinéraire sur la carte, découpez-le en étapes, placez vos bivouacs, puis emportez le tout sur votre téléphone, même sans réseau.</p>
+          <p class="landing__lead" data-i18n="landing.intro">Tracez l'itinéraire sur la carte, découpez-le en étapes, trouvez où bivouaquer, puis suivez votre position sur le terrain, même sans réseau. Gratuit.</p>
           <!-- LP-20, LP-22 (lot B7) : contenu public, sans compte. -->
           <div class="landing__explore">
-            <button type="button" id="landing-map" class="button button--secondary"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="landing.map">Voir la carte</span></button>
-            <button type="button" id="landing-find" class="button button--secondary"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="landing.find">Rechercher</span></button>
-            <p class="hint" data-i18n="landing.explore">Sans compte : les randonnées publiques, les bivouacs et les POI de la communauté.</p>
+            <button type="button" class="button landing__cta" data-landing-auth="signup" data-i18n="auth.tab.signup">Créer un compte</button>
+            <button type="button" id="landing-map" class="button landing__ghost"><svg class="" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/></g></svg><span data-i18n="landing.map">Voir la carte</span></button>
+            <button type="button" id="landing-find" class="button landing__ghost"><svg class="" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></g></svg><span data-i18n="landing.find">Rechercher</span></button>
           </div>
-          <!-- Illustration (LP-05) : carte avec courbes de niveau, trace en étapes et bivouacs, dans la charte. -->
-          <svg class="landing__art" viewBox="0 0 480 260" role="img" data-i18n-attr="aria-label:landing.art" aria-label="Une trace de randonnée découpée en étapes, avec deux bivouacs, sur une carte">
-            <rect width="480" height="260" rx="14" fill="#e8effc"/>
-            <g fill="none" stroke="#b9cbf2" stroke-width="1.5">
-              <path d="M-10 210c60-30 110-20 160-50s90-70 150-60 100 40 190 10"/>
-              <path d="M-10 240c70-25 130-10 180-40s100-60 160-50 90 35 160 15"/>
-              <path d="M40 40c40 10 70 40 120 30s70-40 120-35"/>
-              <path d="M300 230c30-30 70-40 110-30s50 20 80 10"/>
-              <ellipse cx="330" cy="95" rx="70" ry="38"/>
-              <ellipse cx="330" cy="95" rx="42" ry="20"/>
-              <ellipse cx="120" cy="150" rx="55" ry="26"/>
-            </g>
-            <path d="M40 215C80 200 95 170 130 160s60 5 90-20 30-55 70-60 55 20 80 10 40-35 70-40" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M40 215C80 200 95 170 130 160s60 5 90-20 30-55 70-60 55 20 80 10 40-35 70-40" fill="none" stroke="#1a56db" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="40" cy="215" r="8" fill="#111111" stroke="#ffffff" stroke-width="3"/>
-            <circle cx="440" cy="55" r="8" fill="#111111" stroke="#ffffff" stroke-width="3"/>
-            <g transform="translate(220 140)">
-              <circle r="17" fill="#1240a8" stroke="#ffffff" stroke-width="3"/>
-              <path d="M-9 7 0-9 9 7Z M0-9v16" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
-            </g>
-            <g transform="translate(370 85)">
-              <circle r="17" fill="#1240a8" stroke="#ffffff" stroke-width="3"/>
-              <path d="M-9 7 0-9 9 7Z M0-9v16" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
-            </g>
-            <g font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#111111">
-              <text x="120" y="196">1</text><text x="290" y="128">2</text><text x="405" y="42">3</text>
-            </g>
-          </svg>
+          <p class="landing__hint" data-i18n="landing.explore">Sans compte : les randonnées publiques, les bivouacs et les POI de la communauté.</p>
         </div>
       <div class="landing__auth">
       <div class="card auth-card">
@@ -232,47 +245,177 @@
       </div>
       </div>
 
-      <!-- LP-02 : les fonctions principales, en quelques blocs courts. -->
-      <ul class="landing__features">
-        <li class="feature">
-          <svg class="feature__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M4 19c3-1 3-6 6-7s4 2 6 0 2-6 4-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="4" r="2" fill="currentColor"/></svg>
-          <h2 data-i18n="landing.feature.trace.title">Votre trace</h2>
-          <p data-i18n="landing.feature.trace">Touchez la carte : l'itinéraire suit les sentiers, ou passe en ligne droite là où il n'y en a pas.</p>
-        </li>
-        <li class="feature">
-          <svg class="feature__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M3 20 12 4l9 16Z M12 4v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          <h2 data-i18n="landing.feature.stages.title">Étapes et bivouacs</h2>
-          <p data-i18n="landing.feature.stages">Découpez la randonnée en jours, placez vos bivouacs, vos points d'eau et les passages délicats.</p>
-        </li>
-        <li class="feature">
-          <svg class="feature__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M3 19 8 9l4 5 3-6 6 11Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          <h2 data-i18n="landing.feature.profile.title">Distance et dénivelé</h2>
-          <p data-i18n="landing.feature.profile">Profil altimétrique, distance et dénivelé, pour toute la randonnée et pour chaque étape.</p>
-        </li>
-        <li class="feature">
-          <svg class="feature__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <h2 data-i18n="landing.feature.gpx.title">GPX</h2>
-          <p data-i18n="landing.feature.gpx">Importez une trace existante, exportez la vôtre vers votre montre ou votre application GPS.</p>
-        </li>
-        <li class="feature">
-          <svg class="feature__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 16.5c-2-2.4-3-4-3-5.5a3 3 0 0 1 6 0c0 1.5-1 3.1-3 5.5z"/></g></svg>
-          <h2 data-i18n="landing.feature.field.title">Sur le terrain</h2>
-          <p data-i18n="landing.feature.field">Gardez une randonnée sur votre téléphone : carte, trace et votre position GPS, même sans réseau. Sans guidage.</p>
-        </li>
-        <li class="feature">
-          <svg class="feature__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.4-5.6 6.5-5.6s5.7 1.8 6.5 5.6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.6c2 .6 3.4 2.3 4 5.4"/></g></svg>
-          <h2 data-i18n="landing.feature.community.title">Communauté</h2>
-          <p data-i18n="landing.feature.community">Publiez vos randonnées, trouvez celles des autres, leurs bivouacs et leurs avis.</p>
-        </li>
-      </ul>
+      <!-- LP-02 : toutes les fonctions, dans l'ordre d'une randonnée. -->
+      <section class="landing__band" aria-labelledby="landing-plan">
+        <div class="landing__inner landing__plan">
+          <h2 id="landing-plan" data-i18n="landing.plan.title">Préparez l'itinéraire, jour par jour</h2>
+          <p class="landing__lead" data-i18n="landing.plan">Touchez la carte pour poser vos points : Traceo relie le tout et calcule les distances et les dénivelés.</p>
+          <div class="landing__duo">
+            <img class="landing__screen" src="/landing/plan.fr.webp" width="1680" height="1181" loading="lazy" decoding="async" alt="Une randonnée de trois jours sur la carte, avec son profil altimétrique" data-i18n-attr="src:landing.shot.plan.src;alt:landing.shot.plan">
+            <img class="landing__phone" src="/landing/stages.fr.webp" width="640" height="1247" loading="lazy" decoding="async" alt="La liste des étapes : bivouac, distance et dénivelé de chaque jour" data-i18n-attr="src:landing.shot.stages.src;alt:landing.shot.stages">
+          </div>
+        <ul class="landing__features">
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c3-1 3-6 6-7s4 2 6 0 2-6 4-8"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="4" r="1.6" fill="currentColor"/></g></svg>
+            <h3 data-i18n="landing.plan.trace.title">Une trace qui suit les sentiers</h3>
+            <p data-i18n="landing.plan.trace">L'itinéraire se calcule de point en point sur les chemins, ou en ligne droite là où il n'y en a pas.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 12 4l9 16ZM12 4v16"/></g></svg>
+            <h3 data-i18n="landing.plan.stages.title">Étapes et bivouacs</h3>
+            <p data-i18n="landing.plan.stages">Découpez la randonnée en jours, avec un nom, une note et un lieu de bivouac pour chacun.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 8 9l4 5 3-6 6 11Z"/></g></svg>
+            <h3 data-i18n="landing.plan.profile.title">Profil altimétrique</h3>
+            <p data-i18n="landing.plan.profile">Distance, montée, descente et altitudes, pour toute la randonnée et pour chaque étape.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7 4 11l4 4M4 11h10a6 6 0 0 1 0 12"  transform="translate(0 -3)"/></g></svg>
+            <h3 data-i18n="landing.plan.edit.title">Retouches faciles</h3>
+            <p data-i18n="landing.plan.edit">Déplacez un point, inversez le sens, fermez la boucle, annulez. Tout s'enregistre au fur et à mesure.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/></g></svg>
+            <h3 data-i18n="landing.plan.maps.title">Quatre fonds de carte</h3>
+            <p data-i18n="landing.plan.maps">OpenStreetMap, topographique, satellite ou randonnée, et une recherche de villes, sommets et refuges.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V8M3.5 11.5 7 8l3.5 3.5M17 4v12M13.5 12.5 17 16l3.5-3.5"/></g></svg>
+            <h3 data-i18n="landing.plan.gpx.title">Import et export GPX</h3>
+            <p data-i18n="landing.plan.gpx">Partez d'une trace existante, ou envoyez la vôtre vers une montre ou une application GPS.</p>
+          </li>
+        </ul>
+        </div>
+      </section>
 
-      <!-- LP-03 : les bivouacs ne sont pas vérifiés. -->
-      <p class="landing__note" data-i18n="landing.bivouacNote">Les bivouacs sont proposés par la communauté et ne sont pas vérifiés : renseignez-vous sur les règles locales avant de partir.</p>
+      <section class="landing__band landing__band--tint" aria-labelledby="landing-places">
+        <div class="landing__inner landing__split">
+          <img class="landing__phone" src="/landing/bivouac.fr.webp" width="640" height="1247" loading="lazy" decoding="async" alt="La fiche d'un bivouac : eau proche, terrain plat, remarques et avis" data-i18n-attr="src:landing.shot.bivouac.src;alt:landing.shot.bivouac">
+          <div>
+          <h2 id="landing-places" data-i18n="landing.places.title">Sachez où dormir et où trouver de l'eau</h2>
+          <p class="landing__lead" data-i18n="landing.places">Chaque randonneur ajoute les lieux qu'il connaît : la carte profite à tous.</p>
+        <ul class="landing__features">
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 12 4l9 16ZM12 4v16"/></g></svg>
+            <h3 data-i18n="landing.places.bivouac.title">Bivouacs</h3>
+            <p data-i18n="landing.places.bivouac">Eau proche, abri, terrain plat, altitude et remarques, d'un coup d'œil.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c4-5 6.5-8 6.5-11.5a6.5 6.5 0 0 0-13 0C5.5 13 8 16 12 21Z"/><circle cx="12" cy="9.5" r="2.2"/></g></svg>
+            <h3 data-i18n="landing.places.poi.title">Points utiles</h3>
+            <p data-i18n="landing.places.poi">Points d'eau, points de vue et passages dangereux, directement sur la carte.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6 10 3.5h4L15.5 6"/></g></svg>
+            <h3 data-i18n="landing.places.photos.title">Photos</h3>
+            <p data-i18n="landing.places.photos">Ajoutez des photos à un lieu. Leur position GPS et leurs autres métadonnées sont retirées.</p>
+          </li>
+        </ul>
+          <!-- LP-03 : les bivouacs ne sont pas vérifiés. -->
+          <p class="landing__note" data-i18n="landing.bivouacNote">Les bivouacs sont proposés par la communauté et ne sont pas vérifiés : renseignez-vous sur les règles locales avant de partir.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing__band landing__band--blue landing__band--flip" aria-labelledby="landing-community">
+        <div class="landing__inner landing__split">
+          <img class="landing__phone" src="/landing/search.fr.webp" width="640" height="1247" loading="lazy" decoding="async" alt="La recherche de randonnées publiques, avec leurs chiffres et leur note" data-i18n-attr="src:landing.shot.search.src;alt:landing.shot.search">
+          <div>
+          <h2 id="landing-community" data-i18n="landing.community.title">Inspirez-vous des autres</h2>
+          <p class="landing__lead" data-i18n="landing.community">Vos randonnées restent privées tant que vous ne les publiez pas.</p>
+        <ul class="landing__features">
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
+            <h3 data-i18n="landing.community.publish.title">Publier</h3>
+            <p data-i18n="landing.community.publish">Rendez une randonnée publique, ou à nouveau privée, quand vous voulez.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></g></svg>
+            <h3 data-i18n="landing.community.search.title">Rechercher</h3>
+            <p data-i18n="landing.community.search">Filtrez par nombre d'étapes, distance, dénivelé, note ou présence d'un bivouac.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z"/></g></svg>
+            <h3 data-i18n="landing.community.reviews.title">Donner son avis</h3>
+            <p data-i18n="landing.community.reviews">Notez et commentez les randonnées et les bivouacs.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20Z"/></g></svg>
+            <h3 data-i18n="landing.community.favorites.title">Garder en favori</h3>
+            <p data-i18n="landing.community.favorites">Retrouvez au même endroit les randonnées et les lieux qui vous plaisent.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5"/></g></svg>
+            <h3 data-i18n="landing.community.share.title">Partager un lien</h3>
+            <p data-i18n="landing.community.share">Vos proches ouvrent la randonnée publique sans créer de compte.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.9 3.5 2.9 3.5 5.4"/></g></svg>
+            <h3 data-i18n="landing.community.profiles.title">Voir un profil</h3>
+            <p data-i18n="landing.community.profiles">Parcourez tout ce qu'un randonneur a publié.</p>
+          </li>
+        </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing__band " aria-labelledby="landing-field">
+        <div class="landing__inner landing__split">
+          <img class="landing__phone" src="/landing/follow.fr.webp" width="640" height="1247" loading="lazy" decoding="async" alt="Une randonnée suivie sur le terrain : position, distance parcourue et restante" data-i18n-attr="src:landing.shot.follow.src;alt:landing.shot.follow">
+          <div>
+          <h2 id="landing-field" data-i18n="landing.field.title">Sur le terrain, même sans réseau</h2>
+          <p class="landing__lead" data-i18n="landing.field">Enregistrez la randonnée sur votre téléphone, puis suivez-la depuis la carte.</p>
+        <ul class="landing__features">
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3"/></g></svg>
+            <h3 data-i18n="landing.field.offline.title">Hors ligne</h3>
+            <p data-i18n="landing.field.offline">La carte de la zone, la trace, les étapes, les bivouacs et les points utiles restent sur l'appareil.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></g></svg>
+            <h3 data-i18n="landing.field.gps.title">Votre position</h3>
+            <p data-i18n="landing.field.gps">Le GPS vous situe sur la trace. Votre position ne quitte jamais l'appareil.</p>
+          </li>
+          <li class="feature">
+            <svg class="feature__icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 1-8.5 6"/><path d="M12 7v5l3 2"/></g></svg>
+            <h3 data-i18n="landing.field.progress.title">Votre progression</h3>
+            <p data-i18n="landing.field.progress">Les kilomètres parcourus et ceux qui restent, en direct.</p>
+          </li>
+        </ul>
+          <p class="landing__aside" data-i18n="landing.field.tip">Traceo montre où vous êtes, sans donner d'instructions de direction. Enregistrez la randonnée la veille du départ : un iPhone peut effacer les données d'une application web après quelques jours.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Application iOS (demande de Gregory, 23/12/2026) : annoncée sans date ni fonction promise. -->
+      <section class="landing__band landing__band--night" aria-labelledby="landing-ios">
+        <div class="landing__inner landing__ios">
+          <img src="/favicon.svg" width="120" height="120" alt="" class="landing__ios-icon">
+          <div>
+            <h2 id="landing-ios" data-i18n="landing.ios.title">Bientôt une application iOS</h2>
+            <p class="landing__lead" data-i18n="landing.ios">Une application Traceo pour iPhone et iPad va arriver.</p>
+            <p data-i18n="landing.ios.now">En attendant, Traceo s'installe déjà depuis Safari : touchez Partager, puis « Sur l'écran d'accueil ».</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing__band landing__end" aria-labelledby="landing-end">
+        <div class="landing__inner">
+          <h2 id="landing-end" data-i18n="landing.end.title">Votre prochaine randonnée commence ici</h2>
+          <p class="landing__lead" data-i18n="landing.end">Gratuit, en français et en anglais, sur ordinateur, tablette et téléphone. Vous pouvez à tout moment exporter vos données ou supprimer votre compte.</p>
+          <button type="button" class="button landing__cta" data-landing-auth="signup" data-i18n="auth.tab.signup">Créer un compte</button>
+        </div>
+      </section>
 
       <!-- LP-32, CGU-01, PC-01 : liens vers les textes juridiques (adresse selon la langue, main.js). -->
       <footer class="landing__footer">
-        <a data-legal-link="terms" href="/legal/terms.fr.html" data-i18n="legal.terms">Conditions d'utilisation</a>
-        <a data-legal-link="privacy" href="/legal/privacy.fr.html" data-i18n="legal.privacy">Confidentialité</a>
+        <div class="landing__inner">
+          <a data-legal-link="terms" href="/legal/terms.fr.html" data-i18n="legal.terms">Conditions d'utilisation</a>
+          <a data-legal-link="privacy" href="/legal/privacy.fr.html" data-i18n="legal.privacy">Confidentialité</a>
+          <!-- Attribution des cartes visibles dans les captures (T-03). -->
+          <p><span data-i18n="landing.credits">Captures de Traceo avec des données d'exemple. Cartes :</span> <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+        </div>
       </footer>
     </section>
 
