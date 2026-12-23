@@ -33,9 +33,9 @@ Vérifié aussi :
 - **Lien de partage ouvert pendant le chargement** : dans un onglet où Traceo démarrait encore, la fiche s'ouvrait puis la landing page revenait par-dessus. Le lien attend maintenant la fin du démarrage (`main.js`).
 - **Altitude à virgule** : le champ de la fiche affichait « 2688.8 » ; il affiche des mètres entiers, comme la lecture.
 
-### Observation à trancher
+### Observation tranchée par Gregory (23/12/2026)
 
-- **O1** Sur iPad paysage et ordinateur, la carte des étapes et des avis recouvre la fin du profil altimétrique d'une randonnée publique. Le × de la carte ou le bouton des étapes le dégage. **A** : laisser tel quel (recommandé, la carte se ferme d'un toucher). **B** : arrêter la carte au-dessus de la barre ; les avis défilent alors dans une zone plus courte, surtout sur iPad.
+- **O1** Sur iPad paysage et ordinateur, la carte des étapes et des avis recouvre la fin du profil altimétrique d'une randonnée publique. Le × de la carte ou le bouton des étapes le dégage. **Option A** : laisser tel quel, la carte se ferme d'un toucher (plutôt que l'arrêter au-dessus de la barre, avec des avis dans une zone plus courte).
 
 ### Hypothèses et limites de cette vérification
 
@@ -66,5 +66,5 @@ Sur le serveur, avec l'image de `dev`, deux comptes et une fenêtre privée pour
 ### 2.3 Figer la phase B
 
 - [ ] Relire les CGU et la politique de confidentialité (idéalement avec un juriste).
-- [ ] Trancher O1.
+- [x] Trancher O1 : option A (Gregory, 23/12/2026).
 - [ ] Fusionner `dev` dans `main` (push direct).
