@@ -302,6 +302,7 @@ function ensureMap() {
     onOpen: (id, { fanned = false } = {}) => openHikeById(id, { fit: fanned ? true : 'center' }),
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
+    onLimitOver: () => clearNotice('error.TOO_MANY_REQUESTS'),
     onItems: () => places?.hikesChanged(),
     isBusy: () => places?.takesMapClick() ?? false,
   });
@@ -1088,6 +1089,14 @@ $('landing-find').addEventListener('click', () => {
 for (const button of document.querySelectorAll('[data-auth]')) {
   button.addEventListener('click', () => goToAuth(button.dataset.auth));
 }
+// Retour à la page d'accueil depuis le menu du visiteur : un lien, pas un bouton (Gregory, 23/12/2026).
+$('visitor-home').addEventListener('click', (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return; // autre onglet : le lien suffit
+  event.preventDefault();
+  setNotice(null);
+  leaveApp();
+  window.scrollTo(0, 0);
+});
 $('invite-dialog').querySelector('[data-action="cancel"]').addEventListener('click', () => $('invite-dialog').close());
 // La recherche de lieux demande un compte (A-02) : dit dès le toucher du champ, avant la saisie.
 $('search-form').elements.searchQuery.addEventListener('click', (event) => {

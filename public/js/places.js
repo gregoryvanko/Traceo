@@ -186,7 +186,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     if (request !== layerRequest || !active) return; // une demande plus récente est partie
     if (device && !(bivs.ok && pois.ok)) return showDeviceLayer();
     if (bivs.status === 401 || pois.status === 401) return onUnauthorized();
-    if (bivs.status === 429 || pois.status === 429) return onMessage('error.TOO_MANY_REQUESTS', 'error');
+    if (bivs.status === 429 || pois.status === 429) {
+      // Limite des appels d'un visiteur : la zone se recharge seule dès que le serveur l'accepte.
+      clearTimeout(layerTimer);
+      layerTimer = setTimeout(scheduleLayer, Math.max(bivs.retryAfter ?? 0, pois.retryAfter ?? 0));
+      return onMessage('error.TOO_MANY_REQUESTS', 'error');
+    }
     if (!bivs.ok || !pois.ok) return; // couche d'aide : sans elle, le reste continue
     layerItems = [...bivs.data.bivouacs, ...pois.data.pois].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
     layerLoaded = true;

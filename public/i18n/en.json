@@ -627,6 +627,7 @@
   "landing.find": "Search",
   "landing.explore": "No account needed: public hikes, and the community's bivouacs and POIs.",
   "visitor.label": "Browsing without an account",
+  "visitor.home": "Home page",
   "invite.title": "You need an account for this",
   "invite.text": "Without an account, you can look at everything. With one, you can create your hikes, export to GPX, keep favourites, write reviews and search for a place.",
   "share.action": "Share",

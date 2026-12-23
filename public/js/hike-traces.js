@@ -58,8 +58,9 @@ const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 // jeton refusé. onMessage(key) : message global. isBusy() : vrai si un toucher de la carte sert à
 // autre chose (placer un bivouac ou un POI).
 // markerGroup : groupe d'icônes commun (marker-groups.js).
+// onLimitOver() : la limite des appels d'un visiteur (429), signalée par onMessage, est passée.
 // onItems() : randonnées de la zone rechargées (liste du panneau « Sur la carte », 19/12/2026).
-export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, onMessage, onItems, isBusy = () => false }) {
+export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, onMessage, onLimitOver, onItems, isBusy = () => false }) {
   const { map } = mapView;
   // Sous la trace ouverte (overlayPane, 400) et les marqueurs, au-dessus des fonds.
   map.createPane(PANE).style.zIndex = 390;
@@ -84,6 +85,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   let timer = null;
   let request = 0;
   let truncatedShown = false;
+  let limited = false; // dernière demande refusée par la limite des visiteurs (429)
   let shown = true; // filtre du panneau « Sur la carte » : randonnées montrées sur la carte
   let ranges = {}; // étapes, distance, D+ : paramètres « min,max » de l'API
   let mineOnly = false; // « Créés par moi » : seulement les miennes
@@ -108,15 +110,36 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   function schedule() {
     clearTimeout(timer);
     if (!active || following) return;
-    // Sous le seuil : plus de traces, les icônes de départ à la place.
+    // Sous le seuil : plus de traces, les icônes de départ à la place. Celles des traces déjà là sont
+    // montrées aussitôt : rien ne disparaît si la réponse tarde ou manque (visiteur à la limite des
+    // appels, demande de Gregory, 23/12/2026).
     if (map.getZoom() < TRACES_MIN_ZOOM) {
       request += 1;
-      clear();
+      if (items.length) {
+        markers = items.filter((hike) => hike.line?.length).map(({ line, ...hike }) => ({ ...hike, point: line[0] }));
+        clear();
+        renderMarkers();
+      }
       timer = setTimeout(loadMarkers, LOAD_DELAY_MS);
       return;
     }
-    clearMarkers();
+    // Au-dessus : les icônes restent jusqu'à l'arrivée des traces.
+    request += 1;
     timer = setTimeout(load, LOAD_DELAY_MS);
+  }
+
+  // Limite des appels d'un visiteur atteinte : ce qui est affiché reste, et la zone se recharge seule
+  // dès que le serveur l'accepte.
+  function waitForLimit(res) {
+    limited = true;
+    onMessage(`error.${res.code}`, 'error');
+    clearTimeout(timer);
+    timer = setTimeout(schedule, res.retryAfter);
+  }
+
+  function limitOver() {
+    if (limited) onLimitOver?.();
+    limited = false;
   }
 
   async function loadMarkers() {
@@ -125,8 +148,9 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     const res = await api('GET', `/hikes?${query({ markers: '1' })}`);
     if (current !== request || !active) return;
     if (res.status === 401) return onUnauthorized();
-    if (res.status === 429) return onMessage(`error.${res.code}`, 'error');
+    if (res.status === 429) return waitForLimit(res);
     if (!res.ok) return;
+    limitOver();
     markers = res.data.hikes;
     renderMarkers();
     onItems?.();
@@ -164,9 +188,11 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     const res = await api('GET', `/hikes?${query()}`);
     if (current !== request || !active) return; // une demande plus récente est partie
     if (res.status === 401) return onUnauthorized();
-    if (res.status === 429) return onMessage(`error.${res.code}`, 'error');
+    if (res.status === 429) return waitForLimit(res);
     if (!res.ok) return; // couche d'aide : sans elle, le reste continue
+    limitOver();
     items = res.data.hikes;
+    clearMarkers();
     if (res.data.truncated && !truncatedShown) onMessage('traces.truncated');
     truncatedShown = res.data.truncated;
     render();
@@ -232,6 +258,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       editing = false;
       following = false;
       truncatedShown = false;
+      limited = false;
       clear();
       clearMarkers();
     },
@@ -274,7 +301,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
     // Randonnées de la zone (traces, ou icônes de départ sous le zoom 12), celle qui est
     // ouverte comprise (demande de Gregory, 23/12/2026).
     list() {
-      const source = map.getZoom() >= TRACES_MIN_ZOOM ? items : markers;
+      const source = items.length ? items : markers; // jamais les deux à la fois
       return source.map(({ id, title, mine, author, distance, ascent, stageCount }) => ({ id, title, mine, author, distance, ascent, stageCount }));
     },
     // Une randonnée a changé (créée, renommée, supprimée) : la zone est rechargée.

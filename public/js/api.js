@@ -30,7 +30,7 @@ export function setToken(token) {
 }
 
 // Renvoie { ok, status, data, code }. code : code d'erreur stable de l'API, ou NETWORK.
-// timeout : attente maximale en ms ; au-delà, NETWORK.
+// timeout : attente maximale en ms ; au-delà, NETWORK. retryAfter (réponse 429) : attente demandée, en ms.
 export async function api(method, path, body, { timeout } = {}) {
   const headers = { Accept: 'application/json' };
   const token = getToken();
@@ -51,7 +51,9 @@ export async function api(method, path, body, { timeout } = {}) {
     // réponse non JSON (proxy en erreur…)
   }
   noteResponse(response.status === 204 || data !== null);
-  return { ok: response.ok, status: response.status, data, code: data?.error?.code ?? (response.ok ? null : 'UNKNOWN') };
+  const result = { ok: response.ok, status: response.status, data, code: data?.error?.code ?? (response.ok ? null : 'UNKNOWN') };
+  if (response.status === 429) result.retryAfter = (Number(response.headers.get('Retry-After')) || 60) * 1000;
+  return result;
 }
 
 // Envoi d'un fichier brut (photo, lot 9) : le corps est le fichier lui-même, pas du JSON.
