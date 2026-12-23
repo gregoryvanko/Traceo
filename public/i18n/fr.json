@@ -646,6 +646,8 @@
   "follow.start": "Suivre cette randonnée",
   "follow.stop": "Quitter le suivi",
   "follow.on": "Suivi en cours",
+  "follow.done": "{value} km parcourus",
+  "follow.left": "{value} km restants",
   "follow.far": "Loin de la trace",
   "follow.noPosition": "Position pas encore connue"
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createPositionWatch } from '../public/js/position.js';
-import { FAR_METERS, placeOnTrack } from '../public/js/track-position.js';
+import { createTrackFollower, farLimit } from '../public/js/track-position.js';
 import { buildProfile } from '../public/js/track-stats.js';
 
 // Lot C1-4 : place de la position GPS sur la trace (C-13) et suivi de la position (C-10).
@@ -14,54 +14,100 @@ const track = (points, mode = 'routed') => ({ mode, coordinates: points.map(([e,
 const profile = (...segments) => buildProfile(segments).points;
 const near = (actual, expected, margin = 3) => assert.ok(Math.abs(actual - expected) <= margin, `${actual} au lieu de ${expected}`);
 
+const place = (points, position, last) => createTrackFollower(last).move(points, position);
+
 test('la position est placée entre deux points de la trace, avec son altitude', () => {
-  const place = placeOnTrack(profile(track([[0, 0, 100], [1000, 0, 300]])), at(250, 20));
-  assert.equal(place.far, false);
-  near(place.distance, 250);
-  near(place.elevation, 150);
-  near(place.offset, 20);
+  const found = place(profile(track([[0, 0, 100], [1000, 0, 300]])), at(250, 15));
+  assert.equal(found.far, false);
+  near(found.distance, 250);
+  near(found.elevation, 150);
+  near(found.offset, 15);
+  near(found.total, 1000);
 });
 
-test('au-delà de 100 m, la position est loin de la trace', () => {
+test('au-delà de 20 m plus la précision du GPS, loin de la trace : le point le plus proche est donné', () => {
   const points = profile(track([[0, 0], [1000, 0]]));
-  assert.equal(placeOnTrack(points, at(500, FAR_METERS - 2)).far, false);
-  assert.deepEqual(placeOnTrack(points, at(500, FAR_METERS + 2)), { far: true });
-  assert.deepEqual(placeOnTrack(points, at(-500, 0)), { far: true });
+  assert.equal(farLimit({ accuracy: 16 }), 36);
+  assert.equal(place(points, at(500, 29, 10)).far, false);
+  assert.equal(place(points, at(500, 31, 16)).far, false);
+  const found = place(points, at(500, 31, 10));
+  assert.equal(found.far, true);
+  near(found.distance, 500);
+  near((found.lat - LAT) / M, 0, 0.1);
+  assert.equal(place(points, at(300, 5000)).far, true);
 });
 
 test('trace vide ou sans altitude', () => {
-  assert.equal(placeOnTrack([], at(0, 0)), null);
+  assert.equal(place([], at(0, 0)), null);
   const flat = buildProfile([{ mode: 'free', coordinates: [[5, LAT], [5 + 1000 * E, LAT]] }]).points;
-  assert.equal(placeOnTrack(flat, at(100, 0)).elevation, null);
+  assert.equal(place(flat, at(100, 0)).elevation, null);
 });
 
 test('un saut (transport) ne porte pas la position', () => {
   const points = profile(track([[0, 0], [1000, 0]]), track([[1000, 0], [9000, 0]], 'jump'), track([[9000, 0], [10000, 0]]));
-  assert.deepEqual(placeOnTrack(points, at(5000, 0)), { far: true });
-  near(placeOnTrack(points, at(9500, 0)).distance, 1500);
+  assert.equal(place(points, at(5000, 0)).far, true);
+  near(place(points, at(9500, 0)).distance, 1500);
 });
 
-test('aller-retour : premier passage au départ, puis le plus proche de la dernière place', () => {
-  const points = profile(track([[0, 0], [500, 0], [1000, 0], [500, 0], [0, 0]]));
-  near(placeOnTrack(points, at(300, 0)).distance, 300);
-  near(placeOnTrack(points, at(300, 0), 250).distance, 300);
-  near(placeOnTrack(points, at(300, 0), 1650).distance, 1700);
+const thereAndBack = () => profile(track([[0, 0], [500, 0], [1000, 0], [500, 0], [0, 0]]));
+
+test('aller-retour, premier point : premier passage, ou le plus proche de la place retenue', () => {
+  near(place(thereAndBack(), at(300, 0)).distance, 300);
+  near(place(thereAndBack(), at(300, 0), 1650).distance, 1700);
 });
 
-test('aller-retour marché en entier : la place avance jusqu\'à l\'arrivée', () => {
-  const points = profile(track([[0, 0], [1000, 0], [0, 0]]));
-  let last = null;
-  for (let walked = 0; walked <= 2000; walked += 15) {
+test('aller-retour marché en entier, avec un GPS qui tremble : la place avance jusqu\'à l\'arrivée', () => {
+  const points = thereAndBack();
+  const follower = createTrackFollower();
+  for (let walked = 0; walked <= 2000; walked += 5) {
     const east = walked <= 1000 ? walked : 2000 - walked;
-    last = placeOnTrack(points, at(east, walked % 2 ? 6 : -6, 12), last).distance;
-    near(last, walked, 40);
+    const noise = [9, -7, 4, -10, 6][(walked / 5) % 5];
+    near(follower.move(points, at(east + noise, -noise, 12)).distance, walked, 55);
   }
+});
+
+test('suivi lancé sur le retour : le sens de marche corrige la place après 30 m', () => {
+  const points = thereAndBack();
+  const follower = createTrackFollower();
+  near(follower.move(points, at(600, 0)).distance, 600);
+  near(follower.move(points, at(580, 0)).distance, 580);
+  near(follower.move(points, at(565, 0)).distance, 1435);
+  near(follower.move(points, at(400, 0)).distance, 1600);
+});
+
+test('arrêt sur place : le tremblement du GPS ne change pas de passage', () => {
+  const points = thereAndBack();
+  const follower = createTrackFollower();
+  for (const east of [300, 312, 290, 308, 288, 300]) near(follower.move(points, at(east, 5, 12)).distance, east);
+});
+
+test('petit retour en arrière : même passage ; demi-tour de plus de 100 m : passage du retour', () => {
+  const points = thereAndBack();
+  const follower = createTrackFollower();
+  for (const east of [100, 200, 300, 400, 340, 310]) near(follower.move(points, at(east, 0)).distance, east);
+  near(follower.move(points, at(290, 0)).distance, 1710);
+  near(follower.move(points, at(200, 0)).distance, 1800);
+});
+
+test('détour loin de la trace : la place d\'avant sert au retour', () => {
+  const points = thereAndBack();
+  const follower = createTrackFollower(1500);
+  near(follower.move(points, at(480, 0)).distance, 1520);
+  assert.equal(follower.move(points, at(450, 60)).far, true);
+  near(follower.distance, 1520);
+  near(follower.move(points, at(400, 0)).distance, 1600);
+});
+
+test('trace suivie à l\'envers, sans autre passage : la distance diminue', () => {
+  const points = profile(track([[0, 0], [1000, 0]]));
+  const follower = createTrackFollower();
+  for (const east of [900, 700, 500]) near(follower.move(points, at(east, 0)).distance, east);
 });
 
 test('boucle : au point de départ, le début puis la fin', () => {
   const points = profile(track([[0, 0], [1000, 0], [1000, 1000], [0, 1000], [0, 0]]));
-  near(placeOnTrack(points, at(0, 0)).distance, 0);
-  near(placeOnTrack(points, at(0, 0), 3950).distance, 4000);
+  near(place(points, at(0, 0)).distance, 0);
+  near(place(points, at(0, 0), 3950).distance, 4000);
 });
 
 // ---- Suivi de la position ----

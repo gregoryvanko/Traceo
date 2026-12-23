@@ -324,6 +324,8 @@
                15/12/2026). Chiffres toujours visibles dès qu'il y a une trace (demande de Gregory,
                23/12/2026) ; le bouton « profil » montre ou cache le graphique. Remplis par profile.js. -->
           <div id="track-info" class="track-info" hidden>
+            <!-- Demande de Gregory, 23/12/2026 : pendant le suivi, km parcourus et restants sur la trace. -->
+            <div id="track-progress" class="track-progress" hidden><span id="track-done"></span><span id="track-left"></span></div>
             <div id="track-profile-stats" class="track-profile__stats">
               <span class="hike-stat" data-i18n-attr="title:profile.distance" title="Distance"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-field="distance"></span></span>
               <span class="hike-stat" data-i18n-attr="title:profile.ascent" title="Dénivelé positif"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-field="ascent"></span></span>

@@ -830,6 +830,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Suivre une randonnée (lot C1-4, C-20). */
 .track-tool--follow { color: var(--color-blue); }
 .track-toolbar__following { color: var(--color-blue); font-weight: 600; font-size: 0.8rem; }
+.track-progress { display: flex; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); color: var(--color-blue); font-size: 1.05rem; font-weight: 700; }
+.track-progress[hidden] { display: none; }
+/* Loin de la trace : rouge demandé par Gregory (23/12/2026), exception à « rouge = erreurs et suppressions ». */
+.track-far-line { stroke: var(--color-error); stroke-width: 4; stroke-dasharray: 2 9; stroke-linecap: round; }
 body.is-following #panel-toggle, body.is-following #verify-banner { display: none; }
 @media (max-width: 47.99rem) {
   body.is-following .leaflet-bottom.leaflet-right .leaflet-control-layers { margin-bottom: calc(var(--track-bar-height, 0px) + var(--space-2)); }

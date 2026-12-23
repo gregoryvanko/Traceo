@@ -37,7 +37,7 @@ import { createProfile } from './profile.js';
 import { createStagesPanel } from './stages-panel.js';
 import { buildProfile } from './track-stats.js';
 import { stagesWithStats } from './stages.js';
-import { placeOnTrack } from './track-position.js';
+import { createTrackFollower } from './track-position.js';
 import { writeFollowDistance } from './follow-memory.js';
 
 const L = window.L;
@@ -119,7 +119,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   let history = null;
   let editing = false;
   let following = false; // mode « suivre » (C-20)
-  let lastDistance = null; // dernière place connue sur la trace, en mètres depuis le départ (C-13)
+  let follower = createTrackFollower(); // ma place sur la trace (C-13)
+  let placed = null; // { position, place } : dernière position placée
+  const farLine = L.polyline([], { pane: 'position', className: 'track-far-line', interactive: false });
   let trackPoints = []; // points du profil
   let defaultMode = readDefaultMode();
   // Lot 6 : profil altimétrique et chiffres dans la barre (A-30 à A-34).
@@ -272,19 +274,31 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     renderPlace();
   }
 
-  // Ma position sur le profil, en mode « suivre » (C-13) ; loin de la trace, un texte neutre à la place.
+  // Ma place sur la trace, en mode « suivre » (C-13) : km parcourus et restants dans la barre, point sur
+  // le profil ; loin de la trace, ligne rouge pointillée jusqu'au point le plus proche (demandes de
+  // Gregory, 23/12/2026).
   function renderPlace() {
     const position = following ? mapView.position.current : null;
-    const place = position && placeOnTrack(trackPoints, position, lastDistance);
+    // La trace ne change pas pendant le suivi : une même position n'est comptée qu'une fois.
+    if (!position) placed = null;
+    else if (placed?.position !== position) placed = { position, place: follower.move(trackPoints, position) };
+    const place = placed?.place;
     const onTrack = Boolean(place) && !place.far;
-    if (onTrack) {
-      lastDistance = place.distance;
-      writeFollowDistance(hike.id, lastDistance);
-    }
+    if (onTrack) writeFollowDistance(hike.id, place.distance);
     profile.setPlace(onTrack ? place : null);
-    const text = !following || onTrack ? '' : t(place?.far ? 'follow.far' : 'follow.noPosition');
+    if (place) {
+      const km = (meters) => (meters / 1000).toLocaleString(getLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      $('track-done').textContent = t('follow.done', { value: km(place.distance) });
+      $('track-left').textContent = t('follow.left', { value: km(place.total - place.distance) });
+    }
+    $('track-progress').hidden = !place;
+    const text = !following || onTrack ? '' : t(place ? 'follow.far' : 'follow.noPosition');
     if ($('track-place').textContent !== text) $('track-place').textContent = text;
     $('track-place').hidden = !text;
+    if (place?.far) {
+      farLine.setLatLngs([[position.lat, position.lon], [place.lat, place.lon]]);
+      if (!map.hasLayer(farLine)) farLine.addTo(map).bringToBack(); // sous le point de ma position
+    } else farLine.remove();
   }
 
   // Fiche d'une randonnée publique (B-13, B-06), en tête de la carte des étapes : auteur, date de
@@ -420,7 +434,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   async function reload() {
     const { id } = hike;
     const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
-    if (res.ok && hike?.id === id) open(res.data.hike, { fit: false, discard: true, keepProfile: true, follow: following, distance: lastDistance });
+    if (res.ok && hike?.id === id) open(res.data.hike, { fit: false, discard: true, keepProfile: true, follow: following, distance: follower.distance });
   }
 
   function renderControl() {
@@ -937,7 +951,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
 
   // Randonnée ouverte et mode édition, pour les traces de la zone visible (hike-traces.js).
   function notifyState() {
-    onStateChange?.({ openId: hike?.id ?? null, editing, following, distance: lastDistance });
+    onStateChange?.({ openId: hike?.id ?? null, editing, following, distance: follower.distance });
   }
 
   // ---- Suivre (lot C1-4, C-20) --------------------------------------------------------------
@@ -951,7 +965,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     if (hike?.id !== id || editing) return;
     closeMenu();
     following = true;
-    lastDistance = null;
+    follower = createTrackFollower();
+    placed = null;
     renderTrack();
     renderReviews();
     notifyState();
@@ -959,7 +974,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
 
   function stopFollowing() {
     following = false;
-    lastDistance = null;
+    follower = createTrackFollower();
     renderTrack();
     renderReviews();
     notifyState();
@@ -1066,8 +1081,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     history = null;
     editing = false;
     following = false;
-    lastDistance = null;
+    follower = createTrackFollower();
+    placed = null;
     trackPoints = [];
+    farLine.remove();
+    $('track-progress').hidden = true;
     closeMenu();
     routeCache.clear();
     routingDown = false;
@@ -1111,7 +1129,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       ...publicFields(fullHike),
     };
     following = follow && canFollow() && fullHike.segments?.length > 0;
-    lastDistance = following ? distance : null;
+    follower = createTrackFollower(following ? distance : null);
+    placed = null;
     storeBivouacs(fullHike.bivouacs);
     bivouacSignature = JSON.stringify((fullHike.bivouacs ?? []).map((b) => [b.id, b.lat, b.lon, b.name]));
     // Lot 7 : un bivouac déplacé depuis une autre randonnée : le point de passage le rejoint, ses segments sont recalculés et la trace réenregistrée.
