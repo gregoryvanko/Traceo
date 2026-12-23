@@ -353,7 +353,13 @@
       <aside id="app-panel" class="app-panel" data-i18n-attr="aria-label:panel.onMap">
         <div class="app-panel__head">
           <h1 id="panel-title" data-i18n="panel.onMap">Sur la carte</h1>
+          <!-- Aide « ? » à côté du titre, à la place du texte permanent (demande de Gregory, 23/12/2026) :
+               même bulle que celle des étapes (help-bubble.js), au survol ou au toucher. -->
+          <button type="button" id="panel-help-button" class="icon-button help-button" data-help="panel-help" aria-expanded="false" aria-controls="panel-help" data-i18n-attr="aria-label:panel.help" aria-label="Que montre ce panneau ?"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
           <button type="button" id="panel-close" class="icon-button" data-i18n-attr="aria-label:panel.close;title:panel.close">×</button>
+        </div>
+        <div id="panel-help" class="help-bubble" role="tooltip" hidden>
+          <p class="help-bubble__text" data-i18n="places.zone">Randonnées, bivouacs et POI de la zone visible de la carte. Le filtre vaut aussi pour la carte.</p>
         </div>
 
 
@@ -407,7 +413,6 @@
               </div>
               <p id="map-filters-error" class="error-box" role="alert" hidden></p>
             </details>
-            <p class="hint places-zone" data-i18n="places.zone">Randonnées, bivouacs et POI de la zone visible de la carte. Le filtre vaut aussi pour la carte.</p>
             <p id="places-status" class="status" role="status"></p>
             <ul id="places-list" class="places-list"></ul>
           </div>

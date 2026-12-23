@@ -462,6 +462,7 @@
   "panel.show": "Ce qui est sur la carte",
   "records.places.unused": "Dans aucune de mes randonnées",
   "panel.onMap": "Sur la carte",
+  "panel.help": "Que montre ce panneau ?",
   "panel.hike": "Randonnée",
   "places.filter.hikes": "Randonnées",
   "hikes.createAndTrace": "Créer et commencer à tracer",

@@ -462,6 +462,7 @@
   "panel.show": "What is on the map",
   "records.places.unused": "In none of my hikes",
   "panel.onMap": "On the map",
+  "panel.help": "What does this panel show?",
   "panel.hike": "Hike",
   "places.filter.hikes": "Hikes",
   "hikes.createAndTrace": "Create and start tracing",
