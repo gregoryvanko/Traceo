@@ -1430,10 +1430,9 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
   body.is-placing .float-card { display: none; }
 }
 
-/* Lot B2 : fiche publique d'une randonnée, auteur dans la barre, avertissement d'un point communautaire. */
+/* Lot B2 : fiche publique d'une randonnée, avertissement d'un point communautaire. */
 .track-toolbar__title { display: flex; flex-direction: column; line-height: 1.2; }
 .track-toolbar__name { overflow: hidden; text-overflow: ellipsis; }
-.track-toolbar__author { overflow: hidden; text-overflow: ellipsis; color: var(--color-grey); font-weight: 400; font-size: 0.8rem; }
 .hike-sheet { margin-bottom: var(--space-2); }
 .hike-sheet p { margin: 0 0 var(--space-1); }
 .hike-sheet__text { white-space: pre-wrap; overflow-wrap: anywhere; }
