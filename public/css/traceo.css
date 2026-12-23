@@ -917,7 +917,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-marker--viewpoint { --place-color: #111111; }
 .place-marker--danger { --place-color: #e65100; }
 /* Bivouac privé (sans nom) : petit cadenas sur l'icône (décision de Gregory, 18/12/2026). */
-.place-marker, .place-card__icon { position: relative; }
+/* Sur la carte, `.place-marker` garde le `position: absolute` de Leaflet : `relative` décalerait les marqueurs voisins. */
+.place-card__icon { position: relative; }
 .place-badge { position: absolute; right: -5px; bottom: -5px; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #ffffff; color: #111111; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35); }
 .place-marker .place-badge svg, .place-card__icon .place-badge svg { width: 10px; height: 10px; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
