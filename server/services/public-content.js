@@ -3,12 +3,13 @@
 // randonnée privée ni un point de moins de 24 h, quel que soit le demandeur.
 //
 //   patterns : mots cherchés (text-search.js) ; bbox : zone ; skip : résultats à passer ;
+//   kinds : sortes de points (« bivouac » ou type de POI), toutes par défaut ;
 //   by : _id (ObjectId) de l'auteur ou du créateur ; filters : autres filtres d'une randonnée.
 //   → { items, more } : PUBLIC_PAGE_SIZE formes courtes au plus.
 
 import { Hike } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
-import { Poi } from '../models/poi.js';
+import { Poi, POI_TYPES } from '../models/poi.js';
 import { communityFilter } from '../models/place-rights.js';
 import { bboxFilter } from '../routes/place-fields.js';
 import { lineCrossesBbox } from './hike-outline.js';
@@ -17,6 +18,7 @@ import { textFilter, textRank } from './text-search.js';
 
 export const PUBLIC_PAGE_SIZE = 50;
 export const PUBLIC_MAX_PAGE = 20;
+export const PLACE_KINDS = Object.freeze(['bivouac', ...POI_TYPES]);
 
 // Pertinence calculée puis tri ; sans texte, tous à égalité.
 const ranked = (filter, patterns, field, sort) => [
@@ -68,11 +70,16 @@ export async function findPublicHikes({ patterns = [], bbox = null, skip = 0, fi
 }
 
 // Deux collections, un seul classement : chacune donne ses premiers résultats jusqu'à la page demandée.
-export async function findCommunityPlaces({ patterns = [], bbox = null, skip = 0, by }) {
+export async function findCommunityPlaces({ patterns = [], bbox = null, skip = 0, by, kinds = PLACE_KINDS }) {
   const filter = { ...communityFilter(), ...(by ? { creator: by } : {}), ...(bbox ? bboxFilter(bbox) : {}), ...textFilter(patterns, ['name']) };
   const end = skip + PUBLIC_PAGE_SIZE;
-  const lists = await Promise.all([Bivouac, Poi].map(async (Model) => {
-    const found = await Model.aggregate([...ranked(filter, patterns, 'name', { communityAt: -1 }), { $limit: end + 1 }]);
+  const types = POI_TYPES.filter((type) => kinds.includes(type));
+  const sources = [
+    ...(kinds.includes('bivouac') ? [[Bivouac, filter]] : []),
+    ...(types.length ? [[Poi, { ...filter, type: { $in: types } }]] : []),
+  ];
+  const lists = await Promise.all(sources.map(async ([Model, match]) => {
+    const found = await Model.aggregate([...ranked(match, patterns, 'name', { communityAt: -1 }), { $limit: end + 1 }]);
     return found.map((plain) => ({ rank: plain.rank, doc: Model.hydrate(plain) }));
   }));
   const all = lists.flat().sort((a, b) => b.rank - a.rank || b.doc.communityAt - a.doc.communityAt || (a.doc.id < b.doc.id ? -1 : 1));

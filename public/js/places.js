@@ -248,6 +248,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
   const showsHikes = () => filter === 'all' || filter === 'hikes';
 
+  // Deuxième ligne de la liste : qui l'a créé, seulement (demande de Gregory, 23/12/2026).
+  function byLine(isMine, author) {
+    if (isMine) return t('find.mine');
+    return author?.login ? t('hikes.by', { login: author.login }) : t('hikes.byDeleted');
+  }
+
   function hikeRow(hike) {
     const li = document.createElement('li');
     li.className = 'place-card';
@@ -258,6 +264,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const icon = document.createElement('span');
     icon.className = 'place-card__icon place-card__icon--hike';
     icon.innerHTML = HIKE_ICON;
+    icon.title = t('panel.hike');
     const body = document.createElement('span');
     body.className = 'place-card__body';
     const name = document.createElement('span');
@@ -265,8 +272,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     name.textContent = hike.title;
     const meta = document.createElement('span');
     meta.className = 'place-card__meta';
-    // Randonnée d'un autre : son auteur (B-06), et l'icône bleu-gris de la carte (B-15).
-    meta.textContent = [t('panel.hike'), hike.mine ? '' : hike.author?.login ? t('hikes.by', { login: hike.author.login }) : t('hikes.byDeleted')].filter(Boolean).join(' · ');
+    // Son auteur (B-06), et l'icône bleu-gris de la carte pour celle d'un autre (B-15).
+    meta.textContent = byLine(hike.mine, hike.author);
     icon.classList.toggle('place-card__icon--hike-other', !hike.mine);
     body.append(name, meta);
     open.append(icon, body);
@@ -306,8 +313,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       name.textContent = placeName(item);
       const meta = document.createElement('span');
       meta.className = 'place-card__meta';
-      const parts = [];
-      if (item.elevation !== null && item.elevation !== undefined) parts.push(meters(item.elevation));
+      const parts = [byLine(item.creator?.id === getUser().id, item.creator)];
       if (item.pending) parts.push(t('places.pending'));
       meta.textContent = parts.join(' · ');
       body.append(name, meta);

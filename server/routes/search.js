@@ -11,18 +11,20 @@
 //     bbox : randonnées dont la trace passe dans la zone, points qui s'y trouvent.
 //     Randonnées seulement : stages, distance, ascent = <min>,<max> (hike-filters.js) ; bivouacs=1 :
 //       au moins un ; rating=<1 à 5> : note moyenne minimale, donc au moins un avis (lot B5).
+//     Bivouacs et POI seulement : types=<sorte>[,<sorte>…] parmi bivouac, water, viewpoint, danger ;
+//       toutes par défaut.
 //     page : à partir de 1, SEARCH_PAGE_SIZE résultats par page, SEARCH_MAX_PAGE pages au plus.
 //   → { hikes, page, more } : forme courte d'une randonnée, author { id, login }, mine
 //   → { places, page, more } : forme courte d'un bivouac ou d'un POI
 //   Ordre : avec q, les mots qui commencent un mot du titre ou du nom d'abord, puis ceux qui y sont
 //   ailleurs, puis ceux de la description ; à égalité, ou sans q, les plus récents (publication d'une randonnée,
 //   passage en communautaire d'un point).
-// Erreurs : 400 INVALID_SEARCH (kind, q, page, bivouacs ou rating), INVALID_FILTER, INVALID_BBOX.
+// Erreurs : 400 INVALID_SEARCH (kind, q, page, bivouacs, rating ou types), INVALID_FILTER, INVALID_BBOX.
 
 import { Router } from 'express';
 import { ApiError } from '../middleware/errors.js';
 import { RATING_MIN, RATING_MAX } from '../models/review.js';
-import { PUBLIC_PAGE_SIZE, PUBLIC_MAX_PAGE, findPublicHikes, findCommunityPlaces } from '../services/public-content.js';
+import { PUBLIC_PAGE_SIZE, PUBLIC_MAX_PAGE, PLACE_KINDS, findPublicHikes, findCommunityPlaces } from '../services/public-content.js';
 import { textPatterns } from '../services/text-search.js';
 import { readHikeRanges } from './hike-filters.js';
 import { readBbox } from './place-fields.js';
@@ -63,6 +65,13 @@ function hikeFilters(query) {
   return filter;
 }
 
+function readPlaceKinds(value) {
+  if (value === undefined) return PLACE_KINDS;
+  const kinds = typeof value === 'string' ? value.split(',') : [];
+  if (!kinds.length || !kinds.every((k) => PLACE_KINDS.includes(k))) throw invalid(`types attendu : ${PLACE_KINDS.join(', ')}`);
+  return kinds;
+}
+
 export function searchRouter() {
   const router = Router();
 
@@ -72,13 +81,14 @@ export function searchRouter() {
     const page = readPage(req.query.page);
     const bbox = req.query.bbox === undefined ? null : readBbox(req.query.bbox);
     const filters = kind === 'hikes' ? hikeFilters(req.query) : {};
+    const kinds = kind === 'places' ? readPlaceKinds(req.query.types) : null;
     const patterns = textPatterns(q);
     // Texte sans aucun mot (ponctuation seule) : rien ne peut correspondre.
     if (q && !patterns.length) return res.json({ [kind]: [], page, more: false });
     const search = { patterns, bbox, skip: (page - 1) * SEARCH_PAGE_SIZE };
     const { items, more } = kind === 'hikes'
       ? await findPublicHikes({ ...search, filters, user: req.user })
-      : await findCommunityPlaces(search);
+      : await findCommunityPlaces({ ...search, kinds });
     res.json({ [kind]: items, page, more: more && page < SEARCH_MAX_PAGE });
   });
 
