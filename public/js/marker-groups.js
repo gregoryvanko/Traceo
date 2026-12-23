@@ -41,17 +41,18 @@ const countKinds = (markers) => Object.keys(GROUP_ICONS)
   .map((kind) => [kind, markers.filter((m) => m.options.group === kind).length])
   .filter(([, count]) => count);
 
-// Taille de l'icône qui représente ces marqueurs. Pour un groupe, elle suit le CSS de .marker-group :
-// bords et marges (20 px), puis par sorte pictogramme (17 px), chiffres (9 px chacun, arrondi
-// au-dessus) et espace entre deux sortes (8 px).
+// Taille de l'icône qui représente ces marqueurs. Pour un groupe, elle suit le CSS de .marker-group,
+// une ligne par sorte : en largeur, bords et marges (20 px), pictogramme (17 px) et chiffres (9 px
+// chacun, arrondi au-dessus) ; en hauteur, bords et marges (12 px), lignes (16 px) et espaces (2 px).
 function iconSize(markers) {
   if (markers.length === 1) return markers[0].options.icon.options.iconSize;
-  const widths = countKinds(markers).map(([, count]) => 17 + 9 * String(count).length);
-  return [widths.reduce((sum, w) => sum + w, 20 + 8 * (widths.length - 1)), isCoarsePointer() ? 34 : 28];
+  const counts = countKinds(markers).map(([, count]) => count);
+  const height = 12 + 16 * counts.length + 2 * (counts.length - 1);
+  return [37 + 9 * String(Math.max(...counts)).length, Math.max(height, isCoarsePointer() ? 34 : 28)];
 }
 
-// Icône d'un groupe : une seule pastille, avec le nombre et le pictogramme de chaque sorte présente
-// (demande de Gregory, 23/12/2026, à la place d'une pastille par sorte).
+// Icône d'un groupe : une seule pastille, avec le nombre et le pictogramme de chaque sorte présente,
+// une par ligne (demande de Gregory, 23/12/2026, à la place d'une pastille par sorte).
 function groupIcon(markers) {
   const html = countKinds(markers)
     .map(([kind, count]) => `<span class="marker-group__part marker-group__part--${kind}">${count}${GROUP_ICONS[kind]}</span>`)
@@ -131,6 +132,7 @@ export function createMarkerGroup(map, { isBusy = () => false } = {}) {
       targets.set(marker, latlng);
       marker.setLatLng(animate ? item.icon.getLatLng() : latlng).setZIndexOffset(1000000);
       layer.addLayer(marker);
+      marker.getElement()?.classList.add('marker-fan'); // couleurs de la pastille (CSS)
     });
     // Les icônes voisines que l'éventail recouvrirait s'effacent le temps qu'il est ouvert.
     const hidden = shown.filter((other) => other !== item && spots.some((spot) => overlaps(spot, other)));
