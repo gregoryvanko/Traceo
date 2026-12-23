@@ -7,23 +7,33 @@ Traceo est une web app (PWA) pour **préparer des randonnées d'un ou plusieurs 
 ## Ce que fait Traceo
 
 - **Planifier** sur desktop, iPad ou iPhone : tracer un itinéraire sur une carte OpenStreetMap, en suivant les sentiers (routage automatique) ou par points libres, le découper en jours et placer ses bivouacs.
-- **Partager** : publier ses randonnées et ses bivouacs, rechercher et reprendre une randonnée de la communauté.
-- **Consulter sur le terrain** : sur iPhone ou iPad, mettre une randonnée hors ligne et voir sa position GPS sur la carte. Pas de guidage : la navigation en direct est prévue dans une future app iOS séparée.
+- **Partager** : publier ses randonnées, proposer des bivouacs et des points d'intérêt, rechercher les randonnées de la communauté, les garder en favori et donner son avis.
+- **Consulter sur le terrain** (phase C1, à venir) : sur iPhone ou iPad, mettre une randonnée hors ligne et voir sa position GPS sur la carte. Pas de guidage : la navigation en direct est prévue dans une future app iOS séparée.
 - **Échanger** avec d'autres outils grâce à l'import et à l'export GPX.
 
 Les bivouacs sont des points proposés par la communauté, **sans validation officielle**.
+
+## Hors ligne : pour quel usage (phase C1)
+
+La consultation hors ligne dans la PWA vise les **randonnées de 4 jours au maximum** :
+
+- mettre la randonnée hors ligne **la veille du départ au plus tôt** ;
+- ne pas compter la garder **plus de 7 jours** sur l'appareil : l'iPhone peut effacer les données d'une web app ;
+- **vérifier avant de partir**, avec du réseau, qu'elle est toujours « prête hors ligne », et la recharger sinon.
+
+Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus longue et n'efface rien au bout de 7 jours. Pour aller plus loin, la future app iOS sera mieux adaptée.
 
 ## Feuille de route
 
 | Phase | Contenu |
 |---|---|
 | **A** | Planificateur : carte, trace, étapes, bivouacs personnels, GPX. |
-| **B** | Communauté : publication, recherche, reprise de randonnées, bivouacs communautaires, avis. |
-| **C1** | Terrain : fond vectoriel avec courbes de niveau, consultation hors ligne et position GPS, sans guidage. |
+| **B** | Communauté : publication, recherche, favoris, bivouacs communautaires, avis. |
+| **C1** | Terrain : fond vectoriel, consultation hors ligne et position GPS, sans guidage. |
 
 ## État du projet
 
-Les spécifications sont terminées ; le développement de la **phase A** a commencé (plan : [docs/plan-phase-a.md](docs/plan-phase-a.md)). Le **lot 0** (socle technique) pose le serveur, la base, la charte et les langues ; le **lot 1** la journalisation ; le **lot 2** les comptes (inscription, connexion, vérification de l'e-mail, mot de passe oublié).
+Les phases **A** et **B** sont terminées. La phase **C1** est planifiée, pas encore développée : [docs/plan-phase-c1.md](docs/plan-phase-c1.md). Les spécifications sont dans [docs/README.md](docs/README.md).
 
 ## Développer en local
 
