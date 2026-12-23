@@ -22,7 +22,7 @@ Application installée sur l'écran d'accueil :
 |---|---|---|
 | **Fonctions des phases A et B** | Toutes | Aucune |
 | **À l'ouverture** | La carte, comme aujourd'hui | La **liste des randonnées enregistrées** sur l'appareil, chacune avec sa carte |
-| **Suivre une randonnée** | Depuis une randonnée ouverte | En la choisissant dans cette liste |
+| **Suivre une randonnée** | Par un bouton, depuis une randonnée ouverte | En la choisissant dans cette liste |
 
 **Mode « suivre une randonnée »**, le même avec ou sans réseau : la carte ne montre que la randonnée suivie, les POI et bivouacs de la partie visible, et un point pour la position de l'iPhone. Les autres randonnées et les outils d'édition disparaissent. « Suivre » ne veut toujours pas dire guider (`H-12`).
 
@@ -194,7 +194,7 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 - *Testable* : altitudes des courbes comparées à des sommets connus ; pas de marche visible à la frontière linguistique.
 
 ### Lot C1-4 : suivre une randonnée et position GPS
-- Bouton « Suivre » sur une randonnée ouverte, la mienne ou une publique ; bouton pour quitter le mode. Seules restent la randonnée suivie, la couche des POI et bivouacs de la zone visible, et la position (C-20).
+- Bouton « Suivre » (décision de Gregory, 23/12/2026) sur une randonnée ouverte, la mienne ou une publique ; ouvrir une randonnée en ligne garde l'affichage actuel ; bouton pour quitter le mode. Seules restent la randonnée suivie, la couche des POI et bivouacs de la zone visible, et la position (C-20).
 - Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; position sur le profil et « loin de la trace » au-delà de 100 m, sans alerte (C-13, Q14).
 - Profil, étapes et fiches repliés, ouverts à la demande (Q17). Réseau perdu en chemin : ce qui est chargé reste (Q19). Randonnée suivie retenue d'un lancement à l'autre.
 - *Dépend de* : rien ; peut avancer dès l'essai terminé, avec les fonds actuels.
@@ -240,7 +240,7 @@ La recette (C1-8) attend les quatre pays. Si la France ou l'Espagne tarde, on pe
 - H-C5 : Android et ordinateur profitent du hors ligne, mais seuls iPhone et iPad sont visés par la recette.
 - H-C6 : même façon de travailler qu'en phase B (une PR par lot, validation en un message, fusion avec le feu vert de Gregory).
 - H-C7 : 4 jours et 7 jours sont un cadre d'usage documenté, pas une limite imposée par l'application (`C-18`).
-- H-C8 : « Suivre » est réservé aux utilisateurs connectés, et se lance d'un bouton : ouvrir une randonnée en ligne garde l'affichage actuel.
+- H-C8 : « Suivre » est réservé aux utilisateurs connectés.
 - H-C9 : sans réseau, si une randonnée était suivie quand l'application s'est arrêtée, elle se rouvre directement ; sinon, c'est la liste.
 - H-C10 : quand le réseau revient, on **reste** dans le mode « suivre » ; les fonctions des phases A et B reviennent en le quittant. Une coupure brève pendant une autre action (dessiner une trace, par exemple) ne renvoie pas d'office à la liste : l'application la propose.
 - H-C11 : le même fonctionnement vaut sur iPad ; sur ordinateur aussi, sans être visé.
