@@ -28,7 +28,7 @@ Textes reportés en **phase B** (décision de Gregory, 18/12/2026) : avertisseme
 
 ### Phase A : bivouacs personnels
 
-- **A-50** Placer un bivouac sur la carte. **Aucune règle de distance à la trace** : la règle des 100 m (avec message d'attention) est **retirée** (décision de Gregory, 15/12/2026). Un bivouac posé au milieu d'un pré, loin du sentier, est **relié automatiquement** : BRouter s'arrête au point de sentier le plus proche, et la trace continue **en ligne droite** jusqu'au bivouac, puis en repart par le même chemin (aller et retour comptés dans la distance ; altitude interpolée le long de cette ligne). Même règle pour une **fin d'étape sans bivouac**. Rien n'est ajouté à moins de 50 m du sentier (décision de Gregory, 15/12/2026, qui remplace « relier à la main »).
+- **A-50** Placer un bivouac sur la carte. **Aucune règle de distance à la trace** : la règle des 100 m (avec message d'attention) est **retirée** (décision de Gregory, 15/12/2026). Un bivouac posé au milieu d'un pré, loin du sentier, est **relié automatiquement** : BRouter s'arrête au point de sentier le plus proche, et la trace continue **en ligne droite** jusqu'au bivouac, puis en repart par le même chemin (aller et retour comptés dans la distance ; altitude interpolée le long de cette ligne). Même règle pour une **fin d'étape sans bivouac**. Décision de Gregory du 15/12/2026, qui remplace « relier à la main » ; étendue le 23/12/2026 à tous les points, rien n'étant ajouté à moins de 10 m du sentier (`A-27`, construction-trace.md).
 - **A-51** Renseigner un bivouac : nom, description, une **liste fermée d'attributs** et un champ libre **« remarques »** (décision de Gregory, 12/12/2026). Attributs :
   - eau à proximité ;
   - abri ;

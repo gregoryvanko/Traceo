@@ -36,24 +36,25 @@ const keep = (track, waypoints, segments) => ({ ...track, waypoints, segments })
 const samePoint = (a, b) => a.lat === b.lat && a.lon === b.lon;
 const straight = (from, to) => [[from.lon, from.lat], [to.lon, to.lat]];
 
-// Arrêt hors sentier (demande de Gregory, 15/12/2026) : BRouter s'arrête au sentier le plus proche ;
-// un segment routé qui touche un arrêt est alors prolongé en ligne droite jusqu'au point, et repart
-// de lui (aller et retour, comptés dans la distance). LINKED_STOPS : arrêts concernés.
-export const LINKED_STOPS = Object.freeze(['bivouac', 'end']);
-export const LINK_MIN_METERS = 50; // en dessous, rien n'est ajouté (Gregory, 15/12/2026)
+// Point hors sentier : BRouter s'arrête au point de sentier le plus proche ; le segment routé est
+// alors prolongé en ligne droite, la plus courte possible, jusqu'au point, et le suivant repart de
+// lui par la même ligne (aller et retour, comptés dans la distance). Pour tout point de passage
+// (demande de Gregory, 23/12/2026) ; d'abord réservé aux arrêts (15/12/2026).
+// En dessous de ce seuil, rien n'est ajouté : un point posé sur un sentier n'est jamais pile dessus,
+// et chacun ajouterait sinon un petit aller-retour (50 m du temps où seuls les arrêts étaient reliés).
+export const LINK_MIN_METERS = 10;
 const pointCoord = (w) => [w.lon, w.lat];
 
 function linkEnds(coordinates, from, to) {
   let out = coordinates;
-  if (LINKED_STOPS.includes(from.stop) && haversine(pointCoord(from), out[0]) > LINK_MIN_METERS) out = [pointCoord(from), ...out];
-  const last = out[out.length - 1];
-  if (LINKED_STOPS.includes(to.stop) && haversine(last, pointCoord(to)) > LINK_MIN_METERS) out = [...out, pointCoord(to)];
+  if (haversine(pointCoord(from), out[0]) > LINK_MIN_METERS) out = [pointCoord(from), ...out];
+  if (haversine(out[out.length - 1], pointCoord(to)) > LINK_MIN_METERS) out = [...out, pointCoord(to)];
   return out;
 }
 
-// Relie les arrêts hors sentier à leurs segments routés déjà calculés (ouverture d'une randonnée,
-// point devenu arrêt). Renvoie le même état si rien ne change.
-export function linkStops(track) {
+// Relie les points hors sentier à leurs segments routés déjà calculés (randonnée enregistrée avant
+// cette règle). Renvoie le même état si rien ne change.
+export function linkPoints(track) {
   let changed = false;
   const segments = track.segments.map((s, i) => {
     if (s.mode !== 'routed' || s.status !== 'computed') return s;
@@ -231,7 +232,7 @@ export function setStop(track, index, stop, bivouacKey = null) {
     Object.assign(next, { stageName: '', stageNote: '' });
   }
   const waypoints = track.waypoints.map((p, i) => (i === index ? next : p));
-  return linkStops({ ...track, waypoints, finalStage });
+  return { ...track, waypoints, finalStage };
 }
 
 // A-43 : nommer une étape et lui ajouter une note.
