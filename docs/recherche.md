@@ -24,6 +24,7 @@ Choix validés par Gregory (22/12/2026).
 - **Zone** : case « Seulement dans la zone visible de la carte », décochée au départ, pour les deux onglets. Une randonnée compte si sa trace passe dans la zone.
 - **Filtres** (`B-11`, randonnées seulement, repliés derrière un bouton) : étapes, distance (km) et D+ en minimum et maximum, bornes comprises ; « Avec bivouac ». « Note moyenne » minimale (2, 3, 4 ou 4,5 et plus, lot B5) : une randonnée sans avis n'y répond jamais (validé par Gregory, 22/12/2026).
 - **Ordre** : avec un texte, d'abord les titres ou noms dont un mot **commence** par ce qui est saisi, puis ceux qui le contiennent ailleurs, puis les descriptions ; sinon les plus récents. Sans aucun critère, tout le contenu public s'affiche. 50 résultats par page, 1 000 au plus.
+- **Aucun résultat** : l'onglet des randonnées rappelle que seules les publiques sont cherchées : « Aucune randonnée publique pour l'instant. » sans critère, « Aucune randonnée publique ne correspond. » avec un texte, un filtre ou la zone (choix de Gregory, 23/12/2026, plutôt qu'ajouter ses randonnées privées aux résultats).
 - **Toucher un résultat** ferme la page et ouvre la randonnée, cadrée sur sa trace, ou la fiche du point, carte centrée dessus. Les critères sont gardés jusqu'à la déconnexion ; les résultats sont rechargés à chaque ouverture.
 - API : `GET /api/search?kind=hikes|places&q=&bbox=&stages=&distance=&ascent=&bivouacs=1&rating=&page=` (bornes « min,max », distance et D+ en mètres ; `400 INVALID_SEARCH`, `INVALID_FILTER`), ouverte aux visiteurs depuis le lot B7.
 
