@@ -35,6 +35,7 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
     - les boutons réservés **restent visibles** et ouvrent l'invitation (« Créer un compte », « Se connecter ») : export GPX, favori, avis, proposition de modification, création, recherche de lieu. « Mes enregistrements », « Mon compte » et le filtre « Créés par moi », qui n'ont pas de sens sans compte, sont masqués ;
     - après la connexion, la fiche d'où venait le visiteur se rouvre ;
     - recharger la page ramène un visiteur à la landing page, sauf depuis un lien de partage ;
+    - le menu hamburger du visiteur a un **lien** « Page d'accueil », à droite de « Visite sans compte », pour revenir à la landing page (demande de Gregory, 23/12/2026 : pas un bouton) ;
     - un jeton de connexion expiré ramène à la landing page avec un message : on ne devient pas visiteur sans le savoir.
 
 ### Forme

@@ -632,6 +632,10 @@ body.map-maximized .app-view .map-area { left: 0; }
 .admin-badge[hidden] { display: none; }
 .app-menu__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .app-menu__row .logout-button { flex: none; }
+/* Visiteur : lien vers la page d'accueil ; ::after agrandit la zone à toucher. */
+.app-menu__home { position: relative; flex: none; color: var(--color-blue); font-size: 0.9rem; }
+.app-menu__home[hidden] { display: none; }
+.app-menu__home::after { content: ""; position: absolute; inset: -0.7rem -0.5rem; }
 .app-menu__separator { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--color-border); }
 /* Lot 13 : liens vers les textes juridiques, discrets, en bas du menu (CGU-01, PC-01),
    en petit et toujours sur une seule ligne (demande de Gregory, 23/12/2026). */
