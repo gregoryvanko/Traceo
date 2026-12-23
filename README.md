@@ -2,38 +2,27 @@
 
 Planifier des randonnées et des bivouacs.
 
-Traceo est une web app (PWA) pour **préparer des randonnées d'un ou plusieurs jours**, découpées en étapes avec des **lieux de bivouac**, puis les **partager** avec une communauté et les **consulter sur le terrain**, même sans réseau.
+Traceo est une web app (PWA) gratuite pour **préparer des randonnées d'un ou plusieurs jours**, découpées en étapes avec des **lieux de bivouac**, les **partager** avec une communauté et les **consulter sur le terrain**, même sans réseau. Elle fonctionne sur ordinateur, iPad et iPhone, en français et en anglais.
 
 ## Ce que fait Traceo
 
-- **Planifier** sur desktop, iPad ou iPhone : tracer un itinéraire sur une carte OpenStreetMap, en suivant les sentiers (routage automatique) ou par points libres, le découper en jours et placer ses bivouacs.
-- **Partager** : publier ses randonnées, proposer des bivouacs et des points d'intérêt, rechercher les randonnées de la communauté, les garder en favori et donner son avis.
-- **Consulter sur le terrain** : sur iPhone ou iPad, mettre une randonnée hors ligne et voir sa position GPS sur la carte. Pas de guidage : la navigation en direct est prévue dans une future app iOS séparée.
+- **Planifier** : tracer un itinéraire sur la carte, en suivant les sentiers (routage automatique) ou en ligne droite, lire son profil altimétrique et ses dénivelés, le découper en étapes et placer ses bivouacs.
+- **Repérer** : ajouter des bivouacs et des points d'intérêt (eau, point de vue, danger), avec des photos. Ils deviennent visibles de toute la communauté après un délai (24 heures par défaut).
+- **Partager** : publier ses randonnées, rechercher celles des autres, les garder en favori, donner son avis et envoyer un lien. Le contenu public se lit sans compte.
+- **Consulter sur le terrain** : mettre une randonnée hors ligne, puis la suivre avec sa position GPS sur la carte. Traceo montre où l'on est, sans donner d'instructions de direction.
 - **Échanger** avec d'autres outils grâce à l'import et à l'export GPX.
 
 Les bivouacs sont des points proposés par la communauté, **sans validation officielle**.
 
-## Hors ligne : pour quel usage (phase C1)
+## Bien utiliser le hors ligne
 
-La consultation hors ligne dans la PWA vise les **randonnées de 4 jours au maximum** :
+La consultation hors ligne est pensée pour les **randonnées de 4 jours au maximum** :
 
 - mettre la randonnée hors ligne **la veille du départ au plus tôt** ;
 - ne pas compter la garder **plus de 7 jours** sur l'appareil : l'iPhone peut effacer les données d'une web app ;
 - **vérifier avant de partir**, avec du réseau, qu'elle est toujours « prête hors ligne », et la recharger sinon.
 
-Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus longue et n'efface rien au bout de 7 jours. Pour aller plus loin, la future app iOS sera mieux adaptée.
-
-## Feuille de route
-
-| Phase | Contenu |
-|---|---|
-| **A** | Planificateur : carte, trace, étapes, bivouacs personnels, GPX. |
-| **B** | Communauté : publication, recherche, favoris, bivouacs communautaires, avis. |
-| **C1** | Terrain : fond vectoriel, consultation hors ligne et position GPS, sans guidage. |
-
-## État du projet
-
-Les phases **A** et **B** sont terminées. La phase **C1** est développée ; reste sa recette sur un vrai iPhone (lot C1-8) : [docs/plan-phase-c1.md](docs/plan-phase-c1.md). Les spécifications sont dans [docs/README.md](docs/README.md).
+Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus longue et n'efface rien au bout de 7 jours.
 
 ## Développer en local
 
@@ -83,7 +72,7 @@ docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 ```bash
 cp .env.prod.example .env      # puis le remplir (APP_URL, MONGODB_NETWORK, MONGODB_URI, PROXY_NETWORK, TRAEFIK_*, ADMIN_*, SMTP_*, MAIL_FROM)
 docker compose -f docker-compose.prod.yml up -d
-# mise à jour après un push sur dev :
+# mise à jour après un push sur main :
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 ```
 
