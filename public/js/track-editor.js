@@ -82,13 +82,14 @@ const toPoint = (latlng) => {
 };
 
 // mapView : carte (map.js). onSaved(hike) : la randonnée enregistrée (pour la liste).
+// onVisibility(action, hike) : dialogue « publish » ou « unpublish » de la randonnée ouverte.
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
 // onOpenProfile(login) : pseudo de l'auteur touché (B-40). onShare({ kind, id, title }) : lien de partage (B-27).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onVisibility, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -460,6 +461,24 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   $('stages-share').addEventListener('click', () => {
     if (hike) onShare({ kind: 'hike', id: hike.id, title: hike.title });
   });
+  // Publier ou rendre privée depuis la barre (demande de Gregory, 23/12/2026) : mêmes dialogues que le
+  // menu ⋯. La trace en attente est enregistrée d'abord : ce qui devient public est ce qui est affiché.
+  $('track-visibility').addEventListener('click', async () => {
+    if (!hike) return;
+    const { id } = hike;
+    const action = hike.visibility === 'public' ? 'unpublish' : 'publish';
+    $('track-visibility').disabled = true;
+    await flush();
+    $('track-visibility').disabled = false;
+    if (hike?.id !== id) return;
+    // Enregistrement en échec (message déjà affiché) : on ne publie pas une version dépassée. Rendre
+    // privée reste possible, c'est même la sortie d'une randonnée publique vidée de sa trace.
+    if (dirty && action === 'publish') {
+      if (saveState === 'failed') onMessage('track.publish.unsaved', 'error');
+      return;
+    }
+    onVisibility(action, hike);
+  });
   $('track-favorite').addEventListener('click', async () => {
     if (!hike) return;
     const { id, favorite } = hike;
@@ -491,7 +510,14 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     $('track-edit').hidden = readOnly();
     setButton('track-favorite', { hidden: hike?.mine !== false || hike.visibility !== 'public', label: t(hike?.favorite ? 'favorites.remove' : 'favorites.add') });
     $('track-favorite').setAttribute('aria-pressed', String(Boolean(hike?.favorite)));
-    setButton('track-stages-toggle', { label: t(hike?.visibility === 'public' ? 'hikes.sheet.show' : 'stages.show') });
+    const isPublic = hike?.visibility === 'public';
+    // L'administrateur rend privée la randonnée d'un autre, mais ne la publie pas (B-02).
+    setButton('track-visibility', {
+      hidden: !editing || (hike?.mine === false && !isPublic),
+      label: t(isPublic ? 'track.visibility.public' : 'track.visibility.private'),
+    });
+    $('track-visibility').classList.toggle('is-public', isPublic);
+    setButton('track-stages-toggle', { label: t(isPublic ? 'hikes.sheet.show' : 'stages.show') });
     $('track-toolbar').classList.toggle('is-editing', editing);
     // Curseur en croix sur la carte pendant l'édition de la trace (demande de Gregory, 19/12/2026).
     map.getContainer().classList.toggle('is-track-editing', editing);
@@ -605,6 +631,13 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     renderSaveState();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, SAVE_DELAY_MS);
+  }
+
+  // Enregistre tout de suite ce qui reste à enregistrer (avant l'ajout d'un GPX côté serveur, ou
+  // avant de publier).
+  async function flush() {
+    if (hike && dirty) await save();
+    else if (saving) await saving;
   }
 
   async function save() {
@@ -1025,11 +1058,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   return {
     open,
     close,
-    // Enregistre tout de suite ce qui reste à enregistrer (avant l'ajout d'un GPX côté serveur).
-    async flush() {
-      if (hike && dirty) await save();
-      else if (saving) await saving;
-    },
+    flush,
     // Recadre la trace ouverte dans la partie visible de la carte (panneau des étapes ouvert).
     fit() {
       if (hike) fit();
@@ -1041,6 +1070,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       renderToolbar();
       renderSheetHead();
       renderReviews();
+      // Trace vidée, refusée tant que la randonnée était publique : enregistrable maintenant.
+      if (dirty && saved.visibility === 'private') {
+        onClearMessage?.('track.publicEmpty');
+        scheduleSave();
+      }
     },
     bivouacChanged,
     // Favori ajouté ou retiré depuis « Mes enregistrements ».
