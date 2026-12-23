@@ -13,6 +13,16 @@ Traceo est une web app (PWA) pour **préparer des randonnées d'un ou plusieurs 
 
 Les bivouacs sont des points proposés par la communauté, **sans validation officielle**.
 
+## Hors ligne : pour quel usage (phase C1)
+
+La consultation hors ligne dans la PWA vise les **randonnées de 4 jours au maximum** :
+
+- mettre la randonnée hors ligne **la veille du départ au plus tôt** ;
+- ne pas compter la garder **plus de 7 jours** sur l'appareil : l'iPhone peut effacer les données d'une web app ;
+- **vérifier avant de partir**, avec du réseau, qu'elle est toujours « prête hors ligne », et la recharger sinon.
+
+Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus longue et n'efface rien au bout de 7 jours. Pour aller plus loin, la future app iOS sera mieux adaptée.
+
 ## Feuille de route
 
 | Phase | Contenu |

@@ -14,6 +14,8 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **C-08** Le **fond vectoriel avec courbes de niveau** (voir la décision ci-dessous) arrive en **phase C1**. Il sert au hors ligne et peut aussi être **choisi en ligne** comme quatrième fond, à côté d'OSM standard, d'OpenTopoMap et du satellite (`A-04`) (décisions de Gregory, 12/12/2026).
 - **C-16** Les données hors ligne sont **effacées à la déconnexion**, après confirmation ; elles sont gardées si la connexion a simplement expiré (plan C1, validé par Gregory, 23/12/2026).
 - **C-17** Le fond couvre la **France, la Belgique, l'Espagne et le Luxembourg**, plus une bande frontalière ; ailleurs, il est vide et la mise hors ligne est refusée avec un message (plan C1, validé par Gregory, 23/12/2026).
+- **C-18** **Cadre d'usage** (décision de Gregory, 23/12/2026) : la PWA vise des randonnées de **4 jours au maximum**, mises hors ligne **la veille au plus tôt** et gardées **7 jours au plus** ; la future app iOS fera mieux. C'est un cadre documenté (README du dépôt), **sans blocage ni effacement automatique** (à valider).
+- **C-19** À chaque ouverture, l'application **vérifie que chaque randonnée hors ligne est complète** : « prête hors ligne », ou « incomplète, à recharger ». À la fin du téléchargement, elle conseille de revérifier avant le départ, avec du réseau.
 - **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026).
 
 ## Explicitement exclu
