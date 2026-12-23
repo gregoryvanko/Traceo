@@ -261,7 +261,12 @@ function ensureMap() {
     // Panneau « Sur la carte » (19/12/2026) : randonnées de la zone dans la liste, filtre appliqué
     // aussi à leurs traces.
     getHikes: () => hikeTraces?.list() ?? [],
-    onOpenHike: (id) => openHikeById(id, { fit: true }),
+    onOpenHike: (id) => {
+      if (trackEditor?.openHikeId !== id) return openHikeById(id, { fit: true });
+      // Déjà ouverte : seulement recadrée, sans la recharger (une modification en cours continue).
+      if (isPhone()) setPanelOpen(false);
+      return trackEditor.fit();
+    },
     onRangesChange: (params) => hikeTraces?.setRanges(params),
     onFilterChange: () => hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() }),
   });
@@ -569,7 +574,11 @@ function openHike(hike, options) {
     mapView,
     t,
     getLanguage,
-    onSaved: (saved) => hikesPanel?.update(saved),
+    onSaved: (saved) => {
+      hikesPanel?.update(saved);
+      // Trace tout juste dessinée : la randonnée entre dans la liste « Sur la carte ».
+      if (!hikeTraces?.list().some((h) => h.id === saved.id)) hikeTraces?.refresh();
+    },
     // Lot B3 (B-22) : export GPX de la randonnée publique d'un autre, même dialogue que les miennes.
     onExport: (source) => requireAccount() && hikesPanel?.act('export', source),
     onShare,
