@@ -29,7 +29,7 @@ Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus l
 |---|---|
 | **A** | Planificateur : carte, trace, étapes, bivouacs personnels, GPX. |
 | **B** | Communauté : publication, recherche, favoris, bivouacs communautaires, avis. |
-| **C1** | Terrain : fond vectoriel avec courbes de niveau, consultation hors ligne et position GPS, sans guidage. |
+| **C1** | Terrain : fond vectoriel, consultation hors ligne et position GPS, sans guidage. |
 
 ## État du projet
 

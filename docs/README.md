@@ -18,7 +18,7 @@ Le périmètre cible est **C**, construit progressivement :
 |---|---|---|
 | **A** | Planificateur | Carte, construction de trace, étapes, bivouacs personnels, GPX, gestion de ses randonnées. |
 | **B** | Communauté | Publication, recherche, favoris, bivouacs communautaires, avis. |
-| **C1** | Terrain hors ligne | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
+| **C1** | Terrain hors ligne | Fond vectoriel, mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
 
 Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.md), celui de la phase B dans [plan-phase-b.md](plan-phase-b.md), celui de la phase C1 dans [plan-phase-c1.md](plan-phase-c1.md). Les recettes de fin de phase : [phase A](recette-phase-a.md), [phase B](recette-phase-b.md).
 
@@ -42,7 +42,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 | [recherche.md](recherche.md) | Découverte, recherche, fiches publiques | B |
 | [reprise-randonnee.md](reprise-randonnee.md) | Favoris (la reprise d'une randonnée est abandonnée) | B |
 | [avis.md](avis.md) | Avis (signalements et modération : plus tard) | B |
-| [hors-ligne.md](hors-ligne.md) | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée | C1 |
+| [hors-ligne.md](hors-ligne.md) | Fond vectoriel, mise hors ligne d'une randonnée | C1 |
 | [position-gps.md](position-gps.md) | Position GPS et consultation sur le terrain | A, C1 |
 
 ## 4. Hors périmètre (toutes phases)
@@ -111,7 +111,7 @@ Les exigences T-03 (carte), T-06, T-07, T-10 à T-12, T-15, T-16 (compte), T-08 
 1. En mode avion, sur iPhone, la PWA installée s'ouvre sur la liste des randonnées enregistrées ; en choisir une ouvre le mode « suivre » : carte de la zone, trace, bivouacs, POI et position GPS (critère réécrit, cas d'usage de Gregory, 23/12/2026).
 2. L'export GPX fonctionne en mode avion.
 3. La taille estimée et la taille réelle d'une randonnée de 3 jours sont affichées et cohérentes.
-4. En ligne, l'utilisateur connecté peut choisir le fond vectoriel avec courbes de niveau.
+4. En ligne, l'utilisateur connecté peut choisir le fond vectoriel (sans courbes de niveau, décision de Gregory, 23/12/2026).
 5. En ligne, sur iPhone, toutes les fonctions des phases A et B sont présentes, et une randonnée peut être suivie (`C-20`).
 
 ## 9. Hypothèses transverses

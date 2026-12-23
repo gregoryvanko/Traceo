@@ -5,18 +5,19 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 ## Exigences
 
 - **C-01** Action « Rendre disponible hors ligne » sur **toute randonnée publique** et sur **ses propres randonnées**, privées comprises. Les randonnées sont **choisies une par une** : rien n'est mis hors ligne automatiquement, pas même un favori (décision de Gregory, 23/12/2026). Réservé aux utilisateurs connectés. Sur iPhone et iPad, seulement dans l'**application installée** (plan C1, validé par Gregory, 23/12/2026).
-- **C-02** Sont stockés sur l'appareil : la trace, les étapes, les bivouacs de la randonnée, les **POI et bivouacs de toute la zone de carte téléchargée** (décision de Gregory, 23/12/2026), comptée en tuiles de zoom 14, leurs descriptions, le profil altimétrique, et **la carte de la zone**.
-- **C-03** La zone de carte téléchargée est un **couloir de 500 m de chaque côté de la trace**, arrondi à la tuile entière, plus une vue d'ensemble aux petits zooms (plan C1, validé par Gregory, 23/12/2026) ; il remplace « le plus fin possible » (12/12/2026), pensé pour des tuiles raster. On peut zoomer et dézoomer librement jusqu'au **zoom 19** : les données vectorielles s'arrêtent au zoom 15 et restent nettes agrandies. Hors du couloir, la carte est vide aux zooms élevés.
+- **C-02** Sont stockés sur l'appareil : la trace, les étapes, les bivouacs de la randonnée, les autres **POI et bivouacs jusqu'à 200 m autour de la surface de la randonnée, pas plus** (décision de Gregory, 23/12/2026), leurs descriptions, le profil altimétrique, et **la carte de la zone**.
+- **C-03** La zone de carte téléchargée va jusqu'à **200 m autour de la surface de la randonnée** (décision de Gregory, 23/12/2026), arrondie à la tuile entière, plus une vue d'ensemble aux petits zooms. La « surface » est **toute la zone que la randonnée entoure** (décision de Gregory, 23/12/2026) : l'enveloppe de la trace ([plan C1](plan-phase-c1.md), Q20). Elle remplace les 500 m du plan C1 et « le plus fin possible » (12/12/2026), pensé pour des tuiles raster. On peut zoomer et dézoomer librement jusqu'au **zoom 19** : les données vectorielles s'arrêtent au zoom 14 et restent nettes agrandies. Hors de cette zone, la carte est vide aux zooms élevés.
 - **C-04** Avant le téléchargement, l'utilisateur voit la taille estimée. Pendant, une progression ; à la fin, une confirmation explicite « prête hors ligne ».
 - **C-05** Liste des randonnées hors ligne, avec espace occupé et possibilité de supprimer. Sans réseau, c'est la page d'accueil de l'application (`C-21`, [position-gps.md](position-gps.md)).
 - **C-06** Si la randonnée a été modifiée depuis sa mise hors ligne, l'utilisateur en est averti et peut mettre à jour. Si elle n'est **plus lisible** (dépubliée ou supprimée), l'utilisateur en est prévenu au retour du réseau, et sa copie **n'est effacée qu'une fois la randonnée fermée** (décisions de Gregory, 23/12/2026) : aussitôt si elle l'est déjà, sinon à sa fermeture, après confirmation (à valider). Quitter l'application, ou la voir tuée par iOS, n'est **pas** une fermeture : la randonnée ouverte est retenue et rouverte. On n'efface que sur réponse explicite du serveur, jamais sur une erreur. Détails : [plan C1](plan-phase-c1.md), Q3.
 - **C-07** Photos des bivouacs et des POI incluses ou non, au choix de l'utilisateur : case **décochée par défaut**, avec la taille affichée (plan C1, validé par Gregory, 23/12/2026).
-- **C-08** Le **fond vectoriel avec courbes de niveau** (voir la décision ci-dessous) arrive en **phase C1**. Il sert au hors ligne et peut aussi être **choisi en ligne** comme quatrième fond, à côté d'OSM standard, d'OpenTopoMap et du satellite (`A-04`) (décisions de Gregory, 12/12/2026).
+- **C-08** Le **fond vectoriel** (voir la décision ci-dessous), **sans courbes de niveau** (décision de Gregory, 23/12/2026), arrive en **phase C1**. Il sert au hors ligne et peut aussi être **choisi en ligne** comme quatrième fond, à côté d'OSM standard, d'OpenTopoMap et du satellite (`A-04`) (décisions de Gregory, 12/12/2026).
 - **C-16** Les données hors ligne sont **effacées à la déconnexion**, après confirmation ; elles sont gardées si la connexion a simplement expiré (plan C1, validé par Gregory, 23/12/2026).
-- **C-17** Le fond couvre la **France, la Belgique, l'Espagne et le Luxembourg**, plus une bande frontalière ; ailleurs, il est vide et la mise hors ligne est refusée avec un message (plan C1, validé par Gregory, 23/12/2026).
+- **C-17** Le fond couvre le **monde entier** (OpenFreeMap) : la mise hors ligne n'est plus limitée à quatre pays (décision de Gregory, 23/12/2026, qui remplace celle du même jour).
+- **C-22** Les données de carte sont téléchargées **directement de leur source par l'appareil**, sans passer par le serveur de Traceo : **OpenFreeMap** (décisions de Gregory, 23/12/2026). Au plus 3 000 tuiles et 50 Mo par téléchargement, 4 requêtes à la fois ; au-delà, plusieurs téléchargements, chacun lancé par l'utilisateur.
 - **C-18** **Cadre d'usage** (décision de Gregory, 23/12/2026) : la PWA vise des randonnées de **4 jours au maximum**, mises hors ligne **la veille au plus tôt** et gardées **7 jours au plus** ; la future app iOS fera mieux. C'est un cadre documenté (README du dépôt), **sans blocage ni effacement automatique** (à valider).
 - **C-19** À chaque ouverture, l'application **vérifie que chaque randonnée hors ligne est complète** : « prête hors ligne », ou « incomplète, à recharger ». À la fin du téléchargement, elle conseille de revérifier avant le départ, avec du réseau.
-- **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026).
+- **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026). Avec une source directe (`C-22`), c'est l'interface qui ne le propose pas ; la source, elle, est publique.
 
 ## Explicitement exclu
 
@@ -24,7 +25,7 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 
 ## Contraintes
 
-- **Tuiles OSM (vérifié le 12/12/2026)** : la [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/) **interdit le hors ligne et le pré-téléchargement** sur `tile.openstreetmap.org` (« Offline use is not permitted on tile.openstreetmap.org »). Le fond OpenStreetMap reste utilisable en ligne. **Résolu** : le hors ligne repose sur le fond vectoriel auto-hébergé (voir la décision ci-dessous).
+- **Tuiles OSM (vérifié le 12/12/2026)** : la [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/) **interdit le hors ligne et le pré-téléchargement** sur `tile.openstreetmap.org` (« Offline use is not permitted on tile.openstreetmap.org »). Le fond OpenStreetMap reste utilisable en ligne. **Résolu** : le hors ligne repose sur le fond vectoriel (voir la décision ci-dessous).
 - **PWA sur iOS** : le stockage hors ligne est soumis aux règles du navigateur d'Apple (espace disponible, éviction possible si l'app n'est pas utilisée). Justifie l'indicateur « prête hors ligne » (`C-04`). Vérifié le 23/12/2026 : voir la section 2 du [plan de la phase C1](plan-phase-c1.md).
 
 ## Ordre de grandeur du stockage
@@ -44,22 +45,20 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
-| H-27 | Hors des pays couverts par un modèle national, on se replie sur un modèle mondial d'environ 30 m (Copernicus GLO-30) : en pratique, la bande frontalière (`C-17`). | Sinon, pas de courbes de niveau du tout dans ces zones. |
+| H-27 | Retirée le 23/12/2026 : plus de courbes de niveau. | |
 | H-11 | Hors ligne, la consultation est en lecture seule. | Évite la gestion de conflits de synchronisation. |
 
 ### Source des tuiles hors ligne : décision
 
 **Seul le fond vectoriel est disponible hors ligne** ; OSM standard, OpenTopoMap et le satellite restent utilisables en ligne uniquement (décision de Gregory, 12/12/2026).
 
+> **Changé le 23/12/2026** (décisions de Gregory) : la carte ne vient plus de son serveur ; l'appareil la télécharge directement chez **[OpenFreeMap](https://openfreemap.org)** (`C-22`), service gratuit, sans compte et sans garantie, et les **courbes de niveau sont abandonnées**. Vérifications : [plan C1](plan-phase-c1.md), section 2. L'hébergement décrit ci-dessous est celui de la décision du 12/12/2026, gardé pour mémoire ; le reste (vectoriel, Leaflet) tient toujours.
+
 **Tuiles vectorielles auto-hébergées** sur le serveur de Gregory (par ex. un fichier PMTiles de la région, généré par Protomaps), affichées avec un plugin Leaflet (décision de Gregory, 12/12/2026) : `protomaps-leaflet`, Leaflet étant gardé (décision de Gregory, 23/12/2026). Conséquences :
 
 - **Zoom 19** : en vectoriel, les données s'arrêtent en général vers le zoom 14 ou 15 et restent nettes quand on agrandit jusqu'au zoom 19. La règle « jusqu'au zoom 19 » est donc respectée à l'écran sans télécharger ces niveaux.
 - **Stockage** : bien plus faible que l'estimation raster ci-dessus (à mesurer sur une vraie randonnée).
-- **Relief** : des **courbes de niveau** sont ajoutées au fond vectoriel, générées à partir d'un modèle numérique de terrain et hébergées elles aussi sur le serveur (décision de Gregory, 12/12/2026).
-  - **Écart entre les courbes : 10 m.**
-  - **Source** : un **modèle national plus précis** pour la **France, la Belgique, l'Espagne et le Luxembourg** au départ, et un modèle mondial ouvert d'environ 30 m ailleurs (décisions de Gregory, 12/12/2026 ; `H-27`).
-  - **Extensible** : d'autres pays doivent pouvoir être ajoutés par la suite, un par un, sans refaire les pays existants. Chaque ajout demande un téléchargement, une vérification de licence et d'attribution, une conversion, et un raccord aux frontières (les courbes de deux modèles différents ne se rejoignent pas exactement).
-  - **Modèles nationaux dès le départ**, sans étape provisoire en modèle mondial (décision de Gregory, 23/12/2026). Sources et licences vérifiées le 23/12/2026 : RGE ALTI de l'IGN (Licence Ouverte 2.0), MNT 2021-2022 de Wallonie (CC BY 4.0), Digitaal Hoogtemodel Vlaanderen II (licence flamande de réutilisation gratuite), MDT05 d'Espagne (CC BY 4.0), modèle du Luxembourg (CC0) ; détails dans le [plan C1](plan-phase-c1.md).
+- **Relief** : **pas de courbes de niveau** (décision de Gregory, 23/12/2026, qui annule celles du 12/12/2026 : courbes tous les 10 m, modèles nationaux). Sans réseau, le relief se lit sur le profil.
 - **En ligne aussi** : ce fond peut être **choisi en ligne** par l'utilisateur, comme quatrième fond à côté d'OSM standard, d'OpenTopoMap et du satellite (décision de Gregory, 12/12/2026).
 
 ### Options étudiées (12/12/2026, historique de la décision)
