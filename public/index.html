@@ -373,8 +373,8 @@
             <!-- Demande de Gregory, 23/12/2026 : publier ou rendre privée, en mode « édition » seulement. L'icône
                  montre l'état : cadenas = privée, globe sur fond bleu = publique. -->
             <button type="button" id="track-visibility" class="icon-button track-tool track-tool--visibility" aria-label="Randonnée privée : publier" title="Randonnée privée : publier" hidden><svg class="track-tool__off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg><svg class="track-tool__on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></svg></button>
-            <!-- Lot 7 : liste des étapes dans le panneau (option choisie par Gregory, 15/12/2026), icône liste numérotée (validée le 15/12/2026). -->
-            <button type="button" id="track-stages-toggle" class="icon-button track-tool track-tool--toggle" aria-pressed="false" data-i18n-attr="aria-label:stages.show;title:stages.show" aria-label="Afficher les étapes" title="Afficher les étapes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 6h11M10 12h11M10 18h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 4.5 5 3.5v5M3 13.2c.3-.9 2.6-1.2 2.6.3 0 1.2-2.6 2-2.6 3h2.8M3 19.8c.4.6 2.7.7 2.7-.6 0-.8-1-1-1.6-1 .6 0 1.5-.3 1.5-1 0-1.2-2.1-1.1-2.5-.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <!-- Lot 7 : liste des étapes dans le panneau (option choisie par Gregory, 15/12/2026), icône « i » (demande de Gregory, 23/12/2026 : la liste numérotée n'était pas claire). -->
+            <button type="button" id="track-stages-toggle" class="icon-button track-tool track-tool--toggle" aria-pressed="false" data-i18n-attr="aria-label:stages.show;title:stages.show" aria-label="Afficher les étapes" title="Afficher les étapes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg></button>
             <button type="button" id="track-profile-toggle" class="icon-button track-tool track-tool--profile" aria-pressed="false" aria-controls="track-profile" data-i18n-attr="aria-label:profile.show;title:profile.show" aria-label="Afficher le profil" title="Afficher le profil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 19h18M3 16l5-7 4 4 3-5 6 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <!-- Lot C1-4 (C-20) : suivre la randonnée, avec un compte ; × quitte ce mode. -->
             <button type="button" id="track-follow" class="icon-button track-tool track-tool--follow" data-i18n-attr="aria-label:follow.start;title:follow.start" aria-label="Suivre cette randonnée" title="Suivre cette randonnée" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="11.5" cy="4" r="2" fill="currentColor"/><path d="M11 8.5 10 14l3 2.8.8 4.7M10 14l-2.8 7.5M11.2 9l2.3 3 3 .8M18 10.5v11M7.6 8.2 6.4 12.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -476,6 +476,10 @@
       <section id="stages-view" class="float-card stages-card" data-i18n-attr="aria-label:stages.title" hidden>
           <div class="stages-head">
             <span id="stages-hike" class="stages-head__hike"></span>
+            <button type="button" id="stages-back" class="icon-button" data-i18n-attr="aria-label:stages.close;title:stages.close" aria-label="Fermer les étapes" title="Fermer les étapes">×</button>
+          </div>
+          <!-- Actions et « ? » sous le titre, qui garde toute la largeur (demande de Gregory, 23/12/2026). -->
+          <div id="stages-actions" class="stages-actions">
             <!-- Ajouter un GPX en étape(s) supplémentaire(s) à la fin de la randonnée (demande de Gregory,
                  18/12/2026) : même icône que l'import de « Mes randonnées ». -->
             <button type="button" id="stages-import" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:stages.import;title:stages.import" aria-label="Ajouter une étape depuis un GPX" title="Ajouter une étape depuis un GPX"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M12 10.5v7M9 14.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -487,7 +491,6 @@
             <!-- Aide « ? » : comment créer une étape (demande de Gregory, 15/12/2026). Bulle montrée au
                  survol (souris) ou au toucher (iPad, iPhone : pas de survol), gérée par help-bubble.js. -->
             <button type="button" id="stages-help-button" class="icon-button help-button" data-help="stages-help" aria-expanded="false" aria-controls="stages-help" data-i18n-attr="aria-label:stages.help" aria-label="Comment créer une étape ?"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
-            <button type="button" id="stages-back" class="icon-button" data-i18n-attr="aria-label:stages.close;title:stages.close" aria-label="Fermer les étapes" title="Fermer les étapes">×</button>
           </div>
           <div id="stages-help" class="help-bubble" role="tooltip" hidden>
             <p class="help-bubble__title" data-i18n="stages.help.title">Créer une étape</p>
@@ -544,10 +547,6 @@
         <div class="float-card__head">
           <span id="place-form-icon" class="place-card__icon"></span>
           <h2 id="place-card-title" class="float-card__title"></h2>
-          <!-- B-41 : favori, pour un point communautaire créé par un autre, en lecture. -->
-          <button type="button" id="place-favorite" class="icon-button favorite-button" aria-pressed="false" data-i18n-attr="aria-label:favorites.add;title:favorites.add" aria-label="Ajouter à mes favoris" title="Ajouter à mes favoris" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
-          <!-- Lot B7 (B-27) : lien de partage d'un point communautaire, en lecture. -->
-          <button type="button" id="place-share" class="icon-button share-button" data-i18n-attr="aria-label:share.action;title:share.action" aria-label="Partager" title="Partager" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.7 7.2-4.3M8.4 13.3l7.2 4.3"/></g></svg></button>
           <button type="button" id="place-card-close" class="icon-button" data-i18n-attr="aria-label:places.close;title:places.close" aria-label="Fermer la fiche" title="Fermer la fiche">×</button>
         </div>
         <div class="float-card__body">
@@ -558,6 +557,13 @@
             <button type="button" id="place-warning-help" class="icon-button help-button" data-help="place-warning" aria-expanded="false" aria-controls="place-warning" data-i18n-attr="aria-label:places.warning.help" aria-label="Ce point est-il vérifié ?" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
             <div id="place-warning" class="help-bubble" role="tooltip" hidden>
               <p class="help-bubble__text" data-i18n="places.warning">Point proposé par la communauté, non vérifié ; renseignez-vous sur les règles locales.</p>
+            </div>
+            <!-- À droite de la ligne du créateur, comme les boutons de la fiche randonnée (demande de Gregory, 23/12/2026). -->
+            <div class="place-origin__actions">
+              <!-- B-41 : favori, pour un point communautaire créé par un autre, en lecture. -->
+              <button type="button" id="place-favorite" class="button button--secondary button--small button--icon favorite-button" aria-pressed="false" data-i18n-attr="aria-label:favorites.add;title:favorites.add" aria-label="Ajouter à mes favoris" title="Ajouter à mes favoris" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+              <!-- Lot B7 (B-27) : lien de partage d'un point communautaire, en lecture. -->
+              <button type="button" id="place-share" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:share.action;title:share.action" aria-label="Partager" title="Partager" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.7 7.2-4.3M8.4 13.3l7.2 4.3"/></g></svg></button>
             </div>
           </div>
           <!-- Demandes en attente sur ce point (suivi sur la fiche, décision de Gregory, 18/12/2026). -->

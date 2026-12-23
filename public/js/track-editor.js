@@ -347,6 +347,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     $('stages-offline').hidden = following || !canFollow() || !(history && current().segments.length) || (hike?.mine === false && !isPublic);
     $('stages-help-button').hidden = readOnly();
     if (readOnly()) $('stages-help').hidden = true;
+    // Aucune action : pas de ligne vide sous le titre.
+    $('stages-actions').hidden = [...$('stages-actions').children].every((el) => el.hidden);
   }
 
   function drawStageHighlight(stage) {
