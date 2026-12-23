@@ -202,6 +202,11 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 - **Pas de test de conservation après 8 jours** (décision de Gregory, 23/12/2026) : la PWA vise des randonnées de 4 jours au plus, enregistrées la veille et gardées 7 jours au plus (`C-18`). On **ne saura donc pas** si l'iPhone garde les données au-delà ; en échange, l'application vérifie la randonnée à chaque ouverture (`C-19`).
 
 ### Lot C1-1 : ouverture sans réseau
+> **Développé le 23/12/2026.** Choix à valider par Gregory :
+> - « Sans réseau » vaut aussi pour un serveur en panne ou qui ne répond pas en 8 s au démarrage ; la connexion n'est oubliée que si le serveur la refuse.
+> - Ouverte sans réseau, l'application complète revient seule dès que Traceo répond (essai toutes les 15 s, écran allumé). Réseau perdu en cours d'usage : on reste sur la carte, une pastille propose la liste (`H-C10`).
+> - Nouvelle version : cherchée à l'ouverture, puis au retour à l'écran une fois par heure au plus. « Recharger » enregistre d'abord la trace ; si c'est impossible, rien n'est rechargé. Message fermé : elle s'installe quand Traceo est complètement fermé.
+> - Sans compte, sans réseau : la page d'accueil s'ouvre avec un message.
 - Service worker qui garde l'application (HTML, JS, CSS, bibliothèques, traductions, icônes) en une version entière (Q10) ; le serveur en fournit la liste et l'empreinte, sans étape de build. Les appels `/api` ne sont jamais gardés par lui.
 - Démarrage sans réseau, pour un utilisateur déjà connecté : l'application s'ouvre **directement sur la liste des randonnées enregistrées** (C-21), vide jusqu'au lot C1-5, sans aucune fonction des phases A et B ; indicateur en ligne / hors ligne (C-15).
 - *Dépend de* : rien.

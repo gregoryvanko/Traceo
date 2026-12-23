@@ -21,9 +21,13 @@ import { setupUserProfile } from './user-profile.js';
 import { setupAccount } from './account.js';
 import { share, takeSharedLink } from './share.js';
 import { createMarkerGroup } from './marker-groups.js';
+import { connection, watchConnection } from './connection.js';
+import { setupAppUpdate } from './app-update.js';
 
 const $ = (id) => document.getElementById(id);
-const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app'];
+const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app', 'view-offline'];
+// Au démarrage, au-delà de cette attente, Traceo s'ouvre comme sans réseau (réseau très faible).
+const START_TIMEOUT_MS = 8000;
 
 let currentUser = null;
 let visitor = false; // application ouverte sans compte, en lecture seule (lot B7)
@@ -41,6 +45,8 @@ let trackEditor = null; // randonnée ouverte et construction de la trace (lot 5
 let places = null; // « Mes bivouacs », bivouacs et POI sur la carte (lot 8)
 let hikeTraces = null; // traces des randonnées de la zone visible à partir du zoom 12, icônes en dessous
 let admin = null; // écran d'administration (lot 11), administrateur seulement
+let appUpdate = null; // mises à jour de l'application gardée sur l'appareil (lot C1-1)
+let updateReady = false; // nouvelle version prête, message affiché
 let account = null; // « Mon compte » (lot 12) : export des données, suppression du compte
 
 // ---- Affichage -------------------------------------------------------------
@@ -54,7 +60,14 @@ function showView(id) {
 
 function renderNotice() {
   const el = $('notice');
-  el.hidden = !notice;
+  // Nouvelle version prête : dite quand aucun autre message n'est affiché.
+  const update = !notice && updateReady;
+  el.hidden = !notice && !update;
+  $('notice-reload').hidden = !update;
+  if (update) {
+    $('notice-text').textContent = t('update.ready');
+    el.className = 'notice notice--ok';
+  }
   if (!notice) return;
   $('notice-text').textContent = t(notice.key, notice.params);
   // Avis de changement des textes juridiques (lot 13) : liens vers les deux textes à la suite.
@@ -290,8 +303,10 @@ function ensureMap() {
 }
 
 function renderUser() {
-  $('user-area').hidden = !currentUser && !visitor;
-  $('header-lang').hidden = Boolean(currentUser) || visitor;
+  // Sans réseau, aucune fonction des phases A et B (C-21) : ni menu, ni carte.
+  const inApp = (Boolean(currentUser) || visitor) && $('view-offline').hidden;
+  $('user-area').hidden = !inApp;
+  $('header-lang').hidden = inApp;
   for (const el of document.querySelectorAll('[data-member]')) el.hidden = visitor;
   for (const el of document.querySelectorAll('[data-visitor]')) el.hidden = !visitor;
   if (visitor) {
@@ -369,8 +384,8 @@ async function submitting(form, action) {
 
 // Commun à l'utilisateur connecté et au visiteur : carte, recherche, profils publics.
 function showApp() {
-  renderUser();
   showView('view-app');
+  renderUser();
   ensureMap();
   places?.start();
   hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });
@@ -657,6 +672,54 @@ function leaveApp() {
   showView('view-landing');
 }
 
+// ---- Sans réseau (lot C1-1, C-15, C-21) -----------------------------------------
+
+// Liste des randonnées enregistrées sur l'appareil (vide jusqu'au lot C1-5) : page d'accueil sans réseau,
+// ou ouverte depuis l'application par l'indicateur « Hors ligne », et refermable dans ce cas.
+function showOffline() {
+  mapView?.exitFullscreen();
+  setAppMenuOpen(false);
+  $('offline-close').hidden = !currentUser;
+  showView('view-offline');
+  renderUser();
+}
+
+function closeOffline() {
+  showView('view-app');
+  renderUser();
+  mapView?.refresh();
+}
+
+function renderConnection() {
+  const pill = $('offline-pill');
+  pill.hidden = connection.isOnline();
+  pill.disabled = !currentUser; // un visiteur n'a pas de randonnée enregistrée
+}
+
+connection.onChange((online) => {
+  renderConnection();
+  if (!online) return clearNotice('offline.back');
+  appUpdate?.check();
+  if (!$('view-offline').hidden) {
+    if (!currentUser) return openSession(); // ouverte sans réseau : l'application complète revient
+    closeOffline();
+  }
+  if (!currentUser && !visitor) return clearNotice('error.NETWORK');
+  setNotice('offline.back');
+  places?.refresh();
+  hikeTraces?.refresh();
+  return undefined;
+});
+
+$('offline-pill').addEventListener('click', showOffline);
+$('offline-close').addEventListener('click', closeOffline);
+$('offline-retry').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  await connection.check();
+  button.disabled = false;
+});
+
 // Jeton refusé en cours d'utilisation (expiré, révoqué) : retour à la connexion.
 // Un visiteur n'a pas de session : l'action refusée demande un compte.
 function sessionExpired() {
@@ -857,7 +920,16 @@ setupHelpBubbles();
 $('panel-close').addEventListener('click', () => {
   setPanelOpen(false);
 });
-$('notice-close').addEventListener('click', () => setNotice(null));
+$('notice-close').addEventListener('click', () => {
+  if (!notice) updateReady = false;
+  setNotice(null);
+});
+// Nouvelle version (lot C1-1) : la trace en cours est enregistrée avant de recharger.
+$('notice-reload').addEventListener('click', async () => {
+  await trackEditor?.flush();
+  if (trackEditor && !trackEditor.isSaved()) return setNotice('track.save.failed', 'error');
+  return appUpdate.apply();
+});
 
 // Lot B7 : entrées sans compte de la landing page (LP-20, LP-22), invitation et menu du visiteur.
 $('landing-map').addEventListener('click', enterVisitor);
@@ -939,17 +1011,40 @@ async function handleLink() {
   return false;
 }
 
-// T-01 : service worker minimal, pour que l'application soit installable (sw.js ne garde rien hors ligne).
-function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.register('/sw.js').catch(() => {
-    // Pas de service worker (navigation privée, contexte non sécurisé) : Traceo marche sans.
-  });
+// Utilisateur déjà connecté : l'application s'ouvre, ou la liste des randonnées enregistrées si Traceo
+// ne répond pas. Seul un refus du serveur (401) fait oublier la connexion. Renvoie false dans ce cas.
+let opening = null;
+function openSession() {
+  opening ??= openSessionOnce().finally(() => { opening = null; });
+  return opening;
+}
+
+async function openSessionOnce() {
+  const res = await api('GET', '/auth/me', undefined, { timeout: START_TIMEOUT_MS });
+  if (res.ok && res.data?.user) {
+    enterApp(res.data.user);
+    return true;
+  }
+  if (res.status === 401) {
+    setToken(null);
+    leaveApp();
+    return false;
+  }
+  connection.lost(); // nouvel essai régulier, jusqu'au retour de Traceo
+  showOffline();
+  return true;
 }
 
 async function start() {
-  registerServiceWorker();
+  watchConnection();
+  appUpdate = setupAppUpdate({
+    onReady: () => {
+      updateReady = true;
+      renderNotice();
+    },
+  });
   await initI18n();
+  renderConnection();
   renderLanguageButtons();
   renderLegalLinks();
   showTab('login');
@@ -959,20 +1054,15 @@ async function start() {
 
   // LP-15 : déjà connecté → directement dans l'application.
   if (getToken()) {
-    const res = await api('GET', '/auth/me');
-    if (res.ok) {
-      resume = shared;
-      return enterApp(res.data.user);
-    }
-    if (res.status === 401) setToken(null);
-    else if (res.code === 'NETWORK') setNotice('error.NETWORK', 'error');
+    resume = shared; // ouvert dès que l'application l'est, même si le réseau ne revient que plus tard
+    if (await openSession()) return undefined;
   }
-  if (shared && !getToken()) {
+  if (shared) {
     enterVisitor();
     return openShared(shared);
   }
   leaveApp();
-  resume = shared; // serveur injoignable : la fiche s'ouvrira après la connexion
+  if (!connection.isOnline()) setNotice('error.NETWORK', 'error');
   return undefined;
 }
 
@@ -980,6 +1070,10 @@ async function start() {
 function followLink() {
   const shared = takeSharedLink();
   if (!shared) return handleLink();
+  if (!$('view-offline').hidden && !currentUser) {
+    resume = shared; // sans réseau : au retour de Traceo
+    return undefined;
+  }
   if (!currentUser && !visitor) enterVisitor();
   return openShared(shared);
 }

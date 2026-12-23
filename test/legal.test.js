@@ -6,7 +6,7 @@ import { isPublicRoute } from '../server/middleware/auth.js';
 import { formatDelay } from '../public/js/delay.js';
 import { CGU_VERSION, PRIVACY_VERSION } from '../server/legal.js';
 
-// Lot 13 : PWA installable (manifeste, service worker) et textes juridiques.
+// Lot 13 : PWA installable (manifeste ; service worker : offline.test.js) et textes juridiques.
 let server;
 let baseUrl;
 
@@ -54,14 +54,6 @@ test('le manifeste est servi en JSON et décrit une application installable', as
     const file = await fetch(`${baseUrl}${icon.src}`);
     assert.equal(file.status, 200, icon.src);
   }
-});
-
-test('le service worker est servi et n\'intercepte aucune requête', async () => {
-  const response = await fetch(`${baseUrl}/sw.js`);
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get('content-type'), /javascript/);
-  const source = await response.text();
-  assert.doesNotMatch(source, /addEventListener\(\s*['"]fetch['"]/);
 });
 
 test('les pages juridiques existent en français et en anglais', async () => {
