@@ -184,7 +184,7 @@ On n'efface que si le serveur **répond** que la randonnée n'est plus lisible, 
 Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en cause.
 
 ### Lot C1-0 : essai sur iPhone (Q1)
-- **Fait le 23/12/2026** sur l'iPhone de Gregory : **aucun critère mesuré n'est en échec**, Leaflet et `protomaps-leaflet` suffisent (Q4 A). Restent à recueillir : son avis sur la lisibilité, et l'ouverture du fichier GPX une fois partagé.
+- **Fait le 23/12/2026** sur l'iPhone de Gregory : **tous les critères sont remplis**, Leaflet et `protomaps-leaflet` suffisent (Q4 A). Gregory juge la carte assez lisible pour marcher (sentiers, noms, couleurs) : `style.js` sert de base au style de C1-2.
 - Page séparée, non liée dans l'application : environ 20 × 20 km autour de **Rixensart**, fond vectoriel, une trace, la position. Retirée à la fin ; son code reste lisible dans Git (`e518c67`, dossier `public/essai-hors-ligne/`), dont `zone.js` (choix des tuiles) et `style.js`, à reprendre dans C1-2 et C1-3.
 - Carte prise chez **OpenFreeMap** par l'iPhone (Q21), pour essayer aussi le téléchargement direct ; demandé au fil de l'essai le 23/12/2026.
 - **Ce que l'essai devait dire, et ce qu'il a donné** (iOS 27.2 selon Safari, application installée, écran ×3) :
@@ -195,7 +195,7 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 | Zoom et déplacement | fluide à l'usage | essayer MapLibre (Q4 B) | **Réussi** : 58 images/s en général, 54 au pire sur 32 gestes ; plus long blocage 98 ms |
 | GPS en mode avion, dehors | position en moins d'une minute environ | l'annoncer dans l'interface, ou revoir C-10 | **Réussi** : 3 s, à ± 10 m (un seul relevé) |
 | Écran verrouillé puis rallumé | la position reprend seule | la relancer par un bouton | **Réussi** : reprise seule en 7 s, à ± 16 m (un seul relevé) |
-| Partage d'un fichier GPX | s'ouvre dans Fichiers ou une autre application | chercher un autre mode d'export | Partage hors ligne **réussi** ; ouverture du fichier **à confirmer** |
+| Partage d'un fichier GPX | s'ouvre dans Fichiers ou une autre application | chercher un autre mode d'export | **Réussi** : partagé hors ligne, et le fichier s'ouvre bien (confirmé par Gregory) |
 | Taille | mesurée, comparée aux 10 à 15 Mo mesurés pour une zone voisine | revoir la zone ou les zooms | **7,7 Mo** pour 65 km en 4 jours, téléchargés en 2 s ; stockage protégé accordé par l'iPhone |
 
 - **Limite de cette zone** : elle est peu vallonnée et assez bâtie, donc différente de la montagne. Sans courbes, l'écart d'affichage devrait être plus faible que prévu. La fluidité en montagne, et avec une vraie randonnée affichée (étapes, bivouacs, POI), reste à vérifier en C1-3 et C1-8.
