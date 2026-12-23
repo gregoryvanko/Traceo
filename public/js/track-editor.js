@@ -287,9 +287,12 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     if (onTrack) writeFollowDistance(hike.id, place.distance);
     profile.setPlace(onTrack ? place : null);
     if (place) {
-      const km = (meters) => (meters / 1000).toLocaleString(getLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      $('track-done').textContent = t('follow.done', { value: km(place.distance) });
-      $('track-left').textContent = t('follow.left', { value: km(place.total - place.distance) });
+      // En dixièmes de km, arrondis avant la soustraction : parcourus + restants = longueur affichée.
+      const tenths = (meters) => Math.round(meters / 100);
+      const km = (value) => (value / 10).toLocaleString(getLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const done = tenths(place.distance);
+      $('track-done').textContent = t('follow.done', { value: km(done) });
+      $('track-left').textContent = t('follow.left', { value: km(tenths(place.total) - done) });
     }
     $('track-progress').hidden = !place;
     const text = !following || onTrack ? '' : t(place ? 'follow.far' : 'follow.noPosition');
