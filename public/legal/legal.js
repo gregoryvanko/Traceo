@@ -1,6 +1,8 @@
 // Pages juridiques (lot 13) : complète la page avec la version en vigueur du texte et l'adresse de
-// contact de l'éditeur, lues sur l'API publique GET /api/legal (CONTACT_EMAIL reste hors du code).
+// contact de l'éditeur, et le délai avant qu'un bivouac ou un POI devienne public (ADM-16), lus sur l'API publique GET /api/legal (CONTACT_EMAIL reste hors du code).
 // La page indique son texte par <body data-doc="terms|privacy"> et sa langue par <html lang>.
+
+import { formatDelay } from '/js/delay.js';
 
 const lang = document.documentElement.lang === 'en' ? 'en' : 'fr';
 const doc = document.body.dataset.doc;
@@ -23,6 +25,9 @@ async function fill() {
   }
   for (const el of document.querySelectorAll('[data-legal="version"]')) {
     el.textContent = formatVersion(info[doc]?.version);
+  }
+  for (const el of document.querySelectorAll('[data-legal="delay"]')) {
+    if (info.placeDelayHours) el.textContent = formatDelay(info.placeDelayHours, lang);
   }
   for (const el of document.querySelectorAll('[data-legal="contact"]')) {
     if (!info.contactEmail) continue;
