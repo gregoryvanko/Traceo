@@ -266,10 +266,20 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
   const showsHikes = () => filter === 'all' || filter === 'hikes';
 
-  // Deuxième ligne de la liste : qui l'a créé, seulement (demande de Gregory, 23/12/2026).
+  // Dernière ligne d'un élément de la liste : qui l'a créé, seulement (demande de Gregory, 23/12/2026).
   function byLine(isMine, author) {
     if (isMine) return t('find.mine');
     return author?.login ? t('hikes.by', { login: author.login }) : t('hikes.byDeleted');
+  }
+
+  // Chiffres d'une randonnée, entre son titre et son auteur (demande de Gregory, 23/12/2026).
+  function hikeFigures(hike) {
+    const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
+    return [
+      t('hikes.km', { value: number(hike.distance / 1000, 1) }),
+      `↑ ${t('hikes.meters', { value: number(Math.round(hike.ascent)) })}`,
+      t(hike.stageCount > 1 ? 'find.stages' : 'find.stage', { count: hike.stageCount }),
+    ].join(' · ');
   }
 
   function hikeRow(hike) {
@@ -288,12 +298,15 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const name = document.createElement('span');
     name.className = 'place-card__title';
     name.textContent = hike.title;
+    const figures = document.createElement('span');
+    figures.className = 'place-card__meta';
+    figures.textContent = hikeFigures(hike);
     const meta = document.createElement('span');
     meta.className = 'place-card__meta';
     // Son auteur (B-06), et l'icône bleu-gris de la carte pour celle d'un autre (B-15).
     meta.textContent = byLine(hike.mine, hike.author);
     icon.classList.toggle('place-card__icon--hike-other', !hike.mine);
-    body.append(name, meta);
+    body.append(name, figures, meta);
     open.append(icon, body);
     open.addEventListener('click', () => onOpenHike?.(hike.id));
     li.append(open);
