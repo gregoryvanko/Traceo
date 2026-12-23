@@ -576,9 +576,6 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
 
   function renderToolbar() {
     $('track-title').textContent = hike?.title ?? '';
-    // Randonnée d'un autre : son auteur sous le titre (B-06).
-    $('track-author').hidden = !hike || hike.mine !== false || following;
-    $('track-author').replaceChildren(...($('track-author').hidden ? [] : authorNodes('hikes.by', 'hikes.byDeleted')));
     $('track-edit').hidden = readOnly();
     $('track-following').hidden = !following;
     setButton('track-close', { label: t(following ? 'follow.stop' : 'track.close') });
