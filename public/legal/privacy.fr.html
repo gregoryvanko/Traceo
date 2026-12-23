@@ -35,14 +35,15 @@
     <ul>
       <li><strong>Compte</strong> : pseudo (public), adresse e-mail (obligatoire, vérifiée, jamais affichée, sert à la réinitialisation du mot de passe), mot de passe (enregistré uniquement sous forme hachée), date et version des CGU acceptées. Base : l'exécution du service que vous demandez.</li>
       <li><strong>Vos contenus</strong> : randonnées, étapes, bivouacs, points d'intérêt, photos, avis (note, commentaire, date de passage si vous l'indiquez), favoris, et demandes de modification adressées à l'administrateur. Base : l'exécution du service.</li>
-      <li><strong>Journal technique</strong> : chaque appel au serveur, avec ou sans compte (adresse demandée, méthode, résultat, durée, date), avec votre <strong>adresse IP</strong> et votre <strong>navigateur</strong> (User-Agent) ; vos activités (connexion, création, modification, suppression, import, export…) ; les erreurs du serveur. L'adresse demandée contient, selon le cas, le texte que vous cherchez, la zone de carte affichée ou le pseudo du profil consulté. Le contenu envoyé, les mots de passe et les jetons ne sont jamais enregistrés. Base : l'intérêt légitime de faire fonctionner et de sécuriser le service.</li>
+      <li><strong>Journal technique</strong> : chaque appel au serveur, avec ou sans compte (adresse demandée, méthode, résultat, durée, date), avec votre <strong>adresse IP</strong> et votre <strong>navigateur</strong> (User-Agent) ; vos activités (connexion, création, modification, suppression, import, export, enregistrement d'une randonnée sur l'appareil…) ; les erreurs du serveur. L'adresse demandée contient, selon le cas, le texte que vous cherchez, la zone de carte affichée ou le pseudo du profil consulté. Le contenu envoyé, les mots de passe et les jetons ne sont jamais enregistrés. Base : l'intérêt légitime de faire fonctionner et de sécuriser le service.</li>
       <li><strong>Consultation sans compte</strong> : aucune inscription n'est demandée. Votre adresse IP sert aussi à limiter le nombre d'appels par minute ; ce compteur reste en mémoire une minute et n'est pas enregistré. Base : l'intérêt légitime de protéger le service.</li>
-      <li><strong>Dans votre navigateur</strong> : votre jeton de connexion, votre langue, la version de ces textes dont vous avez été informé et quelques réglages d'affichage (dernière vue de la carte, fond choisi, tri, filtres) sont gardés dans le stockage local du navigateur. Pendant que vous suivez une randonnée, son identifiant et le dernier kilomètre atteint sur sa trace y sont aussi gardés, jusqu'à ce que vous quittiez le suivi ou vous déconnectiez. Traceo n'utilise ni cookie publicitaire ni outil de mesure d'audience.</li>
+      <li><strong>Dans votre navigateur</strong> : votre jeton de connexion, votre identifiant interne, votre pseudo et votre rôle (utilisateur ou administrateur), pour ouvrir Traceo sans réseau, votre langue, la version de ces textes dont vous avez été informé et quelques réglages d'affichage (dernière vue de la carte, fond choisi, tri, filtres) sont gardés dans le stockage local du navigateur. Pendant que vous suivez une randonnée, son identifiant et le dernier kilomètre atteint sur sa trace y sont aussi gardés, jusqu'à ce que vous quittiez le suivi ou vous déconnectiez. Traceo n'utilise ni cookie publicitaire ni outil de mesure d'audience.</li>
+      <li><strong>Randonnées gardées sur votre appareil</strong>, seulement si vous le demandez, pour les suivre sans réseau : une copie de la randonnée (trace, étapes, notes, profil, pseudo de l'auteur), de la carte de la zone et des bivouacs et points d'intérêt qui s'y trouvent, avec leur créateur et, si vous le choisissez, leurs photos. Cette copie n'est pas chiffrée par Traceo : une personne qui utilise votre appareil peut la voir. Les fichiers de l'application y sont aussi gardés, sans donnée personnelle. Base : l'exécution du service que vous demandez.</li>
     </ul>
 
     <h2>3. Photos et localisation</h2>
     <p>Toutes les métadonnées des photos sont retirées à l'envoi, localisation GPS comprise. Aucune position n'est conservée dans les photos. Une photo reste en revanche rattachée au bivouac ou au point d'intérêt où vous l'ajoutez, donc à son emplacement.</p>
-    <p>La <strong>position GPS de votre appareil</strong>, si vous l'autorisez, sert seulement à l'afficher sur la carte et sur le profil de la randonnée suivie. Elle n'est ni envoyée au serveur de Traceo, ni enregistrée.</p>
+    <p>La <strong>position GPS de votre appareil</strong>, si vous l'autorisez, sert seulement à l'afficher sur la carte et sur le profil de la randonnée suivie. Elle n'est ni envoyée au serveur de Traceo, ni enregistrée. Si vous centrez la carte sur elle, la zone affichée autour de vous est en revanche traitée comme toute zone de carte : demandée au fournisseur du fond (section 5) et au serveur de Traceo, donc présente dans le journal technique, et gardée dans votre navigateur comme dernière vue.</p>
 
     <h2>4. Qui voit vos données</h2>
     <ul>
@@ -51,7 +52,7 @@
       <li><strong>Attention aux lieux</strong> : une trace ou un bivouac peut révéler où vous habitez ou où vous serez. Vérifiez le départ, les notes et les dates avant de publier.</li>
       <li><strong>Vous et l'administrateur seulement</strong> : vos randonnées privées, vos favoris et vos demandes. L'administrateur peut aussi consulter le journal technique.</li>
       <li><strong>Bivouacs et points d'intérêt pas encore publics</strong> : vous, l'administrateur, les utilisateurs qui les ont repris dans leur randonnée, et les lecteurs d'une randonnée publique qui les utilise.</li>
-      <li>Les utilisateurs connectés peuvent exporter une randonnée publique en GPX. Un fichier déjà exporté reste chez eux si vous la rendez privée.</li>
+      <li>Les utilisateurs connectés peuvent exporter une randonnée publique en GPX. Un fichier déjà exporté reste chez eux si vous la rendez privée. Ils peuvent aussi en garder une copie sur leur appareil ; si vous la rendez privée ou la supprimez, cette copie est effacée quand ils rouvrent Traceo avec du réseau, une fois la randonnée fermée. Le contenu d'un bivouac ou d'un point d'intérêt modifié ou supprimé peut y rester jusqu'à la mise à jour de leur copie.</li>
       <li>Traceo demande aux moteurs de recherche de ne pas référencer ces contenus, sans pouvoir garantir qu'ils le respectent.</li>
       <li>Vos données ne sont ni vendues ni cédées.</li>
     </ul>
@@ -60,7 +61,7 @@
     <ul>
       <li><strong>Recherche de lieux</strong> : le texte que vous cherchez et le centre de la carte sont envoyés à OpenRouteService (HeiGIT, Allemagne) par le serveur de Traceo, jamais directement par votre navigateur.</li>
       <li><strong>E-mails</strong> (vérification de l'adresse, réinitialisation du mot de passe) : envoyés par un service d'envoi configuré par l'éditeur.</li>
-      <li><strong>Fonds de carte</strong> : votre navigateur charge la carte directement chez leurs fournisseurs (OpenStreetMap, OpenTopoMap, Esri, et OpenFreeMap pour le fond « Randonnée »), qui reçoivent donc votre adresse IP et la zone affichée.</li>
+      <li><strong>Fonds de carte</strong> : votre navigateur charge la carte directement chez leurs fournisseurs (OpenStreetMap, OpenTopoMap, Esri, et OpenFreeMap pour le fond « Randonnée »), qui reçoivent donc votre adresse IP et la zone affichée. Quand vous gardez une randonnée sur votre appareil, la carte de toute sa zone est téléchargée de la même façon chez OpenFreeMap, qui peut donc savoir où elle se trouve.</li>
       <li><strong>Routage, base de données</strong> : hébergés sur le serveur de l'éditeur.</li>
     </ul>
 
@@ -69,6 +70,7 @@
       <li>Compte et contenus : jusqu'à ce que vous les supprimiez, ou jusqu'à la suppression du compte, sauf les contenus publics conservés (section 7).</li>
       <li>Journal technique : 90 jours, puis effacé automatiquement ; effacé immédiatement à la suppression du compte concerné (la suppression elle-même reste journalisée, sans pseudo ni e-mail, avec un identifiant interne).</li>
       <li>Photos vues sans compte : gardées 5 minutes au plus par le navigateur du visiteur, même si elles sont supprimées entre-temps.</li>
+      <li>Randonnées gardées sur votre appareil : jusqu'à ce que vous les retiriez, vous déconnectiez, supprimiez votre compte depuis cet appareil ou qu'un autre compte s'y connecte. Elles restent si votre connexion a simplement expiré. Une randonnée qui n'est plus publique ou a été supprimée est effacée au retour du réseau, une fois fermée. L'appareil peut aussi les effacer de lui-même.</li>
       <li>Jeton de connexion : expire après 30 jours sans utilisation.</li>
       <li>Lien de réinitialisation du mot de passe : 1 heure, utilisable une seule fois.</li>
     </ul>
@@ -78,6 +80,7 @@
     <ul>
       <li><strong>sont effacés</strong> : pseudo, e-mail, mot de passe, jetons, profil public, randonnées privées, bivouacs et points d'intérêt pas encore publics avec leurs photos, avis, favoris et journal ;</li>
       <li><strong>sont conservés</strong>, sous le libellé « Utilisateur supprimé » : vos randonnées publiques, vos bivouacs et points d'intérêt publics, les photos que vous avez ajoutées à des bivouacs et points d'intérêt publics, et vos demandes en attente. Pour effacer aussi une randonnée publique, rendez-la privée ou supprimez-la avant ;</li>
+      <li><strong>restent sur vos autres appareils</strong> les randonnées que vous y avez gardées : retirez-les-y, ou supprimez-y l'application ;</li>
       <li>votre pseudo peut rester jusqu'à 90 jours dans le journal d'autres personnes, si elles ont consulté votre profil. Seul l'administrateur y a accès.</li>
     </ul>
 

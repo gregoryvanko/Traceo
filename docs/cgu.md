@@ -6,6 +6,8 @@ Phase : **A** (les CGU sont acceptées dès l'inscription). Retour à la [vue d'
 >
 > **Mise à jour du lot B8** (version `2026-12-22`, acceptée par Gregory le 22/12/2026, sans relecture juridique) : contenus publics, bivouacs communautaires, avis, profil, visiteurs, suppression du compte ; clause des copies retirée.
 >
+> **Mise à jour du lot C1-7** (version `2026-12-24`, à relire par Gregory, sans relecture juridique) : suivi d'une randonnée et copie sur l'appareil, avec leurs limites (section 4) ; copies gardées par d'autres (section 7) ; fond « Randonnée » (section 9) ; services tiers sans garantie (section 10).
+>
 > Ce fichier décrit **ce que les CGU doivent contenir et où elles apparaissent**. Ce n'est pas le texte juridique des CGU, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 
 ## Exigences

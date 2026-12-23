@@ -33,7 +33,7 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **Compte** : déconnexion (après confirmation), suppression du compte ou connexion d'un autre compte effacent toutes les copies. Identifiant, pseudo et rôle sont gardés sur l'appareil pour l'ouverture sans réseau, jamais le mot de passe.
 - **Administrateur** : pas de mise hors ligne de la randonnée privée d'un autre. La mise hors ligne est une activité du journal (`offline`).
 - **Export GPX sans réseau** : lot C1-6, voir `C-14` dans [gpx.md](gpx.md).
-- **Pas encore** : textes juridiques et d'aide (lot C1-7).
+- **Textes juridiques** : lot C1-7, voir [confidentialite.md](confidentialite.md) et [cgu.md](cgu.md).
 - **Non vérifié** : vrai iPhone, vraie randonnée de plusieurs jours, stockage plein.
 
 ## Explicitement exclu

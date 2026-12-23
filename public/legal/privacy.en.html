@@ -35,14 +35,15 @@
     <ul>
       <li><strong>Account</strong>: username (public), email address (required, verified, never shown, used to reset your password), password (stored only in hashed form), date and version of the accepted terms. Basis: performing the service you request.</li>
       <li><strong>Your content</strong>: hikes, stages, bivouacs, points of interest, photos, reviews (rating, comment, date of your visit if you give it), favourites, and change requests sent to the administrator. Basis: performing the service.</li>
-      <li><strong>Technical log</strong>: every call to the server, with or without an account (address requested, method, result, duration, date), with your <strong>IP address</strong> and your <strong>browser</strong> (User-Agent); your activities (sign-in, creation, modification, deletion, import, export…); server errors. Depending on the call, the address requested contains the text you search for, the map area displayed or the username of the profile viewed. The content you send, passwords and tokens are never recorded. Basis: the legitimate interest of running and securing the service.</li>
+      <li><strong>Technical log</strong>: every call to the server, with or without an account (address requested, method, result, duration, date), with your <strong>IP address</strong> and your <strong>browser</strong> (User-Agent); your activities (sign-in, creation, modification, deletion, import, export, saving a hike on the device…); server errors. Depending on the call, the address requested contains the text you search for, the map area displayed or the username of the profile viewed. The content you send, passwords and tokens are never recorded. Basis: the legitimate interest of running and securing the service.</li>
       <li><strong>Browsing without an account</strong>: no sign-up is required. Your IP address is also used to limit the number of calls per minute; this counter stays in memory for one minute and is not recorded. Basis: the legitimate interest of protecting the service.</li>
-      <li><strong>In your browser</strong>: your sign-in token, your language, the version of these texts you were informed about and a few display settings (last map view, chosen base map, sorting, filters) are kept in the browser's local storage. While you follow a hike, its identifier and the last kilometre reached on its track are kept there too, until you stop following or sign out. Traceo uses no advertising cookies and no audience measurement tool.</li>
+      <li><strong>In your browser</strong>: your sign-in token, your internal identifier, your username and your role (user or administrator), to open Traceo without a network, your language, the version of these texts you were informed about and a few display settings (last map view, chosen base map, sorting, filters) are kept in the browser's local storage. While you follow a hike, its identifier and the last kilometre reached on its track are kept there too, until you stop following or sign out. Traceo uses no advertising cookies and no audience measurement tool.</li>
+      <li><strong>Hikes kept on your device</strong>, only if you ask for it, to follow them without a network: a copy of the hike (route, stages, notes, profile, author's username), of the map of the area and of the bivouacs and points of interest in it, with their creator and, if you choose so, their photos. This copy is not encrypted by Traceo: someone using your device can see it. The application's files are kept there too, without personal data. Basis: performing the service you request.</li>
     </ul>
 
     <h2>3. Photos and location</h2>
     <p>All photo metadata is removed on upload, GPS location included. No position is kept in photos. A photo does remain attached to the bivouac or point of interest you add it to, and therefore to its location.</p>
-    <p>Your device's <strong>GPS position</strong>, if you allow it, is only used to show it on the map and on the profile of the hike you follow. It is neither sent to the Traceo server nor recorded.</p>
+    <p>Your device's <strong>GPS position</strong>, if you allow it, is only used to show it on the map and on the profile of the hike you follow. It is neither sent to the Traceo server nor recorded. If you centre the map on it, however, the area displayed around you is handled like any map area: requested from the base map provider (section 5) and from the Traceo server, and therefore present in the technical log, and kept in your browser as the last view.</p>
 
     <h2>4. Who sees your data</h2>
     <ul>
@@ -51,7 +52,7 @@
       <li><strong>Be careful with places</strong>: a route or a bivouac can reveal where you live or where you will be. Check the start, the notes and the dates before publishing.</li>
       <li><strong>You and the administrator only</strong>: your private hikes, your favourites and your requests. The administrator can also view the technical log.</li>
       <li><strong>Bivouacs and points of interest not yet public</strong>: you, the administrator, users who added them to their own hike, and readers of a public hike that uses them.</li>
-      <li>Signed-in users can export a public hike to GPX. A file already exported stays with them if you make the hike private.</li>
+      <li>Signed-in users can export a public hike to GPX. A file already exported stays with them if you make the hike private. They can also keep a copy on their device; if you make the hike private or delete it, this copy is erased when they reopen Traceo with a network, once the hike is closed. The content of a bivouac or point of interest that was edited or deleted may remain there until they update their copy.</li>
       <li>Traceo asks search engines not to index this content, but cannot guarantee that they comply.</li>
       <li>Your data is neither sold nor transferred.</li>
     </ul>
@@ -60,7 +61,7 @@
     <ul>
       <li><strong>Place search</strong>: the text you search for and the map centre are sent to OpenRouteService (HeiGIT, Germany) by the Traceo server, never directly by your browser.</li>
       <li><strong>Emails</strong> (address verification, password reset): sent through a mail service configured by the publisher.</li>
-      <li><strong>Base maps</strong>: your browser loads the map directly from their providers (OpenStreetMap, OpenTopoMap, Esri, and OpenFreeMap for the “Hiking” base map), which therefore receive your IP address and the area displayed.</li>
+      <li><strong>Base maps</strong>: your browser loads the map directly from their providers (OpenStreetMap, OpenTopoMap, Esri, and OpenFreeMap for the “Hiking” base map), which therefore receive your IP address and the area displayed. When you keep a hike on your device, the map of its whole area is downloaded in the same way from OpenFreeMap, which can therefore tell where it is.</li>
       <li><strong>Routing, database</strong>: hosted on the publisher's server.</li>
     </ul>
 
@@ -69,6 +70,7 @@
       <li>Account and content: until you delete them, or until the account is deleted, except for the public content that is kept (section 7).</li>
       <li>Technical log: 90 days, then deleted automatically; deleted immediately when the account concerned is deleted (the deletion itself stays logged, without username or email, with an internal identifier).</li>
       <li>Photos viewed without an account: kept for 5 minutes at most by the visitor's browser, even if they are deleted in the meantime.</li>
+      <li>Hikes kept on your device: until you remove them, sign out, delete your account from that device or another account signs in on it. They remain if your sign-in has simply expired. A hike that is no longer public or has been deleted is erased when the network is back, once closed. The device may also erase them by itself.</li>
       <li>Sign-in token: expires after 30 days without use.</li>
       <li>Password reset link: 1 hour, single use.</li>
     </ul>
@@ -78,6 +80,7 @@
     <ul>
       <li><strong>erased</strong>: username, email, password, tokens, public profile, private hikes, bivouacs and points of interest not yet public with their photos, reviews, favourites and log;</li>
       <li><strong>kept</strong>, under the label “Deleted user”: your public hikes, your public bivouacs and points of interest, the photos you added to public bivouacs and points of interest, and your pending requests. To have a public hike erased too, make it private or delete it beforehand;</li>
+      <li><strong>remain on your other devices</strong>: the hikes you kept there. Remove them there, or delete the application;</li>
       <li>your username may remain for up to 90 days in the log of other people who viewed your profile. Only the administrator has access to it.</li>
     </ul>
 

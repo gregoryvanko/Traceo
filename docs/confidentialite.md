@@ -6,6 +6,8 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
 >
 > **Mise à jour du lot B8** (version `2026-12-22`, acceptée par Gregory le 22/12/2026, sans relecture juridique) : contenus publics, profil, visiteurs, avis, favoris, demandes, suppression du compte.
 >
+> **Mise à jour du lot C1-7** (version `2026-12-24`, à relire par Gregory, sans relecture juridique) : voir « Phase C1 » plus bas.
+>
 > Document **séparé des CGU**, comme c'est l'usage pour le RGPD (décision de Gregory, 12/12/2026). Ce fichier décrit **ce que la politique doit contenir**. Ce n'est pas le texte juridique final, qui reste à rédiger et idéalement à faire relire par une personne compétente en droit.
 
 ## Exigences
@@ -36,6 +38,11 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
   - envoi des e-mails : service SMTP configuré par l'éditeur ;
   - routage et base de données : hébergés sur le serveur de l'éditeur ;
   - fonds de carte en ligne (OSM, OpenTopoMap, Esri, et OpenFreeMap depuis le lot C1-2) : chargés directement par le navigateur, qui envoie donc son adresse IP à ces fournisseurs (ajouté au lot 13).
-- **À ajouter en phase C1** : les randonnées mises hors ligne (carte, trace, points, photos choisies) sont gardées sur l'appareil jusqu'à leur suppression, la déconnexion ou leur dépublication (`C-06`, `C-16`) ; la position GPS n'est jamais envoyée au serveur (`C-10`) (**fait au lot C1-4**, version `2026-12-24`, avec la randonnée suivie gardée dans le navigateur) ; le **fond vectoriel est chargé directement par l'appareil** chez **OpenFreeMap**, qui voit donc l'adresse IP et la zone demandée (`C-22`) (**fait au lot C1-2**, version `2026-12-25`).
+- **Phase C1** (lots C1-2, C1-4 et C1-7) :
+  - randonnées gardées sur l'appareil : contenu de la copie, non chiffrée, et cas où elle est effacée (`C-06`, `C-16`) ; supprimer son compte ne l'efface que sur l'appareil utilisé ;
+  - copies gardées par **d'autres** d'une randonnée publique, effacées seulement à leur retour avec du réseau, une fois la randonnée fermée ;
+  - position GPS jamais envoyée ni enregistrée (`C-10`) ; mais une carte **centrée** sur elle fait connaître la zone affichée au fournisseur du fond et au journal de Traceo, et reste la dernière vue du navigateur ;
+  - OpenFreeMap, contacté directement par l'appareil, voit l'adresse IP et la zone de la randonnée enregistrée (`C-22`) ;
+  - identifiant interne, pseudo et rôle gardés dans le navigateur pour l'ouverture sans réseau.
 - **Stockage dans le navigateur** : jeton de connexion, langue, réglages d'affichage ; ni cookie publicitaire ni mesure d'audience (ajouté au lot 13).
 
