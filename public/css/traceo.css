@@ -1299,7 +1299,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .admin-owner { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .admin-row__action { flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-right: var(--space-1); color: var(--color-blue); }
 .admin-row__action--danger { color: var(--color-error); }
-/* Boutons sur toute la hauteur du cadre : demandes (carte comprise), randonnées, avis (demandes de Gregory, 23/12/2026). */
+/* Boutons sur toute la hauteur du cadre : demandes (carte comprise), randonnées, avis, utilisateurs, bivouacs et POI (demandes de Gregory, 23 et 24/12/2026). */
 .admin-row--full { align-items: stretch; gap: 0; }
 /* Texte plus étroit : titre sur plusieurs lignes plutôt que coupé. */
 .admin-row--request .admin-row__title { white-space: normal; }

@@ -1067,6 +1067,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     closeSheet() {
       if (current) closeForm();
     },
+    // Point supprimé depuis l'administration : mêmes suites que depuis sa fiche.
+    deletedElsewhere({ kind, id }) {
+      if (current?.data.id === id) closeForm();
+      if (kind === 'bivouac') onBivouacChanged?.({ type: 'deleted', id });
+      refresh();
+    },
     // Favori ajouté ou retiré depuis « Mes enregistrements ».
     favoriteChanged,
     // Filtre du panneau : les randonnées sont-elles montrées (carte et liste) ?
