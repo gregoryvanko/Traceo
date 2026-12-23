@@ -1249,7 +1249,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .admin-filters__actions { display: flex; gap: var(--space-2); margin-left: auto; }
 .field--compact { gap: 0; font-size: 0.85rem; color: var(--color-grey); }
 .field--compact select, .field--compact input { box-sizing: border-box; height: var(--field-height); min-height: 0; padding: 0 var(--space-2); font-size: 0.95rem; color: var(--color-black); }
-@media (min-width: 48rem) { .field--compact select, #admin-logs-user { max-width: 14rem; } }
+@media (min-width: 48rem) { .field--compact select { max-width: 14rem; } #admin-logs-user, #admin-logs-ip { max-width: 11rem; } }
 
 .admin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .admin-row { display: flex; align-items: center; gap: var(--space-1); border: 1px solid var(--color-border); border-radius: var(--radius); }
@@ -1276,7 +1276,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .log-row { border-bottom: 1px solid var(--color-border); }
 .log-row__head {
   display: grid;
-  grid-template-columns: 7.5rem 5.5rem 8rem 1fr;
+  grid-template-columns: 7.5rem 5.5rem 7rem 8rem 1fr;
   align-items: baseline;
   gap: var(--space-2);
   width: 100%;
@@ -1292,6 +1292,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .log-row__head:hover { background: var(--color-blue-light); }
 .log-row__time { color: var(--color-grey); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .log-row__user { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-row__ip { min-width: 0; color: var(--color-grey); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .log-row__summary { min-width: 0; overflow-wrap: anywhere; }
 .log-badge { justify-self: start; padding: 0 0.45rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.75rem; white-space: nowrap; }
 .log-badge--activity { border-color: var(--color-blue); color: var(--color-blue); }
@@ -1300,7 +1301,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 @media (max-width: 47.99rem) {
   .admin-view__inner { padding-left: var(--space-2); padding-right: var(--space-2); }
   .log-row__head { grid-template-columns: auto auto minmax(0, 1fr); }
-  .log-row__summary { grid-column: 1 / -1; }
+  .log-row__ip, .log-row__summary { grid-column: 1 / -1; }
   .admin-filters .field--compact { flex: 1 1 45%; }
   .admin-filters__actions { width: 100%; justify-content: flex-end; }
 }

@@ -318,6 +318,20 @@ test('logs : filtres type, utilisateur, période, pagination', { skip }, async (
 
   assert.deepEqual((await call('GET', '/admin/logs?user=personne', { token: admin })).body.logs, []);
 
+  // Adresse IP : tout ou partie, prise à la lettre, combinée aux autres filtres.
+  await Log.create([
+    { type: 'request', ip: '192.0.2.15', method: 'GET', url: '/a' },
+    { type: 'error', ip: '192.0.2.150', message: 'b' },
+    { type: 'request', ip: '2001:db8::A1', method: 'GET', url: '/c' },
+  ]);
+  const byIp = async (query) => (await call('GET', `/admin/logs?${query}`, { token: admin })).body.logs.map((l) => l.ip).sort();
+  assert.deepEqual(await byIp('ip=192.0.2.15'), ['192.0.2.15', '192.0.2.150']);
+  assert.deepEqual(await byIp('ip=192.0.2.15&type=request'), ['192.0.2.15']);
+  assert.deepEqual(await byIp('ip=%202001:DB8%20'), ['2001:db8::A1']);
+  assert.deepEqual(await byIp('ip=192.0.2.1.'), []);
+  assert.deepEqual(await byIp('ip=(.*'), []);
+  assert.equal((await call('GET', '/admin/logs?ip=a&ip=b', { token: admin })).body.error.code, 'INVALID_LOG_FILTER');
+
   const future = new Date(Date.now() + 3600e3).toISOString();
   assert.deepEqual((await call('GET', `/admin/logs?from=${future}`, { token: admin })).body.logs, []);
   const past = await call('GET', `/admin/logs?to=${future}&from=2020-01-01T00:00:00Z`, { token: admin });

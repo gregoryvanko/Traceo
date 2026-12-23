@@ -8,6 +8,10 @@ export const MASK = '***';
 // « pass » seul n'est pas retenu : il masquerait aussi « passage » (points de passage).
 const SENSITIVE_KEY = /(password|passwd|pwd|token|secret|authorization|cookie|api[-_]?key|mongodb[-_]?uri)/i;
 
+// Paramètre masqué dans les URL seulement : l'adresse IP cherchée par l'administrateur (ADM-06) resterait
+// sinon dans son propre journal après la suppression du compte concerné.
+const MASKED_PARAM = /^ip$/i;
+
 export function isSensitiveKey(key) {
   return SENSITIVE_KEY.test(String(key));
 }
@@ -79,7 +83,7 @@ export function maskUrl(url, secretValues = []) {
       } catch {
         // clé mal encodée : on teste la forme brute
       }
-      return isSensitiveKey(key) ? `${pair.slice(0, eq)}=${MASK}` : pair;
+      return isSensitiveKey(key) || MASKED_PARAM.test(key) ? `${pair.slice(0, eq)}=${MASK}` : pair;
     })
     .join('&');
   return maskSecretValues(`${path}?${params}`, secretValues);

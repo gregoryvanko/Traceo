@@ -10,8 +10,8 @@
 //                                            (demande de Gregory, 23/12/2026) → voir GET /api/account/summary
 //   DELETE /api/admin/users/:id               supprimer le compte et ses données (ADM-04, ADM-11)
 //                                            → { deleted: { hikes, bivouacs, pois, photos, reviews, detachedHikes } }
-//   GET    /api/admin/logs?type=&user=&from=&to=&before=&limit=   logs (ADM-05, ADM-06), les plus
-//                                            récents d'abord → { logs, next } ; next : curseur à
+//   GET    /api/admin/logs?type=&user=&ip=&from=&to=&before=&limit=   logs (ADM-05, ADM-06), les plus
+//                                            récents d'abord ; ip : tout ou partie d'une adresse → { logs, next } ; next : curseur à
 //                                            passer en before pour la page suivante, null à la fin
 //   GET    /api/admin/routing-settings        paramètres BRouter (ADM-13) → { settings, defaults }
 //   PUT    /api/admin/routing-settings        les modifier (tout ou partie) → { settings, defaults }
@@ -128,6 +128,11 @@ async function logFilter(query) {
       const user = await User.findOne({ loginLower: query.user.trim().toLowerCase() }).select('_id');
       filter.userId = user ? user._id : new mongoose.Types.ObjectId();
     }
+  }
+  if (query.ip !== undefined && query.ip !== '') {
+    if (typeof query.ip !== 'string') throw badFilter('ip : adresse attendue');
+    // Tout ou partie de l'adresse, prise à la lettre (un point n'est pas un joker).
+    filter.ip = new RegExp(query.ip.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   }
   const from = readDate(query.from, 'from');
   const to = readDate(query.to, 'to');
