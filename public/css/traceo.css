@@ -291,14 +291,36 @@ body.is-app .notice {
    --app-corner : largeur réservée à chacun des deux coins (recherche, messages). */
 :root { --app-corner: 3.75rem; --app-header-space: 3.75rem; }
 /* --top-inset : marge ajoutée en haut de tout ce qui flotte sur la carte. Dans Safari, rien (la page
-   commence sous la barre d'adresse). Application installée sur l'écran d'accueil d'un iPhone ou d'un
-   iPad : la page commence juste sous la barre d'état, que iOS floute par-dessus le haut de la page ;
-   on descend d'un cran l'icône, la recherche, le menu et les panneaux (demande de Gregory, 17/12/2026).
-   @supports (-webkit-touch-callout) ne vise que iOS / iPadOS. */
+   commence sous la barre d'adresse), ni dans l'application installée sur un iPhone ou un iPad (elle
+   commence sous la barre d'état, et .status-strip supprime le flou qu'iOS posait sur les boutons). */
 :root { --top-inset: env(safe-area-inset-top, 0px); }
+/* Barre d'état (heure, batterie) de l'application installée sur un iPhone ou un iPad : unie, de la
+   couleur du fond de carte (choix de Gregory, 23/12/2026). Depuis iOS 26, iOS floute le haut de la page,
+   sauf si un élément fixe et opaque touche ce bord : il donne alors sa couleur à la barre d'état.
+   À garder, sinon le flou revient : position fixed, toute la largeur, plus de 10 px de haut,
+   background-color opaque, pas de backdrop-filter. background-clip: text ne peint rien : la bande est
+   invisible dans la page. theme-color n'a pas d'effet ici.
+   @supports (-webkit-touch-callout) ne vise que iOS / iPadOS. */
+.status-strip { display: none; }
 @media (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
-    :root { --top-inset: calc(env(safe-area-inset-top, 0px) + 0.75rem); }
+    .status-strip {
+      display: block;
+      position: fixed;
+      z-index: 2147483647;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      pointer-events: none;
+      background-color: var(--color-white);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    body.is-app .status-strip { background-color: var(--map-edge-color, var(--color-white)); }
+    /* Pages par-dessus la carte : blanches. Visionneuse de photos : noire. */
+    body.is-app:has(.admin-view:not([hidden])) .status-strip { background-color: var(--color-white); }
+    body.is-app:has(.photo-viewer[open]) .status-strip { background-color: #000000; }
   }
 }
 body.is-app .app-header {
