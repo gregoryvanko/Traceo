@@ -75,6 +75,13 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     render();
   }
 
+  // Liste vide : pour les randonnées, rappeler que seules les publiques sont cherchées (choix de
+  // Gregory, 23/12/2026) ; « kind » seul : aucun critère, il n'en existe donc aucune.
+  function emptyKey(params) {
+    if (tab !== 'hikes') return 'records.noMatch';
+    return [...params.keys()].length === 1 ? 'find.noHikes' : 'find.noHikeMatch';
+  }
+
   async function run({ next = false } = {}) {
     renderFilters();
     const params = readParams();
@@ -100,7 +107,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     const known = new Set(next ? items.map((item) => item.id) : []);
     items = [...(next ? items : []), ...res.data[tab].filter((item) => !known.has(item.id))];
     more = res.data.more;
-    setStatus(items.length ? null : 'records.noMatch');
+    setStatus(items.length ? null : emptyKey(params));
     render();
     return undefined;
   }

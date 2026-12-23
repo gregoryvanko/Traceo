@@ -511,6 +511,8 @@
   "find.max": "max",
   "find.zone": "Seulement dans la zone visible de la carte",
   "find.more": "Afficher plus de résultats",
+  "find.noHikes": "Aucune randonnée publique pour l'instant.",
+  "find.noHikeMatch": "Aucune randonnée publique ne correspond.",
   "find.mine": "par moi",
   "find.stage": "{count} étape",
   "find.stages": "{count} étapes",
