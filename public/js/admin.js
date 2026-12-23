@@ -8,6 +8,7 @@
 //   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
 //   - demandes (18/12/2026) : déplacer, supprimer un bivouac / POI communautaire, retirer la photo
 //     d'un autre ; accepter (exécutée) ou refuser (sans motif) ; toucher = la fiche du point ;
+//     un déplacement montre la position actuelle et la proposée sur une petite carte (move-map.js) ;
 //   - avis (B-35, lot B8) : liste globale ; toucher = le contenu visé ; corbeille = supprimer, confirmé ;
 //   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
 //   - paramètres (ADM-16, ADM-13) : attente avant publication, profil BRouter ; enregistrés seuls.
@@ -15,6 +16,8 @@
 import { api } from './api.js';
 import { kindIcon, placeIcon } from './places.js';
 import { starIcon } from './reviews.js';
+import { createMoveMap } from './move-map.js';
+import { haversine } from './track-stats.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -369,8 +372,39 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     renderRequests();
   }
 
+  // Petites cartes des déplacements : créées quand elles deviennent visibles (onglet ouvert, liste
+  // défilée), pour ne pas télécharger les fonds de carte de toute la liste d'un coup.
+  const moveMaps = [];
+  const pendingMoveMaps = new Map(); // conteneur → demande
+  const moveMapObserver = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      const r = pendingMoveMaps.get(target);
+      if (!isIntersecting || !r) continue;
+      moveMapObserver.unobserve(target);
+      pendingMoveMaps.delete(target);
+      moveMaps.push(createMoveMap(target, { from: r.place, to: r, kind: r.place.kind, iconHtml: kindIcon(r.place.kind, 18), t }));
+    }
+  });
+  function clearMoveMaps() {
+    moveMapObserver.disconnect();
+    pendingMoveMaps.clear();
+    for (const map of moveMaps.splice(0)) map.remove();
+  }
+  function moveMapBox(r) {
+    const box = el('div', 'move-map');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', t('admin.requests.map'));
+    pendingMoveMaps.set(box, r);
+    return box;
+  }
+  function moveDistance(r) {
+    const m = haversine([r.place.lon, r.place.lat], [r.lon, r.lat]);
+    return m < 1000 ? t('admin.requests.meters', { value: Math.round(m) }) : formatKm(m);
+  }
+
   function renderRequests() {
     const list = $('admin-requests');
+    clearMoveMaps();
     list.replaceChildren();
     renderBadge();
     if (!requests) return;
@@ -391,6 +425,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       text.append(meta);
       if (r.comment) text.append(el('span', 'admin-row__meta admin-request__comment', `« ${r.comment} »`));
       if (r.kind === 'edit') text.append(changesList(r));
+      if (r.kind === 'move') text.append(el('span', 'admin-row__meta', t('admin.requests.distance', { distance: moveDistance(r) })));
       open.append(iconBox, text);
       open.addEventListener('click', () => {
         close();
@@ -400,6 +435,12 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       // Accepter une suppression : confirmation (geste irréversible, décision de Gregory, 18/12/2026).
       li.append(iconButton('check', 'admin.requests.accept', () => (r.kind === 'delete' ? confirmAcceptDelete(r) : decide(r, 'accept'))));
       li.append(iconButton('cross', 'admin.requests.refuse', () => decide(r, 'refuse'), 'admin-row__action--danger'));
+      if (r.kind === 'move') {
+        const box = moveMapBox(r);
+        li.classList.add('admin-row--map');
+        li.append(box);
+        moveMapObserver.observe(box);
+      }
       list.append(li);
     }
   }
@@ -923,6 +964,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       places = null;
       requests = null;
       reviews = null;
+      clearMoveMaps();
       renderBadge();
       logs = [];
       logsNext = null;

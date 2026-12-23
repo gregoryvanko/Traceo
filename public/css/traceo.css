@@ -1200,6 +1200,12 @@ body.map-maximized .app-view .map-area { left: 0; }
 .admin-request__changes { margin: 2px 0 0; padding: 0; list-style: none; font-size: 0.85rem; white-space: normal; }
 .admin-request__field { color: var(--color-grey); }
 .admin-request__before { text-decoration: line-through; color: var(--color-grey); }
+/* Demande de déplacement : petite carte sous la ligne, position actuelle estompée, proposée pleine. */
+.admin-row--map { flex-wrap: wrap; }
+.move-map { flex: 0 0 100%; height: 16rem; isolation: isolate; border-radius: 0 0 var(--radius) var(--radius); }
+.move-map .place-marker { cursor: inherit; }
+.move-map__from { border-style: dashed; }
+.move-map__line { stroke: #111111; stroke-width: 2.5; stroke-dasharray: 5 6; }
 #admin-toggle[aria-expanded="true"] { background: var(--color-blue); color: var(--color-white); }
 
 .admin-search {
