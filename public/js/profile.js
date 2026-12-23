@@ -14,6 +14,7 @@ const L = window.L;
 // reste fluide et la précision suffit à l'écran. Les statistiques utilisent tous les points.
 const MAX_CHART_POINTS = 1500;
 const BLUE = '#1a56db';
+const POSITION_BLUE = '#1e88e5'; // comme sur la carte (.map-position)
 
 // map : carte Leaflet. elements : { stats, chart (conteneur du <canvas>), empty } (éléments du DOM).
 // t, getLanguage : traductions et langue active.
@@ -91,6 +92,33 @@ export function createProfile({ map, elements, t, getLanguage }) {
     },
   };
 
+  // Lot C1-4 (C-13) : ma position, en mode « suivre » : { distance, elevation }, ou null.
+  let place = null;
+  const placePlugin = {
+    id: 'traceoPosition',
+    afterDatasetsDraw(c) {
+      if (!place || place.elevation === null) return;
+      const x = c.scales.x.getPixelForValue(place.distance / 1000);
+      const y = c.scales.y.getPixelForValue(place.elevation);
+      const ctx = c.ctx;
+      ctx.save();
+      ctx.strokeStyle = POSITION_BLUE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, c.chartArea.top);
+      ctx.lineTo(x, c.chartArea.bottom);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, 2 * Math.PI);
+      ctx.fillStyle = POSITION_BLUE;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fill();
+      ctx.restore();
+    },
+  };
+
   function showMarker(index) {
     const p = samples[index];
     if (!p) return;
@@ -158,7 +186,7 @@ export function createProfile({ map, elements, t, getLanguage }) {
           },
         },
       },
-      plugins: [stagesPlugin, cursorPlugin],
+      plugins: [stagesPlugin, placePlugin, cursorPlugin],
     });
     // Le doigt ou la souris quitte le profil : le rond disparaît de la carte.
     canvas.addEventListener('mouseleave', hideMarker);
@@ -243,6 +271,12 @@ export function createProfile({ map, elements, t, getLanguage }) {
       stageBand = band;
       chart?.update('none');
     },
+    // Ma position sur la trace (lot C1-4), ou null.
+    setPlace(value) {
+      if (!place && !value) return;
+      place = value;
+      chart?.update('none');
+    },
     // Langue changée : graduations et bulles retraduites.
     refresh() {
       chart?.update('none');
@@ -252,6 +286,7 @@ export function createProfile({ map, elements, t, getLanguage }) {
       hitLine?.remove();
       hitLine = null;
       samples = [];
+      place = null;
       chart?.destroy();
       chart = null;
     },

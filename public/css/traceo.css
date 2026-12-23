@@ -485,6 +485,9 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Éléments sur la carte : couleurs propres, hors charte (T-13). */
 .map-position { fill: #1e88e5; fill-opacity: 1; stroke: #ffffff; stroke-width: 3; }
 .map-position-accuracy { fill: #1e88e5; fill-opacity: 0.12; stroke: #1e88e5; stroke-width: 1; stroke-opacity: 0.5; }
+/* Position ancienne : plus de signal, ou écran tout juste rallumé. */
+.map-position.is-stale, .map-position-accuracy.is-stale { fill: #6b7280; }
+.map-position-accuracy.is-stale { stroke: #6b7280; }
 .map-place { fill: #ffffff; fill-opacity: 1; stroke: #d81b60; stroke-width: 4; }
 
 /* Panneau « Mes randonnées » : flottant au-dessus de la carte, en verre dépoli (option B choisie
@@ -824,6 +827,13 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Crayon pour entrer dans l'édition, ✓ pour en sortir. */
 .track-tool--edit .track-tool__on, .track-tool--edit[aria-pressed="true"] .track-tool__off { display: none; }
 .track-tool--edit[aria-pressed="true"] .track-tool__on { display: block; }
+/* Suivre une randonnée (lot C1-4, C-20). */
+.track-tool--follow { color: var(--color-blue); }
+.track-toolbar__following { color: var(--color-blue); font-weight: 600; font-size: 0.8rem; }
+body.is-following #panel-toggle, body.is-following #verify-banner { display: none; }
+@media (max-width: 47.99rem) {
+  body.is-following .leaflet-bottom.leaflet-right .leaflet-control-layers { margin-bottom: calc(var(--track-bar-height, 0px) + var(--space-2)); }
+}
 /* Visibilité (Gregory, 23/12/2026) : cadenas si privée, globe sur fond bleu clair si publique. */
 .track-tool--visibility .track-tool__on, .track-tool--visibility.is-public .track-tool__off { display: none; }
 .track-tool--visibility.is-public .track-tool__on { display: block; }

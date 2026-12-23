@@ -80,6 +80,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   let markers = []; // [{ id, title, point }] sous le zoom 12
   let openId = null;
   let editing = false;
+  let following = false; // mode « suivre » (C-20) : aucune autre randonnée sur la carte
   let timer = null;
   let request = 0;
   let truncatedShown = false;
@@ -106,7 +107,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
 
   function schedule() {
     clearTimeout(timer);
-    if (!active) return;
+    if (!active || following) return;
     // Sous le seuil : plus de traces, les icônes de départ à la place.
     if (map.getZoom() < TRACES_MIN_ZOOM) {
       request += 1;
@@ -229,16 +230,26 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       request += 1;
       openId = null;
       editing = false;
+      following = false;
       truncatedShown = false;
       clear();
       clearMarkers();
     },
-    // Randonnée ouverte (ou null) et mode édition, dits par l'éditeur.
-    setState({ openId: id, editing: on }) {
+    // Randonnée ouverte (ou null), modes édition et « suivre », dits par l'éditeur.
+    setState({ openId: id, editing: on, following: alone = false }) {
       const closed = openId && !id;
-      if (id === openId && on === editing) return;
+      if (id === openId && on === editing && alone === following) return;
+      const followChanged = alone !== following;
       openId = id;
       editing = on;
+      following = alone;
+      if (followChanged) {
+        request += 1; // réponse encore attendue : ignorée
+        clear();
+        clearMarkers();
+        schedule();
+        return;
+      }
       // Fermée : sa trace a pu changer, la zone est rechargée.
       if (closed) schedule();
       else {

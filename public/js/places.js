@@ -133,6 +133,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   let layerRequest = 0;
   let listShown = false; // liste affichée dans le panneau : la zone visible se charge même couche cachée
   let hidden = new Set(); // bivouacs dessinés par la randonnée ouverte
+  let following = false; // mode « suivre » (C-20) : tous les points, fiches en lecture seule
   let interceptor = null; // (place) => true si l'éditeur a pris le toucher
   let current = null; // fiche ouverte : { kind, data, draft } (draft : pas encore enregistrée)
   let placing = null; // { kind, id?, request? } : choix d'une position (création, déplacement, demande)
@@ -243,6 +244,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   // Filtre par sorte (tout, randonnées, bivouacs, points d'eau…) et « créés par moi ».
   function matches(item) {
+    if (following) return true;
     if (filter !== 'all' && item.kind !== filter) return false;
     return !mineOnly() || item.creator?.id === getUser().id;
   }
@@ -565,7 +567,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       photos.clear();
       $('place-photos').hidden = true;
     } else photos.show(kind, data);
-    if (isBivouac && !draft && !data.pending) reviewSection.show('bivouac', data.id);
+    if (isBivouac && !draft && !data.pending && !following) reviewSection.show('bivouac', data.id);
     else reviewSection.clear();
     renderMode();
     scrollToTop();
@@ -587,7 +589,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     renderCreator();
     renderFavorite();
     // Moins de 24 h : pas encore de lien (B-27).
-    $('place-share').hidden = mode !== 'read' || Boolean(data.pending);
+    $('place-share').hidden = mode !== 'read' || Boolean(data.pending) || following;
     if (mode === 'read') renderRead();
   }
 
@@ -629,7 +631,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const edit = t(data.canEdit ? 'places.edit' : 'places.propose');
     $('place-edit-label').textContent = edit;
     // Bivouac de moins de 24 h d'un autre, lu par une randonnée publique (B-26) : rien à modifier.
-    $('place-edit').hidden = Boolean(data.readOnly);
+    $('place-edit').hidden = Boolean(data.readOnly) || following;
   }
 
   function setMode(mode) {
@@ -653,7 +655,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   function renderFavorite() {
     const button = $('place-favorite');
     const { data, draft, mode } = current;
-    button.hidden = Boolean(draft) || mode !== 'read' || !data.canFavorite;
+    button.hidden = Boolean(draft) || mode !== 'read' || !data.canFavorite || following;
     button.setAttribute('aria-pressed', String(Boolean(data.favorite)));
     button.title = t(data.favorite ? 'favorites.remove' : 'favorites.add');
     button.setAttribute('aria-label', button.title);
@@ -702,10 +704,10 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       if (placeDelayHours) parts.push(t('places.draftNote', { delay: formatDelay(placeDelayHours, getLanguage()) }));
     }
     else {
-      if (data.creator?.login) creator = textWithLogin('places.creator', data.creator.login, {}, { t, onOpenProfile });
+      if (data.creator?.login) creator = textWithLogin('places.creator', data.creator.login, {}, { t, onOpenProfile: following ? null : onOpenProfile });
       else parts.push(t('places.creatorDeleted'));
       // Pendant 24 h : visible de son créateur seul, qui le modifie librement (N1, N5).
-      if (data.pending && data.canEdit && !isAdmin()) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
+      if (data.pending && data.canEdit && !isAdmin() && !following) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
       else if (data.pending && data.communityAt) parts.push(t('places.communityFrom', { date: dateTime(data.communityAt) }));
       // Après : les changements sont proposés à l'administrateur (N2) ; dit en modification
       // seulement (demande de Gregory, 23/12/2026).
@@ -729,7 +731,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   function renderRequests() {
     const box = $('place-requests');
     box.replaceChildren();
-    const requests = current.draft ? [] : current.data.requests ?? [];
+    const requests = current.draft || following ? [] : current.data.requests ?? [];
     box.hidden = !requests.length;
     for (const r of requests) {
       const li = document.createElement('li');
@@ -1039,6 +1041,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       reviewSection.clear();
       if (placing || choosingKind) stopPlacing();
       if (requestDialog.open) requestDialog.close();
+      following = false;
       form.hidden = true;
       card.hidden = true;
       layer.clearLayers();
@@ -1099,6 +1102,13 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       if (next.size === hidden.size && [...next].every((id) => hidden.has(id))) return;
       hidden = next;
       renderLayer();
+    },
+    // Mode « suivre » : la fiche ouverte se ferme, les filtres du panneau ne comptent plus.
+    setFollowing(on) {
+      following = on;
+      if (placing || choosingKind) stopPlacing();
+      if (current) closeForm();
+      else renderLayer();
     },
     // L'éditeur prend le toucher d'un bivouac en mode édition (ajout à la fin de la trace).
     setInterceptor(fn) {

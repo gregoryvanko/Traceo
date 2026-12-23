@@ -6,10 +6,14 @@
 // - A-04 / H-25 : trois fonds, OSM standard (défaut), OpenTopoMap et satellite (Esri World
 //   Imagery) ; dernier fond mémorisé dans le navigateur.
 // - T-03 : attributions toujours visibles, propres à chaque fond.
-// - A-03 : centrer sur ma position, sur demande, après autorisation du navigateur.
+// - A-03, C-10, C-11 : position GPS (position.js), suivie tant que l'application est visible. Montrée dès
+//   l'ouverture si l'autorisation est déjà donnée, sans déplacer la carte ; sinon au premier appui sur
+//   le bouton, qui centre la carte sur elle.
 //
 // Les textes des contrôles sont traduits ; la carte ne se reconstruit pas à chaque changement de
 // langue : seuls les libellés sont mis à jour (relocalize).
+
+import { createPositionWatch } from './position.js';
 
 const L = window.L;
 
@@ -126,9 +130,10 @@ function mapButton({ className, onClick }) {
 
 // container : élément de la carte. t : fonction de traduction.
 // onMessage(key, kind) : affiche un message à l'utilisateur (erreur de position…).
+// onPosition() : position GPS changée (position.current).
 // covered() : pixels de la carte cachés par le panneau et les cartes flottantes, { left, right, bottom } ; la carte reste
 // pleine largeur sous le panneau, et ce qu'elle centre doit tomber dans la partie visible.
-export function createMap(container, { t, onMessage, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function createMap(container, { t, onMessage, onPosition, covered = () => ({ left: 0, bottom: 0 }) }) {
   const initialView = readView();
   const map = L.map(container, { zoomControl: false, attributionControl: false }).setView(initialView.center, initialView.zoom);
   map.on('moveend', () => storeView(map));
@@ -159,22 +164,55 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     }
   });
 
-  // A-03 : centrer sur ma position (demande d'autorisation par le navigateur au premier appui).
-  let positionLayer = null;
-  const locate = mapButton({ className: 'map-button--locate', onClick: () => map.locate({ enableHighAccuracy: true, timeout: 15000 }) });
+  // Position GPS : point et cercle de précision, au-dessus de la trace et des marqueurs, sans prendre
+  // leur toucher.
+  const pane = map.createPane('position');
+  pane.style.zIndex = 620;
+  pane.style.pointerEvents = 'none';
+  const accuracyCircle = L.circle([0, 0], { radius: 0, pane: 'position', className: 'map-position-accuracy', interactive: false });
+  const positionDot = L.circleMarker([0, 0], { radius: 8, pane: 'position', className: 'map-position', interactive: false });
+  const positionLayer = L.layerGroup([accuracyCircle, positionDot]);
+  let centerPending = false; // bouton touché, première position attendue
+
+  const position = createPositionWatch({
+    onChange() {
+      const { current } = position;
+      if (!current) positionLayer.remove();
+      else {
+        accuracyCircle.setLatLng([current.lat, current.lon]).setRadius(current.accuracy);
+        positionDot.setLatLng([current.lat, current.lon]);
+        if (!map.hasLayer(positionLayer)) positionLayer.addTo(map);
+        // Plus de signal, ou retour à l'écran : grise jusqu'à la prochaine position.
+        for (const layer of [accuracyCircle, positionDot]) layer.getElement()?.classList.toggle('is-stale', current.stale);
+        if (centerPending && !current.stale) centerOnPosition();
+      }
+      onPosition?.();
+    },
+    onError(code) {
+      // Coupure du signal en route : le point grisé le dit déjà. Message seulement si on attend.
+      if (code !== 1 && !centerPending) return;
+      centerPending = false;
+      onMessage(code === 1 ? 'map.locate.denied' : 'map.locate.unavailable', 'error');
+    },
+  });
+
+  function centerOnPosition() {
+    centerPending = false;
+    const { lat, lon, accuracy } = position.current;
+    const latlng = L.latLng(lat, lon);
+    // Zoom gardé s'il est déjà plus fort ; moins fort si la position est très imprécise.
+    centerOn(latlng, Math.max(map.getZoom(), Math.min(POINT_ZOOM, map.getBoundsZoom(latlng.toBounds(accuracy * 2)))));
+  }
+
+  const locate = mapButton({
+    className: 'map-button--locate',
+    onClick() {
+      if (position.current && !position.current.stale) return centerOnPosition();
+      centerPending = true;
+      return position.start();
+    },
+  });
   locate.addTo(map);
-  map.on('locationfound', (event) => {
-    centerOn(event.latlng, Math.min(POINT_ZOOM, map.getBoundsZoom(event.bounds)));
-    positionLayer?.remove();
-    positionLayer = L.layerGroup([
-      L.circle(event.latlng, { radius: event.accuracy, className: 'map-position-accuracy', interactive: false }),
-      L.circleMarker(event.latlng, { radius: 7, className: 'map-position', interactive: false }),
-    ]).addTo(map);
-  });
-  map.on('locationerror', (event) => {
-    // code 1 : autorisation refusée ; 2 : position indisponible ; 3 : délai dépassé.
-    onMessage(event.code === 1 ? 'map.locate.denied' : 'map.locate.unavailable', 'error');
-  });
 
   // A-01 : plein écran. Vrai plein écran si le navigateur le permet ; sinon (Safari sur iPhone),
   // repli « maison » : l'en-tête et le panneau sont masqués (les barres de Safari restent).
@@ -253,6 +291,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     clearPlace,
     centerOn,
     bboxParam,
+    position,
     center() {
       const { lat, lng } = map.getCenter().wrap();
       return { lat, lon: lng };
