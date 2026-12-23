@@ -50,10 +50,11 @@ const VENDOR = Object.freeze({
 // router : calcul d'itinéraire BRouter (lot 5, server/services/routing.js), réservé aux connectés.
 // geocoder : recherche de lieux (lot 3, server/services/geocoding.js), réservée aux connectés.
 // elevationSettings : paramètres BRouter pour l'altitude des bivouacs (tests ; défaut : en base).
+// loadSettings : lecture des paramètres généraux (ADM-16), injectable pour les tests sans base.
 // maxPhotos : nombre maximal de photos d'un bivouac ou d'un POI (MAX_PHOTOS, lot 9).
 // visitorRateLimit : appels par minute et par adresse IP sans compte (tests ; défaut : visitor-limit.js).
 // contactEmail : adresse de contact de l'éditeur, affichée par les pages juridiques (CONTACT_EMAIL, lot 13).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, visitorRateLimit, contactEmail = null } = {}) {
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, visitorRateLimit, contactEmail = null, loadSettings } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -98,7 +99,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use('/admin', requireAdmin, adminRouter({ logger, elevationOf }));
   }
   // Pages juridiques (lot 13) : API publique, avec ou sans jeton.
-  api.use('/legal', legalRouter({ contactEmail }));
+  api.use('/legal', legalRouter({ contactEmail, loadSettings }));
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   if (router) api.use('/route', routeRouter({ router, logger }));
   // routes(api) : routes supplémentaires (tests).

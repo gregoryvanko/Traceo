@@ -505,7 +505,7 @@
           <button type="button" id="place-card-close" class="icon-button" data-i18n-attr="aria-label:places.close;title:places.close" aria-label="Fermer la fiche" title="Fermer la fiche">×</button>
         </div>
         <div class="float-card__body">
-          <!-- Créateur, délai de 24 h du créateur, proposition à l'admin (décisions de Gregory, 18/12/2026). -->
+          <!-- Créateur, délai avant publication, proposition à l'admin (décisions de Gregory, 18/12/2026). -->
           <p id="place-creator" class="hint place-creator"></p>
           <!-- B-07 : avertissement de tout point communautaire (lot B2). -->
           <p id="place-warning" class="place-warning" data-i18n="places.warning" hidden>Point proposé par la communauté, non vérifié ; renseignez-vous sur les règles locales.</p>
@@ -802,7 +802,7 @@
             <button type="button" class="admin-tab" role="tab" data-admin-tab="requests" aria-selected="false" data-i18n-attr="aria-label:admin.tab.requests;title:admin.tab.requests"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 4h16v12H8l-4 4V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.5v3.5M12 13.5v.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span id="admin-requests-badge" class="admin-tab__badge" hidden></span></button>
             <button type="button" class="admin-tab" role="tab" data-admin-tab="reviews" aria-selected="false" data-i18n-attr="aria-label:admin.tab.reviews;title:admin.tab.reviews"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
             <button type="button" class="admin-tab" role="tab" data-admin-tab="logs" aria-selected="false" data-i18n-attr="aria-label:admin.tab.logs;title:admin.tab.logs"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-            <button type="button" class="admin-tab" role="tab" data-admin-tab="routing" aria-selected="false" data-i18n-attr="aria-label:admin.tab.routing;title:admin.tab.routing"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-admin-tab="settings" aria-selected="false" data-i18n-attr="aria-label:admin.tab.settings;title:admin.tab.settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></svg></button>
           </div>
 
           <!-- Choix 15 (Gregory, 16/12/2026) : menu ⋯ d'une randonnée de la liste globale. -->
@@ -898,8 +898,26 @@
             <button type="button" id="admin-logs-more" class="button button--secondary button--small button--icon admin-more" data-i18n-attr="aria-label:admin.logs.more;title:admin.logs.more" aria-label="Logs plus anciens" title="Logs plus anciens" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
 
-          <!-- Paramètres du profil BRouter hiking-mountain (ADM-13) : globaux, appliqués au calcul suivant. -->
-          <div data-admin-pane="routing" hidden>
+          <!-- Paramètres de l'application (ADM-16, demande de Gregory, 23/12/2026), une section par sujet, chacune
+               avec son bouton « Enregistrer ». -->
+          <div data-admin-pane="settings" class="admin-settings" hidden>
+            <h2 data-i18n="admin.settings.places">Bivouacs et POI</h2>
+            <form id="admin-settings-form" class="form admin-routing" novalidate>
+              <label class="field">
+                <span data-i18n="admin.settings.placeDelayHours">Attente avant de rendre public un bivouac ou un POI (heures)</span>
+                <input name="placeDelayHours" type="number" step="1" inputmode="numeric" required>
+                <small class="hint"><span id="admin-settings-range"></span> <span id="admin-settings-default"></span></small>
+              </label>
+              <p class="hint" data-i18n="admin.settings.placeDelayHours.effect">Un point déjà public le reste. Le nouveau délai vaut pour tous les autres : s'il est plus court, certains peuvent devenir publics aussitôt.</p>
+              <p class="error-box" data-role="error" role="alert" hidden></p>
+              <div class="form-actions">
+                <button type="button" id="admin-settings-defaults" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:admin.routing.defaults;title:admin.routing.defaults" aria-label="Revenir aux valeurs par défaut" title="Revenir aux valeurs par défaut"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 1 0 2.3-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.save;title:hikes.save" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+            </form>
+
+            <!-- Profil BRouter hiking-mountain (ADM-13) : appliqué au calcul suivant. -->
+            <h2 data-i18n="admin.settings.brouter">BRouter (calcul d'itinéraire)</h2>
             <form id="admin-routing-form" class="form admin-routing" novalidate>
               <p class="hint" data-i18n="admin.routing.intro">Valables pour tous les utilisateurs, dès le calcul suivant. Les traces déjà calculées ne changent pas.</p>
               <label class="field">
@@ -1179,7 +1197,7 @@
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <button type="button" id="account-export" class="button dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="account.export">Exporter mes données</span></button>
       <div id="account-delete-area" class="account-danger">
-        <p class="hint" data-i18n="account.delete.hint">La suppression efface définitivement votre compte, votre profil public, vos randonnées privées, vos avis, vos favoris, vos bivouacs et POI de moins de 24 h et votre journal. Vos randonnées publiques, et les bivouacs et POI partagés avec la communauté, restent, sans votre pseudo.</p>
+        <p class="hint" data-i18n="account.delete.hint">La suppression efface définitivement votre compte, votre profil public, vos randonnées privées, vos avis, vos favoris, vos bivouacs et POI pas encore publics et votre journal. Vos randonnées publiques, et les bivouacs et POI partagés avec la communauté, restent, sans votre pseudo.</p>
         <button type="button" id="account-delete" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="account.delete">Supprimer mon compte</span></button>
       </div>
       <p id="account-admin-note" class="hint" data-i18n="account.adminNote" hidden>Le compte administrateur ne peut pas être supprimé : il est défini dans le fichier .env du serveur.</p>
