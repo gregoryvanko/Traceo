@@ -273,7 +273,8 @@ function ensureMap() {
   hikeTraces = setupHikeTraces({
     mapView,
     markerGroup,
-    onOpen: openHikeById,
+    // Touchée sur la carte : centrée, sans changer le zoom (demande de Gregory, 23/12/2026).
+    onOpen: (id) => openHikeById(id, { fit: 'center' }),
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onItems: () => places?.hikesChanged(),
@@ -565,8 +566,8 @@ function openProfile(login) {
 }
 
 // Lot 5 : la randonnée s'ouvre sur la carte, panneau refermé pour laisser la place à la trace
-// (hypothèse du lot 5) ; la fermer rouvre « Mes randonnées ». options.fit : false pour ne pas
-// recadrer la carte (randonnée ouverte depuis sa trace sur la carte).
+// (hypothèse du lot 5) ; la fermer rouvre « Mes randonnées ». options.fit : 'center' pour
+// centrer la trace sans changer le zoom (randonnée touchée sur la carte).
 function openHike(hike, options) {
   if (!mapView) return;
   if (!window.L?.Editable || !window.Chart) return setNotice('error.MAP_UNAVAILABLE', 'error'); // plugin ou Chart.js non chargé
@@ -609,10 +610,10 @@ function openHike(hike, options) {
   return undefined;
 }
 
-// Randonnée touchée (ou ouverte d'office) sur la carte : chargée, puis ouverte sans recadrer ;
-// fit : cadrée en entier, comme depuis la liste (icône touchée sous le zoom 12).
+// Randonnée chargée, puis ouverte sur la carte. fit : true, cadrée en entier (listes, lien de
+// partage) ; 'center', centrée sans changer le zoom (trace ou icône touchée sur la carte).
 // goneKey : message si elle n'est plus lisible (lien de partage).
-async function openHikeById(id, { fit = false, goneKey = null } = {}) {
+async function openHikeById(id, { fit = true, goneKey = null } = {}) {
   const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);
   if (res.status === 401) return sessionExpired();
   if (!res.ok) {
