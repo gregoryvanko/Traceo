@@ -5,6 +5,9 @@
 //                                    donnees.json, gpx/, photos/. Un export par minute au plus
 //                                    (EXPORT_INTERVAL_S, décision de Gregory, 17/12/2026) : l'archive
 //                                    est construite en mémoire.
+//   GET  /api/account/summary        mes chiffres, écran « Mon compte » (demande de Gregory, 23/12/2026) :
+//                                    { since, hikes: { public, private, distance, ascent }, bivouacs,
+//                                    pois, pending, favorites, reviews } (services/account-summary.js)
 //   GET  /api/account/places         bivouacs et POI que j'ai créés, partout (page « Mes
 //                                    enregistrements », demande de Gregory, 19/12/2026), plus
 //                                    récents d'abord, PLACES_LIMIT par sorte au plus
@@ -26,6 +29,7 @@ import { Router } from 'express';
 import { ApiError } from '../middleware/errors.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { accountFootprint, deleteAccount, AccountDeletionError } from '../services/account-deletion.js';
+import { accountSummary } from '../services/account-summary.js';
 import { buildAccountExport } from '../services/account-export.js';
 import { createZip } from '../services/zip.js';
 import { User } from '../models/user.js';
@@ -61,6 +65,10 @@ export function accountRouter({ logger }) {
     res.set('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(createZip(files));
     logger.activity(ACTIVITIES.EXPORT, { req, details: { object: 'account', ...counts } });
+  });
+
+  router.get('/summary', async (req, res) => {
+    res.json(await accountSummary(req.userDoc));
   });
 
   router.get('/places', async (req, res) => {

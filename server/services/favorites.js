@@ -35,3 +35,15 @@ export async function listFavorites(userId) {
     return [{ kind: f.kind, ...item.doc.toSummaryJSON(), author: { id, login: logins.get(id) ?? null }, addedAt: f.createdAt }];
   });
 }
+
+// Nombre de favoris visibles : exactement ceux que donne listFavorites, sans charger les contenus.
+export async function countFavorites(userId) {
+  const favorites = await Favorite.find({ user: userId }).select('kind target').lean();
+  const idsOf = (kind) => ({ _id: { $in: favorites.filter((f) => f.kind === kind).map((f) => f.target) } });
+  const counts = await Promise.all([
+    Hike.countDocuments({ ...idsOf('hike'), visibility: 'public' }),
+    Bivouac.countDocuments({ ...idsOf('bivouac'), ...communityFilter() }),
+    Poi.countDocuments({ ...idsOf('poi'), ...communityFilter() }),
+  ]);
+  return counts.reduce((sum, count) => sum + count, 0);
+}

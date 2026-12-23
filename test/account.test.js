@@ -18,6 +18,8 @@ import { Hike } from '../server/models/hike.js';
 import { Bivouac } from '../server/models/bivouac.js';
 import { Poi } from '../server/models/poi.js';
 import { Photo } from '../server/models/photo.js';
+import { Review } from '../server/models/review.js';
+import { Favorite } from '../server/models/favorite.js';
 import { Log } from '../server/models/log.js';
 import { createZip } from '../server/services/zip.js';
 import { exportFileName } from '../server/services/account-export.js';
@@ -124,7 +126,7 @@ after(async () => {
 beforeEach(async () => {
   if (skip) return;
   await settle();
-  await Promise.all([User, AuthToken, EmailToken, Hike, Bivouac, Poi, Photo, Log].map((m) => m.deleteMany({})));
+  await Promise.all([User, AuthToken, EmailToken, Hike, Bivouac, Poi, Photo, Log, Review, Favorite].map((m) => m.deleteMany({})));
   await ensureAdmin(ADMIN);
 });
 
@@ -145,7 +147,7 @@ async function fill(token) {
 }
 
 test('les routes /account exigent une connexion', { skip }, async () => {
-  for (const [method, path] of [['GET', '/account/export'], ['GET', '/account/footprint'], ['GET', '/account/places'], ['POST', '/account/delete']]) {
+  for (const [method, path] of [['GET', '/account/export'], ['GET', '/account/footprint'], ['GET', '/account/places'], ['GET', '/account/summary'], ['POST', '/account/delete']]) {
     assert.equal((await call(method, path, { body: method === 'POST' ? { login: 'x' } : undefined })).status, 401, `${method} ${path}`);
   }
 });
@@ -247,6 +249,44 @@ test('places : mes bivouacs et POI, partout, rien des autres', { skip }, async (
   assert.equal(bivouac.kind, 'bivouac');
   assert.equal(bivouac.hikes, 1);
   assert.equal((await call('GET', '/account/places', { token: bruno.token })).body.places.length, 1);
+});
+
+test('summary : mes chiffres, publics et privés, rien des autres', { skip }, async () => {
+  const anna = await signup('anna');
+  const bruno = await signup('bruno');
+  const empty = await call('GET', '/account/summary', { token: anna.token });
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.body, {
+    since: new Date().toISOString().slice(0, 7),
+    hikes: { public: 0, private: 0, distance: 0, ascent: 0 },
+    bivouacs: 0, pois: 0, pending: 0, favorites: 0, reviews: 0,
+  });
+
+  const { hikeId, poiId } = await fill(anna.token);
+  await call('POST', '/hikes', { token: bruno.token, body: { title: 'Rando de Bruno' } });
+  const { hike } = (await call('PATCH', `/hikes/${hikeId}`, { token: anna.token, body: { visibility: 'public', description: 'Belle' } })).body;
+  const mine = (await call('GET', '/account/summary', { token: anna.token })).body;
+  assert.deepEqual([mine.hikes.public, mine.hikes.private], [1, 1]);
+  assert.ok(mine.hikes.distance > 0);
+  assert.equal(mine.hikes.distance, hike.distance);
+  assert.equal(mine.hikes.ascent, hike.ascent);
+  assert.deepEqual([mine.bivouacs, mine.pois, mine.pending], [1, 1, 1]); // le bivouac a moins de 24 h
+
+  // Avis et favoris de Bruno sur le contenu d'Anna : comptés chez lui, pas chez elle.
+  assert.ok((await call('PUT', `/hikes/${hikeId}/favorite`, { token: bruno.token })).status < 300);
+  assert.ok((await call('PUT', `/pois/${poiId}/favorite`, { token: bruno.token })).status < 300);
+  await Review.create({ kind: 'hike', target: hikeId, author: bruno.id, rating: 4, comment: 'Bien' });
+  const summary = async (token) => (await call('GET', '/account/summary', { token })).body;
+  const his = await summary(bruno.token);
+  assert.deepEqual([his.favorites, his.reviews], [2, 1]);
+  const hers = await summary(anna.token);
+  assert.deepEqual([hers.favorites, hers.reviews], [0, 0]);
+
+  // Randonnée redevenue privée : son favori sort du compte, comme de la liste.
+  await call('PATCH', `/hikes/${hikeId}`, { token: anna.token, body: { visibility: 'private' } });
+  const after = await summary(bruno.token);
+  assert.equal(after.favorites, 1);
+  assert.equal((await call('GET', '/account/favorites', { token: bruno.token })).body.favorites.length, 1);
 });
 
 test('footprint : ce que la suppression effacerait', { skip }, async () => {
