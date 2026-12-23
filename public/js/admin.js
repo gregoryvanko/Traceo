@@ -410,7 +410,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     if (!requests) return;
     setStatus('admin-requests-status', requests.length ? '' : 'admin.requests.empty');
     for (const r of requests) {
-      const li = el('li', 'admin-row');
+      const li = el('li', 'admin-row admin-row--request');
       const open = el('button', 'admin-row__body admin-row__open admin-row__open--place');
       open.type = 'button';
       open.title = t('admin.places.open');

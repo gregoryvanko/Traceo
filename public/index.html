@@ -89,7 +89,7 @@
             <a data-legal-link="privacy" href="/legal/privacy.fr.html" data-i18n="legal.privacy">Confidentialité</a>
             <div class="lang-switch">
               <button type="button" class="button--icon lang-toggle" data-i18n-attr="aria-label:lang.switch;title:lang.switch">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
+                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
                 <span class="lang-toggle__code" aria-hidden="true">FR</span>
               </button>
             </div>
@@ -737,7 +737,7 @@
           </div>
           <form id="find-form" role="search" autocomplete="off" novalidate>
             <div class="hikes-toolbar">
-              <input name="findText" class="admin-search hikes-search" type="search" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-i18n-attr="placeholder:find.placeholder;aria-label:find.placeholder">
+              <input name="findText" class="admin-search hikes-search" type="search" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-i18n-attr="placeholder:find.placeholder.hikes;aria-label:find.placeholder.hikes">
               <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:search.submit;title:search.submit" aria-label="Chercher" title="Chercher"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
               <button type="button" id="find-filters-toggle" class="button button--secondary button--small button--icon find-filters-toggle" aria-controls="find-filters" aria-expanded="false" data-i18n-attr="aria-label:find.filters;title:find.filters" aria-label="Filtres" title="Filtres"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
             </div>
@@ -771,7 +771,20 @@
                 </select></label>
               <button type="button" id="find-filters-clear" class="icon-button" data-i18n-attr="aria-label:find.filters.clear;title:find.filters.clear" aria-label="Effacer les filtres" title="Effacer les filtres" hidden>×</button>
             </div>
-            <label class="places-mine find-zone"><input type="checkbox" id="find-zone"><span data-i18n="find.zone">Seulement dans la zone visible de la carte</span></label>
+            <!-- Sorte de point, onglet « Bivouacs et POI » : même liste que « Sur la carte » (demande de Gregory, 23/12/2026). -->
+            <div class="find-options">
+              <label id="find-kind" class="hikes-sort" data-i18n-attr="title:places.filter" hidden>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                <select id="find-kind-select" data-i18n-attr="aria-label:places.filter">
+                  <option value="all" data-i18n="places.filter.all">Tout</option>
+                  <option value="bivouac" data-i18n="places.filter.bivouac">Bivouacs</option>
+                  <option value="water" data-i18n="places.filter.water">Points d'eau</option>
+                  <option value="viewpoint" data-i18n="places.filter.viewpoint">Points de vue</option>
+                  <option value="danger" data-i18n="places.filter.danger">Dangers</option>
+                </select>
+              </label>
+              <label class="places-mine find-zone"><input type="checkbox" id="find-zone"><span data-i18n="find.zone">Seulement dans la zone visible de la carte</span></label>
+            </div>
           </form>
           <p id="find-status" class="status" role="status"></p>
           <ul id="find-results" class="admin-list"></ul>

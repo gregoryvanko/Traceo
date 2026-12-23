@@ -5,7 +5,8 @@
 // communautaire ; toute modification, tout déplacement, toute suppression se demande alors à
 // l'administrateur.
 //
-//   GET    /api/pois?bbox=ouest,sud,est,nord   POI de la zone visible (carte et liste) → { pois, truncated }
+//   GET    /api/pois?bbox=ouest,sud,est,nord   POI de la zone visible (carte et liste) → { pois, truncated },
+//                                               creator { id, login }
 //   GET    /api/pois/:id                        fiche → { poi } (voir place-sheet.js)
 //   POST   /api/pois                            { type, lat, lon, name, remarks? } → 201 { poi }
 //   PATCH  /api/pois/:id                        { type?, name?, remarks?, elevation?, lat?, lon? } → { poi }
@@ -26,7 +27,7 @@ import { ACTIVITIES } from '../logging/logger.js';
 import { Poi, POI_TYPES, POI_NAME_MAX_LENGTH, POI_REMARKS_MAX_LENGTH } from '../models/poi.js';
 import { visibleFilter } from '../models/place-rights.js';
 import { assertNotTooClose } from '../services/place-proximity.js';
-import { movePlace, deletePlace } from '../services/place-actions.js';
+import { movePlace, deletePlace, loginsOf } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
 import { mountRequestRoutes } from './place-requests.js';
@@ -81,8 +82,9 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
   router.get('/', async (req, res) => {
     const filter = { ...bboxFilter(readBbox(req.query.bbox)), ...visibleFilter(req.user) };
     const docs = await Poi.find(filter).sort({ updatedAt: -1 }).limit(BBOX_LIMIT + 1);
+    const logins = await loginsOf(docs.map((p) => p.creator));
     res.json({
-      pois: docs.slice(0, BBOX_LIMIT).map((p) => ({ ...p.toSummaryJSON(), updatedAt: p.updatedAt })),
+      pois: docs.slice(0, BBOX_LIMIT).map((p) => ({ ...p.toSummaryJSON(), creator: p.creatorJSON(logins), updatedAt: p.updatedAt })),
       truncated: docs.length > BBOX_LIMIT,
     });
   });

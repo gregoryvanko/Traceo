@@ -316,4 +316,10 @@ test('carte : points communautaires pour tous, points de moins de 24 h pour leur
   const own = (await call('GET', `/bivouacs?${bbox}`, { token: alice })).body.bivouacs.find((b) => b.name === 'Récent');
   assert.equal(own.pending, true, 'sablier sur la carte');
   assert.ok(own.creator?.id, 'créateur renvoyé (filtre « créés par moi »)');
+  // Pseudo du créateur, montré dans la liste « Sur la carte » ; null pour un compte supprimé.
+  assert.equal(own.creator.login, 'alice-carte');
+  const poiOf = async () => (await call('GET', `/pois?${bbox}`, { token: bob })).body.pois[0].creator.login;
+  assert.equal(await poiOf(), 'alice-carte');
+  await User.deleteOne({ login: 'alice-carte' });
+  assert.equal(await poiOf(), null);
 });

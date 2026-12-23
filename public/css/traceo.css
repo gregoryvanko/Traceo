@@ -609,10 +609,14 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-menu__separator { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--color-border); }
 /* Lot 13 : liens vers les textes juridiques, discrets, en bas du menu (CGU-01, PC-01),
    en petit et toujours sur une seule ligne (demande de Gregory, 23/12/2026). */
-.app-menu__legal { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: 0.7rem; }
+.app-menu__legal { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: 0.7rem; }
 .app-menu__legal a { color: var(--color-grey); }
-.app-menu__legal .lang-switch { margin-left: auto; }
-.app-menu__legal .lang-toggle { padding: 0 var(--space-1); }
+.app-menu__legal .lang-switch { align-items: baseline; margin-left: auto; }
+.app-menu__legal .lang-toggle svg { position: relative; top: 1.5px; }
+/* Langue : un lien comme ses voisins, globe et code soulignés ensemble (demande de Gregory, 23/12/2026) ;
+   ::after agrandit la zone à toucher. */
+.app-menu__legal .lang-toggle { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; background: none; color: var(--color-grey); font-size: inherit; line-height: 0.85; align-items: baseline; }
+.app-menu__legal .lang-toggle::after { content: ""; position: absolute; inset: -0.9rem -0.5rem; }
 
 /* ---- Lot 4 : « Mes randonnées » ---- */
 .field textarea {
@@ -1206,8 +1210,9 @@ body.map-maximized .app-view .map-area { left: 0; }
 .admin-request__field { color: var(--color-grey); }
 .admin-request__before { text-decoration: line-through; color: var(--color-grey); }
 /* Demande de déplacement : petite carte sous la ligne, position actuelle estompée, proposée pleine. */
-.admin-row--map { flex-wrap: wrap; }
-.move-map { flex: 0 0 100%; height: 16rem; isolation: isolate; border-radius: 0 0 var(--radius) var(--radius); }
+.admin-row.admin-row--map { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+.admin-row--map .admin-row__action { grid-row: 1 / span 2; }
+.move-map { grid-column: 1; grid-row: 2; height: 16rem; isolation: isolate; border-radius: 0 0 0 var(--radius); }
 .move-map .place-marker { cursor: inherit; }
 .move-map__from { border-style: dashed; }
 .move-map__line { stroke: #111111; stroke-width: 2.5; stroke-dasharray: 5 6; }
@@ -1240,6 +1245,12 @@ body.map-maximized .app-view .map-area { left: 0; }
 .admin-owner { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .admin-row__action { flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-right: var(--space-1); color: var(--color-blue); }
 .admin-row__action--danger { color: var(--color-error); }
+/* Accepter / refuser une demande : toute la hauteur du cadre, carte comprise (demande de Gregory, 23/12/2026). */
+.admin-row--request { align-items: stretch; gap: 0; }
+/* Texte plus étroit : titre sur plusieurs lignes plutôt que coupé. */
+.admin-row--request .admin-row__title { white-space: normal; }
+.admin-row--request .admin-row__action { min-width: 3.25rem; height: auto; margin: 0; border-left: 1px solid var(--color-border); border-radius: 0; }
+.admin-row--request .admin-row__action:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
 .admin-more { display: flex; margin: var(--space-3) auto 0; }
 
 /* Logs : une ligne par entrée, détail au toucher. */
@@ -1393,7 +1404,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .find-range legend { float: left; margin-right: var(--space-1); padding: 0; font-size: 0.9rem; }
 .find-range input { box-sizing: border-box; width: 4.4rem; min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-size: 1rem; }
 .find-filters-toggle.is-active { background: var(--color-blue); color: var(--color-white); }
-.find-zone { margin-bottom: var(--space-2); }
+.find-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+#find-kind[hidden] { display: none; }
 @media (max-width: 47.99rem) {
   .find-range { width: 100%; }
   .find-range legend { flex: 1; width: 7rem; }
