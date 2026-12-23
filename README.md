@@ -45,6 +45,7 @@ cp .env.example .env            # puis renseigner les variables [obligatoire] (v
 scripts/fetch-brouter-segments.sh   # données de routage, tuiles 5° x 5° (Belgique, Ardennes, Luxembourg par défaut)
 npm run dev:services            # MongoDB, BRouter et Mailpit en local
 npm run dev                     # serveur sur http://localhost:3000, redémarre à chaque modification
+                                # front modifié : toucher « Recharger » dans l'application (ou Maj + recharger)
 npm test                        # tests node:test
 ```
 

@@ -1,7 +1,16 @@
 // Appels à l'API Traceo. Le jeton de connexion est gardé dans le navigateur (localStorage)
 // et envoyé dans l'en-tête Authorization, comme le fera la future app iOS.
 
+import { connection } from './connection.js';
+
 const TOKEN_KEY = 'traceo.token';
+
+// Réponse de Traceo : en ligne. Pas de réponse, ou réponse d'un autre (proxy en erreur, portail Wi-Fi) :
+// l'état de la connexion est vérifié (C-15).
+function noteResponse(fromTraceo) {
+  if (fromTraceo) connection.answered();
+  else connection.check();
+}
 
 export function getToken() {
   try {
@@ -21,7 +30,8 @@ export function setToken(token) {
 }
 
 // Renvoie { ok, status, data, code }. code : code d'erreur stable de l'API, ou NETWORK.
-export async function api(method, path, body) {
+// timeout : attente maximale en ms ; au-delà, NETWORK.
+export async function api(method, path, body, { timeout } = {}) {
   const headers = { Accept: 'application/json' };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -29,8 +39,9 @@ export async function api(method, path, body) {
 
   let response;
   try {
-    response = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: timeout ? AbortSignal.timeout(timeout) : undefined });
   } catch {
+    noteResponse(false);
     return { ok: false, status: 0, code: 'NETWORK' };
   }
   let data = null;
@@ -39,6 +50,7 @@ export async function api(method, path, body) {
   } catch {
     // réponse non JSON (proxy en erreur…)
   }
+  noteResponse(response.status === 204 || data !== null);
   return { ok: response.ok, status: response.status, data, code: data?.error?.code ?? (response.ok ? null : 'UNKNOWN') };
 }
 
@@ -52,6 +64,7 @@ export async function apiUpload(path, file) {
   try {
     response = await fetch(`/api${path}`, { method: 'POST', headers, body: file });
   } catch {
+    noteResponse(false);
     return { ok: false, status: 0, code: 'NETWORK' };
   }
   let data = null;
@@ -74,6 +87,7 @@ export async function apiBlob(path) {
     const response = await fetch(`/api${path}`, { headers });
     return { ok: response.ok, status: response.status, blob: response.ok ? await response.blob() : null };
   } catch {
+    noteResponse(false);
     return { ok: false, status: 0, blob: null };
   }
 }
@@ -88,6 +102,7 @@ export async function apiDownload(path) {
   try {
     response = await fetch(`/api${path}`, { headers });
   } catch {
+    noteResponse(false);
     return { ok: false, status: 0, code: 'NETWORK', blob: null, filename: null };
   }
   if (!response.ok) {

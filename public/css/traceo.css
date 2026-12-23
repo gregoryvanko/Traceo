@@ -1483,3 +1483,34 @@ body.map-maximized .app-view .map-area { left: 0; }
 .share-button { flex: 0 0 auto; color: var(--color-blue); }
 /* Copie du lien sans presse-papiers : champ hors écran. */
 .share-copy { position: fixed; top: 0; left: -100vw; }
+
+/* ---- Lot C1-1 : ouverture sans réseau (C-15, C-21) ---- */
+.notice .button { flex: none; }
+.notice:has(#notice-reload:not([hidden])) { align-items: center; }
+.offline-pill {
+  position: absolute;
+  z-index: 1000;
+  top: calc(var(--space-2) + 3rem + var(--top-inset));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-black);
+  color: var(--color-white);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+.offline-pill:disabled { cursor: default; }
+/* Création d'un bivouac ou d'un POI : le bandeau prend cette place. */
+.map-area:has(.place-hint:not([hidden])) .offline-pill { top: calc(var(--space-2) + 7rem + var(--top-inset)); }
+.offline-state { display: flex; align-items: center; gap: var(--space-2); color: var(--color-grey); }
+.offline-state svg { flex: none; }
+.offline-retry { display: inline-flex; align-items: center; gap: var(--space-2); }

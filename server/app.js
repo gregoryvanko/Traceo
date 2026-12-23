@@ -23,6 +23,7 @@ import { visitorLimit } from './middleware/visitor-limit.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
 import { silentLogger } from './logging/logger.js';
+import { serviceWorkerHandler } from './front-version.js';
 
 const TRACK_PATH = /^\/hikes\/[^/]+\/track\/?$/;
 
@@ -108,6 +109,8 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
   app.use('/api', api);
 
   // Front : fichiers statiques servis tels quels (aucune étape de build).
+  // Le service worker reçoit la liste et l'empreinte de ces fichiers (lot C1-1).
+  app.get('/sw.js', serviceWorkerHandler({ publicDir: PUBLIC_DIR, vendor: VENDOR }));
   app.use(express.static(PUBLIC_DIR));
   for (const [name, dir] of Object.entries(VENDOR)) app.use(`/vendor/${name}`, express.static(dir));
 

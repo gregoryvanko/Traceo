@@ -1082,6 +1082,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     open,
     close,
     flush,
+    // Rien à enregistrer (avant de recharger la page).
+    isSaved: () => !hike || (!dirty && !saving),
     // Recadre la trace ouverte dans la partie visible de la carte (panneau des étapes ouvert).
     fit() {
       if (hike) fit();

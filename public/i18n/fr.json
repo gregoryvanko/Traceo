@@ -631,5 +631,16 @@
   "admin.reviews.open": "Ouvrir le contenu concerné",
   "admin.reviews.hidden": "caché (randonnée privée)",
   "admin.reviews.deleteDetail": "Sur « {title} ». La note moyenne est recalculée ; son auteur n'est pas prévenu. C'est définitif.",
-  "admin.reviews.deleted": "Avis supprimé."
+  "admin.reviews.deleted": "Avis supprimé.",
+  "update.ready": "Nouvelle version prête.",
+  "update.reload": "Recharger",
+  "offline.pill": "Hors ligne",
+  "offline.pill.title": "Hors ligne : voir les randonnées enregistrées",
+  "offline.title": "Randonnées enregistrées",
+  "offline.close": "Revenir à la carte",
+  "offline.state": "Hors ligne : pas de réseau, ou Traceo ne répond pas.",
+  "offline.empty": "Aucune randonnée n'est enregistrée sur cet appareil.",
+  "offline.hint": "Sans réseau, Traceo ne montre que les randonnées enregistrées sur l'appareil. Les enregistrer sera possible dans une prochaine version. Le reste revient tout seul avec le réseau.",
+  "offline.retry": "Réessayer",
+  "offline.back": "De nouveau en ligne."
 }

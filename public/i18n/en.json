@@ -631,5 +631,16 @@
   "admin.reviews.open": "Open the content reviewed",
   "admin.reviews.hidden": "hidden (private hike)",
   "admin.reviews.deleteDetail": "On “{title}”. The average rating is recalculated; its author is not notified. This cannot be undone.",
-  "admin.reviews.deleted": "Review deleted."
+  "admin.reviews.deleted": "Review deleted.",
+  "update.ready": "New version ready.",
+  "update.reload": "Reload",
+  "offline.pill": "Offline",
+  "offline.pill.title": "Offline: show saved hikes",
+  "offline.title": "Saved hikes",
+  "offline.close": "Back to the map",
+  "offline.state": "Offline: no network, or Traceo is not responding.",
+  "offline.empty": "No hike is saved on this device.",
+  "offline.hint": "Without a network, Traceo only shows the hikes saved on the device. Saving them will be possible in a future version. Everything else comes back by itself with the network.",
+  "offline.retry": "Try again",
+  "offline.back": "Back online."
 }
