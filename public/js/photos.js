@@ -23,8 +23,9 @@ const TYPES = ['image/jpeg', 'image/png'];
 const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 
 // t : traduction. onUnauthorized() : jeton refusé. errorKey(code) : clé de message d'erreur.
+// readLocal(photoId, size) : image gardée sur l'appareil (lot C1-5), ou undefined.
 // onRequestRemoval(photo) : demander le retrait d'une photo envoyée par un autre.
-export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
+export function setupPhotos({ readLocal = async () => undefined, t, onUnauthorized, errorKey, onRequestRemoval }) {
   const box = $('place-photos');
   const list = $('place-photos-list');
   const addButton = $('place-photo-add');
@@ -49,7 +50,9 @@ export function setupPhotos({ t, onUnauthorized, errorKey, onRequestRemoval }) {
     const key = `${photoId}/${size}`;
     if (urls.has(key)) return urls.get(key);
     const gen = generation;
-    const res = await apiBlob(`${base()}/${encodeURIComponent(photoId)}/${size}`);
+    const path = `${base()}/${encodeURIComponent(photoId)}/${size}`;
+    const local = await readLocal(photoId, size);
+    const res = local ? { ok: true, blob: new Blob([local], { type: 'image/jpeg' }) } : await apiBlob(path);
     if (res.status === 401) {
       onUnauthorized();
       return null;

@@ -19,6 +19,22 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **C-19** À chaque ouverture, l'application **vérifie que chaque randonnée hors ligne est complète** : « prête hors ligne », ou « incomplète, à recharger ». À la fin du téléchargement, elle conseille de revérifier avant le départ, avec du réseau.
 - **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026). Avec une source directe (`C-22`), c'est l'interface qui ne le propose pas ; la source, elle, est publique.
 
+## Mise en œuvre (lot C1-5, 23/12/2026, choix à valider par Gregory)
+
+- **Où** : bouton dans la carte des étapes (ou la fiche d'une randonnée publique), entrée du menu ⋯ de mes randonnées, et proposition en touchant « Suivre », avec « Suivre sans enregistrer ». Liste : onglet « Hors ligne » de « Mes enregistrements », avant les favoris, et page d'accueil sans réseau.
+- **Taille annoncée** : nombre de tuiles × 45 Ko, un ordre de grandeur (de moitié trop faible sur une très petite boucle d'essai). La taille des photos est exacte.
+- **Très grande zone** : au-delà de 3 000 tuiles ou d'environ 46 Mo, « Continuer » lance le téléchargement suivant ; au-delà de 12 000 tuiles, la randonnée est refusée.
+- **Pause et coupure** : fermer la fenêtre met en pause ; seul ce qui manque est redemandé. Si OpenFreeMap a changé la date de sa carte entre-temps, les tuiles repartent de zéro, pour ne pas mélanger deux versions.
+- **Copie incomplète** : elle s'ouvre quand même sans réseau, avec un avertissement.
+- **Mise à jour** : proposée quand la randonnée ou un de ses bivouacs a changé. Un nouveau POI ou bivouac de la zone n'est **pas** signalé ; « Mettre à jour » les reprend. L'ancienne copie sert jusqu'à la fin de la nouvelle.
+- **En suivi** : la carte de l'appareil s'affiche d'office, avec ou sans réseau ; les autres fonds restent au choix avec du réseau. Avec du réseau, les bivouacs et POI viennent du serveur, sinon de l'appareil. Quitter le suivi sans réseau mène à la liste.
+- **Plus lisible** (Q3) : « ouverte » veut dire **suivie**. Une randonnée seulement consultée en ligne, sans la suivre, voit sa copie effacée aussitôt, avec un message.
+- **Relance** : la randonnée suivie et enregistrée se rouvre aussitôt depuis l'appareil, sans attendre le serveur ; la session est vérifiée en quittant le suivi.
+- **Compte** : déconnexion (après confirmation), suppression du compte ou connexion d'un autre compte effacent toutes les copies. Identifiant, pseudo et rôle sont gardés sur l'appareil pour l'ouverture sans réseau, jamais le mot de passe.
+- **Administrateur** : pas de mise hors ligne de la randonnée privée d'un autre. La mise hors ligne est une activité du journal (`offline`).
+- **Pas encore** : export GPX sans réseau (lot C1-6), textes juridiques et d'aide (lot C1-7).
+- **Non vérifié** : vrai iPhone, vraie randonnée de plusieurs jours, stockage plein.
+
 ## Explicitement exclu
 
 - Pas de modification de la trace hors ligne (`H-11`).

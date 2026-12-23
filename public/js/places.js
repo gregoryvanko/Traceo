@@ -43,6 +43,8 @@ const FILTER_KEY = 'traceo.placesFilter';
 const MINE_KEY = 'traceo.placesMine';
 const RANGES_KEY = 'traceo.hikeRanges'; // filtres étapes, distance, D+ des randonnées
 const LAYER_DELAY_MS = 300;
+// Réseau trop lent en suivant une randonnée gardée sur l'appareil : ses points à elle servent.
+const DEVICE_TIMEOUT_MS = 6000;
 const PLACE_ZOOM = 15;
 // Regroupement des marqueurs proches, avec les icônes des randonnées : marker-groups.js
 // (demandes de Gregory, 17/12/2026).
@@ -134,6 +136,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   let listShown = false; // liste affichée dans le panneau : la zone visible se charge même couche cachée
   let hidden = new Set(); // bivouacs dessinés par la randonnée ouverte
   let following = false; // mode « suivre » (C-20) : tous les points, fiches en lecture seule
+  let device = null; // points gardés sur l'appareil avec la randonnée suivie (lot C1-5)
   let interceptor = null; // (place) => true si l'éditeur a pris le toucher
   let current = null; // fiche ouverte : { kind, data, draft } (draft : pas encore enregistrée)
   let placing = null; // { kind, id?, request? } : choix d'une position (création, déplacement, demande)
@@ -143,6 +146,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   // Photos de la fiche ouverte (lot 9).
   const photos = setupPhotos({
+    readLocal: async (photoId, size) => device?.readPhoto(photoId, size),
     t,
     onUnauthorized,
     errorKey: (code) => errorKey(code),
@@ -163,12 +167,24 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     layerTimer = setTimeout(loadLayer, LAYER_DELAY_MS);
   }
 
+  // Points gardés sur l'appareil ; ceux dont le délai est passé depuis sont devenus communautaires.
+  const deviceItem = (item) => ({ ...item, pending: Date.parse(item.communityAt) > Date.now() });
+  function showDeviceLayer() {
+    const bounds = map.getBounds();
+    layerItems = device.places.filter((p) => bounds.contains([p.lat, p.lon])).map(deviceItem);
+    layerLoaded = true;
+    renderLayer();
+  }
+
   async function loadLayer() {
     if (!wanted()) return;
     const bbox = mapView.bboxParam();
     const request = (layerRequest += 1);
-    const [bivs, pois] = await Promise.all([api('GET', `/bivouacs?bbox=${bbox}`), api('GET', `/pois?bbox=${bbox}`)]);
+    if (device && !device.isOnline()) return showDeviceLayer();
+    const timeout = device ? DEVICE_TIMEOUT_MS : undefined;
+    const [bivs, pois] = await Promise.all([api('GET', `/bivouacs?bbox=${bbox}`, undefined, { timeout }), api('GET', `/pois?bbox=${bbox}`, undefined, { timeout })]);
     if (request !== layerRequest || !active) return; // une demande plus récente est partie
+    if (device && !(bivs.ok && pois.ok)) return showDeviceLayer();
     if (bivs.status === 401 || pois.status === 401) return onUnauthorized();
     if (bivs.status === 429 || pois.status === 429) return onMessage('error.TOO_MANY_REQUESTS', 'error');
     if (!bivs.ok || !pois.ok) return; // couche d'aide : sans elle, le reste continue
@@ -526,7 +542,14 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   // goneKey : message si le point n'est plus lisible (lien de partage).
   async function openPlace(kind, id, { center, goneKey = null }) {
-    const res = await api('GET', `/${pathOf(kind)}/${encodeURIComponent(id)}`);
+    const local = device?.places.find((p) => p.id === id);
+    const res = local && !device.isOnline() ? { ok: false } : await api('GET', `/${pathOf(kind)}/${encodeURIComponent(id)}`, undefined, { timeout: local ? DEVICE_TIMEOUT_MS : undefined });
+    if (local && !res.ok) {
+      showForm(kind, deviceItem(local));
+      onShowPanel?.();
+      if (center) mapView.centerOn([local.lat, local.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+      return undefined;
+    }
     if (res.status === 401) return onUnauthorized();
     if (!res.ok) {
       onMessage(goneKey && res.status === 404 ? goneKey : errorKey(res.code), 'error');
@@ -1042,6 +1065,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       if (placing || choosingKind) stopPlacing();
       if (requestDialog.open) requestDialog.close();
       following = false;
+      device = null;
       form.hidden = true;
       card.hidden = true;
       layer.clearLayers();
@@ -1102,6 +1126,11 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       if (next.size === hidden.size && [...next].every((id) => hidden.has(id))) return;
       hidden = next;
       renderLayer();
+    },
+    // Randonnée suivie gardée sur l'appareil (lot C1-5) : { places, readPhoto(id, size), isOnline() }, ou null.
+    setDevice(next) {
+      device = next;
+      loadLayer();
     },
     // Mode « suivre » : la fiche ouverte se ferme, les filtres du panneau ne comptent plus.
     setFollowing(on) {

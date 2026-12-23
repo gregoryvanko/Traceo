@@ -4,6 +4,7 @@
 //   - onglet Randonnées : la liste de hikes.js (tri, zone visible, recherche, création, import, menu ⋯) ;
 //   - onglet Bivouacs et POI : ceux que j'ai créés, partout (GET /api/account/places), filtre par type
 //     et recherche ;
+//   - onglet Hors ligne (lot C1-5) : randonnées gardées sur l'appareil, liste de offline.js ;
 //   - onglet Favoris (B-41, demande de Gregory, 22/12/2026) : randonnées publiques, bivouacs et
 //     POI communautaires des autres (GET /api/account/favorites), avec leur auteur, filtre par sorte et
 //     recherche ; l'étoile retire, ou remet, le favori.
@@ -20,9 +21,9 @@ function normalize(text) {
   return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-// onShowHikes() : recharger la liste des randonnées (hikes.js) ; onOpenPlace(place) : carte centrée
+// onShowHikes() : recharger la liste des randonnées (hikes.js) ; onShowOffline() : contrôler celles de l'appareil ; onOpenPlace(place) : carte centrée
 // dessus ; onOpenHike(id) : favori ouvert ; onFavoriteChanged(id, favori) ; onClose() : page refermée.
-export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShowHikes, onOpenPlace, onOpenHike, onFavoriteChanged, onClose }) {
+export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShowHikes, onShowOffline, onOpenPlace, onOpenHike, onFavoriteChanged, onClose }) {
   const view = $('records-view');
   let tab = 'hikes';
   let places = null; // null : pas encore chargés
@@ -62,6 +63,7 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
     $('records-section').textContent = t(`records.tab.${name}`);
     if (name === 'places' && !places) loadPlaces();
     if (name === 'favorites' && !favorites) loadFavorites();
+    if (name === 'offline') onShowOffline();
   }
 
   for (const button of view.querySelectorAll('[data-records-tab]')) {

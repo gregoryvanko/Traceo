@@ -114,15 +114,19 @@
       <p class="status" data-i18n="app.loading">Chargement…</p>
     </section>
 
-    <!-- Sans réseau (lot C1-1, C-21) : randonnées enregistrées sur l'appareil ; la liste arrive au lot C1-5. -->
+    <!-- Sans réseau (lot C1-1, C-21) : randonnées enregistrées sur l'appareil (lot C1-5, offline.js). -->
     <section id="view-offline" class="view offline-view" aria-labelledby="offline-title" hidden>
       <div class="admin-head">
         <h1 id="offline-title" data-i18n="offline.title">Randonnées enregistrées</h1>
         <button type="button" id="offline-close" class="icon-button" data-i18n-attr="aria-label:offline.close;title:offline.close" aria-label="Revenir à la carte" title="Revenir à la carte" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       </div>
       <p class="offline-state"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 3l18 18M5 12.5a10 10 0 0 1 4-2.4M19 12.5a10 10 0 0 0-5-2.7M8.5 16a5 5 0 0 1 7 0M12 20h.01M2 9a15 15 0 0 1 4-2.6M22 9A15 15 0 0 0 10.5 5.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="offline.state">Hors ligne : pas de réseau, ou Traceo ne répond pas.</span></p>
-      <p data-i18n="offline.empty">Aucune randonnée n'est enregistrée sur cet appareil.</p>
-      <p class="hint" data-i18n="offline.hint">Sans réseau, Traceo ne montre que les randonnées enregistrées sur l'appareil. Les enregistrer sera possible dans une prochaine version. Le reste revient tout seul avec le réseau.</p>
+      <div data-offline-list>
+        <p data-role="empty" class="status" data-i18n="offline.empty" hidden>Aucune randonnée n'est enregistrée sur cet appareil.</p>
+        <ul class="admin-list"></ul>
+        <p data-role="space" class="hint" hidden></p>
+      </div>
+      <p class="hint" data-i18n="offline.hint">Sans réseau, Traceo ne montre que les randonnées enregistrées sur l'appareil. Touchez-en une pour la suivre. Le reste revient tout seul avec le réseau.</p>
       <button type="button" id="offline-retry" class="button button--secondary offline-retry"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-.6 4M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="offline.retry">Réessayer</span></button>
     </section>
 
@@ -473,6 +477,7 @@
             <!-- Lot B3 (B-22) : exporter en GPX la randonnée publique d'un autre. -->
             <button type="button" id="stages-export" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:gpx.export;title:gpx.export" aria-label="Exporter en GPX" title="Exporter en GPX" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <!-- Lot B7 (B-27) : lien de partage d'une randonnée publique. -->
+            <button type="button" id="stages-offline" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:offline.make;title:offline.make" aria-label="Rendre disponible hors ligne" title="Rendre disponible hors ligne" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7v8M8.8 12l3.2 3.2 3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button type="button" id="stages-share" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:share.action;title:share.action" aria-label="Partager" title="Partager" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.7 7.2-4.3M8.4 13.3l7.2 4.3"/></g></svg></button>
             <!-- Aide « ? » : comment créer une étape (demande de Gregory, 15/12/2026). Bulle montrée au
                  survol (souris) ou au toucher (iPad, iPhone : pas de survol), gérée par help-bubble.js. -->
@@ -665,6 +670,8 @@
           <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:records.title">
             <button type="button" class="admin-tab" role="tab" data-records-tab="hikes" aria-selected="true" data-i18n-attr="aria-label:records.tab.hikes;title:records.tab.hikes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg></button>
             <button type="button" class="admin-tab" role="tab" data-records-tab="places" aria-selected="false" data-i18n-attr="aria-label:records.tab.places;title:records.tab.places"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <!-- Randonnées gardées sur l'appareil (lot C1-5) ; les favoris restent en dernier. -->
+            <button type="button" class="admin-tab" role="tab" data-records-tab="offline" aria-selected="false" data-i18n-attr="aria-label:records.tab.offline;title:records.tab.offline" aria-label="Hors ligne" title="Hors ligne"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7v8M8.8 12l3.2 3.2 3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <!-- Randonnées publiques, bivouacs et POI des autres gardés en favoris (B-41, demande de Gregory, 22/12/2026). -->
             <button type="button" class="admin-tab" role="tab" data-records-tab="favorites" aria-selected="false" data-i18n-attr="aria-label:records.tab.favorites;title:records.tab.favorites" aria-label="Favoris" title="Favoris"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
           </div>
@@ -677,6 +684,7 @@
               <button type="button" role="menuitem" data-action="unpublish"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg><span data-i18n="hikes.unpublish">Rendre privée</span></button>
               <!-- Lot 10 : export GPX, depuis ce menu seulement (décision de Gregory, 16/12/2026). -->
               <button type="button" role="menuitem" data-action="export"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="gpx.export">Exporter en GPX</span></button>
+              <button type="button" role="menuitem" data-action="offline"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7v8M8.8 12l3.2 3.2 3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="offline.make">Rendre disponible hors ligne</span></button>
               <button type="button" role="menuitem" class="hike-menu__danger" data-action="delete"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.delete">Supprimer</span></button>
             </div>
 
@@ -704,6 +712,15 @@
               <ul id="hikes-list" class="hikes-list"></ul>
             </div>
 
+          </div>
+
+          <!-- Randonnées gardées sur l'appareil (lot C1-5, offline.js). -->
+          <div data-records-pane="offline" hidden>
+            <div data-offline-list>
+              <p data-role="empty" class="status" data-i18n="offline.empty" hidden>Aucune randonnée n'est enregistrée sur cet appareil.</p>
+              <ul class="admin-list"></ul>
+              <p data-role="space" class="hint" hidden></p>
+            </div>
           </div>
 
           <!-- Mes favoris (GET /api/account/favorites). -->
@@ -1045,6 +1062,32 @@
       <p id="hike-unpublish-note"></p>
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <button type="submit" class="button dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg><span data-i18n="hikes.unpublish">Rendre privée</span></button>
+    </form>
+  </dialog>
+
+  <!-- Lot C1-5 : randonnée gardée sur l'appareil ; contenu selon l'étape (offline.js). -->
+  <dialog id="offline-dialog" class="dialog dialog--action">
+    <form method="dialog" class="form">
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:records.close;title:records.close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="offline-dialog-title" class="dialog__title" tabindex="-1" autofocus></p>
+      <p id="offline-dialog-text"></p>
+      <div id="offline-progress" class="offline-progress" hidden>
+        <progress id="offline-progress-bar" max="100" value="0" aria-labelledby="offline-dialog-title"></progress>
+        <span id="offline-progress-text"></span>
+      </div>
+      <label id="offline-photos" class="choice" hidden><input type="checkbox"><span id="offline-photos-label"></span></label>
+      <p id="offline-dialog-note" class="hint"></p>
+      <p class="error-box" data-role="error" role="alert" hidden></p>
+      <button type="button" id="offline-action" class="button dialog__action"></button>
+      <button type="button" id="offline-second" class="button button--secondary dialog__action"></button>
+    </form>
+  </dialog>
+  <dialog id="offline-confirm-dialog" class="dialog dialog--action">
+    <form method="dialog" class="form">
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="offline-confirm-title" class="dialog__title" tabindex="-1" autofocus></p>
+      <p id="offline-confirm-note"></p>
+      <button type="submit" class="button button--danger dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="offline-confirm-label"></span></button>
     </form>
   </dialog>
 

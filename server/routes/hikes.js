@@ -54,6 +54,14 @@
 //   POST   /api/hikes/:id/import?tracks=&name=&lang=  GPX ajouté en étape(s) supplémentaire(s) à la
 //                                     fin de la randonnée (Gregory, 18/12/2026) : mêmes règles et
 //                                     même 409 que l'import ; → 200 { hike }.
+//   GET    /api/hikes/:id/offline?summary=1  ce qu'il faut garder sur l'appareil pour la suivre sans réseau
+//                                     (lot C1-5, services/offline-hike.js) → { version, tileCount,
+//                                     estimatedBytes, photoCount, photoBytes }, et sans summary : hike (forme
+//                                     complète), places (fiches des bivouacs et POI de la zone) et zone
+//                                     { minZoom, maxZoom, tiles: [[z, x, y]…] }, tuiles que le client télécharge à
+//                                     leur source (GET /api/map). Les miennes et les publiques ; 403
+//                                     OFFLINE_FORBIDDEN pour la randonnée privée d'un autre (admin).
+//                                     État ensuite : GET /api/account/offline-hikes
 //   PUT    /api/hikes/:id/favorite    ajouter la randonnée publique d'un autre à mes favoris (B-41,
 //                                     Gregory, 22/12/2026) → { favorite: true } ; sans effet si elle y est
 //   DELETE /api/hikes/:id/favorite    la retirer → 204, même si elle n'y est pas ou n'est plus publique.
@@ -71,7 +79,7 @@
 // Erreurs GPX : 400 GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE, INVALID_GPX_FORMAT, INVALID_STAGE,
 // INVALID_CHOICE, HIKE_WITHOUT_TRACK ; 409 GPX_CHOICE_REQUIRED ; 413 PAYLOAD_TOO_LARGE.
 // Erreurs : 400 INVALID_TITLE, INVALID_DESCRIPTION, INVALID_VISIBILITY, PUBLISH_INCOMPLETE,
-// PUBLISH_WITHOUT_TRACK, INVALID_SORT,
+// PUBLISH_WITHOUT_TRACK, OFFLINE_ZONE_TOO_LARGE, INVALID_SORT,
 // INVALID_TRACK, INVALID_BBOX, INVALID_FILTER, FAVORITE_NOT_ALLOWED (la mienne, ou une privée pour l'admin) ; 403 PUBLISH_FORBIDDEN, HIKE_READ_ONLY ; 404 HIKE_NOT_FOUND.
 // Forme complète : bivouacs = [{ id, name, lat, lon, creator, pending, communityAt, canMove, otherHikes }] (lot 7) ;
 // author = { id, login } (login null : « Utilisateur supprimé », B-06), mine, canEdit (lot B2) ;
@@ -99,6 +107,7 @@ import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity
 import { deletePlace, loginsOf } from '../services/place-actions.js';
 import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, appendPlan, appendBudget, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
 import { createZip } from '../services/zip.js';
+import { canTakeOffline, offlineHike } from '../services/offline-hike.js';
 
 // Lot 10 : taille maximale d'un fichier GPX importé (choix de Claude, à valider) : une trace de montre
 // de plusieurs jours, un point par seconde, pèse 10 à 15 Mo.
@@ -346,8 +355,8 @@ async function cleanBivouacs(ids, user) {
 
 // elevationOf(point, req) : altitude BRouter d'un bivouac (services/elevation.js), null si inconnue.
 // elevateImport(segments, req) : altitudes BRouter d'une trace importée sans altitude
-// (services/gpx-elevation.js), complétées sur place ; renvoie leur nombre.
-export function hikesRouter({ logger, elevationOf = async () => null, elevateImport = async () => 0 }) {
+// (services/gpx-elevation.js), complétées sur place ; renvoie leur nombre. maxPhotos : MAX_PHOTOS.
+export function hikesRouter({ logger, elevationOf = async () => null, elevateImport = async () => 0, maxPhotos = 3 }) {
   const router = Router();
   const activity = (req, action, hike, extra = {}) =>
     logger.activity(action, { req, details: { object: 'hike', hikeId: hike._id.toString(), ...extra } });
@@ -648,6 +657,18 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
       elevated,
     });
     res.json({ hike: await fullJSON(hike, req.user) });
+  });
+
+  // ---- Hors ligne (lot C1-5) --------------------------------------------------------------------
+
+  router.get('/:id/offline', async (req, res) => {
+    const hike = await loadReadable(req);
+    if (!canTakeOffline(hike, req.user)) throw new ApiError(403, 'OFFLINE_FORBIDDEN', 'Randonnée privée d\'un autre');
+    const summary = req.query.summary === '1';
+    const plan = await offlineHike(hike, req.user, { maxPhotos, summary });
+    if (summary) return res.json(plan);
+    activity(req, ACTIVITIES.OFFLINE, hike, { tiles: plan.tileCount, places: plan.places.length });
+    return res.json({ ...plan, hike: await fullJSON(hike, req.user) });
   });
 
   // ---- Favoris (B-41) -------------------------------------------------------------------------

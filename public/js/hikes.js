@@ -31,7 +31,7 @@ function savedSort() {
 // renommée ; onDeleted(id) : randonnée supprimée (pour fermer celle qui est ouverte).
 // onCreateOpen() : la carte « Nouvelle randonnée » s'ouvre (option B, 19/12/2026 : « Mes
 // enregistrements » se ferme pour la laisser voir).
-export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, onCreateOpen }) {
+export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, onOffline, onCreateOpen }) {
   let hikes = [];
   let loaded = false;
   let loadRequest = 0;
@@ -148,6 +148,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     button.setAttribute('aria-expanded', 'true');
     menu.querySelector('[data-action="publish"]').hidden = hike.visibility === 'public';
     menu.querySelector('[data-action="unpublish"]').hidden = hike.visibility !== 'public';
+    menu.querySelector('[data-action="offline"]').hidden = !hike.distance;
     const panel = scroller; // la page « Mes enregistrements », qui défile
     menu.hidden = false;
     const box = button.getBoundingClientRect();
@@ -229,6 +230,7 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     if (action === 'rename') return openRename(hike);
     if (action === 'delete') return openDelete(hike);
     if (action === 'export') return openExport(hike);
+    if (action === 'offline') return onOffline(hike);
     if (action === 'publish') return openPublish(hike);
     if (action === 'unpublish') return openUnpublish(hike);
     return undefined;

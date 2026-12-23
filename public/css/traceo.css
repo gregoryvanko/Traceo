@@ -1550,3 +1550,10 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .offline-state { display: flex; align-items: center; gap: var(--space-2); color: var(--color-grey); }
 .offline-state svg { flex: none; }
 .offline-retry { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* ---- Lot C1-5 : randonnées gardées sur l'appareil ---- */
+.offline-progress { display: flex; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+.offline-progress[hidden] { display: none; }
+.offline-progress progress { flex: 1; height: 0.75rem; accent-color: var(--color-blue); }
+.offline-status--ready { color: var(--color-blue); }
+.offline-status--partial, .offline-status--changed { color: var(--color-black); font-weight: 600; }

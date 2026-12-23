@@ -34,6 +34,7 @@ export const ACTIVITIES = Object.freeze({
   UNFAVORITE: 'unfavorite',
   IMPORT: 'import',
   EXPORT: 'export',
+  OFFLINE: 'offline', // randonnée gardée sur l'appareil (lot C1-5)
   // Demandes à l'administrateur sur un bivouac ou un POI communautaire (18/12/2026).
   REQUEST: 'request.create',
   REQUEST_CANCELLED: 'request.cancel',
