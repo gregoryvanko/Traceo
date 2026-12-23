@@ -36,5 +36,6 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
   - envoi des e-mails : service SMTP configuré par l'éditeur ;
   - routage, base de données et fond vectoriel : hébergés sur le serveur de l'éditeur ;
   - fonds de carte en ligne (OSM, OpenTopoMap, Esri) : chargés directement par le navigateur, qui envoie donc son adresse IP à ces fournisseurs (ajouté au lot 13).
+- **À ajouter en phase C1** : les randonnées mises hors ligne (carte, trace, points, photos choisies) sont gardées sur l'appareil jusqu'à leur suppression, la déconnexion ou leur dépublication (`C-06`, `C-16`) ; la position GPS n'est jamais envoyée au serveur (`C-10`).
 - **Stockage dans le navigateur** : jeton de connexion, langue, réglages d'affichage ; ni cookie publicitaire ni mesure d'audience (ajouté au lot 13).
 

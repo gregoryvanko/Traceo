@@ -33,7 +33,7 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
 - **A-65** Le GPX exporté est lisible par les applications de randonnée et GPS courants. Critère : ouverture testée dans **Komoot** et **Wikiloc** (décision de Gregory, 13/12/2026).
 - **A-66** Tout GPX exporté contient la mention « © contributeurs OpenStreetMap (ODbL) » dans ses métadonnées.
 - **B-22** Exporter le GPX de la randonnée publique d'un autre (gardé quand la reprise a été abandonnée, décision de Gregory, 22/12/2026). Réservé aux utilisateurs connectés : un visiteur sans compte ne peut pas exporter. Mise en œuvre (lot B3) : bouton d'export en tête de sa fiche, même dialogue et mêmes formats que `A-64`, bivouacs de moins de 24 h compris (`B-26`).
-- **C-14** Exporter le GPX depuis le téléphone, y compris hors ligne.
+- **C-14** Exporter le GPX depuis le téléphone, y compris hors ligne : **un seul fichier**, toute la randonnée ou une étape ; l'archive ZIP reste réservée au mode en ligne (plan C1, validé par Gregory, 23/12/2026).
 
 ## Hypothèses
 

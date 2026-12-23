@@ -20,7 +20,7 @@ Le périmètre cible est **C**, construit progressivement :
 | **B** | Communauté | Publication, recherche, favoris, bivouacs communautaires, avis. |
 | **C1** | Terrain hors ligne | Fond vectoriel avec courbes de niveau, mise hors ligne d'une randonnée dans la PWA et affichage de la position GPS, **sans guidage**. |
 
-Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.md), celui de la phase B dans [plan-phase-b.md](plan-phase-b.md), et le projet de plan de la phase C1 dans [plan-phase-c1.md](plan-phase-c1.md). Les recettes de fin de phase : [phase A](recette-phase-a.md), [phase B](recette-phase-b.md).
+Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.md), celui de la phase B dans [plan-phase-b.md](plan-phase-b.md), celui de la phase C1 dans [plan-phase-c1.md](plan-phase-c1.md). Les recettes de fin de phase : [phase A](recette-phase-a.md), [phase B](recette-phase-b.md).
 
 ## 3. Specs par fonctionnalité
 
@@ -64,7 +64,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 | **Point de passage** | Point placé par l'utilisateur pour façonner la trace. |
 | **Segment** | Portion de trace entre deux points de passage, en mode *routé* (sur sentiers) ou *libre* (ligne droite). |
 | **Étape** | Portion de randonnée correspondant à une journée. |
-| **Bivouac** | Point où l'on peut passer la nuit, **personnel** (privé) ou **communautaire** (publié). Jamais validé officiellement. |
+| **Bivouac** | Point où l'on peut passer la nuit, **communautaire** après un délai (24 h par défaut, `COM-01`), visible de son seul créateur avant. Jamais validé officiellement. |
 | **POI** | Point d'intérêt facultatif (eau, point de vue, passage délicat…). |
 | **Mise hors ligne** | Action qui rend une randonnée consultable sans réseau sur l'appareil. |
 

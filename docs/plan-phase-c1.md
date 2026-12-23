@@ -1,7 +1,7 @@
 # Traceo : plan de développement de la phase C1 (terrain hors ligne)
 
-> **Projet v0.1 du 23/12/2026**, aucun code. Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
-> Contradictions en section 3, choix en section 4, lots en section 5. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée. Les specs seront mises à jour après ses réponses, dans cette même PR.
+> **Version v0.2 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. **Un point reste ouvert : le moment de l'effacement (Q3).** Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
+> Contradictions en section 3, choix en section 4, lots en section 5. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée.
 
 ## 1. Périmètre
 
@@ -52,12 +52,14 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 
 | Zone | Source | Licence constatée |
 |---|---|---|
-| France | RGE ALTI de l'IGN, ou ses [courbes de niveau déjà calculées](https://www.data.gouv.fr/datasets/courbes-de-niveau-4) | Courbes : Licence Ouverte 2.0. **À vérifier** : leur écart (10 m ?) et la licence du modèle lui-même. |
+| France | [RGE ALTI de l'IGN](https://www.data.gouv.fr/datasets/rge-alti), ou ses [courbes de niveau déjà calculées](https://www.data.gouv.fr/datasets/courbes-de-niveau-4) | Licence Ouverte 2.0 pour les deux. L'écart entre les courbes déjà calculées reste **à vérifier** (documentation inaccessible d'ici) ; s'il ne convient pas, on les calcule. |
 | Espagne | [MDT05 du CNIG](https://datos.gob.es/es/catalogo/e00125901-spaignmdt05), 5 m | CC BY 4.0 |
 | Luxembourg | [Modèle de terrain](https://data.public.lu/fr/datasets/digital-terrain-model-high-dem-resolution/), relevé de 2017 | CC0 |
-| Wallonie | MNT 2021-2022 du SPW | **À vérifier** : les [conditions « type C »](https://geoportail.wallonie.be/files/PDF/Conditions%20d'utilisation%20Type%20C.pdf) permettent la redistribution avec mention de la source, mais je n'ai pas confirmé qu'elles couvrent ce modèle, et elles interdisent de « modifier les données » : des courbes calculées en sont-elles une modification ? |
-| Flandre | Digitaal Hoogtemodel Vlaanderen II | **À vérifier** : pages de licence inaccessibles d'ici. |
+| Wallonie | [MNT 2021-2022 du SPW](https://metawal.wallonie.be/geonetwork/srv/api/records/a004e570-99d6-4fe5-b83d-49b774409278), 0,5 m | **CC BY 4.0**, œuvres dérivées permises en citant la source et les modifications. Lève mon doute de la v0.1, qui venait d'anciennes conditions générales. |
+| Flandre et Bruxelles | [Digitaal Hoogtemodel Vlaanderen II](https://metadata.vlaanderen.be/srv/api/records/9b0f82c7-57c4-463a-8918-432e41a66355), 5 m, relevé 2013-2015 | [Licence flamande de réutilisation gratuite](https://www.dov.vlaanderen.be/sites/default/files/pfiles_files/Modellicentie_Gratis_Hergebruik.pdf) : adaptation, publication et usage commercial permis, en citant « Digitaal Vlaanderen ». |
 | Ailleurs | [Copernicus GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM), 30 m | Gratuit, mention imposée. C'est un modèle de **surface** : il inclut arbres et bâtiments, donc les courbes sont faussées en forêt. |
+
+**Aucune licence n'empêche** de calculer et de servir les courbes des quatre pays ; chacune demande une mention de source, sauf celle du Luxembourg (CC0).
 
 ### Taille d'une randonnée hors ligne
 
@@ -86,15 +88,17 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 
 ## 4. Choix
 
-| # | Question | Options | Recommandée |
+> Réponses de Gregory du 23/12/2026 : **Q2** précisé, **Q3** et **Q7** tranchés autrement que recommandé, **Q4** confirmé, zone d'essai fixée. **Tous les autres sont validés** avec l'option recommandée. La colonne « Recommandée » garde mon avis d'origine quand la décision s'en écarte.
+
+| # | Question | Options | Recommandée, ou décision |
 |---|---|---|---|
-| **Q1** | **Commencer par un essai sur ton iPhone ?** | **A** : oui, une page d'essai jetable sur le serveur de dev, avec une zone fixe. **B** : l'essai se fait dans les lots normaux. **C** : pas d'essai. | **A**. Il répond à ce que la documentation ne dit pas (fluidité, conservation réelle, GPS en mode avion) avant de construire dessus. Coût : du code jeté. |
-| **Q2** | **Randonnée publique d'un autre** (X1) | **A** : bouton « Rendre disponible hors ligne » sur toute randonnée qu'on peut lire, sans autre condition. **B** : seulement si elle est en favori. **C** : seulement les siennes. | **A**, le plus simple : un seul bouton, une seule règle. B ajoute une étape sans bénéfice. Réservé aux connectés. |
-| **Q3** | Randonnée emportée, puis **dépubliée ou supprimée** | **A** : la copie de l'appareil reste, avec la mention « n'est plus publique » et sans mise à jour. **B** : elle s'efface au retour du réseau. | **A** : perdre sa carte en pleine randonnée est pire. Contrepartie : l'auteur ne peut pas la reprendre (déjà vrai d'un GPX exporté). |
-| **Q4** | **Afficheur** du fond vectoriel | **A** : `protomaps-leaflet`, simple calque Leaflet, peu d'évolutions à attendre. **B** : MapLibre inséré dans Leaflet par un plugin, plus rapide en principe, plus lourd, polices et icônes à héberger. **C** : remplacer Leaflet par MapLibre. | **A**, à confirmer par l'essai ; **B** si le téléphone rame. C ferait refaire l'éditeur de trace. |
+| **Q1** | **Commencer par un essai sur ton iPhone ?** | **A** : oui, une page d'essai jetable sur le serveur de dev, avec une zone fixe. **B** : l'essai se fait dans les lots normaux. **C** : pas d'essai. | **Validé : A.** Essai lancé, zone centrée sur **Rixensart** (décision de Gregory). |
+| **Q2** | **Randonnée publique d'un autre** (X1) | **A** : bouton « Rendre disponible hors ligne » sur toute randonnée qu'on peut lire, sans autre condition. **B** : seulement si elle est en favori. **C** : seulement les siennes. | **Tranché** : toute randonnée **publique**, et **mes** randonnées, privées comprises, toujours **choisies une par une** ; rien n'est mis hors ligne automatiquement (un favori non plus). L'administrateur n'emporte pas les randonnées privées des autres (lecture littérale de la réponse). |
+| **Q3** | Randonnée emportée, puis **dépubliée ou supprimée** | **A** : la copie de l'appareil reste, avec la mention « n'est plus publique » et sans mise à jour. **B** : elle s'efface au retour du réseau. | **Tranché : B.** J'avais recommandé A. **Reste ouvert : quand effacer exactement**, voir sous le tableau. |
+| **Q4** | **Afficheur** du fond vectoriel | **A** : `protomaps-leaflet`, simple calque Leaflet, peu d'évolutions à attendre. **B** : MapLibre inséré dans Leaflet par un plugin, plus rapide en principe, plus lourd, polices et icônes à héberger. **C** : remplacer Leaflet par MapLibre. | **Tranché : on garde Leaflet**, donc A. C est écarté. B, qui reste un calque de Leaflet, n'est qu'un repli si l'essai montre que le téléphone rame. |
 | **Q5** | **Largeur du couloir** (X3) | **A** : 500 m de chaque côté. **B** : 250 m. **C** : 1 km. Toujours arrondi à la tuile entière, plus une vue d'ensemble aux petits zooms. | **A**. Selon ma simulation, B retire environ 20 % des tuiles et C en ajoute environ 20 %. |
 | **Q6** | **POI emportés** (X2) | **A** : ceux à moins de 500 m de la trace, et les bivouacs communautaires de ce couloir. **B** : POI seulement. **C** : aucun. | **A** : un point d'eau ou un bivouac de repli sert surtout sur le terrain. |
-| **Q7** | **Courbes de niveau : par quoi commencer ?** | **A** : Copernicus 30 m partout d'abord, puis les modèles nationaux un pays à la fois (lot C1-6). **B** : modèles nationaux tout de suite. **C** : 30 m seulement. | **A** : tout le reste avance sans attendre de gros téléchargements et des licences à vérifier. Contrepartie : courbes provisoires faussées en forêt. Ta décision sur les modèles nationaux est gardée. |
+| **Q7** | **Courbes de niveau : par quoi commencer ?** | **A** : Copernicus 30 m partout d'abord, puis les modèles nationaux un pays à la fois. **B** : modèles nationaux tout de suite. **C** : 30 m seulement. | **Tranché : B.** J'avais recommandé A. Conséquences sous le tableau. |
 | **Q8** | **Zone couverte** par le fond (X5) | **A** : France, Belgique, Espagne, Luxembourg et une bande frontalière. **B** : A plus Suisse, Italie, Andorre, Autriche. **C** : le monde (environ 120 Go, sans les courbes). | **A**, comme le routage. Ailleurs, le fond vectoriel est vide et la mise hors ligne refusée avec un message. À élargir si tu marches en Suisse ou en Italie. |
 | **Q9** | **Journal des tuiles** (X6) | **A** : ne pas journaliser les tuiles, seulement la mise hors ligne (une activité). **B** : tout journaliser. | **A**, exception à ta règle « tous les appels aux API ». |
 | **Q10** | **Mises à jour de l'application** une fois hors ligne | **A** : elle s'ouvre toujours depuis l'appareil ; une nouvelle version se télécharge derrière et un message propose de recharger. **B** : réseau d'abord, copie locale s'il ne répond pas. | **A** : ouverture rapide même avec un réseau faible, et jamais deux versions mélangées. Contrepartie : une nouvelle version n'apparaît qu'après ce rechargement, sur dev aussi. |
@@ -105,12 +109,33 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 | **Q15** | **Garder l'écran allumé** | **A** : rien. **B** : un bouton, éteint par défaut. | **A** : absent des specs, et coûteux en batterie. Facile à ajouter ensuite. |
 | **Q16** | **Photos** (C-07) | **A** : case décochée par défaut, avec la taille affichée. **B** : cochée par défaut. | **A** : elles pèseront souvent plus que la carte. |
 
+### Q3 : ce qui reste à décider
+
+Le retour du réseau peut arriver **en pleine marche**, par exemple en traversant un village. Une page web ne travaille pas en arrière-plan : l'effacement aurait lieu quand on **ouvre l'application avec du réseau**, donc souvent au moment où l'on regarde sa carte.
+
+| Option | Pour | Contre |
+|---|---|---|
+| **a** : effacer aussitôt | Le plus simple ; respecte tout de suite le choix de l'auteur. | On peut perdre sa carte au milieu de la randonnée. |
+| **b** : prévenir, puis effacer après un délai court (ex. 7 jours) | Laisse finir la randonnée ; s'efface quand même. | Un délai à choisir et un message de plus. |
+| **c** : effacer à la fin de la randonnée | Le plus proche du besoin. | L'application ne connaît pas cette date : il faudrait la demander à l'utilisateur. |
+
+Ma préférence : **b**. Dans tous les cas, on n'efface que si le serveur **répond** que la randonnée n'est plus lisible, jamais sur une erreur réseau, une panne ou une connexion expirée.
+
+### Q7 : ce que les modèles nationaux retardent
+
+- **Le fond complet arrive plus tard** : les courbes manquent dans un pays tant qu'il n'est pas traité. Le critère 4 n'est rempli qu'avec les quatre pays.
+- **Le reste de la phase n'attend pas les quatre pays** : le fond sans courbes (C1-2) et la **Belgique** (premier pays de C1-3) suffisent pour développer la mise hors ligne.
+- **Charge sur le serveur de Gregory** : téléchargements et calculs lourds, durée et espace **non mesurés**. Seul ordre de grandeur trouvé : le modèle wallon à 0,5 m est annoncé à environ 13 000, sans unité (sans doute des Mo). Une grille de 5 m suffit pour des courbes tous les 10 m.
+- **Gain** : pas de courbes provisoires faussées par la forêt, ni de travail à refaire.
+- Copernicus ne sert plus qu'à la **bande frontalière** hors des quatre pays (`H-27`), en dernier.
+
 ## 5. Lots, dans l'ordre proposé
 
 Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires jusqu'au résultat de l'essai.**
 
 ### Lot C1-0 : essai sur iPhone (Q1)
-- Page séparée, non liée dans l'application : une zone d'environ 20 × 20 km choisie par Gregory, fond vectoriel et courbes, une trace, la position. Retirée à la fin.
+- **Lancé le 23/12/2026** dans un fil à part.
+- Page séparée, non liée dans l'application : environ 20 × 20 km autour de **Rixensart**, fond vectoriel et courbes, une trace, la position. Retirée à la fin.
 - À préparer : un extrait du fichier Protomaps. Mon environnement n'a pas accès à leur site ; soit Gregory l'autorise, soit il lance une commande sur son serveur.
 - **Ce que l'essai doit dire** :
 
@@ -124,6 +149,7 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 | Partage d'un fichier GPX | s'ouvre dans Fichiers ou une autre application | chercher un autre mode d'export |
 | Taille | mesurée, comparée aux 5 à 25 Mo | revoir Q5 |
 
+- **Limites de cette zone** : elle déborde en Flandre, donc il faut les deux modèles belges ; elle est **peu vallonnée**, donc elle ne dit pas si l'affichage reste fluide en montagne, où j'ai mesuré des courbes environ 8 fois plus lourdes qu'en Ardenne. À compléter par un petit extrait de montagne, à regarder chez soi.
 - L'attente des 8 jours ne bloque pas C1-1, utile dans tous les cas.
 
 ### Lot C1-1 : ouverture sans réseau
@@ -133,36 +159,39 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 - *Testable* : mode avion, l'application s'ouvre ; une nouvelle version s'installe sans mélange.
 
 ### Lot C1-2 : fond vectoriel en ligne
-- Script de préparation (extrait OSM de la zone Q8, courbes Q7), fichiers dans un dossier du serveur monté dans le container, chemin dans une nouvelle variable d'environnement.
-- API des tuiles réservée aux connectés (C-09) et hors journal (Q9). Quatrième fond dans le choix des fonds, style lisible en randonnée (sentiers, eau, altitudes sur les courbes), attributions (T-03).
+- Script de préparation (extrait OSM de la zone Q8 ; les courbes arrivent au lot C1-3), fichiers dans un dossier du serveur monté dans le container, chemin dans une nouvelle variable d'environnement.
+- API des tuiles réservée aux connectés (C-09) et hors journal (Q9). Quatrième fond dans le choix des fonds, style lisible en randonnée (sentiers, eau, courbes et altitudes dès C1-3), attributions (T-03).
 - *Dépend de* : C1-0 (afficheur).
-- *Testable* : critère 4 ; un visiteur reçoit `401` et ne voit pas ce fond.
+- *Testable* : le fond s'affiche en ligne (critère 4 complet après C1-3) ; un visiteur reçoit `401` et ne voit pas ce fond.
 
-### Lot C1-3 : mise hors ligne et consultation
+### Lot C1-3 : courbes de niveau nationales (Q7)
+- Un pays à la fois, une PR chacun : téléchargement, réduction à 5 m, courbes tous les 10 m, raccord aux frontières, mention de source.
+- Ordre proposé : **Belgique** (petite, zone de l'essai, et deux modèles à raccorder entre eux), **Luxembourg**, **France**, **Espagne**, puis la bande frontalière avec Copernicus.
+- Mesurer espace et durée sur la zone de Rixensart avant de lancer un pays entier.
+- *Dépend de* : C1-2.
+- *Testable* : altitudes des courbes comparées à des sommets connus ; pas de marche visible à la frontière linguistique.
+
+### Lot C1-4 : mise hors ligne et consultation
+- Bouton « Rendre disponible hors ligne » sur mes randonnées et sur toute randonnée publique, une par une (C-01, Q2).
 - Un appel donne la randonnée complète, les points du couloir (Q6), la liste des tuiles et la taille ; téléchargement avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04). Mode de stockage persistant demandé.
-- Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » ; avertissement et mise à jour si l'original a changé (C-06, Q3) ; photos au choix (C-07, Q16).
+- Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » ; avertissement et mise à jour si l'original a changé (C-06) ; effacement si elle n'est plus lisible (Q3, moment à trancher) ; photos au choix (C-07, Q16).
 - Consultation sans réseau : carte, étapes, bivouacs, POI, fiches, profil (C-12), en lecture seule (`H-11`).
-- *Dépend de* : C1-1, C1-2.
-- *Testable* : critère 1 sans la position, critère 3 ; coupure en plein téléchargement ; randonnée d'autrui dépubliée.
+- *Dépend de* : C1-1, C1-2 et la Belgique de C1-3.
+- *Testable* : critère 1 sans la position, critère 3 ; coupure en plein téléchargement ; randonnée d'autrui dépubliée ; panne du serveur, qui ne doit rien effacer.
 
-### Lot C1-4 : position GPS
+### Lot C1-5 : position GPS
 - Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; position sur le profil, « loin de la trace » au-delà de 100 m, sans alerte (C-13, Q14).
 - *Dépend de* : rien ; peut avancer en parallèle dès l'essai terminé.
 - *Testable* : positions simulées, puis vraie marche.
 
-### Lot C1-5 : export GPX hors ligne
+### Lot C1-6 : export GPX hors ligne
 - Fabrication du GPX déplacée dans un module commun au serveur et au navigateur, sans changer les fichiers produits ; partage par la feuille de l'iPhone (C-14, Q11).
-- *Dépend de* : C1-3.
+- *Dépend de* : C1-4.
 - *Testable* : critère 2 ; fichier identique à celui du serveur.
-
-### Lot C1-6 : courbes nationales
-- Un pays à la fois, une PR chacun : licence, téléchargement, conversion, raccord aux frontières, attribution. Ordre proposé : France, Espagne, Luxembourg, Belgique (licences à éclaircir).
-- Les calculs lourds se font sur le serveur de Gregory : **espace et durée à mesurer** sur un petit territoire avant de lancer un pays.
-- *Dépend de* : C1-2. Ne bloque pas les autres lots.
 
 ### Lot C1-7 : textes
 - Politique de confidentialité (données gardées sur l'appareil, position jamais envoyée au serveur), attributions, bloc « hors ligne » de la landing page (LP-02), dans les deux langues, nouvelle version des textes.
-- *Dépend de* : C1-3, C1-4.
+- *Dépend de* : C1-4, C1-5.
 
 ### Lot C1-8 : recette de fin de phase C1
 - Les 4 critères du README §8, sur le vrai iPhone de Gregory, dont une vraie sortie en mode avion.
@@ -170,11 +199,13 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 ## 6. Dépendances
 
 ```
-C1-0 ─┬─ C1-2 ─┬─ C1-3 ─┬─ C1-5 ─┐
-C1-1 ─┼────────┘        ├─ C1-7 ─┴─ C1-8
-      └─ C1-4 ──────────┘
-         C1-2 ─── C1-6 (un pays à la fois, sans bloquer la recette)
+C1-0 ─┬─ C1-2 ─ C1-3 (Belgique) ─┬─ C1-4 ─┬─ C1-6 ─┐
+C1-1 ─┼──────────────────────────┘        ├─ C1-7 ─┴─ C1-8
+      └─ C1-5 ────────────────────────────┘
+C1-3 (Luxembourg, France, Espagne, frontières) ─────── C1-8
 ```
+
+La recette (C1-8) attend les quatre pays. Si la France ou l'Espagne tarde, on peut la dérouler sur la Belgique et compléter ensuite, au choix de Gregory.
 
 ## 7. Hypothèses
 
@@ -189,5 +220,6 @@ C1-1 ─┼────────┘        ├─ C1-7 ─┴─ C1-8
 
 - **Biais de prudence** : je mets l'essai en premier parce que je ne peux pas tester sur un vrai iPhone ; un développeur qui en aurait un irait peut-être droit au but.
 - **Biais de continuité** : je recommande de garder Leaflet et un afficheur en maintenance, car changer remettrait en cause ce que j'ai déjà construit.
+- **Biais de confort** : Rixensart est pratique pour tester, mais ne ressemble pas aux Alpes ou aux Pyrénées, public visé (`H-01`).
 - **Biais de documentation** : une partie des constats sur iOS vient de textes anciens (2020) ou non officiels.
 - **Biais de simplicité** : plusieurs recommandations (pas d'écran allumé, un seul fichier GPX, quatre pays) visent le moins de code et d'entretien.

@@ -4,7 +4,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 ## Spécifications techniques
 
-> Préférences exprimées par Gregory le 12/12/2026, complétées le 13/12/2026. Plan de développement de la phase A : `docs/plan-phase-a.md`.
+> Préférences exprimées par Gregory le 12/12/2026, complétées le 13/12/2026. Plans de développement : `docs/plan-phase-a.md`, `docs/plan-phase-b.md`, `docs/plan-phase-c1.md`.
 
 | Domaine | Règle |
 |---|---|
@@ -115,7 +115,7 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 
 Les logs sont consultables par l'administrateur (voir `docs/administration.md`). Ils sont **effacés automatiquement après 90 jours**, durée **configurable dans `.env`** par la variable **`LOG_RETENTION_DAYS`** (décisions de Gregory, 12/12/2026). Il faut enregistrer :
 
-- **Les appels aux API** (`/api/…`) : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date. Ne sont **pas** journalisés : la sonde `GET /api/health` ni les fichiers du front (décision de Gregory, 13/12/2026). L'**adresse IP** et le **User-Agent** sont aussi enregistrés (à mentionner dans la politique de confidentialité, `docs/confidentialite.md`). Le **corps** des requêtes n'est **jamais** enregistré (décisions de Gregory, 13/12/2026).
+- **Les appels aux API** (`/api/…`) : URL, méthode, statut de réponse, durée, utilisateur (s'il est connu), date. Ne sont **pas** journalisés : la sonde `GET /api/health` ni les fichiers du front (décision de Gregory, 13/12/2026), ni, en phase C1, les tuiles du fond vectoriel (seule la mise hors ligne d'une randonnée est une activité ; plan C1, Q9, 23/12/2026). L'**adresse IP** et le **User-Agent** sont aussi enregistrés (à mentionner dans la politique de confidentialité, `docs/confidentialite.md`). Le **corps** des requêtes n'est **jamais** enregistré (décisions de Gregory, 13/12/2026).
 - **Les activités des utilisateurs** : connexion, déconnexion, inscription, création, modification, suppression, publication, import, export…
 - **Toutes les erreurs côté serveur.** Les erreurs survenues dans le navigateur ne sont **pas** journalisées (décision de Gregory, 12/12/2026).
 
