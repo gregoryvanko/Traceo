@@ -793,6 +793,11 @@ body.map-maximized .app-view .map-area { left: 0; }
 .dialog__action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; font-weight: 600; }
 .dialog__action svg { display: block; flex: 0 0 auto; }
 
+/* « Créer » : une ligne par sorte, avec l'icône et la couleur de la carte. */
+.create-choices { display: flex; flex-direction: column; gap: var(--space-2); }
+.create-choice { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 3rem; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.create-choice:hover, .create-choice:focus-visible { border-color: var(--color-blue); background: var(--color-blue-light); }
+
 /* Lot 10 : choix d'un dialogue (format d'export GPX, traces à importer). */
 .choices { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .choices--sub { padding-left: 1.9rem; }
@@ -992,18 +997,8 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .place-hint[hidden] { display: none; }
 .place-hint > span { flex: 1; }
 .place-hint .icon-button { min-width: 2.25rem; min-height: 2.25rem; font-size: 1.2rem; }
-/* Création (menu, 18/12/2026) : choix du type dans le bandeau. */
-.place-hint { flex-wrap: wrap; }
-.place-hint > #place-hint-text { order: 1; }
-.place-hint > #place-hint-close { order: 2; }
-.place-hint > .place-kinds { order: 3; flex: 1 0 100%; justify-content: center; margin: 0 0 var(--space-1); }
-.place-hint .place-kind { min-width: 2.5rem; min-height: 2.5rem; width: 2.5rem; height: 2.5rem; font-size: inherit; }
 
 /* « Mes bivouacs » dans le panneau. */
-.place-kinds { display: flex; gap: var(--space-2); justify-content: flex-end; margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
-.place-kinds[hidden] { display: none; }
-.place-kind { width: 2.75rem; height: 2.75rem; border: 2px solid var(--place-color); border-radius: 50%; background: rgb(255 255 255 / 0.85); color: var(--place-color); }
-.place-kind:hover, .place-kind:focus-visible { background: var(--place-color); color: #ffffff; }
 .places-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .place-card { display: flex; border: 1px solid var(--color-border); border-radius: var(--radius); background: rgb(255 255 255 / 0.85); }
 .place-card:hover { border-color: var(--color-blue); }

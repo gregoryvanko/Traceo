@@ -14,7 +14,8 @@
 //     ensuite il est communautaire : toute modification de la fiche (proposée depuis la même fiche),
 //     tout déplacement, toute suppression est une DEMANDE validée par l'administrateur (qui, lui,
 //     agit directement) ; les demandes en attente se suivent sur la fiche ;
-//   - création par le MENU seulement : choisir le type, toucher la carte, remplir la fiche ; rien
+//   - création par « Créer » du MENU seulement : choisir le type (create-dialog.js), toucher la
+//     carte, remplir la fiche ; rien
 //     n'est créé avant « Enregistrer » ; les photos s'ajoutent après ce premier enregistrement ;
 //   - la liste montre ceux de la zone visible de la carte, avec un filtre « créés par moi » ;
 //   - pas deux points du même type à moins de 50 m (409 PLACE_TOO_CLOSE).
@@ -140,7 +141,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   let interceptor = null; // (place) => true si l'éditeur a pris le toucher
   let current = null; // fiche ouverte : { kind, data, draft } (draft : pas encore enregistrée)
   let placing = null; // { kind, id?, request? } : choix d'une position (création, déplacement, demande)
-  let choosingKind = false; // création : choix du type en cours
   let truncatedShown = false;
   let placedAt = 0; // heure du dernier toucher pris pour placer (l'éditeur ne doit pas l'utiliser)
 
@@ -239,7 +239,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
         L.DomEvent.stop(e);
         // Position choisie sur un marqueur existant : vaut un toucher de la carte à cet endroit.
         if (placing) return placeAt(e.latlng);
-        if (choosingKind || !item.id) return undefined;
+        if (!item.id) return undefined;
         if (interceptor?.(item)) return undefined;
         // Choisi dans un éventail : la carte zoome dessus (demande de Gregory, 23/12/2026).
         return openPlace(item.kind, item.id, { center: markerGroup.isFanned(marker) });
@@ -398,33 +398,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   });
   renderRanges();
 
-  // ---- Création (menu) : type, toucher la carte, fiche ---------------------------------------
-
-  const kindsBox = $('place-kinds');
-  for (const kind of KINDS) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `icon-button place-kind place-marker--${kind}`;
-    button.dataset.kind = kind;
-    button.innerHTML = kindIcon(kind, 20);
-    button.addEventListener('click', () => {
-      choosingKind = false;
-      kindsBox.hidden = true;
-      startPlacing({ kind });
-    });
-    kindsBox.append(button);
-  }
-
-  function relabelKinds() {
-    for (const button of kindsBox.querySelectorAll('button')) {
-      const label = t(`places.new.${button.dataset.kind}`);
-      button.title = label;
-      button.setAttribute('aria-label', label);
-    }
-  }
+  // ---- Création (menu) : toucher la carte, fiche ----------------------------------------------
 
   function hintKey() {
-    if (choosingKind) return 'places.chooseKind';
     if (!placing) return '';
     if (placing.request) return 'places.request.moveHint';
     return placing.id ? 'places.moveHint' : `places.placeHint.${placing.kind}`;
@@ -432,23 +408,18 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   function renderHint() {
     $('place-hint-text').textContent = hintKey() ? t(hintKey()) : '';
-    $('place-hint').hidden = !choosingKind && !placing;
-    kindsBox.hidden = !choosingKind;
+    $('place-hint').hidden = !placing;
   }
 
-  // Entrée du menu : un brouillon ouvert est abandonné (rien n'était créé).
-  function startCreate() {
+  // « Créer » du menu, type choisi : un brouillon ouvert est abandonné (rien n'était créé).
+  function startCreate(kind) {
     if (current?.draft) closeForm();
-    if (placing) stopPlacing();
-    choosingKind = true;
-    renderHint();
-    onPlacing?.(true);
+    startPlacing({ kind });
   }
 
   // Choix d'une position sur la carte : nouveau bivouac / POI, ou déplacement (id), direct ou demandé.
   function startPlacing(target) {
     placing = target;
-    choosingKind = false;
     renderHint();
     map.getContainer().classList.add('is-placing');
     onPlacing?.(true);
@@ -457,7 +428,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   function stopPlacing() {
     placing = null;
-    choosingKind = false;
     renderHint();
     map.getContainer().classList.remove('is-placing');
     onPlacing?.(false);
@@ -1032,7 +1002,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
 
   function relocalize() {
-    relabelKinds();
     translatePage(card);
     renderList();
     renderFormInfo();
@@ -1043,7 +1012,6 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     renderHint();
   }
 
-  relabelKinds();
 
   return {
     // Application affichée (connecté ou visiteur) ou quittée.
@@ -1062,7 +1030,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       current = null;
       photos.clear();
       reviewSection.clear();
-      if (placing || choosingKind) stopPlacing();
+      if (placing) stopPlacing();
       if (requestDialog.open) requestDialog.close();
       following = false;
       device = null;
@@ -1098,7 +1066,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     hikesChanged() {
       if (listShown) renderList();
     },
-    // Entrée du menu « Ajouter un bivouac ou un POI ».
+    // « Créer » du menu : create(kind), kind parmi KINDS.
     create: startCreate,
     refresh,
     relocalize,
@@ -1117,7 +1085,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // Fiche vide d'un bivouac pour un point de la trace (éditeur, N4) : rien n'est créé avant
     // « Enregistrer » ; onCreated(bivouac, { reused }) le rattache alors au point.
     createForTrack(point, onCreated) {
-      if (placing || choosingKind) stopPlacing();
+      if (placing) stopPlacing();
       openDraft('bivouac', point, { onCreated, forTrack: true, center: false });
     },
     // Bivouacs dessinés par la randonnée ouverte (points de sa trace) : pas en double dans la couche.
@@ -1135,7 +1103,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // Mode « suivre » : la fiche ouverte se ferme, les filtres du panneau ne comptent plus.
     setFollowing(on) {
       following = on;
-      if (placing || choosingKind) stopPlacing();
+      if (placing) stopPlacing();
       if (current) closeForm();
       else renderLayer();
     },
@@ -1145,7 +1113,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     },
     // Vrai si le toucher en cours sert à placer un bivouac ou un POI : l'éditeur de trace l'ignore.
     takesMapClick() {
-      return Boolean(placing) || choosingKind || Date.now() - placedAt < 400;
+      return Boolean(placing) || Date.now() - placedAt < 400;
     },
   };
 }
