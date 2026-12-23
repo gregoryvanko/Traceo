@@ -236,7 +236,6 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       if (id === openId && on === editing) return;
       openId = id;
       editing = on;
-      onItems?.();
       // Fermée : sa trace a pu changer, la zone est rechargée.
       if (closed) schedule();
       else {
@@ -258,10 +257,11 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       ranges = params;
       schedule();
     },
-    // Randonnées de la zone (traces, ou icônes de départ sous le zoom 12), sauf celle qui est ouverte.
+    // Randonnées de la zone (traces, ou icônes de départ sous le zoom 12), celle qui est
+    // ouverte comprise (demande de Gregory, 23/12/2026).
     list() {
       const source = map.getZoom() >= TRACES_MIN_ZOOM ? items : markers;
-      return source.filter((h) => h.id !== openId).map(({ id, title, mine, author }) => ({ id, title, mine, author }));
+      return source.map(({ id, title, mine, author }) => ({ id, title, mine, author }));
     },
     // Une randonnée a changé (créée, renommée, supprimée) : la zone est rechargée.
     refresh() {
