@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -49,7 +49,12 @@ test('chaque fichier annoncé est servi, avec la bonne empreinte', async () => {
 test('tout ce dont l\'application a besoin est gardé ; ni l\'API, ni sw.js', () => {
   const urls = new Set(listed.map(([url]) => url));
   const html = readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
-  for (const [, url] of html.matchAll(/<(?:script|link|img)[^>]*\s(?:src|href)="(\/[^"]*)"/g)) assert.ok(urls.has(url), url);
+  for (const [, url] of html.matchAll(/<(?:script|link|img)[^>]*\s(?:src|href)="(\/[^"]*)"/g)) {
+    // Captures de la landing page : jamais montrées sans réseau, hors du service worker, mais présentes.
+    if (url.startsWith('/landing/')) assert.ok(existsSync(path.join(PUBLIC_DIR, url)), url);
+    else assert.ok(urls.has(url), url);
+  }
+  for (const url of urls) assert.ok(!url.startsWith('/landing/'), url);
   for (const url of ['/', '/i18n/fr.json', '/i18n/en.json', '/legal/terms.fr.html', '/js/connection.js']) assert.ok(urls.has(url), url);
   // Images demandées par la feuille de style de Leaflet.
   const css = readFileSync(new URL('../node_modules/leaflet/dist/leaflet.css', import.meta.url), 'utf8');

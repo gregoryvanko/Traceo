@@ -11,10 +11,10 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 ### Contenu
 
 - **LP-01** Présenter Traceo en une phrase et un visuel : planifier des randonnées d'un ou plusieurs jours avec des bivouacs, les partager, les consulter sur le terrain.
-- **LP-02** Expliquer les fonctions principales en quelques blocs courts : construire sa trace sur la carte, découper en étapes et placer ses bivouacs, importer et exporter en GPX, partager avec la communauté, consulter hors ligne avec sa position GPS.
+- **LP-02** Expliquer **toutes les fonctions** de Traceo (demande de Gregory, 23/12/2026), dans l'ordre d'une randonnée : préparer l'itinéraire, trouver bivouacs et points utiles, partager avec la communauté, suivre sur le terrain. Une nouvelle fonction importante s'ajoute à la page, dans les deux langues.
 - **LP-03** Rappeler clairement que les bivouacs sont proposés par la communauté et **non vérifiés**.
-- **LP-04** Ne pas promettre de navigation en direct : la web app permet de consulter et d'exporter. **Aucune mention de la future app iOS** pour l'instant (décision de Gregory, 12/12/2026).
-- **LP-05** **Quelques visuels**, en petit nombre, pour garder une page **simple, fluide et efficace** (décision de Gregory, 12/12/2026). Dans un premier temps : **quelques illustrations simples** (dans la charte bleu/noir/blanc) et **quelques photos de randonnée**. Des **captures d'écran** de l'app seront ajoutées plus tard (`H-24`).
+- **LP-04** Ne pas promettre de navigation en direct : la web app permet de consulter et d'exporter. L'**application iOS** est annoncée comme « à venir », **sans date ni fonction promise** (demande de Gregory, 23/12/2026, qui remplace « aucune mention » du 12/12/2026).
+- **LP-05** Visuels : une **grande illustration** et des **captures de l'application** (demande de Gregory, 23/12/2026 : page moins minimaliste et plus attirante, qui remplace « quelques visuels, en petit nombre » du 12/12/2026). Pas de photo de randonnée pour l'instant (`H-24`).
 
 ### Authentification
 
@@ -40,16 +40,19 @@ Une page d'accueil qui **explique l'application** et depuis laquelle on **s'auth
 
 ### Forme
 
-- **LP-30** Respecter la charte : minimaliste, tons bleu, noir et blanc (`T-13`).
+- **LP-30** Tons bleu, noir et blanc (`T-13`), mais **pas minimaliste** : exception à la charte pour cette page seulement (demande de Gregory, 23/12/2026).
 - **LP-31** Responsive : iPhone, iPad, desktop.
 - **LP-32** Pied de page : liens vers les **CGU** et la **politique de confidentialité**, attribution « © OpenStreetMap contributors » si une carte est affichée.
 - **LP-33** La landing page est publique : elle n'exige aucune authentification.
 
-## Mise en œuvre (lot 13)
+## Mise en œuvre
 
-- Textes : seulement ce que Traceo fait **aujourd'hui** (trace, étapes et bivouacs, profil, GPX, et depuis le lot B8 un cinquième bloc « Communauté »). Un sixième bloc « Sur le terrain » (lot C1-7) présente le hors ligne et la position GPS, « sans guidage » (`LP-04`) ; l'introduction ne parle plus du GPX, qui a son bloc. `LP-03` : « Les bivouacs sont proposés par la communauté et ne sont pas vérifiés » (lot B8).
-- Visuels : une illustration en SVG (carte, trace en étapes, bivouacs) et une icône par bloc, dans la charte. Pas encore de photo de randonnée (`H-24`).
-- Mise en page : présentation et connexion côte à côte à partir d'environ 830 px de large, l'une sous l'autre en dessous. En dessous, un bouton « Se connecter » dans l'en-tête amène au formulaire, placé après l'illustration (décision de Gregory, 17/12/2026).
+Refonte du 23/12/2026 (demande de Gregory), mise en forme dans `public/css/landing.css` :
+
+- Ordre : illustration (tente au crépuscule, sommets, trace) avec la présentation, les boutons et la connexion ; « Préparez l'itinéraire » (6 fonctions) ; « Sachez où dormir » (3, avec `LP-03`) ; « Inspirez-vous des autres » (6) ; « Sur le terrain » (3, sans guidage, `LP-04`) ; application iOS ; appel à créer un compte ; pied de page.
+- Textes : seulement ce que Traceo fait **aujourd'hui**, l'application iOS à part.
+- Captures : `public/landing/<nom>.<langue>.webp`, prises dans la vraie application avec des **données d'exemple** (dit dans le pied de page, avec l'attribution des cartes), une par langue ; l'adresse suit la langue par les clés `landing.shot.<nom>.src`. À reprendre quand l'écran montré change beaucoup. Chargées à la demande, et **hors du service worker** (`EXCLUDED_DIRS` de `server/front-version.js`) : la page ne s'affiche pas sans réseau.
+- Mise en page : présentation et connexion côte à côte à partir d'environ 830 px de large, l'une sous l'autre en dessous. En dessous, un bouton « Se connecter » dans l'en-tête amène au formulaire (décision de Gregory, 17/12/2026) ; « Créer un compte » y amène aussi, sur l'inscription.
 
 ## Hypothèses et questions
 

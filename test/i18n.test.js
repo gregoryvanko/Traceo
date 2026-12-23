@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const I18N_DIR = new URL('../public/i18n/', import.meta.url);
 const HTML = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -35,4 +35,15 @@ test('chaque clé utilisée dans index.html existe en français', () => {
   keys.push(...[...HTML.matchAll(/data-admin-tab="([^"]+)"/g)].map((m) => `admin.tab.${m[1]}`));
   assert.ok(keys.length > 0);
   for (const key of keys) assert.ok(key in fr, key);
+});
+
+test('les captures de la landing page existent dans chaque langue', () => {
+  for (const lang of ['fr', 'en']) {
+    const shots = Object.entries(load(lang)).filter(([key]) => /^landing\.shot\..+\.src$/.test(key));
+    assert.ok(shots.length > 0);
+    for (const [key, src] of shots) {
+      assert.match(src, new RegExp(`\\.${lang}\\.webp$`), key);
+      assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+    }
+  }
 });
