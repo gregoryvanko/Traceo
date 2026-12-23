@@ -8,7 +8,7 @@ Traceo est une web app (PWA) pour **préparer des randonnées d'un ou plusieurs 
 
 - **Planifier** sur desktop, iPad ou iPhone : tracer un itinéraire sur une carte OpenStreetMap, en suivant les sentiers (routage automatique) ou par points libres, le découper en jours et placer ses bivouacs.
 - **Partager** : publier ses randonnées, proposer des bivouacs et des points d'intérêt, rechercher les randonnées de la communauté, les garder en favori et donner son avis.
-- **Consulter sur le terrain** (phase C1, à venir) : sur iPhone ou iPad, mettre une randonnée hors ligne et voir sa position GPS sur la carte. Pas de guidage : la navigation en direct est prévue dans une future app iOS séparée.
+- **Consulter sur le terrain** : sur iPhone ou iPad, mettre une randonnée hors ligne et voir sa position GPS sur la carte. Pas de guidage : la navigation en direct est prévue dans une future app iOS séparée.
 - **Échanger** avec d'autres outils grâce à l'import et à l'export GPX.
 
 Les bivouacs sont des points proposés par la communauté, **sans validation officielle**.
@@ -33,7 +33,7 @@ Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus l
 
 ## État du projet
 
-Les phases **A** et **B** sont terminées. La phase **C1** est planifiée, pas encore développée : [docs/plan-phase-c1.md](docs/plan-phase-c1.md). Les spécifications sont dans [docs/README.md](docs/README.md).
+Les phases **A** et **B** sont terminées. La phase **C1** est développée ; reste sa recette sur un vrai iPhone (lot C1-8) : [docs/plan-phase-c1.md](docs/plan-phase-c1.md). Les spécifications sont dans [docs/README.md](docs/README.md).
 
 ## Développer en local
 

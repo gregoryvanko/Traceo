@@ -255,6 +255,7 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 - *Testable* : critère 2 ; fichier identique à celui du serveur.
 
 ### Lot C1-7 : textes
+- **Développé le 23/12/2026** : [confidentialite.md](confidentialite.md), [cgu.md](cgu.md), [landing-page.md](landing-page.md). Relecture par Gregory à faire. Versions des deux textes : `2026-12-24`, date de leur publication, à la place des dates provisoires de dev.
 - Politique de confidentialité (fournisseur de la carte contacté directement par l'appareil, données gardées sur l'appareil, position jamais envoyée au serveur), attributions, bloc « hors ligne » de la landing page (LP-02), dans les deux langues, nouvelle version des textes.
 - *Dépend de* : C1-5.
 
