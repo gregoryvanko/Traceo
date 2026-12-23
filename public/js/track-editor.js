@@ -1054,8 +1054,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
         snapped = true;
       }
     });
-    // Arrêt hors sentier enregistré sans ligne droite (avant cette règle) : relié, puis réenregistré.
-    const linked = readOnly() ? initial : Track.linkStops(initial);
+    // Point hors sentier enregistré sans ligne droite (avant cette règle) : relié, puis réenregistré.
+    const linked = readOnly() ? initial : Track.linkPoints(initial);
     if (linked !== initial) {
       initial = linked;
       snapped = true;
