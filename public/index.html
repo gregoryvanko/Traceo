@@ -273,7 +273,7 @@
         <div id="map" class="map" role="region"></div>
 
         <!-- A-02 : recherche de lieux, lancée à la validation (réservée aux connectés). -->
-        <div class="map-search">
+        <div id="map-search" class="map-search">
           <form id="search-form" class="search-form" role="search" autocomplete="off" novalidate>
             <!-- Nom propre à Traceo et autocomplete="off" : le navigateur ne propose pas son historique de saisie (un champ nommé « q » reçoit celui des moteurs de recherche ; pas de tiret dans le nom, qui déclenche le remplissage des contacts dans Safari), qui couvrirait la liste des lieux. -->
             <input name="searchQuery" type="search" maxlength="200" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-i18n-attr="placeholder:search.placeholder;aria-label:search.placeholder">

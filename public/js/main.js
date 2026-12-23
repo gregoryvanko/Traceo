@@ -216,7 +216,11 @@ function ensureMap() {
     list: $('search-results'),
     message: $('search-message'),
     getFocus: () => mapView.center(),
-    onPlace: (place) => {
+    onPlace: async (place) => {
+      // Réponse arrivée après le passage en édition : la recherche est masquée, la carte ne bouge pas.
+      if ($('map-search').hidden) return;
+      // La carte part ailleurs : la randonnée ouverte se ferme, comme avec × (demande de Gregory, 23/12/2026).
+      await trackEditor?.close();
       if (window.matchMedia('(max-width: 47.99rem)').matches) setPanelOpen(false);
       mapView.showPlace(place);
     },
@@ -586,7 +590,11 @@ function openHike(hike, options) {
     // randonnée d'un autre (administrateur), comme depuis la liste globale de l'administration.
     onHikeAction: (action, hike) => hikesPanel?.act(action, hike, hike.mine === false ? () => {} : undefined),
     onShare,
-    onStateChange: (state) => hikeTraces?.setState(state),
+    onStateChange: (state) => {
+      hikeTraces?.setState(state);
+      // Recherche de lieux masquée pendant l'édition d'une randonnée (demande de Gregory, 23/12/2026).
+      $('map-search').hidden = state.editing;
+    },
     // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
     // Randonnée fermée : ses étapes aussi.
     onClose: () => setStagesOpen(false),
