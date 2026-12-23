@@ -21,13 +21,13 @@ import { Poi } from '../server/models/poi.js';
 import { Photo } from '../server/models/photo.js';
 import { Favorite } from '../server/models/favorite.js';
 import { PlaceRequest } from '../server/models/place-request.js';
-import { AppSettings, APP_DEFAULTS, HOUR_MS } from '../server/models/app-settings.js';
+import { AppSettings, appDefaults, HOUR_MS } from '../server/models/app-settings.js';
 import { RoutingError } from '../server/services/routing.js';
 import { buildAccountExport } from '../server/services/account-export.js';
 
 const uri = process.env.TEST_MONGODB_URI;
 const skip = !uri && 'TEST_MONGODB_URI non défini';
-const CREATOR_FREE_MS = APP_DEFAULTS.placeDelayHours * HOUR_MS;
+const CREATOR_FREE_MS = appDefaults().placeDelayHours * HOUR_MS;
 const ADMIN = { login: 'chef', password: 'mot-de-passe-admin' };
 
 let server;
@@ -497,7 +497,11 @@ test('délai avant publication (ADM-16) : 24 h par défaut, réglable ; un point
   assert.equal((await call('PUT', '/admin/settings', { token: bob, body: { placeDelayHours: 1 } })).status, 403);
 
   const initial = await call('GET', '/admin/settings', { token: admin });
-  assert.deepEqual(initial.body, { settings: { placeDelayHours: 24 }, defaults: { placeDelayHours: 24 }, limits: { placeDelayHours: { min: 1, max: 720 } } });
+  assert.deepEqual(initial.body, {
+    settings: { placeDelayHours: 24, logRetentionDays: 90 },
+    defaults: { placeDelayHours: 24, logRetentionDays: 90 },
+    limits: { placeDelayHours: { min: 1, max: 720 }, logRetentionDays: { min: 1, max: 365 } },
+  });
   assert.equal((await call('GET', '/legal')).body.placeDelayHours, 24);
 
   const old = await add('Ancien', 45); // communautaire depuis longtemps

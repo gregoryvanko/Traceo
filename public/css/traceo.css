@@ -1287,15 +1287,16 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .admin-row__open--place { flex-direction: row; align-items: center; gap: var(--space-2); }
 .admin-row__title { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-row__meta { color: var(--color-grey); font-size: 0.85rem; }
+.admin-visibility--public svg { color: var(--color-blue); }
 .admin-owner { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .admin-row__action { flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-right: var(--space-1); color: var(--color-blue); }
 .admin-row__action--danger { color: var(--color-error); }
-/* Accepter / refuser une demande : toute la hauteur du cadre, carte comprise (demande de Gregory, 23/12/2026). */
-.admin-row--request { align-items: stretch; gap: 0; }
+/* Boutons sur toute la hauteur du cadre : demandes (carte comprise), randonnées, avis (demandes de Gregory, 23/12/2026). */
+.admin-row--full { align-items: stretch; gap: 0; }
 /* Texte plus étroit : titre sur plusieurs lignes plutôt que coupé. */
 .admin-row--request .admin-row__title { white-space: normal; }
-.admin-row--request .admin-row__action { min-width: 3.25rem; height: auto; margin: 0; border-left: 1px solid var(--color-border); border-radius: 0; }
-.admin-row--request .admin-row__action:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
+.admin-row--full .admin-row__action { min-width: 3.25rem; height: auto; margin: 0; border-left: 1px solid var(--color-border); border-radius: 0; }
+.admin-row--full .admin-row__action:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
 .admin-more { display: flex; margin: var(--space-3) auto 0; }
 
 /* Logs : une ligne par entrée, détail au toucher. */

@@ -27,7 +27,7 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
 - **Photos et localisation** : **toutes** les métadonnées des photos sont retirées à l'envoi, **localisation GPS comprise** (décision de Gregory, 16/12/2026). Aucune position n'est donc conservée dans les photos. Aucun avertissement n'est affiché à l'envoi.
 - **Qui voit quoi** : les randonnées publiques, les bivouacs et POI communautaires (après le délai réglé par l'administrateur, 24 h par défaut, `ADM-16`) avec leurs photos, les avis et le profil public (pseudo, mois d'inscription, contenus publics ; non masquable) sont visibles par tout le monde, visiteurs compris ; les moteurs de recherche sont priés de ne pas les référencer ; une randonnée privée n'est visible par aucun autre utilisateur, mais l'**administrateur peut la consulter**. Les favoris sont privés.
 - **Durées de conservation** :
-  - logs : effacés après 90 jours (durée configurable), et immédiatement à la suppression du compte concerné ; la suppression elle-même reste journalisée sans donnée personnelle ;
+  - logs : effacés après la durée réglée par l'administrateur (90 jours par défaut, `ADM-07`), affichée en vigueur dans le texte, et immédiatement à la suppression du compte concerné ; la suppression elle-même reste journalisée sans donnée personnelle ;
   - compte : jusqu'à sa suppression ;
   - photo vue par un visiteur : 5 minutes au plus dans son navigateur ;
   - jeton de connexion : expire après 30 jours sans utilisation (durée configurable).
