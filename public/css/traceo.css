@@ -1092,6 +1092,12 @@ body.map-maximized .app-view .map-area { left: 0; }
 .marker-group__part--hike { color: #9333ea; }
 .marker-group__part--bivouac { color: #1a56db; }
 .marker-group__part--poi { color: #111111; }
+/* Éventail : les icônes glissent (durée : FAN_MS de marker-groups.js), les traits apparaissent. */
+.marker-fan-moving { transition: transform 0.2s ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .marker-fan-leg { animation: marker-fan-leg 0.2s ease-in; }
+}
+@keyframes marker-fan-leg { from { opacity: 0; } }
 
 /* ---- Lot 9 : photos d'un bivouac ou d'un POI ---- */
 /* Rangée de vignettes dans la fiche, bouton « + » à la suite (décision de Gregory, 16/12/2026). */

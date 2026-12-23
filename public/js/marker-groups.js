@@ -20,6 +20,12 @@ const L = window.L;
 // des randonnées, elles, ne s'affichent que sous le zoom 12.
 export const CLUSTER_OFF_ZOOM = 15;
 
+// Ouverture et fermeture de l'éventail : les icônes partent de la pastille et y reviennent (demande
+// de Gregory, 23/12/2026) ; durée à garder d'accord avec .marker-fan-moving du CSS. Aucune animation
+// si le système demande de les réduire.
+const FAN_MS = 200;
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 const svg = (body) => `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">${body}</svg>`;
 // Randonnée et bivouac : même dessin que leur icône. POI, tous types confondus : un repère de lieu,
@@ -59,20 +65,54 @@ export function createMarkerGroup(map, { isBusy = () => false } = {}) {
   const markers = new Set();
   const layer = L.layerGroup().addTo(map);
   let shown = []; // icônes affichées : { x, y, width, height, points: [{ marker }], icon }
-  let fan = null; // éventail ouvert : { item, markers, positions, legs, hidden }
+  let fan = null; // éventail ouvert : { item, markers, positions, legs, hidden, timer }
+  let closing = null; // fermeture animée en cours : { fan, timer }
   let scheduled = false;
 
-  function closeFan() {
-    if (!fan) return;
-    const { item, hidden } = fan;
-    for (const marker of fan.markers) {
-      layer.removeLayer(marker);
-      marker.setLatLng(fan.positions.get(marker)).setZIndexOffset(0);
+  // Fait glisser des marqueurs vers une position. La transition ne vaut que le temps du mouvement :
+  // au repos, rien ne s'ajoute au placement de Leaflet.
+  function slide(list, latlngOf) {
+    for (const marker of list) {
+      const el = marker.getElement();
+      void el?.offsetWidth; // position de départ prise en compte avant la transition
+      el?.classList.add('marker-fan-moving');
+      marker.setLatLng(latlngOf(marker));
     }
-    layer.removeLayer(fan.legs);
+  }
+
+  // Fin de l'éventail : chaque marqueur retrouve sa vraie position, hors de la carte.
+  function removeFan({ item, markers: list, positions, legs, hidden }) {
+    for (const marker of list) {
+      layer.removeLayer(marker);
+      marker.setLatLng(positions.get(marker)).setZIndexOffset(0);
+    }
+    layer.removeLayer(legs);
     hidden.forEach((other) => layer.addLayer(other.icon));
     item.icon.setOpacity(1);
+  }
+
+  // Termine aussitôt une fermeture animée en cours.
+  function finishClosing() {
+    if (!closing) return;
+    clearTimeout(closing.timer);
+    const { fan: closed } = closing;
+    closing = null;
+    removeFan(closed);
+  }
+
+  function closeFan({ animate = false } = {}) {
+    finishClosing();
+    if (!fan) return;
+    const closed = fan;
     fan = null;
+    clearTimeout(closed.timer);
+    if (!animate || reducedMotion()) {
+      removeFan(closed);
+      return;
+    }
+    layer.removeLayer(closed.legs);
+    slide(closed.markers, () => closed.item.icon.getLatLng());
+    closing = { fan: closed, timer: setTimeout(finishClosing, FAN_MS) };
   }
 
   function openFan(item) {
@@ -82,18 +122,24 @@ export function createMarkerGroup(map, { isBusy = () => false } = {}) {
     const spots = fanOffsets(list.length, size).map(([dx, dy]) => ({ x: item.x + dx, y: item.y + dy, width: size, height: size }));
     const legs = L.layerGroup().addTo(layer);
     const positions = new Map();
+    const targets = new Map();
+    const animate = !reducedMotion();
     list.forEach((marker, i) => {
       positions.set(marker, marker.getLatLng());
       const latlng = map.unproject([spots[i].x, spots[i].y]);
-      L.polyline([item.icon.getLatLng(), latlng], { weight: 2, color: '#111111', opacity: 0.5, interactive: false }).addTo(legs);
-      marker.setLatLng(latlng).setZIndexOffset(1000000);
+      L.polyline([item.icon.getLatLng(), latlng], { weight: 2, color: '#111111', opacity: 0.5, interactive: false, className: 'marker-fan-leg' }).addTo(legs);
+      targets.set(marker, latlng);
+      marker.setLatLng(animate ? item.icon.getLatLng() : latlng).setZIndexOffset(1000000);
       layer.addLayer(marker);
     });
     // Les icônes voisines que l'éventail recouvrirait s'effacent le temps qu'il est ouvert.
     const hidden = shown.filter((other) => other !== item && spots.some((spot) => overlaps(spot, other)));
     hidden.forEach((other) => layer.removeLayer(other.icon));
     item.icon.setOpacity(0.3);
-    fan = { item, markers: new Set(list), positions, legs, hidden };
+    fan = { item, markers: new Set(list), positions, legs, hidden, timer: null };
+    if (!animate) return;
+    slide(list, (marker) => targets.get(marker));
+    fan.timer = setTimeout(() => list.forEach((m) => m.getElement()?.classList.remove('marker-fan-moving')), FAN_MS);
   }
 
   function render() {
@@ -115,7 +161,7 @@ export function createMarkerGroup(map, { isBusy = () => false } = {}) {
         item.icon = L.marker(map.unproject([item.x, item.y], zoom), { icon: groupIcon(item.points.map((p) => p.marker)) });
         item.icon.on('click', () => {
           if (isBusy()) return;
-          if (fan?.item === item) closeFan();
+          if (fan?.item === item) closeFan({ animate: true });
           else openFan(item);
         });
       }
@@ -133,7 +179,8 @@ export function createMarkerGroup(map, { isBusy = () => false } = {}) {
     });
   }
 
-  map.on('zoomstart click', closeFan);
+  map.on('click', () => closeFan({ animate: true }));
+  map.on('zoomstart', () => closeFan()); // le zoom a sa propre animation
   map.on('zoomend', render);
 
   return {
