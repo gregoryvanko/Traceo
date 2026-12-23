@@ -624,12 +624,12 @@ body.map-maximized .app-view .map-area { left: 0; }
 .button--danger:hover { background: #a11f1f; border-color: #a11f1f; }
 
 .hikes-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
-/* Tri, recherche, import et « + » sur une seule ligne (demande de Gregory, 19/12/2026) : la
+/* Tri, recherche et import sur une seule ligne (demande de Gregory, 19/12/2026) : la
    recherche prend la place libre ; le tri rétrécit si besoin (téléphone). */
 .hikes-toolbar .hikes-sort { flex: 0 4 auto; }
 .hikes-toolbar .hikes-sort select { text-overflow: ellipsis; }
 .hikes-toolbar .hikes-search { flex: 1 1 8rem; width: auto; min-width: 7rem; min-height: 2.25rem; margin: 0; font-size: 1rem; }
-.hikes-toolbar #hike-import, .hikes-toolbar #hike-new { flex: none; }
+.hikes-toolbar #hike-import { flex: none; }
 /* Tri : pastille avec icône (option A). */
 .hikes-sort {
   display: flex;
@@ -917,7 +917,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-marker--viewpoint { --place-color: #111111; }
 .place-marker--danger { --place-color: #e65100; }
 /* Bivouac privé (sans nom) : petit cadenas sur l'icône (décision de Gregory, 18/12/2026). */
-.place-marker, .place-card__icon { position: relative; }
+/* Sur la carte, `.place-marker` garde le `position: absolute` de Leaflet : `relative` décalerait les marqueurs voisins. */
+.place-card__icon { position: relative; }
 .place-badge { position: absolute; right: -5px; bottom: -5px; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #ffffff; color: #111111; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35); }
 .place-marker .place-badge svg, .place-card__icon .place-badge svg { width: 10px; height: 10px; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -1048,6 +1049,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Téléphone : le titre cède la place pour que × titre étapes profil ✓ tiennent sur une ligne. */
 @media (max-width: 47.99rem) {
   .track-toolbar__title { flex: 1 1 0; }
+  /* Outils un peu moins larges : avec « titre et description » et le réticule, ils tiennent sur une ligne. */
+  .track-toolbar__tools .track-tool { min-width: 2.5rem; }
 }
 
 /* Traces des randonnées de la zone visible (zoom 12 et plus) : violet vif sous la trace ouverte,

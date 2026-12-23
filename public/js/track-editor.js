@@ -82,14 +82,14 @@ const toPoint = (latlng) => {
 };
 
 // mapView : carte (map.js). onSaved(hike) : la randonnée enregistrée (pour la liste).
-// onVisibility(action, hike) : dialogue « publish » ou « unpublish » de la randonnée ouverte.
+// onHikeAction(action, hike) : dialogue « publish », « unpublish » ou « rename » (titre et description) de la randonnée ouverte.
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
 // onOpenProfile(login) : pseudo de l'auteur touché (B-40). onShare({ kind, id, title }) : lien de partage (B-27).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onVisibility, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onHikeAction, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -477,7 +477,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       if (saveState === 'failed') onMessage('track.publish.unsaved', 'error');
       return;
     }
-    onVisibility(action, hike);
+    onHikeAction(action, hike);
+  });
+  // Titre et description (demande de Gregory, 23/12/2026) : même dialogue que « Renommer » du menu ⋯.
+  $('track-details').addEventListener('click', () => {
+    if (hike) onHikeAction('rename', hike);
   });
   $('track-favorite').addEventListener('click', async () => {
     if (!hike) return;
@@ -971,6 +975,21 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     if (bounds.isValid()) map.fitBounds(bounds, fitOptions());
   }
 
+  // Centre la trace dans la partie visible de la carte, sans changer le zoom ; plus grande que cette
+  // partie, elle est cadrée en entier (zoom arrière) (demandes de Gregory, 23/12/2026).
+  function center() {
+    const bounds = trackLayer.getBounds();
+    if (!bounds.isValid()) return;
+    const { paddingTopLeft: [left, top], paddingBottomRight: [right, bottom] } = fitOptions();
+    const size = map.getSize();
+    const box = L.bounds([map.latLngToContainerPoint(bounds.getNorthWest()), map.latLngToContainerPoint(bounds.getSouthEast())]);
+    if (box.getSize().x > size.x - left - right || box.getSize().y > size.y - top - bottom) {
+      fit();
+      return;
+    }
+    map.panBy(box.getCenter().subtract([(left + size.x - right) / 2, (top + size.y - bottom) / 2]));
+  }
+
   // Ferme la randonnée ouverte, après avoir enregistré ce qui restait à enregistrer.
   // discard : sans enregistrer (session expirée, randonnée supprimée).
   async function close({ silent = false, discard = false } = {}) {
@@ -1003,8 +1022,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     if (!silent) onClose?.();
   }
 
-  // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: false : la carte ne bouge pas
-  // (randonnée ouverte depuis sa trace sur la carte, décision de Gregory, 15/12/2026).
+  // fullHike : forme complète renvoyée par GET /api/hikes/:id. fit: 'center' : la carte est centrée
+  // sur la trace, sans zoom sauf si elle dépasse de l'écran (randonnée touchée sur la carte, demande de Gregory,
+  // 23/12/2026) ; false : la carte ne bouge pas (randonnée rechargée).
   // keepEditing : garder le mode courant (randonnée rechargée après l'ajout d'un GPX en étape).
   // keepProfile : garder le profil affiché ou caché (même randonnée rechargée) ; sinon il est caché.
   // discard : la trace ouverte est remplacée sans enregistrer ce qui restait.
@@ -1049,7 +1069,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     $('track-toolbar').hidden = false;
     renderTrack();
     renderReviews();
-    if (fitMap) fit();
+    if (fitMap === 'center') center();
+    else if (fitMap) fit();
     notifyState();
     processRoutes();
     if (snapped) scheduleSave();

@@ -3,7 +3,8 @@
 // Décisions de Gregory (15/12/2026) :
 //   - à partir du zoom 12, la carte montre les traces des randonnées dont une partie passe dans la
 //     zone visible : les siennes, celles de tous pour l'administrateur ;
-//   - toucher une trace OUVRE la randonnée (barre du bas complète), sans recadrer la carte ;
+//   - toucher une trace OUVRE la randonnée (barre du bas complète) et la centre, sans changer le zoom
+//     (demande de Gregory, 23/12/2026 ; avant, la carte ne bougeait pas) ;
 //   - zoomer ne sélectionne AUCUNE trace et ne touche pas au panneau : l'ouverture automatique de
 //     la première trace apparue (15/12/2026) est retirée (demande de Gregory, 18/12/2026) ;
 //   - les autres traces restent visibles et touchables quand une randonnée est ouverte.
@@ -17,7 +18,8 @@
 // Icône au DÉPART (décision de Gregory, 17/12/2026). Les icônes proches se regroupent, avec les
 // bivouacs et POI, en une icône qui donne le nombre de chaque sorte ; la toucher les écarte en
 // éventail, et chacune se touche ensuite (décisions de Gregory, 17/12/2026 ; marker-groups.js).
-// Validé par Gregory (17/12/2026) : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée cadrée en entier, comme depuis la liste ; pas d'icône pour
+// Validé par Gregory (17/12/2026) : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée, centrée sans
+// changer le zoom comme une trace (demande de Gregory, 23/12/2026, qui remplace le cadrage en entier) ; pas d'icône pour
 // la randonnée ouverte (sa trace est déjà dessinée) ; en édition, visibles mais non touchables.
 //
 // À partir du zoom 12, chaque trace montre aussi son DÉPART et son ARRIVÉE (demande de Gregory,
@@ -51,7 +53,7 @@ const MARKER_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden=
 
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 
-// mapView : carte (map.js). onOpen(id, { fit }) : ouvrir la randonnée, sans recadrer sauf fit. onUnauthorized() :
+// mapView : carte (map.js). onOpen(id) : ouvrir la randonnée, centrée sans changer le zoom. onUnauthorized() :
 // jeton refusé. onMessage(key) : message global. isBusy() : vrai si un toucher de la carte sert à
 // autre chose (placer un bivouac ou un POI).
 // markerGroup : groupe d'icônes commun (marker-groups.js).
@@ -145,7 +147,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
         marker.on('click', (e) => {
           if (isBusy()) return; // le toucher continue vers la carte (placer un bivouac ou un POI)
           L.DomEvent.stop(e);
-          onOpen(hike.id, { fit: true });
+          onOpen(hike.id);
         });
       }
       list.push(marker);

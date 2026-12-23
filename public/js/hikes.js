@@ -239,6 +239,10 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     const form = dialog.querySelector('form');
     clearError(form);
     form.title.value = hike.title;
+    // La description d'une randonnée publique ne peut pas être vidée (lot B1).
+    const label = form.querySelector('[data-role="description-label"]');
+    label.dataset.i18n = hike.visibility === 'public' ? 'hikes.publish.description' : 'hikes.description';
+    label.textContent = t(label.dataset.i18n);
     // La liste n'a pas la description : on la lit si besoin.
     form.description.value = '';
     dialog.showModal();
@@ -451,7 +455,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     } else createForm.reset();
   }
 
-  $('hike-new').addEventListener('click', () => setCreateOpen(true));
   createForm.querySelector('[data-action="cancel"]').addEventListener('click', () => setCreateOpen(false));
   createForm.addEventListener('submit', async (event) => {
     event.preventDefault();
