@@ -24,6 +24,7 @@ import { createMarkerGroup } from './marker-groups.js';
 import { connection, watchConnection } from './connection.js';
 import { setupAppUpdate } from './app-update.js';
 import { readFollow, writeFollow } from './follow-memory.js';
+import { setupOffline, readStoredUser } from './offline.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app', 'view-offline'];
@@ -34,6 +35,7 @@ let currentUser = null;
 let visitor = false; // application ouverte sans compte, en lecture seule (lot B7)
 let resume = null; // { kind, id } : fiche à rouvrir une fois connecté
 let following = false; // mode « suivre » (lot C1-4)
+let savedFollow = false; // suivie depuis l'appareil, session du serveur pas encore ouverte (lot C1-5)
 let resetToken = null;
 let notice = null; // { key, kind: 'ok' | 'error', legalLinks }
 let mapView = null; // carte, créée à la première entrée dans l'application
@@ -49,6 +51,7 @@ let hikeTraces = null; // traces des randonnées de la zone visible à partir du
 let admin = null; // écran d'administration (lot 11), administrateur seulement
 let appUpdate = null; // mises à jour de l'application gardée sur l'appareil (lot C1-1)
 let updateReady = false; // nouvelle version prête, message affiché
+let offline = null; // randonnées gardées sur l'appareil (lot C1-5)
 let account = null; // « Mon compte » (lot 12) : export des données, suppression du compte
 
 // ---- Affichage -------------------------------------------------------------
@@ -91,6 +94,7 @@ const NOTICE_TIMEOUT_MS = 5000;
 let noticeTimer = null;
 
 function setNotice(key, kind = 'ok', { legalLinks = false, params } = {}) {
+  if (key === 'error.NETWORK' && !$('view-offline').hidden) return; // la page sans réseau le dit déjà
   notice = key ? { key, kind, legalLinks, params } : null;
   clearTimeout(noticeTimer);
   if (notice && kind === 'ok' && !legalLinks) {
@@ -431,11 +435,8 @@ function enterVisitor() {
   showApp();
 }
 
-function enterApp(user, token) {
-  if (token) setToken(token);
-  currentUser = user;
-  visitor = false;
-  showApp();
+// « Mes randonnées » et ses dialogues, dont l'export GPX, utile aussi en suivi.
+function ensureHikesPanel() {
   hikesPanel ??= setupHikes({
     // Carte « Nouvelle randonnée » ouverte : elle prend la place des autres cartes flottantes.
     onCreateOpen: () => {
@@ -459,19 +460,32 @@ function enterApp(user, token) {
       trackEditor?.changed(hike);
       hikeTraces?.refresh();
     },
+    onOffline: (hike) => offline.openDialog(hike),
     onDeleted: (id) => {
+      offline.remove(id);
       hikeTraces?.refresh();
       if (trackEditor?.openHikeId === id) {
         trackEditor.close({ silent: true, discard: true });
       }
     },
   });
+}
+
+function enterApp(user, token) {
+  if (token) setToken(token);
+  currentUser = user;
+  visitor = false;
+  savedFollow = false;
+  offline.signedIn(user);
+  showApp();
+  ensureHikesPanel();
   records ??= setupRecords({
     t,
     getLanguage,
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onShowHikes: () => hikesPanel?.show(),
+    onShowOffline: () => offline.check(),
     // Bivouac ou POI : carte centrée dessus seulement (décision de Gregory, 19/12/2026).
     onOpenPlace: (place) => places?.show(place),
     // Favori (B-41) : ouvert comme depuis la carte, en lecture, cadré sur sa trace.
@@ -512,7 +526,61 @@ function setFollowing({ following: on, openId, distance }) {
     writeFollow({ user: currentUser.id, id: openId, distance: distance === null ? null : Math.round(distance) });
   } else writeFollow(null);
   places.setFollowing(on);
+  // Gardée sur l'appareil : carte, bivouacs, POI et photos en viennent, avec ou sans réseau.
+  const pack = on ? offline.packOf(openId) : null;
+  const device = pack && offline.deviceOf(pack);
+  mapView.setDevice(device);
+  places.setDevice(device);
   renderUser();
+}
+
+// ---- Suivre depuis l'appareil (lot C1-5, C-20, C-21) ------------------------------
+
+// Randonnée ouverte telle qu'elle est gardée, en lecture seule, sans attendre le serveur. La session
+// s'ouvrira en quittant le suivi, s'il y a du réseau.
+function followSaved(pack, { fit = true, distance = null } = {}) {
+  if (trackEditor && !trackEditor.isSaved()) return setNotice('track.save.failed', 'error');
+  currentUser = readStoredUser();
+  if (!currentUser) return undefined;
+  visitor = false;
+  savedFollow = true;
+  setNotice(null);
+  showApp();
+  ensureHikesPanel();
+  openHike({ ...pack.hike, canEdit: false }, { fit, follow: true, distance });
+  if (pack.gone) setNotice('offline.gone.open', 'error', { params: { title: pack.hike.title } });
+  else if (pack.status !== 'ready') setNotice('offline.partial.open', 'error');
+  offline.check();
+  return undefined;
+}
+
+// Quitter le suivi. Vrai : l'éditeur continue avec la randonnée ouverte ; faux : on reste en suivi, ou tout
+// est déjà fait ici.
+async function beforeStop() {
+  const id = trackEditor.openHikeId;
+  const pack = offline.packOf(id);
+  const gone = Boolean(pack?.gone);
+  // Q3 : plus lisible, elle est effacée une fois fermée ; annuler la garde ouverte.
+  if (gone && !(await offline.confirmGone(pack.hike.title))) return false;
+  if (!gone && !savedFollow) {
+    if (!connection.isOnline() && offline.hasPacks()) showOffline();
+    return true;
+  }
+  const fromDevice = savedFollow;
+  const linked = Boolean(resume); // un lien de partage s'ouvrira à la place
+  await trackEditor.close({ discard: true });
+  if (gone) {
+    await offline.remove(id);
+    setNotice('offline.gone.erased', 'ok', { params: { title: pack.hike.title } });
+  }
+  if (!fromDevice) return false;
+  savedFollow = false;
+  currentUser = null;
+  if (!connection.isOnline()) showOffline();
+  else if (!(await openSession())) setNotice('error.UNAUTHENTICATED', 'error');
+  // Relue sur le serveur : elle retrouve ses autres actions.
+  else if (currentUser && !gone && !linked) await openHikeById(id, { fit: false });
+  return false;
 }
 
 // Téléphone : en suivi, les boutons de la carte restent au-dessus de la barre, profil ouvert compris
@@ -525,6 +593,7 @@ new ResizeObserver(() => {
 async function resumeFollow() {
   const followed = readFollow();
   if (!followed) return;
+  await offline.load();
   if (followed.user !== currentUser.id) writeFollow(null);
   else await openHikeById(followed.id, { fit: false, follow: true, distance: followed.distance ?? null });
 }
@@ -556,7 +625,12 @@ function goToAuth(tab) {
 const onShare = (target) => share(target, { onMessage: setNotice });
 
 // Fiche désignée par un lien de partage (B-27).
-function openShared({ kind, id }) {
+async function openShared({ kind, id }) {
+  // Randonnée suivie à effacer une fois fermée : même confirmation qu'en quittant le suivi.
+  if (following && offline.packOf(trackEditor.openHikeId)?.gone) {
+    await beforeStop();
+    if (following) return undefined;
+  }
   for (const page of [records, search, userProfile, admin]) page?.close();
   const goneKey = `share.gone.${kind}`;
   if (kind !== 'hike') return places?.open(kind, id, { goneKey });
@@ -643,11 +717,18 @@ function openHike(hike, options) {
       if (!hikeTraces?.list().some((h) => h.id === saved.id)) hikeTraces?.refresh();
     },
     // Lot B3 (B-22) : export GPX de la randonnée publique d'un autre, même dialogue que les miennes.
-    onExport: (source) => requireAccount() && hikesPanel?.act('export', source),
+    // Sans réseau : lot C1-6.
+    onExport: (source) => {
+      if (!connection.isOnline()) setNotice('offline.gpx');
+      else if (requireAccount()) hikesPanel?.act('export', source);
+    },
     // Publier, rendre privée, titre et description en mode « édition » (Gregory, 23/12/2026) : dialogues de hikes.js. Pour la
     // randonnée d'un autre (administrateur), comme depuis la liste globale de l'administration.
     onHikeAction: (action, hike) => hikesPanel?.act(action, hike, hike.mine === false ? () => {} : undefined),
     onShare,
+    onOffline: (hike) => offline.openDialog(hike),
+    beforeFollow: (hike) => offline.propose(hike),
+    beforeStop,
     canFollow: () => Boolean(currentUser),
     onStateChange: (state) => {
       hikeTraces?.setState(state);
@@ -722,7 +803,7 @@ function leaveApp() {
 
 // ---- Sans réseau (lot C1-1, C-15, C-21) -----------------------------------------
 
-// Liste des randonnées enregistrées sur l'appareil (vide jusqu'au lot C1-5) : page d'accueil sans réseau,
+// Liste des randonnées enregistrées sur l'appareil (lot C1-5, offline.js) : page d'accueil sans réseau,
 // ou ouverte depuis l'application par l'indicateur « Hors ligne », et refermable dans ce cas.
 function showOffline() {
   mapView?.exitFullscreen();
@@ -730,6 +811,7 @@ function showOffline() {
   $('offline-close').hidden = !currentUser;
   showView('view-offline');
   renderUser();
+  offline.load();
 }
 
 function closeOffline() {
@@ -746,6 +828,7 @@ function renderConnection() {
 
 connection.onChange((online) => {
   renderConnection();
+  mapView?.connectionChanged();
   if (!online) return clearNotice('offline.back');
   appUpdate?.check();
   if (!$('view-offline').hidden) {
@@ -756,6 +839,7 @@ connection.onChange((online) => {
   setNotice('offline.back');
   places?.refresh();
   hikeTraces?.refresh();
+  if (currentUser) offline.check();
   return undefined;
 });
 
@@ -773,6 +857,7 @@ $('offline-retry').addEventListener('click', async (event) => {
 function sessionExpired() {
   if (visitor) return requireAccount();
   setNotice('error.UNAUTHENTICATED', 'error');
+  if (savedFollow) return undefined; // le suivi depuis l'appareil n'a pas besoin de session
   // La randonnée suivie reprendra à la reconnexion : seule la déconnexion l'oublie.
   const followed = readFollow();
   leaveApp();
@@ -851,10 +936,13 @@ async function logout() {
   setNotice(null);
   leaveApp();
 }
-$('logout-button').addEventListener('click', () => {
+$('logout-button').addEventListener('click', async () => {
   setAppMenuOpen(false);
+  // Q12 : la déconnexion efface les randonnées gardées sur l'appareil.
+  if (offline.hasPacks() && !(await offline.confirmLogout())) return;
   writeFollow(null);
-  logout();
+  await logout();
+  await offline.clear();
 });
 
 // Menu hamburger (connecté, toutes tailles d'écran) : pseudo et déconnexion, ajouts,
@@ -893,6 +981,7 @@ $('account-toggle').addEventListener('click', () => {
     onUnauthorized: sessionExpired,
     onOpenProfile: openProfile,
     onDeleted: () => {
+      offline.clear();
       leaveApp();
       setNotice('account.deleted');
     },
@@ -1032,6 +1121,7 @@ onLanguageChange(() => {
   records?.relocalize();
   search?.relocalize();
   userProfile?.relocalize();
+  offline?.relocalize();
 });
 
 // ---- Démarrage -------------------------------------------------------------
@@ -1097,6 +1187,21 @@ async function start() {
     },
   });
   await initI18n();
+  offline = setupOffline({
+    t,
+    getLanguage,
+    onMessage: setNotice,
+    onUnauthorized: sessionExpired,
+    isFollowed: (id) => following && trackEditor.openHikeId === id,
+    onOpen: (id) => {
+      records?.close();
+      return openHikeById(id, { fit: true });
+    },
+    onFollow: (pack) => {
+      records?.close();
+      return followSaved(pack);
+    },
+  });
   renderConnection();
   renderLanguageButtons();
   renderLegalLinks();
@@ -1104,6 +1209,17 @@ async function start() {
 
   if (await handleLink()) return;
   const shared = takeSharedLink();
+
+  // Suivie quand l'application s'est arrêtée et gardée sur l'appareil : rouverte aussitôt, réseau ou non.
+  const followed = readFollow();
+  const storedUser = readStoredUser();
+  if (followed && !shared && followed.user === storedUser?.id) {
+    await offline.load();
+    const pack = offline.packOf(followed.id);
+    if (pack) return followSaved(pack, { fit: false, distance: followed.distance ?? null });
+  }
+  // Session expirée : les randonnées gardées s'ouvrent quand même sans réseau.
+  if (!getToken() && storedUser && !shared && !(await connection.check())) return showOffline();
 
   // LP-15 : déjà connecté → directement dans l'application.
   if (getToken()) {
@@ -1123,6 +1239,10 @@ async function start() {
 function followLink() {
   const shared = takeSharedLink();
   if (!shared) return handleLink();
+  if (savedFollow) {
+    resume = shared; // ouvert avec la session, une fois le suivi quitté
+    return beforeStop().then(() => { if (savedFollow) resume = null; });
+  }
   if (!$('view-offline').hidden && !currentUser) {
     resume = shared; // sans réseau : au retour de Traceo
     return undefined;

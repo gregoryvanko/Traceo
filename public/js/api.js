@@ -79,12 +79,12 @@ export async function apiUpload(path, file) {
 // Image protégée par le jeton (photo, lot 9) : une balise <img> ne peut pas envoyer l'en-tête
 // Authorization, on la télécharge donc par fetch (décision de Gregory, 16/12/2026).
 // Renvoie { ok, status, blob }.
-export async function apiBlob(path) {
+export async function apiBlob(path, { signal } = {}) {
   const headers = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
-    const response = await fetch(`/api${path}`, { headers });
+    const response = await fetch(`/api${path}`, { headers, signal });
     return { ok: response.ok, status: response.status, blob: response.ok ? await response.blob() : null };
   } catch {
     noteResponse(false);

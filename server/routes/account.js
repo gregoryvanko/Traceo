@@ -16,6 +16,9 @@
 //   GET  /api/account/favorites      mes favoris (B-41, Gregory, 22/12/2026) : randonnées publiques, bivouacs
 //                                    et POI communautaires des autres, derniers ajoutés d'abord →
 //                                    { favorites } (services/favorites.js)
+//   GET  /api/account/offline-hikes?ids=<id>,<id>…  état des randonnées gardées sur l'appareil (C-06),
+//                                    OFFLINE_IDS_LIMIT au plus → { hikes: [{ id, available, version }] } ;
+//                                    available false : supprimée ou plus publique, sa copie est à effacer
 //   GET  /api/account/footprint      ce que la suppression effacerait { hikes, bivouacs, pois,
 //                                    otherHikes, kept, keptHikes, reviews } (même calcul que pour l'admin, ADM-04)
 //   POST /api/account/delete { login }  supprime son compte, avec les règles de l'admin (ADM-08,
@@ -23,7 +26,7 @@
 //                                    Confirmation : retaper son pseudo, sans tenir compte des
 //                                    majuscules (décision de Gregory, 17/12/2026), vérifié par le
 //                                    serveur pour que tout client (future app iOS) suive la même règle.
-// Erreurs : 400 LOGIN_MISMATCH, CANNOT_DELETE_ADMIN ; 429 EXPORT_TOO_FREQUENT.
+// Erreurs : 400 INVALID_IDS, LOGIN_MISMATCH, CANNOT_DELETE_ADMIN ; 429 EXPORT_TOO_FREQUENT.
 
 import { Router } from 'express';
 import { ApiError } from '../middleware/errors.js';
@@ -36,10 +39,12 @@ import { User } from '../models/user.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { listFavorites } from '../services/favorites.js';
+import { offlineStatuses } from '../services/offline-hike.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 
 export const EXPORT_INTERVAL_S = 60;
 export const PLACES_LIMIT = 2000;
+export const OFFLINE_IDS_LIMIT = 100;
 
 const readLang = (value) => (value === 'en' ? 'en' : 'fr');
 
@@ -69,6 +74,12 @@ export function accountRouter({ logger }) {
 
   router.get('/summary', async (req, res) => {
     res.json(await accountSummary(req.userDoc));
+  });
+
+  router.get('/offline-hikes', async (req, res) => {
+    const ids = typeof req.query.ids === 'string' ? req.query.ids.split(',').filter(Boolean) : [];
+    if (!ids.length || ids.length > OFFLINE_IDS_LIMIT) throw new ApiError(400, 'INVALID_IDS', `De 1 à ${OFFLINE_IDS_LIMIT} identifiants attendus`);
+    res.json({ hikes: await offlineStatuses(ids, req.user) });
   });
 
   router.get('/places', async (req, res) => {

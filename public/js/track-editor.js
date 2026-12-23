@@ -91,10 +91,12 @@ const toPoint = (latlng) => {
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
 // onOpenProfile(login) : pseudo de l'auteur touché (B-40). onShare({ kind, id, title }) : lien de partage (B-27).
+// onOffline({ id, title }) : la garder sur l'appareil (lot C1-5). beforeFollow({ id, title }) : proposer de
+// l'enregistrer, faux pour ne pas suivre (Q19). beforeStop() : faux si main.js a déjà fermé la randonnée suivie.
 // canFollow() : vrai avec un compte (H-C8). onStateChange({ openId, editing, following, distance }).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onHikeAction, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, canFollow = () => false, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onHikeAction, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, onOffline, beforeFollow, beforeStop, canFollow = () => false, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -341,6 +343,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     // En suivi, l'export reste aussi pour les miennes : les listes ne sont plus accessibles (Q17).
     $('stages-export').hidden = !following && (hike?.mine !== false || !isPublic);
     $('stages-share').hidden = !isPublic || following;
+    // Q2 : les miennes et les publiques, avec un compte.
+    $('stages-offline').hidden = following || !canFollow() || !(history && current().segments.length) || (hike?.mine === false && !isPublic);
     $('stages-help-button').hidden = readOnly();
     if (readOnly()) $('stages-help').hidden = true;
   }
@@ -503,6 +507,14 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     const source = { id: hike.id, title: hike.title };
     if (dirty) await save(); // administrateur : l'export part de la trace à jour
     onExport?.(source);
+  });
+  $('stages-offline').addEventListener('click', async () => {
+    if (!hike) return;
+    const { id, title } = hike;
+    await flush(); // ce qui est emporté est ce qui est affiché
+    if (hike?.id !== id) return;
+    if (dirty) onMessage('track.save.failed', 'error');
+    else onOffline({ id, title });
   });
   $('stages-share').addEventListener('click', () => {
     if (hike) onShare({ kind: 'hike', id: hike.id, title: hike.title });
@@ -964,8 +976,9 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     const { id } = hike;
     $('track-follow').disabled = true;
     await flush(); // en échec (réseau perdu), l'enregistrement est retenté pendant le suivi
+    const goOn = dirty || (hike?.id === id && (await beforeFollow({ id, title: hike.title })));
     $('track-follow').disabled = false;
-    if (hike?.id !== id || editing) return;
+    if (!goOn || hike?.id !== id || editing) return;
     closeMenu();
     following = true;
     follower = createTrackFollower();
@@ -995,7 +1008,10 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     // Le graphique prend la largeur de la barre une fois visible.
     if (profileVisible) renderTrack();
   });
-  $('track-close').addEventListener('click', () => (following ? stopFollowing() : close()));
+  $('track-close').addEventListener('click', async () => {
+    if (!following) close();
+    else if (await beforeStop()) stopFollowing();
+  });
   $('track-undo').addEventListener('click', () => {
     closeMenu();
     history.undo();

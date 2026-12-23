@@ -16,17 +16,17 @@ const ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank" rel="noop
 
 export const isVectorSupported = () => Boolean(window.protomapsL);
 
-async function getSourceUrl() {
+export async function getSourceUrl() {
   const res = await api('GET', '/map');
   if (!res.ok) throw new Error(res.code);
   return res.data.vector.url;
 }
 
 // Calque Leaflet, avec setLanguage(lang) pour les noms de lieux. onError() : fond indisponible ;
-// onBack() : revenu.
-export function createVectorLayer({ lang, onError, onBack }) {
+// onBack() : revenu. device : carte gardée sur l'appareil (vector-source.js).
+export function createVectorLayer({ lang, onError, onBack, device }) {
   const lib = window.protomapsL;
-  const source = createVectorSource({ getSourceUrl, onError, onBack });
+  const source = createVectorSource({ getSourceUrl, device, onError, onBack });
   const layer = lib.leafletLayer({
     url: source,
     maxDataZoom: MAX_DATA_ZOOM,

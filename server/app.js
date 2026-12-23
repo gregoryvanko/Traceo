@@ -88,7 +88,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     const elevationOf = createElevation({ router, logger, loadSettings: elevationSettings });
     // Import GPX sans altitude : altitudes demandées à BRouter, géométrie inchangée (18/12/2026).
     const elevateImport = createImportElevation({ router, logger, loadSettings: elevationSettings });
-    api.use('/hikes', hikesRouter({ logger, elevationOf, elevateImport }));
+    api.use('/hikes', hikesRouter({ logger, elevationOf, elevateImport, maxPhotos }));
     // Photos des bivouacs et POI (lot 9) : MAX_PHOTOS au plus par contenu.
     api.use('/bivouacs', bivouacsRouter({ logger, elevationOf, maxPhotos }));
     api.use('/pois', poisRouter({ logger, elevationOf, maxPhotos }));

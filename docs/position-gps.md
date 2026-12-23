@@ -23,7 +23,7 @@ Phases : **A** (`A-03`), **C1**. Retour à la [vue d'ensemble](README.md). **Pas
 - **Sens de marche** : au premier point, il est inconnu, et le premier passage est retenu. Il se lit après **30 m** de déplacement (ou deux fois la précision du GPS si c'est plus), car un GPS bouge même à l'arrêt. Une fois connu, il faut reculer d'environ **100 m** pour passer à l'autre passage : revenir un peu en arrière ne fait pas sauter les km. Demi-tour au bout d'un aller-retour : pris en compte aussitôt, à quelques dizaines de mètres près. Après un détour loin de la trace, la dernière place connue sert de repère.
 - **Signal perdu ou écran rallumé** : le point devient gris jusqu'à la position suivante.
 - **Application relancée** : le suivi reprend au même endroit de la carte. Gardés sur l'appareil : l'identifiant de la randonnée et le dernier kilomètre atteint, jamais la position. Oubliés en quittant le suivi, en ouvrant une autre randonnée ou à la déconnexion, pas si la connexion a expiré.
-- **Pas encore** : la proposition d'enregistrer la randonnée au démarrage du suivi arrive avec l'enregistrement lui-même (lot C1-5). D'ici là, une application relancée sans réseau ne peut pas rouvrir la randonnée suivie : elle revient avec le réseau.
+- Depuis le lot C1-5, « Suivre » propose d'enregistrer la randonnée sur l'appareil ; enregistrée, elle se rouvre sans réseau après un arrêt de l'application ([hors-ligne.md](hors-ligne.md)).
 
 ## Explicitement exclu
 

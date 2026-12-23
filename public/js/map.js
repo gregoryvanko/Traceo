@@ -78,9 +78,10 @@ export function readBaseLayer({ member }) {
 }
 
 // onError(), onBack() : fond vectoriel injoignable, puis revenu.
-export function createBaseLayer(id, { lang, onError, onBack }) {
+// device : carte gardée sur l'appareil, pour le fond vectoriel.
+export function createBaseLayer(id, { lang, onError, onBack, device }) {
   const { url, options } = BASE_LAYERS[id];
-  return id === 'vector' ? createVectorLayer({ lang, onError, onBack }) : L.tileLayer(url, options);
+  return id === 'vector' ? createVectorLayer({ lang, onError, onBack, device }) : L.tileLayer(url, options);
 }
 
 function readView() {
@@ -160,10 +161,14 @@ export function createMap(container, { t, getLanguage, isMember, onMessage, onCl
   const zoom = L.control.zoom({ position: CONTROLS_POSITION }).addTo(map);
 
   // Fonds de carte.
+  let device = null; // carte de la randonnée suivie, gardée sur l'appareil (lot C1-5)
+  // Sans réseau, seule cette carte peut s'afficher.
+  const isOffered = (id) => (device && !device.isOnline() ? id === 'vector' : isAvailable(id, isMember()));
   const layers = {};
   const layerOf = (id) => {
     layers[id] ??= createBaseLayer(id, {
       lang: getLanguage(),
+      device,
       onError: () => onMessage('map.vector.unavailable', 'error'),
       onBack: () => onClearMessage('map.vector.unavailable'),
     });
@@ -177,22 +182,39 @@ export function createMap(container, { t, getLanguage, isMember, onMessage, onCl
     layersControl?.remove();
     const entries = {};
     for (const [id, def] of Object.entries(BASE_LAYERS)) {
-      if (isAvailable(id, isMember())) entries[t(def.labelKey)] = layerOf(id);
+      if (isOffered(id)) entries[t(def.labelKey)] = layerOf(id);
     }
     layersControl = L.control.layers(entries, null, { position: CONTROLS_POSITION, collapsed: true }).addTo(map);
   }
   // Connexion ou déconnexion : fonds proposés, et fond affiché, revus (C-09). Le choix du fond est retiré
   // d'abord : ce changement n'est pas un choix de l'utilisateur, il n'est pas mémorisé.
   function accessChanged() {
+    showLayer(readBaseLayer({ member: isMember() }));
+  }
+  function showLayer(wanted) {
     layersControl?.remove();
     layersControl = null;
-    const wanted = readBaseLayer({ member: isMember() });
-    if (wanted !== currentLayer) {
+    if (wanted !== currentLayer || !map.hasLayer(layerOf(wanted))) {
       layerOf(currentLayer).remove();
       currentLayer = wanted;
       layerOf(wanted).addTo(map);
     }
     buildLayersControl();
+  }
+  // Randonnée suivie depuis l'appareil : sa carte s'affiche d'office, sans devenir le fond préféré ; null : le
+  // fond préféré revient.
+  function setDevice(next) {
+    if (device === next) return;
+    device = next;
+    layersControl?.remove();
+    layersControl = null;
+    layers.vector?.remove();
+    delete layers.vector;
+    showLayer(device ? 'vector' : readBaseLayer({ member: isMember() }));
+  }
+  // Réseau perdu ou revenu.
+  function connectionChanged() {
+    if (device) showLayer(device.isOnline() ? currentLayer : 'vector');
   }
   map.on('baselayerchange', (event) => {
     const id = Object.keys(layers).find((key) => layers[key] === event.layer);
@@ -341,6 +363,8 @@ export function createMap(container, { t, getLanguage, isMember, onMessage, onCl
     map,
     relocalize,
     accessChanged,
+    setDevice,
+    connectionChanged,
     showPlace,
     clearPlace,
     centerOn,

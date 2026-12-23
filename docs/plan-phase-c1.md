@@ -230,7 +230,7 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 - C'étaient les courbes de niveau nationales, abandonnées par Q22. Le numéro n'est pas réutilisé, pour ne pas décaler les autres lots.
 
 ### Lot C1-4 : suivre une randonnée et position GPS
-- **Développé le 23/12/2026** ; choix à valider dans [position-gps.md](position-gps.md). Essai sur un vrai iPhone à faire. La proposition d'enregistrer (Q19) attend le lot C1-5.
+- **Développé le 23/12/2026** ; choix à valider dans [position-gps.md](position-gps.md). Essai sur un vrai iPhone à faire. La proposition d'enregistrer (Q19) est arrivée avec le lot C1-5.
 - Bouton « Suivre » (décision de Gregory, 23/12/2026) sur une randonnée ouverte, la mienne ou une publique ; ouvrir une randonnée en ligne garde l'affichage actuel ; bouton pour quitter le mode. Seules restent la randonnée suivie, la couche des POI et bivouacs de la zone visible, et la position (C-20).
 - Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; position sur le profil et « loin de la trace » au-delà de 20 m plus la précision du GPS, avec une ligne rouge pointillée jusqu'au point le plus proche (C-13) ; km parcourus et restants (C-23) ; sens de marche déduit des positions successives (demandes de Gregory, 23/12/2026, qui remplacent les 100 m et complètent Q14).
 - Profil, étapes et fiches repliés, ouverts à la demande (Q17). Réseau perdu en chemin : ce qui est chargé reste (Q19). Randonnée suivie retenue d'un lancement à l'autre.
@@ -238,6 +238,7 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 - *Testable* : en ligne, aucune autre randonnée ni outil d'édition dans ce mode ; positions simulées, puis vraie marche.
 
 ### Lot C1-5 : mise hors ligne
+- **Développé le 23/12/2026** ; choix à valider dans [hors-ligne.md](hors-ligne.md). Essai sur un vrai iPhone à faire.
 - Bouton « Rendre disponible hors ligne » sur mes randonnées et sur toute randonnée publique, une par une (C-01, Q2).
 - Un appel donne la randonnée complète, les points à emporter (zone entourée et 200 m, Q20), la liste des tuiles et la taille estimée ; l'iPhone télécharge les tuiles **directement à la source**, 4 à la fois au plus, en plusieurs fois si la zone dépasse les limites, avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04) ; vérification à chaque ouverture et conseil de revérifier avant le départ (C-19). Mode de stockage persistant demandé.
 - Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » avec réseau, et seule page d'accueil sans réseau (C-21) ; avertissement et mise à jour si l'original a changé (C-06) ; effacement à la fermeture si elle n'est plus lisible, randonnée ouverte retenue d'un lancement à l'autre (Q3) ; photos au choix (C-07, Q16).
