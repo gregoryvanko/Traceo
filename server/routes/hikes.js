@@ -11,7 +11,8 @@
 //                                     15/12/2026) : mes randonnées, puis les randonnées PUBLIQUES des
 //                                     autres (lot B2, B-15), celles de TOUS pour l'admin, dont
 //                                     une partie passe dans la zone → { hikes: [{ id, title, owner,
-//                                     author, mine, createdAt, line }], truncated }. line : trace
+//                                     author, mine, createdAt, distance, ascent, stageCount, line }],
+//                                     truncated } (chiffres : Gregory, 23/12/2026). line : trace
 //                                     simplifiée [[lon, lat]…]. Les miennes d'abord, puis les plus
 //                                     anciennes ; au plus HIKES_BBOX_LIMIT.
 //                                     &stages=&distance=&ascent= : <min>,<max> facultatifs (filtres du
@@ -19,7 +20,7 @@
 //                                     aussi avec markers=1.
 //   GET    /api/hikes?bbox=…&markers=1  icônes sous le zoom 12 (demande de Gregory, 17/12/2026) :
 //                                     mêmes randonnées, celles dont le DÉPART est dans la zone →
-//                                     { hikes: [{ id, title, owner, author, mine, createdAt, point: [lon, lat] }], truncated } ;
+//                                     les mêmes champs, avec point: [lon, lat] à la place de line ;
 //                                     au plus HIKE_MARKERS_LIMIT.
 //   POST   /api/hikes                 créer { title, description? } → 201
 //   GET    /api/hikes/:id             ouvrir (forme complète) ; une randonnée publique s'ouvre pour tout
@@ -399,7 +400,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     const scopes = req.user.visitor ? [{ visibility: 'public' }] : [{ owner: req.user.id }, others];
     for (const scope of scopes) {
       if (truncated) break;
-      const cursor = Hike.find({ ...filter, ...scope }).select('title owner createdAt outline').sort({ createdAt: 1, _id: 1 }).cursor();
+      const cursor = Hike.find({ ...filter, ...scope }).select('title owner createdAt outline stats').sort({ createdAt: 1, _id: 1 }).cursor();
       for await (const hike of cursor) {
         const line = hike.outline?.line;
         const shown = markers ? line?.[0] && pointInBbox(line[0], bbox) : lineCrossesBbox(line, bbox);
@@ -413,15 +414,21 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
       await cursor.close();
     }
     const logins = await loginsOf(found.map((h) => h.owner));
-    const hikes = found.map((hike) => ({
-      id: hike._id.toString(),
-      title: hike.title,
-      owner: hike.owner.toString(),
-      author: authorJSON(hike, logins),
-      mine: isOwner(hike, req.user),
-      createdAt: hike.createdAt,
-      ...(markers ? { point: hike.outline.line[0] } : { line: hike.outline.line }),
-    }));
+    const hikes = found.map((hike) => {
+      const { distance, ascent, stageCount: stages } = hike.toSummaryJSON();
+      return {
+        id: hike._id.toString(),
+        title: hike.title,
+        owner: hike.owner.toString(),
+        author: authorJSON(hike, logins),
+        mine: isOwner(hike, req.user),
+        createdAt: hike.createdAt,
+        distance,
+        ascent,
+        stageCount: stages,
+        ...(markers ? { point: hike.outline.line[0] } : { line: hike.outline.line }),
+      };
+    });
     res.json({ hikes, truncated });
   }
 

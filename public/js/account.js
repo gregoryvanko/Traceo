@@ -6,6 +6,8 @@
 //   - « Supprimer mon compte » (pas pour l'administrateur, défini dans le .env) : second dialogue
 //     qui dit ce qui sera effacé (GET /api/account/footprint) et demande de retaper son pseudo
 //     (POST /api/account/delete, décision de Gregory, 17/12/2026). Après la suppression, retour à la landing page.
+// L'administrateur ouvre la même fiche pour un autre utilisateur (demande de Gregory, 23/12/2026) : en
+// lecture, sans e-mail, ni export, ni suppression (GET /api/admin/users/:id/summary).
 
 import { api, apiDownload, saveBlob } from './api.js';
 
@@ -21,6 +23,7 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
   const deleteForm = deleteDialog.querySelector('form');
   const deleteError = deleteForm.querySelector('[data-role="error"]');
 
+  let other = null; // utilisateur consulté par l'administrateur ; null : mon compte
   let summaryRequest = 0; // une réponse en retard ne remplace pas la suivante
 
   function showError(box, code) {
@@ -29,19 +32,28 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
     box.hidden = false;
   }
 
-  function open() {
-    const user = getUser();
+  // target : utilisateur { id, login, role } consulté par l'administrateur ; sans lui, mon compte.
+  function open(target = null) {
+    const user = target ?? getUser();
     if (!user) return;
+    other = target;
+    // « Mes randonnées » ou « Ses randonnées ».
+    for (const el of dialog.querySelectorAll('[data-other]')) {
+      el.dataset.own ??= el.dataset.i18n;
+      el.dataset.i18n = other ? el.dataset.other : el.dataset.own;
+      el.textContent = t(el.dataset.i18n);
+    }
     $('account-login').textContent = user.login;
     $('account-initial').textContent = user.login.slice(0, 1).toUpperCase();
     // L'administrateur, défini dans le .env, n'a pas d'e-mail.
-    $('account-email').textContent = user.email ?? '';
-    $('account-email-line').hidden = !user.email;
-    $('account-email-unverified').hidden = user.emailVerified;
+    $('account-email').textContent = other ? '' : user.email ?? '';
+    $('account-email-line').hidden = Boolean(other) || !user.email;
+    $('account-email-unverified').hidden = Boolean(other) || user.emailVerified;
     const isAdmin = user.role === 'admin';
     $('account-role').hidden = !isAdmin;
-    $('account-delete-area').hidden = isAdmin;
-    $('account-admin-note').hidden = !isAdmin;
+    $('account-export-area').hidden = Boolean(other);
+    $('account-delete-area').hidden = isAdmin || Boolean(other);
+    $('account-admin-note').hidden = !isAdmin || Boolean(other);
     error.hidden = true;
     status.hidden = true;
     renderSummary(null);
@@ -72,7 +84,7 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
 
   async function loadSummary() {
     const request = ++summaryRequest;
-    const res = await api('GET', '/account/summary');
+    const res = await api('GET', other ? `/admin/users/${encodeURIComponent(other.id)}/summary` : '/account/summary');
     if (request !== summaryRequest || !dialog.open) return;
     if (res.status === 401) {
       dialog.close();
@@ -90,7 +102,7 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
 
   $('account-profile').addEventListener('click', () => {
     dialog.close();
-    onOpenProfile(getUser().login);
+    onOpenProfile((other ?? getUser()).login);
   });
 
   $('account-export').addEventListener('click', async () => {

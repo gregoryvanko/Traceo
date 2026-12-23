@@ -7,6 +7,7 @@ import { createLogger, ACTIVITIES } from './logging/logger.js';
 import { Log, ensureLogRetention } from './models/log.js';
 import { User } from './models/user.js';
 import { AuthToken, EmailToken } from './models/auth-token.js';
+import { loadAppSettings, setDefaultLogRetention } from './models/app-settings.js';
 import { Hike } from './models/hike.js';
 import { Bivouac } from './models/bivouac.js';
 import { Poi } from './models/poi.js';
@@ -53,9 +54,12 @@ async function main() {
     secretValues: SECRET_VARIABLES.map((name) => process.env[name]),
   });
 
-  // Index TTL : MongoDB efface les logs plus vieux que LOG_RETENTION_DAYS.
+  // Index TTL : MongoDB efface les logs plus vieux que la durée réglée par l'administrateur (ADM-07), ou à défaut
+  // LOG_RETENTION_DAYS.
+  setDefaultLogRetention(config.logRetentionDays);
   try {
-    await Promise.all([ensureLogRetention(config.logRetentionDays), Log.init()]);
+    const { logRetentionDays } = await loadAppSettings();
+    await Promise.all([ensureLogRetention(logRetentionDays), Log.init()]);
   } catch {
     fatal('Impossible de créer les index des logs dans MongoDB (vérifier les droits de MONGODB_URI).');
   }
