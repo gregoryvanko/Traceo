@@ -37,7 +37,7 @@ import { createProfile } from './profile.js';
 import { createStagesPanel } from './stages-panel.js';
 import { buildProfile } from './track-stats.js';
 import { stagesWithStats } from './stages.js';
-import { createTrackFollower } from './track-position.js';
+import { createTrackFollower, donePercent } from './track-position.js';
 import { writeFollowDistance } from './follow-memory.js';
 
 const L = window.L;
@@ -293,10 +293,18 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       const tenths = (meters) => Math.round(meters / 100);
       const km = (value) => (value / 10).toLocaleString(getLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       const done = tenths(place.distance);
+      const total = tenths(place.total);
       $('track-done').textContent = t('follow.done', { value: km(done) });
-      $('track-left').textContent = t('follow.left', { value: km(tenths(place.total) - done) });
+      $('track-left').textContent = t('follow.left', { value: km(total - done) });
+      const percent = donePercent(done, total);
+      $('track-ring-done').setAttribute('stroke-dasharray', percent === 100 ? 'none' : `${percent} 100`);
+      $('track-ring-value').textContent = `${percent}%`;
+      const label = t('follow.percent', { value: percent });
+      $('track-ring').setAttribute('aria-label', label);
+      $('track-ring').title = label;
     }
     $('track-progress').hidden = !place;
+    $('track-ring').hidden = !place;
     const text = !following || onTrack ? '' : t(place ? 'follow.far' : 'follow.noPosition');
     if ($('track-place').textContent !== text) $('track-place').textContent = text;
     $('track-place').hidden = !text;
