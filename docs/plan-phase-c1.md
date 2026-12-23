@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase C1 (terrain hors ligne)
 
-> **Version v0.2 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. **Un point reste ouvert : le moment de l'effacement (Q3).** Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
+> **Version v0.3 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. Plus aucun point ouvert, sous réserve des hypothèses signalées. Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
 > Contradictions en section 3, choix en section 4, lots en section 5. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée.
 
 ## 1. Périmètre
@@ -94,7 +94,7 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 |---|---|---|---|
 | **Q1** | **Commencer par un essai sur ton iPhone ?** | **A** : oui, une page d'essai jetable sur le serveur de dev, avec une zone fixe. **B** : l'essai se fait dans les lots normaux. **C** : pas d'essai. | **Validé : A.** Essai lancé, zone centrée sur **Rixensart** (décision de Gregory). |
 | **Q2** | **Randonnée publique d'un autre** (X1) | **A** : bouton « Rendre disponible hors ligne » sur toute randonnée qu'on peut lire, sans autre condition. **B** : seulement si elle est en favori. **C** : seulement les siennes. | **Tranché** : toute randonnée **publique**, et **mes** randonnées, privées comprises, toujours **choisies une par une** ; rien n'est mis hors ligne automatiquement (un favori non plus). L'administrateur n'emporte pas les randonnées privées des autres (lecture littérale de la réponse). |
-| **Q3** | Randonnée emportée, puis **dépubliée ou supprimée** | **A** : la copie de l'appareil reste, avec la mention « n'est plus publique » et sans mise à jour. **B** : elle s'efface au retour du réseau. | **Tranché : B.** J'avais recommandé A. **Reste ouvert : quand effacer exactement**, voir sous le tableau. |
+| **Q3** | Randonnée emportée, puis **dépubliée ou supprimée** | **A** : la copie de l'appareil reste, avec la mention « n'est plus publique » et sans mise à jour. **B** : elle s'efface au retour du réseau. | **Tranché : B.** J'avais recommandé A. La copie n'est effacée qu'**une fois la randonnée fermée** ; règles sous le tableau. |
 | **Q4** | **Afficheur** du fond vectoriel | **A** : `protomaps-leaflet`, simple calque Leaflet, peu d'évolutions à attendre. **B** : MapLibre inséré dans Leaflet par un plugin, plus rapide en principe, plus lourd, polices et icônes à héberger. **C** : remplacer Leaflet par MapLibre. | **Tranché : on garde Leaflet**, donc A. C est écarté. B, qui reste un calque de Leaflet, n'est qu'un repli si l'essai montre que le téléphone rame. |
 | **Q5** | **Largeur du couloir** (X3) | **A** : 500 m de chaque côté. **B** : 250 m. **C** : 1 km. Toujours arrondi à la tuile entière, plus une vue d'ensemble aux petits zooms. | **A**. Selon ma simulation, B retire environ 20 % des tuiles et C en ajoute environ 20 %. |
 | **Q6** | **POI emportés** (X2) | **A** : ceux à moins de 500 m de la trace, et les bivouacs communautaires de ce couloir. **B** : POI seulement. **C** : aucun. | **A** : un point d'eau ou un bivouac de repli sert surtout sur le terrain. |
@@ -109,17 +109,18 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 | **Q15** | **Garder l'écran allumé** | **A** : rien. **B** : un bouton, éteint par défaut. | **A** : absent des specs, et coûteux en batterie. Facile à ajouter ensuite. |
 | **Q16** | **Photos** (C-07) | **A** : case décochée par défaut, avec la taille affichée. **B** : cochée par défaut. | **A** : elles pèseront souvent plus que la carte. |
 
-### Q3 : ce qui reste à décider
+### Q3 : quand la copie est effacée
 
-Le retour du réseau peut arriver **en pleine marche**, par exemple en traversant un village. Une page web ne travaille pas en arrière-plan : l'effacement aurait lieu quand on **ouvre l'application avec du réseau**, donc souvent au moment où l'on regarde sa carte.
+Le réseau peut revenir **en pleine marche**, par exemple en traversant un village. Décision de Gregory (23/12/2026) : **on n'efface que lorsque la randonnée est fermée.**
 
-| Option | Pour | Contre |
-|---|---|---|
-| **a** : effacer aussitôt | Le plus simple ; respecte tout de suite le choix de l'auteur. | On peut perdre sa carte au milieu de la randonnée. |
-| **b** : prévenir, puis effacer après un délai court (ex. 7 jours) | Laisse finir la randonnée ; s'efface quand même. | Un délai à choisir et un message de plus. |
-| **c** : effacer à la fin de la randonnée | Le plus proche du besoin. | L'application ne connaît pas cette date : il faudrait la demander à l'utilisateur. |
+| Situation, au retour du réseau | Ce qui se passe |
+|---|---|
+| La randonnée est **ouverte** à l'écran | Message « n'est plus publique, sera effacée à la fermeture » ; elle reste utilisable, réseau ou non. |
+| L'utilisateur la **ferme**, ou en ouvre une autre | Une **confirmation** prévient qu'elle sera effacée ; annuler la garde ouverte (hypothèse à valider). |
+| L'application est quittée, tuée par iOS, ou l'écran verrouillé | **Ce n'est pas une fermeture** : l'application retient la randonnée ouverte et la rouvre au lancement suivant, copie intacte. |
+| La randonnée est **déjà fermée** | Effacée aussitôt, avec un message (lecture littérale de la décision). **Risque** : une randonnée de plusieurs jours refermée le soir peut disparaître au village suivant. |
 
-Ma préférence : **b**. Dans tous les cas, on n'efface que si le serveur **répond** que la randonnée n'est plus lisible, jamais sur une erreur réseau, une panne ou une connexion expirée.
+On n'efface que si le serveur **répond** que la randonnée n'est plus lisible, jamais sur une erreur réseau, une panne ou une connexion expirée. La déconnexion efface tout, comme prévu en Q12.
 
 ### Q7 : ce que les modèles nationaux retardent
 
@@ -174,10 +175,10 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 ### Lot C1-4 : mise hors ligne et consultation
 - Bouton « Rendre disponible hors ligne » sur mes randonnées et sur toute randonnée publique, une par une (C-01, Q2).
 - Un appel donne la randonnée complète, les points du couloir (Q6), la liste des tuiles et la taille ; téléchargement avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04). Mode de stockage persistant demandé.
-- Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » ; avertissement et mise à jour si l'original a changé (C-06) ; effacement si elle n'est plus lisible (Q3, moment à trancher) ; photos au choix (C-07, Q16).
+- Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » ; avertissement et mise à jour si l'original a changé (C-06) ; effacement à la fermeture si elle n'est plus lisible, randonnée ouverte retenue d'un lancement à l'autre (Q3) ; photos au choix (C-07, Q16).
 - Consultation sans réseau : carte, étapes, bivouacs, POI, fiches, profil (C-12), en lecture seule (`H-11`).
 - *Dépend de* : C1-1, C1-2 et la Belgique de C1-3.
-- *Testable* : critère 1 sans la position, critère 3 ; coupure en plein téléchargement ; randonnée d'autrui dépubliée ; panne du serveur, qui ne doit rien effacer.
+- *Testable* : critère 1 sans la position, critère 3 ; coupure en plein téléchargement ; randonnée d'autrui dépubliée, ouverte puis fermée ; application tuée pendant qu'elle est ouverte ; panne du serveur, qui ne doit rien effacer.
 
 ### Lot C1-5 : position GPS
 - Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; position sur le profil, « loin de la trace » au-delà de 100 m, sans alerte (C-13, Q14).
