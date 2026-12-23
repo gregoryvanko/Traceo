@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -46,7 +46,7 @@ test('chaque fichier annoncé est servi, avec la bonne empreinte', async () => {
   }));
 });
 
-test('tout ce dont l\'application a besoin est gardé ; ni l\'API, ni sw.js, ni la page d\'essai', () => {
+test('tout ce dont l\'application a besoin est gardé ; ni l\'API, ni sw.js', () => {
   const urls = new Set(listed.map(([url]) => url));
   const html = readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
   for (const [, url] of html.matchAll(/<(?:script|link|img)[^>]*\s(?:src|href)="(\/[^"]*)"/g)) assert.ok(urls.has(url), url);
@@ -54,7 +54,7 @@ test('tout ce dont l\'application a besoin est gardé ; ni l\'API, ni sw.js, ni 
   // Images demandées par la feuille de style de Leaflet.
   const css = readFileSync(new URL('../node_modules/leaflet/dist/leaflet.css', import.meta.url), 'utf8');
   for (const [, file] of css.matchAll(/url\((images\/[^)]+)\)/g)) assert.ok(urls.has(`/vendor/leaflet/${file}`), file);
-  for (const url of urls) assert.doesNotMatch(url, /^\/(api|sw\.js|essai-hors-ligne|index\.html)/);
+  for (const url of urls) assert.doesNotMatch(url, /^\/(api|sw\.js|index\.html)/);
 });
 
 test('la version change dès qu\'un fichier du front ou le service worker change', async () => {
@@ -66,9 +66,6 @@ test('la version change dès qu\'un fichier du front ou le service worker change
     const version = async () => (await readFrontVersion({ publicDir, vendor })).version;
     const initial = await version();
     assert.equal(await version(), initial);
-    mkdirSync(path.join(publicDir, 'essai-hors-ligne'), { recursive: true });
-    writeFileSync(path.join(publicDir, 'essai-hors-ligne', 'essai.js'), '// autre');
-    assert.equal(await version(), initial, 'la page d\'essai ne compte pas');
     writeFileSync(path.join(publicDir, 'js', 'delay.js'), '// autre');
     const changed = await version();
     assert.notEqual(changed, initial);
@@ -89,7 +86,7 @@ test('le service worker ne répond que pour les fichiers de l\'application', () 
     handlers.fetch({ request: { url: new URL(url, 'https://traceo.test').href, method }, respondWith: (p) => { answer = p; } });
     return answer;
   };
-  for (const url of ['/api/auth/me', '/api/legal', '/essai-hors-ligne/', '/essai-hors-ligne/essai.js', '/sw.js', '/inconnu', 'https://tile.openstreetmap.org/1/1/1.png']) {
+  for (const url of ['/api/auth/me', '/api/legal', '/sw.js', '/inconnu', 'https://tile.openstreetmap.org/1/1/1.png']) {
     assert.equal(ask(url), null, url);
   }
   assert.equal(ask('/', 'POST'), null);

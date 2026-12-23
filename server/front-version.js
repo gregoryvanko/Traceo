@@ -14,8 +14,8 @@ export const VENDOR_FILES = Object.freeze({
   'chart.js': ['chart.umd.min.js'],
 });
 
-// Hors de la version : le service worker lui-même, et la page d'essai C1-0, qui a le sien.
-const EXCLUDED = new Set(['sw.js', 'essai-hors-ligne']);
+// Hors de la version : le service worker lui-même.
+const EXCLUDED = new Set(['sw.js']);
 
 async function listPublic(dir, prefix = '') {
   const files = [];

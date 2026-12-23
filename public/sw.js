@@ -6,7 +6,7 @@
 // - Une version est gardée entière ou pas du tout : chaque fichier est vérifié avec son empreinte.
 // - Une nouvelle version attend : elle prend la place de l'ancienne quand l'utilisateur accepte de
 //   recharger (public/js/app-update.js), ou quand toutes les fenêtres de Traceo ont été fermées.
-// - Jamais gardés ici : les appels /api, les fonds de carte, la page /essai-hors-ligne/.
+// - Jamais gardés ici : les appels /api et les fonds de carte.
 
 const PREFIX = 'traceo-app-';
 const CACHE = PREFIX + self.TRACEO_VERSION;
