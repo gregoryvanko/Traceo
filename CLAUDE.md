@@ -139,6 +139,7 @@ Les logs sont stockés **uniquement dans MongoDB**, pas sur la sortie standard (
 - **Minimaliste et simple**, dans des tons **bleu, noir et blanc**. Détails et questions : `T-13` dans `docs/README.md`.
 - **Icônes plutôt que texte dans les boutons**, pour gagner de la place (iPad, iPhone) ; le libellé reste en `aria-label` et `title` (accessibilité, info-bulle) (règle de Gregory, 14/12/2026). Icônes en SVG dans le HTML, classe `button--icon`.
 - **Boutons de la carte** (zoom, position, plein écran, choix du fond) : colonne **en bas à droite**, au-dessus de l'attribution ; la recherche de lieux reste en haut au centre. Sur téléphone, la barre de la randonnée et le tiroir peuvent les recouvrir ; sur iPad et ordinateur, la barre leur laisse la place (demande de Gregory, 15/12/2026).
+- **Champs et listes déroulantes** : même hauteur partout, `--field-height` de `traceo.css` (hauteur fixe pour une liste : Safari ignore `min-height`) (demande de Gregory, 23/12/2026).
 - **Exception : boutons des dialogues** (`<dialog>`, classe `dialog--action`) : × de fermeture en haut à droite, titre ou question en gras, et un seul bouton pleine largeur avec icône **et texte** (rouge « Supprimer définitivement » pour une suppression, bleu « Enregistrer » sinon) ; à l'ouverture, le focus va à la question ou au premier champ, jamais au × (option B, décisions de Gregory, 15/12/2026 : suppressions, puis tous les dialogues).
 
 ## Façon de travailler
