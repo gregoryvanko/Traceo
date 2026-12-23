@@ -979,7 +979,9 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .place-marker .place-badge svg, .place-card__icon .place-badge svg { width: 10px; height: 10px; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
 .menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
-.map.is-placing, .map.is-placing .leaflet-interactive { cursor: crosshair; }
+/* Position à choisir : grande croix cerclée de blanc, plus visible sur la carte que celle du système
+   (demande de Gregory, 23/12/2026). */
+.map.is-placing, .map.is-placing .leaflet-interactive { cursor: url("../icons/cursor-cross.svg") 16 16, crosshair; }
 .place-hint {
   position: absolute;
   z-index: 1001;
@@ -1001,7 +1003,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 }
 .place-hint[hidden] { display: none; }
 .place-hint > span { flex: 1; }
-.place-hint .icon-button { min-width: 2.25rem; min-height: 2.25rem; font-size: 1.2rem; }
+.place-hint .button { flex: none; }
 
 /* « Mes bivouacs » dans le panneau. */
 .places-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }

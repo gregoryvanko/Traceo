@@ -447,7 +447,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     renderLayer();
   }
 
-  $('place-hint-close').addEventListener('click', () => stopPlacing());
+  // « Annuler » (demande de Gregory, 23/12/2026) : rien n'est encore créé, il n'y a rien à supprimer.
+  $('place-hint-cancel').addEventListener('click', () => stopPlacing());
 
   map.on('click', (e) => placeAt(e.latlng));
 
