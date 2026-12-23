@@ -263,17 +263,20 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   const number = (value, digits = 0) => value.toLocaleString(getLanguage(), { maximumFractionDigits: digits });
   const meters = (value) => t('hikes.meters', { value: number(Math.round(value)) });
 
+  // Créé par moi. Un visiteur n'a pas de compte (getUser() null) : rien n'est à lui.
+  const isMine = (item) => Boolean(getUser()) && item.creator?.id === getUser().id;
+
   // Filtre par sorte (tout, randonnées, bivouacs, points d'eau…) et « créés par moi ».
   function matches(item) {
     if (following) return true;
     if (filter !== 'all' && item.kind !== filter) return false;
-    return !mineOnly() || item.creator?.id === getUser().id;
+    return !mineOnly() || isMine(item);
   }
   const showsHikes = () => filter === 'all' || filter === 'hikes';
 
   // Dernière ligne d'un élément de la liste : qui l'a créé, seulement (demande de Gregory, 23/12/2026).
-  function byLine(isMine, author) {
-    if (isMine) return t('find.mine');
+  function byLine(own, author) {
+    if (own) return t('find.mine');
     return author?.login ? t('hikes.by', { login: author.login }) : t('hikes.byDeleted');
   }
 
@@ -349,7 +352,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       name.textContent = placeName(item);
       const meta = document.createElement('span');
       meta.className = 'place-card__meta';
-      const parts = [byLine(item.creator?.id === getUser().id, item.creator)];
+      const parts = [byLine(isMine(item), item.creator)];
       if (item.pending) parts.push(t('places.pending'));
       meta.textContent = parts.join(' · ');
       body.append(name, meta);
