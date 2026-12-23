@@ -66,6 +66,7 @@ Le plan de développement de la phase A est dans [plan-phase-a.md](plan-phase-a.
 | **Étape** | Portion de randonnée correspondant à une journée. |
 | **Bivouac** | Point où l'on peut passer la nuit, **communautaire** après un délai (24 h par défaut, `COM-01`), visible de son seul créateur avant. Jamais validé officiellement. |
 | **POI** | Point d'intérêt facultatif (eau, point de vue, passage délicat…). |
+| **Suivre une randonnée** | Mode où la carte ne montre que cette randonnée, les points autour et la position GPS, avec ou sans réseau (`C-20`). Pas de guidage. |
 | **Mise hors ligne** | Action qui rend une randonnée consultable sans réseau sur l'appareil. |
 
 ## 6. Utilisateurs et contextes d'usage
@@ -107,10 +108,11 @@ Les exigences T-03 (carte), T-06, T-07, T-10 à T-12, T-15, T-16 (compte), T-08 
 3. Un utilisateur connecté laisse un avis ; un visiteur le voit mais ne peut pas en laisser.
 
 **Phase C1**
-1. En mode avion, sur iPhone, la PWA installée s'ouvre sur une randonnée mise hors ligne, affiche la carte de la zone, la trace, les bivouacs et la position GPS.
+1. En mode avion, sur iPhone, la PWA installée s'ouvre sur la liste des randonnées enregistrées ; en choisir une ouvre le mode « suivre » : carte de la zone, trace, bivouacs, POI et position GPS (critère réécrit, cas d'usage de Gregory, 23/12/2026).
 2. L'export GPX fonctionne en mode avion.
 3. La taille estimée et la taille réelle d'une randonnée de 3 jours sont affichées et cohérentes.
 4. En ligne, l'utilisateur connecté peut choisir le fond vectoriel avec courbes de niveau.
+5. En ligne, sur iPhone, toutes les fonctions des phases A et B sont présentes, et une randonnée peut être suivie (`C-20`).
 
 ## 9. Hypothèses transverses
 
@@ -119,7 +121,7 @@ Les hypothèses et questions propres à une fonctionnalité sont dans sa spec.
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
 | H-01 | Le public est d'abord francophone et européen (Alpes, Pyrénées…). | Langue, unités, couverture des données de sentiers. |
-| H-12 | « Suivre » signifie consulter et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
+| H-12 | « Suivre » signifie consulter sur la carte avec sa position, et exporter, jamais guider. | Confirmé par Gregory ; rappelé car le mot est ambigu. |
 
 **Décidé** : l'édition d'une randonnée est possible sur desktop, iPad et iPhone (Gregory, 12/12/2026).
 

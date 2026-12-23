@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase C1 (terrain hors ligne)
 
-> **Version v0.4 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. Plus aucun point ouvert, sous réserve des hypothèses signalées. Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
+> **Version v0.5 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. **Trois points ouverts, Q17 à Q19**, issus du cas d'usage iPhone précisé par Gregory (section 1). Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
 > Contradictions en section 3, choix en section 4, lots en section 5. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée.
 
 ## 1. Périmètre
@@ -9,10 +9,22 @@
 |---|---|---|
 | Fond vectoriel avec courbes de niveau, en ligne et hors ligne | C-08, C-09, A-04 (quatrième fond), T-03 (attributions) | [hors-ligne.md](hors-ligne.md), [carte.md](carte.md) |
 | Mise hors ligne d'une randonnée | C-01 à C-07, C-16 à C-19 | [hors-ligne.md](hors-ligne.md) |
-| Position GPS | C-10, C-11, C-13 | [position-gps.md](position-gps.md) |
-| Consultation sur le terrain | C-12, C-15 | [position-gps.md](position-gps.md) |
+| Mode « suivre une randonnée », position GPS | C-20, C-10, C-11, C-13 | [position-gps.md](position-gps.md) |
+| Ouverture et consultation sans réseau | C-21, C-12, C-15 | [position-gps.md](position-gps.md) |
 | Export GPX hors ligne | C-14 | [gpx.md](gpx.md) |
 | Textes | LP-02 (bloc « hors ligne »), politique de confidentialité, attributions | [landing-page.md](landing-page.md), [confidentialite.md](confidentialite.md) |
+
+### Cas d'usage sur iPhone (précisé par Gregory, 23/12/2026)
+
+Application installée sur l'écran d'accueil :
+
+| | Avec réseau | Sans réseau |
+|---|---|---|
+| **Fonctions des phases A et B** | Toutes | Aucune |
+| **À l'ouverture** | La carte, comme aujourd'hui | La **liste des randonnées enregistrées** sur l'appareil, chacune avec sa carte |
+| **Suivre une randonnée** | Depuis une randonnée ouverte | En la choisissant dans cette liste |
+
+**Mode « suivre une randonnée »**, le même avec ou sans réseau : la carte ne montre que la randonnée suivie, les POI et bivouacs de la partie visible, et un point pour la position de l'iPhone. Les autres randonnées et les outils d'édition disparaissent. « Suivre » ne veut toujours pas dire guider (`H-12`).
 
 **Exclu** : modification hors ligne (`H-11`) ; suivi en arrière-plan, enregistrement du parcours, alerte de hors-trace et guidage (future app iOS).
 
@@ -85,10 +97,12 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 | X11 | Lot 13, démarrage | Le service worker n'intercepte rien ; sans réseau, l'application ne s'ouvre pas. Et `main.js` renvoie à la landing page quand `/auth/me` ne répond pas. | Lot C1-1 : Q10, et ouverture sur les randonnées hors ligne sans réseau. |
 | X12 | Confidentialité | Rien sur les données gardées sur l'appareil, ni sur la copie locale d'une randonnée dépubliée ou d'un compte supprimé. | Q3, Q12, lot C1-7. |
 | X13 | README §5 | Glossaire : bivouac « personnel ou publié », notion retirée le 18/12/2026. | Corriger avec les specs C1. |
+| X14 | Cas d'usage iPhone, C-12 à C-14 | Le mode « suivre » décrit par Gregory ne cite ni le profil, ni les étapes, ni les fiches, ni l'export GPX, tous prévus hors ligne par les specs (critère 2 compris). | Q17. |
+| X15 | Cas d'usage iPhone, C-02 | « Tous les POI et bivouacs de la partie visible » contre « à moins de 500 m de la trace » : hors ligne, les points manqueraient au-delà. | Q18. |
 
 ## 4. Choix
 
-> Réponses de Gregory du 23/12/2026 : **Q2** précisé, **Q3** et **Q7** tranchés autrement que recommandé, **Q4** confirmé, zone d'essai fixée. **Tous les autres sont validés** avec l'option recommandée. La colonne « Recommandée » garde mon avis d'origine quand la décision s'en écarte.
+> Réponses de Gregory du 23/12/2026 : **Q2** précisé, **Q3** et **Q7** tranchés autrement que recommandé, **Q4** confirmé, zone d'essai fixée. **Tous les autres sont validés**, sauf Q6, rouvert par Q18, avec l'option recommandée. La colonne « Recommandée » garde mon avis d'origine quand la décision s'en écarte.
 
 | # | Question | Options | Recommandée, ou décision |
 |---|---|---|---|
@@ -97,7 +111,7 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 | **Q3** | Randonnée emportée, puis **dépubliée ou supprimée** | **A** : la copie de l'appareil reste, avec la mention « n'est plus publique » et sans mise à jour. **B** : elle s'efface au retour du réseau. | **Tranché : B.** J'avais recommandé A. La copie n'est effacée qu'**une fois la randonnée fermée** ; règles sous le tableau. |
 | **Q4** | **Afficheur** du fond vectoriel | **A** : `protomaps-leaflet`, simple calque Leaflet, peu d'évolutions à attendre. **B** : MapLibre inséré dans Leaflet par un plugin, plus rapide en principe, plus lourd, polices et icônes à héberger. **C** : remplacer Leaflet par MapLibre. | **Tranché : on garde Leaflet**, donc A. C est écarté. B, qui reste un calque de Leaflet, n'est qu'un repli si l'essai montre que le téléphone rame. |
 | **Q5** | **Largeur du couloir** (X3) | **A** : 500 m de chaque côté. **B** : 250 m. **C** : 1 km. Toujours arrondi à la tuile entière, plus une vue d'ensemble aux petits zooms. | **A**. Selon ma simulation, B retire environ 20 % des tuiles et C en ajoute environ 20 %. |
-| **Q6** | **POI emportés** (X2) | **A** : ceux à moins de 500 m de la trace, et les bivouacs communautaires de ce couloir. **B** : POI seulement. **C** : aucun. | **A** : un point d'eau ou un bivouac de repli sert surtout sur le terrain. |
+| **Q6** | **POI emportés** (X2) | **A** : ceux à moins de 500 m de la trace, et les bivouacs communautaires de ce couloir. **B** : POI seulement. **C** : aucun. | **A** : un point d'eau ou un bivouac de repli sert surtout sur le terrain. **Rouvert par Q18.** |
 | **Q7** | **Courbes de niveau : par quoi commencer ?** | **A** : Copernicus 30 m partout d'abord, puis les modèles nationaux un pays à la fois. **B** : modèles nationaux tout de suite. **C** : 30 m seulement. | **Tranché : B.** J'avais recommandé A. Conséquences sous le tableau. |
 | **Q8** | **Zone couverte** par le fond (X5) | **A** : France, Belgique, Espagne, Luxembourg et une bande frontalière. **B** : A plus Suisse, Italie, Andorre, Autriche. **C** : le monde (environ 120 Go, sans les courbes). | **A**, comme le routage. Ailleurs, le fond vectoriel est vide et la mise hors ligne refusée avec un message. À élargir si tu marches en Suisse ou en Italie. |
 | **Q9** | **Journal des tuiles** (X6) | **A** : ne pas journaliser les tuiles, seulement la mise hors ligne (une activité). **B** : tout journaliser. | **A**, exception à ta règle « tous les appels aux API ». |
@@ -109,9 +123,17 @@ Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 | **Q15** | **Garder l'écran allumé** | **A** : rien. **B** : un bouton, éteint par défaut. | **A** : absent des specs, et coûteux en batterie. Facile à ajouter ensuite. |
 | **Q16** | **Photos** (C-07) | **A** : case décochée par défaut, avec la taille affichée. **B** : cochée par défaut. | **A** : elles pèseront souvent plus que la carte. |
 
+### Q17 à Q19 : ouverts, posés à Gregory le 23/12/2026
+
+| # | Question | Options | Recommandée |
+|---|---|---|---|
+| **Q17** | **Que garder dans le mode « suivre » sans réseau**, en plus de la carte, des points et de la position ? (X14) | **A** : profil, étapes, fiches des points et export GPX, repliés par défaut. **B** : la carte seule. | **A** : la carte reste épurée, et ces fonctions marchent sans serveur. B est plus simple et supprimerait C-12 (en partie), C-13, C-14 et le critère 2. |
+| **Q18** | **Quels POI et bivouacs emporter ?** (X15, rouvre Q6) | **A** : tous ceux de la zone de carte téléchargée. **B** : seulement à moins de 500 m de la trace. | **A**, plus proche de « tous les points visibles ». La zone reste à borner : aux petits zooms, une tuile couvre toute une région ; je propose les tuiles du zoom 14, soit quelques km autour de la trace. |
+| **Q19** | **Réseau perdu en suivant une randonnée non enregistrée** | **A** : garder à l'écran ce qui est déjà chargé, avec « non disponible hors ligne ». **B** : revenir à la liste. **C** : exiger l'enregistrement avant de suivre. | **A**, avec un conseil d'enregistrer au moment de suivre : la trace et la position restent, mais la carte se vide en avançant, et tout est perdu si iOS arrête l'application. |
+
 ### Q3 : quand la copie est effacée
 
-Le réseau peut revenir **en pleine marche**, par exemple en traversant un village. Décision de Gregory (23/12/2026) : **on n'efface que lorsque la randonnée est fermée.**
+Le réseau peut revenir **en pleine marche**, par exemple en traversant un village. Décision de Gregory (23/12/2026) : **on n'efface que lorsque la randonnée est fermée.** Sans réseau, « ouverte » veut dire **suivie** ; la fermer, c'est quitter le mode « suivre ».
 
 | Situation, au retour du réseau | Ce qui se passe |
 |---|---|
@@ -154,7 +176,7 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 
 ### Lot C1-1 : ouverture sans réseau
 - Service worker qui garde l'application (HTML, JS, CSS, bibliothèques, traductions, icônes) en une version entière (Q10) ; le serveur en fournit la liste et l'empreinte, sans étape de build. Les appels `/api` ne sont jamais gardés par lui.
-- Démarrage sans réseau : l'application s'ouvre pour un utilisateur déjà connecté ; indicateur en ligne / hors ligne (C-15) ; actions impossibles désactivées avec un message.
+- Démarrage sans réseau, pour un utilisateur déjà connecté : l'application s'ouvre **directement sur la liste des randonnées enregistrées** (C-21), vide jusqu'au lot C1-5, sans aucune fonction des phases A et B ; indicateur en ligne / hors ligne (C-15).
 - *Dépend de* : rien.
 - *Testable* : mode avion, l'application s'ouvre ; une nouvelle version s'installe sans mélange.
 
@@ -171,37 +193,39 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 - *Dépend de* : C1-2.
 - *Testable* : altitudes des courbes comparées à des sommets connus ; pas de marche visible à la frontière linguistique.
 
-### Lot C1-4 : mise hors ligne et consultation
-- Bouton « Rendre disponible hors ligne » sur mes randonnées et sur toute randonnée publique, une par une (C-01, Q2).
-- Un appel donne la randonnée complète, les points du couloir (Q6), la liste des tuiles et la taille ; téléchargement avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04) ; vérification à chaque ouverture et conseil de revérifier avant le départ (C-19). Mode de stockage persistant demandé.
-- Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » ; avertissement et mise à jour si l'original a changé (C-06) ; effacement à la fermeture si elle n'est plus lisible, randonnée ouverte retenue d'un lancement à l'autre (Q3) ; photos au choix (C-07, Q16).
-- Consultation sans réseau : carte, étapes, bivouacs, POI, fiches, profil (C-12), en lecture seule (`H-11`).
-- *Dépend de* : C1-1, C1-2 et la Belgique de C1-3.
-- *Testable* : critère 1 sans la position, critère 3 ; coupure en plein téléchargement ; randonnée d'autrui dépubliée, ouverte puis fermée ; application tuée pendant qu'elle est ouverte ; panne du serveur, qui ne doit rien effacer.
+### Lot C1-4 : suivre une randonnée et position GPS
+- Bouton « Suivre » sur une randonnée ouverte, la mienne ou une publique ; bouton pour quitter le mode. Seules restent la randonnée suivie, la couche des POI et bivouacs de la zone visible, et la position (C-20).
+- Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; selon Q17, position sur le profil et « loin de la trace » au-delà de 100 m, sans alerte (C-13, Q14).
+- Réseau perdu en chemin : selon Q19. Randonnée suivie retenue d'un lancement à l'autre.
+- *Dépend de* : rien ; peut avancer dès l'essai terminé, avec les fonds actuels.
+- *Testable* : en ligne, aucune autre randonnée ni outil d'édition dans ce mode ; positions simulées, puis vraie marche.
 
-### Lot C1-5 : position GPS
-- Position suivie tant que la carte est visible, cercle de précision, bouton de recentrage (C-10, C-11, Q13) ; position sur le profil, « loin de la trace » au-delà de 100 m, sans alerte (C-13, Q14).
-- *Dépend de* : rien ; peut avancer en parallèle dès l'essai terminé.
-- *Testable* : positions simulées, puis vraie marche.
+### Lot C1-5 : mise hors ligne
+- Bouton « Rendre disponible hors ligne » sur mes randonnées et sur toute randonnée publique, une par une (C-01, Q2).
+- Un appel donne la randonnée complète, les points à emporter (Q18), la liste des tuiles et la taille ; téléchargement avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04) ; vérification à chaque ouverture et conseil de revérifier avant le départ (C-19). Mode de stockage persistant demandé.
+- Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » avec réseau, et seule page d'accueil sans réseau (C-21) ; avertissement et mise à jour si l'original a changé (C-06) ; effacement à la fermeture si elle n'est plus lisible, randonnée ouverte retenue d'un lancement à l'autre (Q3) ; photos au choix (C-07, Q16).
+- Choisir une randonnée de la liste ouvre le mode « suivre » du lot C1-4, avec les données de l'appareil, en lecture seule (`H-11`) ; contenu exact selon Q17.
+- *Dépend de* : C1-1, C1-2, C1-4 et la Belgique de C1-3.
+- *Testable* : critères 1 et 3 ; coupure en plein téléchargement ; randonnée d'autrui dépubliée, ouverte puis fermée ; application tuée pendant qu'elle est ouverte ; panne du serveur, qui ne doit rien effacer.
 
 ### Lot C1-6 : export GPX hors ligne
 - Fabrication du GPX déplacée dans un module commun au serveur et au navigateur, sans changer les fichiers produits ; partage par la feuille de l'iPhone (C-14, Q11).
-- *Dépend de* : C1-4.
+- *Dépend de* : C1-5. Supprimé si Q17 = B.
 - *Testable* : critère 2 ; fichier identique à celui du serveur.
 
 ### Lot C1-7 : textes
 - Politique de confidentialité (données gardées sur l'appareil, position jamais envoyée au serveur), attributions, bloc « hors ligne » de la landing page (LP-02), dans les deux langues, nouvelle version des textes.
-- *Dépend de* : C1-4, C1-5.
+- *Dépend de* : C1-5.
 
 ### Lot C1-8 : recette de fin de phase C1
-- Les 4 critères du README §8, sur le vrai iPhone de Gregory, dont une vraie sortie en mode avion.
+- Les 5 critères du README §8, sur le vrai iPhone de Gregory, dont une vraie sortie en mode avion.
 
 ## 6. Dépendances
 
 ```
-C1-0 ─┬─ C1-2 ─ C1-3 (Belgique) ─┬─ C1-4 ─┬─ C1-6 ─┐
-C1-1 ─┼──────────────────────────┘        ├─ C1-7 ─┴─ C1-8
-      └─ C1-5 ────────────────────────────┘
+C1-0 ─┬─ C1-2 ─ C1-3 (Belgique) ─┐
+      ├─ C1-4 ───────────────────┼─ C1-5 ─┬─ C1-6 ─┐
+C1-1 ─┴──────────────────────────┘        └─ C1-7 ─┴─ C1-8
 C1-3 (Luxembourg, France, Espagne, frontières) ─────── C1-8
 ```
 
@@ -216,6 +240,10 @@ La recette (C1-8) attend les quatre pays. Si la France ou l'Espagne tarde, on pe
 - H-C5 : Android et ordinateur profitent du hors ligne, mais seuls iPhone et iPad sont visés par la recette.
 - H-C6 : même façon de travailler qu'en phase B (une PR par lot, validation en un message, fusion avec le feu vert de Gregory).
 - H-C7 : 4 jours et 7 jours sont un cadre d'usage documenté, pas une limite imposée par l'application (`C-18`).
+- H-C8 : « Suivre » est réservé aux utilisateurs connectés, et se lance d'un bouton : ouvrir une randonnée en ligne garde l'affichage actuel.
+- H-C9 : sans réseau, si une randonnée était suivie quand l'application s'est arrêtée, elle se rouvre directement ; sinon, c'est la liste.
+- H-C10 : quand le réseau revient, on **reste** dans le mode « suivre » ; les fonctions des phases A et B reviennent en le quittant. Une coupure brève pendant une autre action (dessiner une trace, par exemple) ne renvoie pas d'office à la liste : l'application la propose.
+- H-C11 : le même fonctionnement vaut sur iPad ; sur ordinateur aussi, sans être visé.
 
 ## 8. Biais
 
