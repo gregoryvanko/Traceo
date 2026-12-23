@@ -21,7 +21,6 @@
 // En mode édition d'une randonnée, toucher un bivouac l'ajoute à la fin de la trace (lot 7) :
 // l'éditeur le demande par setInterceptor.
 
-import { replaceMarkers } from './marker-groups.js';
 import { rangeFilters } from './range-filters.js';
 import { api } from './api.js';
 import { formatDelay } from './delay.js';
@@ -113,7 +112,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   let groupedMarkers = [];
   const clustered = {
     clearLayers() {
-      replaceMarkers(markerGroup, groupedMarkers, []);
+      markerGroup.replace(groupedMarkers, []);
       groupedMarkers = [];
     },
   };
@@ -209,7 +208,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       // Fiche ouverte : son marqueur se glisse aussi (en plus du bouton « déplacer », choix de Gregory,
       // 15/12/2026), en modification seulement (pas en lecture, demande de Gregory, 19/12/2026).
       const marker = L.marker([item.lat, item.lon], {
-        group: 'place', icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
+        group: item.kind === 'bivouac' ? 'bivouac' : 'poi', icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
         draggable: selected && !placing && current?.mode === 'edit',
       });
       if (selected) {
@@ -225,12 +224,13 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
         if (placing) return placeAt(e.latlng);
         if (choosingKind || !item.id) return undefined;
         if (interceptor?.(item)) return undefined;
-        return openPlace(item.kind, item.id, { center: false });
+        // Choisi dans un éventail : la carte zoome dessus (demande de Gregory, 23/12/2026).
+        return openPlace(item.kind, item.id, { center: markerGroup.isFanned(marker) });
       });
       if (selected) marker.addTo(single);
       else grouped.push(marker);
     }
-    replaceMarkers(markerGroup, [], grouped);
+    markerGroup.replace([], grouped);
     groupedMarkers = grouped;
   }
 

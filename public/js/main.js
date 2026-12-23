@@ -277,8 +277,9 @@ function ensureMap() {
   hikeTraces = setupHikeTraces({
     mapView,
     markerGroup,
-    // Touchée sur la carte : centrée, sans changer le zoom (demande de Gregory, 23/12/2026).
-    onOpen: (id) => openHikeById(id, { fit: 'center' }),
+    // Touchée sur la carte : centrée, sans changer le zoom ; choisie dans un éventail : cadrée en
+    // entier (demandes de Gregory, 23/12/2026).
+    onOpen: (id, { fanned = false } = {}) => openHikeById(id, { fit: fanned ? true : 'center' }),
     onUnauthorized: sessionExpired,
     onMessage: setNotice,
     onItems: () => places?.hikesChanged(),
@@ -619,7 +620,7 @@ function openHike(hike, options) {
 }
 
 // Randonnée chargée, puis ouverte sur la carte. fit : true, cadrée en entier (listes, lien de
-// partage) ; 'center', centrée sans changer le zoom (trace ou icône touchée sur la carte).
+// partage) ; 'center', centrée sans changer le zoom (trace ou icône touchée sur la carte, hors éventail).
 // goneKey : message si elle n'est plus lisible (lien de partage).
 async function openHikeById(id, { fit = true, goneKey = null } = {}) {
   const res = await api('GET', `/hikes/${encodeURIComponent(id)}`);

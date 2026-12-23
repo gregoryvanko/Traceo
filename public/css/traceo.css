@@ -1089,11 +1089,23 @@ body.map-maximized .app-view .map-area { left: 0; }
 .leaflet-marker-icon.hike-marker:not(.leaflet-interactive) { cursor: inherit; }
 .hike-markers-inert .hike-marker { pointer-events: none; }
 /* Groupe commun d'icônes proches (randonnées, bivouacs et POI, décision de Gregory, 17/12/2026) :
-   une pastille par sorte, avec son nombre ; le toucher les écarte en éventail. */
-.marker-group { display: flex; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: var(--font-family); font-weight: 700; font-size: 0.85rem; line-height: 1; }
-.marker-group__part { display: inline-flex; align-items: center; gap: 3px; height: 100%; padding: 0 7px; border: 2px solid; border-radius: 999px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); box-sizing: border-box; }
-.marker-group__part--hike { background: #9333ea; border-color: #ffffff; color: #ffffff; }
-.marker-group__part--place { background: rgb(255 255 255 / 0.95); border-color: #111111; color: #111111; }
+   une seule pastille, avec le nombre de chaque sorte, une par ligne (demandes de Gregory, 23/12/2026) ;
+   le toucher les écarte en éventail. Sa taille est calculée par marker-groups.js : à garder d'accord. */
+.marker-group { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; padding: 0 8px; border: 2px solid #111111; border-radius: 14px; box-sizing: border-box; background: rgb(255 255 255 / 0.95); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); cursor: pointer; font-family: var(--font-family); font-weight: 700; font-size: 0.85rem; line-height: 1; }
+.marker-group__part { display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 16px; }
+.marker-group__part--hike { color: #9333ea; }
+.marker-group__part--bivouac { color: #1a56db; }
+.marker-group__part--poi { color: #111111; }
+/* Éventail ouvert : mêmes couleurs que la pastille, y compris pour les randonnées des autres et tous
+   les types de POI, qui gardent leur dessin (demande de Gregory, 23/12/2026). */
+.marker-fan.hike-marker:not(:hover) { background: #9333ea; }
+.marker-fan.place-marker:not(.place-marker--bivouac) { --place-color: #111111; }
+/* Éventail : les icônes glissent (durée : FAN_MS de marker-groups.js), les traits apparaissent. */
+.marker-fan-moving { transition: transform 0.2s ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .marker-fan-leg { animation: marker-fan-leg 0.2s ease-in; }
+}
+@keyframes marker-fan-leg { from { opacity: 0; } }
 
 /* ---- Lot 9 : photos d'un bivouac ou d'un POI ---- */
 /* Rangée de vignettes dans la fiche, bouton « + » à la suite (décision de Gregory, 16/12/2026). */

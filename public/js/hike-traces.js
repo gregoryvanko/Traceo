@@ -19,7 +19,8 @@
 // bivouacs et POI, en une icône qui donne le nombre de chaque sorte ; la toucher les écarte en
 // éventail, et chacune se touche ensuite (décisions de Gregory, 17/12/2026 ; marker-groups.js).
 // Validé par Gregory (17/12/2026) : icône violette (couleur des traces) ; toucher l'icône ouvre la randonnée, centrée sans
-// changer le zoom comme une trace (demande de Gregory, 23/12/2026, qui remplace le cadrage en entier) ; pas d'icône pour
+// changer le zoom comme une trace (demande de Gregory, 23/12/2026, qui remplace le cadrage en entier), sauf choisie dans
+// un éventail : cadrée en entier (demande de Gregory, 23/12/2026) ; pas d'icône pour
 // la randonnée ouverte (sa trace est déjà dessinée) ; en édition, visibles mais non touchables.
 //
 // À partir du zoom 12, chaque trace montre aussi son DÉPART et son ARRIVÉE (demande de Gregory,
@@ -34,7 +35,6 @@
 // « Créés par moi » du panneau les cache.
 
 import { api } from './api.js';
-import { replaceMarkers } from './marker-groups.js';
 import { haversine } from './track-stats.js';
 
 const L = window.L;
@@ -53,7 +53,8 @@ const MARKER_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden=
 
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 
-// mapView : carte (map.js). onOpen(id) : ouvrir la randonnée, centrée sans changer le zoom. onUnauthorized() :
+// mapView : carte (map.js). onOpen(id, { fanned }) : ouvrir la randonnée, centrée sans changer le zoom, ou
+// cadrée en entier si son icône était écartée en éventail (fanned). onUnauthorized() :
 // jeton refusé. onMessage(key) : message global. isBusy() : vrai si un toucher de la carte sert à
 // autre chose (placer un bivouac ou un POI).
 // markerGroup : groupe d'icônes commun (marker-groups.js).
@@ -69,7 +70,7 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
   let markerObjects = [];
   const markerLayer = {
     clearLayers() {
-      replaceMarkers(markerGroup, markerObjects, []);
+      markerGroup.replace(markerObjects, []);
       markerObjects = [];
     },
   };
@@ -147,12 +148,12 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
         marker.on('click', (e) => {
           if (isBusy()) return; // le toucher continue vers la carte (placer un bivouac ou un POI)
           L.DomEvent.stop(e);
-          onOpen(hike.id);
+          onOpen(hike.id, { fanned: markerGroup.isFanned(marker) });
         });
       }
       list.push(marker);
     }
-    replaceMarkers(markerGroup, [], list);
+    markerGroup.replace([], list);
     markerObjects = list;
   }
 
