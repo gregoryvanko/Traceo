@@ -18,7 +18,7 @@ Phase : **B**. Retour à la [vue d'ensemble](README.md).
 
 Choix validés par Gregory (22/12/2026).
 
-- **Écran** : page « Rechercher », en verre dépoli comme « Mes enregistrements », ouverte par le menu hamburger ou par une loupe (avec une tente) en haut à gauche de la carte, sous le bouton du panneau. La recherche de **lieux** (`A-02`) reste à part, en haut au centre. Deux onglets : randonnées ; bivouacs et POI.
+- **Écran** : page « Rechercher », en verre dépoli comme « Mes enregistrements », ouverte par le menu hamburger seulement : plus de loupe sur la carte (demande de Gregory, 23/12/2026). La recherche de **lieux** (`A-02`) reste à part, en haut au centre. Deux onglets : randonnées ; bivouacs et POI.
 - **Contenu** : les randonnées publiques, les miennes comprises (« par moi »), et les bivouacs et POI communautaires. Jamais une randonnée privée ni un point de moins de 24 h, même pour l'administrateur.
 - **Texte** : cherché à la validation, dans le titre et la description d'une randonnée, dans le **nom seulement** d'un bivouac ou d'un POI. **Tous** les mots saisis doivent être présents, **même en partie**, n'importe où dans un mot : « alcon » trouve « balcons » (demande de Gregory, 22/12/2026). Accents et majuscules sont ignorés. Mise en œuvre par expressions régulières, sans index texte (il ne cherche que des mots entiers) : MongoDB relit tous les textes publics à chaque recherche, à revoir si le contenu devient très gros.
 - **Zone** : case « Seulement dans la zone visible de la carte », décochée au départ, pour les deux onglets. Une randonnée compte si sa trace passe dans la zone.

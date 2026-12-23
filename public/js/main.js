@@ -787,13 +787,12 @@ $('records-toggle').addEventListener('click', () => {
   if (records?.isOpen()) records.close();
   else openRecords();
 });
-// Lot B4 : « Rechercher », depuis le menu ou la loupe de la carte.
+// Lot B4 : « Rechercher », ouvert seulement depuis le menu (demande de Gregory, 23/12/2026).
 $('find-toggle').addEventListener('click', () => {
   setAppMenuOpen(false);
   if (search?.isOpen()) search.close();
   else openSearch();
 });
-$('find-map-toggle').addEventListener('click', openSearch);
 // Bouton de la carte : panneau de la liste de la carte (bivouacs et POI de la zone visible).
 $('panel-toggle').addEventListener('click', () => {
   if ($('view-app').classList.contains('panel-open')) return setPanelOpen(false);

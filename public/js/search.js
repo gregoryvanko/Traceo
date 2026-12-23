@@ -1,7 +1,7 @@
 // Page « Rechercher » (lot B4, B-10 et B-11) : randonnées publiques, bivouacs et POI communautaires, par
 // texte, par zone de la carte et, pour les randonnées, par nombre d'étapes, distance, D+, présence de
 // bivouacs et note moyenne (GET /api/search). Même présentation que « Mes enregistrements ». Ouverte par le menu
-// hamburger ou par la loupe de la carte ; à ne pas confondre avec la recherche de LIEUX
+// hamburger ; à ne pas confondre avec la recherche de LIEUX
 // (place-search.js), en haut de la carte.
 //   - sans critère, les plus récentes ; critères gardés d'une ouverture à l'autre ;
 //   - le texte est cherché à la validation, un filtre dès qu'il change ;
