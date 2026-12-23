@@ -16,6 +16,7 @@ import { searchRouter } from './routes/search.js';
 import { usersRouter } from './routes/users.js';
 import { accountRouter } from './routes/account.js';
 import { legalRouter } from './routes/legal.js';
+import { mapRouter } from './routes/map.js';
 import { createElevation } from './services/elevation.js';
 import { createImportElevation } from './services/gpx-elevation.js';
 import { accessControl, authenticate, requireAdmin } from './middleware/auth.js';
@@ -38,6 +39,8 @@ const VENDOR = Object.freeze({
   'leaflet-editable': path.join(ROOT_DIR, 'node_modules', 'leaflet-editable', 'src'),
   // Profil altimétrique (lot 6) : version UMD, chargée par une balise <script> classique.
   'chart.js': path.join(ROOT_DIR, 'node_modules', 'chart.js', 'dist'),
+  // Fond vectoriel (lot C1-2) : version pour navigateur, variable globale protomapsL.
+  'protomaps-leaflet': path.join(ROOT_DIR, 'node_modules', 'protomaps-leaflet', 'dist'),
 });
 
 // logger : journal de l'application (voir server/logging/logger.js).
@@ -52,8 +55,9 @@ const VENDOR = Object.freeze({
 // loadSettings : lecture des paramètres généraux (ADM-16), injectable pour les tests sans base.
 // maxPhotos : nombre maximal de photos d'un bivouac ou d'un POI (MAX_PHOTOS, lot 9).
 // visitorRateLimit : appels par minute et par adresse IP sans compte (tests ; défaut : visitor-limit.js).
+// vectorTilesUrl : source du fond vectoriel (VECTOR_TILES_URL, lot C1-2), donnée aux connectés.
 // contactEmail : adresse de contact de l'éditeur, affichée par les pages juridiques (CONTACT_EMAIL, lot 13).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, visitorRateLimit, contactEmail = null, loadSettings } = {}) {
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, visitorRateLimit, contactEmail = null, vectorTilesUrl, loadSettings } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -99,6 +103,7 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
   }
   // Pages juridiques (lot 13) : API publique, avec ou sans jeton.
   api.use('/legal', legalRouter({ contactEmail, loadSettings }));
+  if (vectorTilesUrl) api.use('/map', mapRouter({ vectorTilesUrl }));
   if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
   if (router) api.use('/route', routeRouter({ router, logger }));
   // routes(api) : routes supplémentaires (tests).

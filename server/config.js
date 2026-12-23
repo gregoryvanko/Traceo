@@ -22,6 +22,9 @@ const SCHEMA = {
   // pas. Réglage de test (demande de Gregory, 15/12/2026).
   GEOCODING_ENDPOINT: { type: 'enum', values: Object.freeze(['search', 'autocomplete']), default: 'search' },
   BROUTER_URL: { type: 'url', required: true },
+  // Source des tuiles du fond vectoriel (lot C1-2) : description TileJSON, schéma OpenMapTiles, lue
+  // directement par le navigateur. Facultative : OpenFreeMap (décision de Gregory, 23/12/2026).
+  VECTOR_TILES_URL: { type: 'url', default: 'https://tiles.openfreemap.org/planet' },
   TOKEN_TTL_DAYS: { type: 'integer', min: 1, default: 30 },
   LOG_RETENTION_DAYS: { type: 'integer', min: 1, default: 90 },
   MAX_PHOTOS: { type: 'integer', min: 1, default: 3 },
@@ -174,6 +177,7 @@ export function buildConfig(env = process.env) {
     orsApiKey: values.ORS_API_KEY,
     geocodingEndpoint: values.GEOCODING_ENDPOINT,
     brouterUrl: values.BROUTER_URL,
+    vectorTilesUrl: values.VECTOR_TILES_URL,
     tokenTtlDays: values.TOKEN_TTL_DAYS,
     logRetentionDays: values.LOG_RETENTION_DAYS,
     maxPhotos: values.MAX_PHOTOS,

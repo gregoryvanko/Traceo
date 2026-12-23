@@ -115,3 +115,9 @@ test('CONTACT_EMAIL est facultative : à défaut, l\'adresse de MAIL_FROM (lot 1
   assert.equal(buildConfig({ ...VALID_ENV, CONTACT_EMAIL: 'contact@example.com' }).contactEmail, 'contact@example.com');
   assert.deepEqual(problemsOf({ ...VALID_ENV, CONTACT_EMAIL: 'pas-une-adresse' }), ['CONTACT_EMAIL doit être une adresse e-mail (nom@domaine)']);
 });
+
+test('VECTOR_TILES_URL vaut OpenFreeMap par défaut et peut être changée (lot C1-2)', () => {
+  assert.equal(buildConfig(VALID_ENV).vectorTilesUrl, 'https://tiles.openfreemap.org/planet');
+  assert.equal(buildConfig({ ...VALID_ENV, VECTOR_TILES_URL: 'https://tuiles.example.com/monde/' }).vectorTilesUrl, 'https://tuiles.example.com/monde');
+  assert.equal(problemsOf({ ...VALID_ENV, VECTOR_TILES_URL: 'tuiles' }).length, 1);
+});

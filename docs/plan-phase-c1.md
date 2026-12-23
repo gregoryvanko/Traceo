@@ -53,7 +53,7 @@ Application installée sur l'écran d'accueil :
 | Esri World Imagery | **Interdit** pour Traceo : hors ligne seulement par les paquets d'Esri dans un logiciel Esri, collecte systématique des tuiles interdite. | [Résumé Esri, 21/04/2025](https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf) |
 | OpenTopoMap | **Non tranché** : le [wiki OSM](https://wiki.openstreetmap.org/wiki/OpenTopoMap) n'en dit rien, et je n'ai pas pu lire la page de conditions d'opentopomap.org. À considérer comme interdit sans accord écrit. | wiki |
 | Fond vectoriel, fichier Protomaps | **Permis**, avec attribution (ODbL), mais pointer directement vers leurs fichiers est déconseillé : il faut déposer sa copie ailleurs. | [Protomaps](https://docs.protomaps.com/basemaps/downloads) |
-| Fond vectoriel, OpenFreeMap | **Permis** : 3 000 tuiles et 50 Mo au plus par téléchargement, 4 requêtes à la fois, lancé par l'utilisateur ; une zone plus grande se fait en plusieurs téléchargements. | [Conditions](https://openfreemap.org/tos/), lues par un résumé de page |
+| Fond vectoriel, OpenFreeMap | **Permis** : 3 000 tuiles et 50 Mo au plus par téléchargement, 4 requêtes à la fois, lancé par l'utilisateur ; une zone plus grande se fait en plusieurs téléchargements. | [Conditions](https://openfreemap.org/tos/) du 19/12/2026, texte exact lu le 23/12/2026 au lot C1-2 |
 
 **OpenFreeMap, essayé le 23/12/2026** dans un navigateur de bureau, pas sur un iPhone :
 
@@ -213,6 +213,14 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 - *Testable* : mode avion, l'application s'ouvre ; une nouvelle version s'installe sans mélange.
 
 ### Lot C1-2 : fond vectoriel en ligne
+> **Développé le 23/12/2026.** Contenu et règles : [carte.md](carte.md), « Fond « Randonnée » ». Choix à valider par Gregory :
+> - Nom « Randonnée (OpenFreeMap) » ; OSM standard reste le fond par défaut.
+> - Ajouts au style de l'essai : sommets et altitudes, refuges, frontières ; tunnels routiers et quais retirés.
+> - Tuiles du **même** zoom que la carte, et non du zoom précédent comme dans l'essai : au zoom 14, la plupart des sentiers forestiers manquaient. Un peu plus de tuiles par écran ; rien ne change pour les tuiles à emporter (zooms 7 à 14).
+> - `VECTOR_TILES_URL` est facultative (défaut : OpenFreeMap), et donnée par `GET /api/map`, réservée aux connectés.
+> - Textes juridiques complétés dès ce lot, sans attendre C1-7, puisque OpenFreeMap reçoit déjà l'adresse IP.
+>
+> **Écarts avec le plan** : les conditions exactes confirment les limites du hors ligne (3 000 tuiles, 50 Mo, 4 requêtes) ; elles ajoutent un âge minimal de 18 ans pour celui qui intègre le service. Une ancienne adresse datée de tuiles répond encore (essayé avec une date de 2020) : la relire une fois par ouverture suffit.
 - Tuiles OpenFreeMap lues **directement** par le navigateur (Q21), adresse de la source dans une nouvelle variable d'environnement pour pouvoir en changer ; ni fichier de carte ni API de tuiles sur le serveur.
 - Quatrième fond proposé aux connectés (C-09), style à écrire, lisible en randonnée (sentiers, eau, forêts, sommets), attributions (T-03).
 - *Dépend de* : C1-0 (afficheur).

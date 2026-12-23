@@ -58,6 +58,8 @@
   "map.layer.osm": "OpenStreetMap",
   "map.layer.topo": "Topographique (OpenTopoMap)",
   "map.layer.satellite": "Satellite (Esri)",
+  "map.layer.vector": "Randonnée (OpenFreeMap)",
+  "map.vector.unavailable": "Le fond « Randonnée » n'a pas pu être chargé. Réessayez plus tard ou choisissez un autre fond.",
   "map.zoomIn": "Zoom avant",
   "map.zoomOut": "Zoom arrière",
   "map.locate": "Centrer sur ma position",

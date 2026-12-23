@@ -382,7 +382,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       if (!isIntersecting || !r) continue;
       moveMapObserver.unobserve(target);
       pendingMoveMaps.delete(target);
-      moveMaps.push(createMoveMap(target, { from: r.place, to: r, kind: r.place.kind, iconHtml: kindIcon(r.place.kind, 18), t }));
+      moveMaps.push(createMoveMap(target, { from: r.place, to: r, kind: r.place.kind, iconHtml: kindIcon(r.place.kind, 18), t, lang: getLanguage() }));
     }
   });
   function clearMoveMaps() {

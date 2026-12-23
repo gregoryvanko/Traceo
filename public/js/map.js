@@ -3,8 +3,9 @@
 //
 // - A-01 : carte navigable, zoom, plein écran (repli sans l'API Fullscreen, ex. iPhone).
 // - Vue reprise à l'ouverture (centre et zoom mémorisés dans le navigateur).
-// - A-04 / H-25 : trois fonds, OSM standard (défaut), OpenTopoMap et satellite (Esri World
-//   Imagery) ; dernier fond mémorisé dans le navigateur.
+// - A-04 / H-25 : quatre fonds, OSM standard (défaut), OpenTopoMap, satellite (Esri World Imagery) et
+//   « Randonnée », vectoriel (OpenFreeMap, lot C1-2), proposé aux connectés seulement (C-09) ; dernier
+//   fond mémorisé dans le navigateur.
 // - T-03 : attributions toujours visibles, propres à chaque fond.
 // - A-03, C-10, C-11 : position GPS (position.js), suivie tant que l'application est visible. Montrée dès
 //   l'ouverture si l'autorisation est déjà donnée, sans déplacer la carte ; sinon au premier appui sur
@@ -14,6 +15,7 @@
 // langue : seuls les libellés sont mis à jour (relocalize).
 
 import { createPositionWatch } from './position.js';
+import { createVectorLayer, isVectorSupported } from './vector-layer.js';
 
 const L = window.L;
 
@@ -57,16 +59,28 @@ export const BASE_LAYERS = Object.freeze({
       attribution: `Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Images : Esri, Maxar, Earthstar Geographics, and the GIS User Community | ${OSM_ATTRIBUTION} contributors`,
     },
   },
+  // Lot C1-2 : dessiné par le navigateur (vector-layer.js), sans adresse ici.
+  vector: { labelKey: 'map.layer.vector', membersOnly: true },
 });
 const DEFAULT_BASE_LAYER = 'osm';
 
-export function readBaseLayer() {
+const isAvailable = (id, member) => id !== 'vector' || (member && isVectorSupported());
+
+// member : utilisateur connecté. Un visiteur qui avait choisi le fond « Randonnée » voit le fond par
+// défaut ; son choix reste mémorisé pour sa prochaine connexion.
+export function readBaseLayer({ member }) {
   try {
     const stored = localStorage.getItem(BASE_LAYER_KEY);
-    return stored in BASE_LAYERS ? stored : DEFAULT_BASE_LAYER;
+    return Object.hasOwn(BASE_LAYERS, stored) && isAvailable(stored, member) ? stored : DEFAULT_BASE_LAYER;
   } catch {
     return DEFAULT_BASE_LAYER;
   }
+}
+
+// onError(), onBack() : fond vectoriel injoignable, puis revenu.
+export function createBaseLayer(id, { lang, onError, onBack }) {
+  const { url, options } = BASE_LAYERS[id];
+  return id === 'vector' ? createVectorLayer({ lang, onError, onBack }) : L.tileLayer(url, options);
 }
 
 function readView() {
@@ -130,10 +144,12 @@ function mapButton({ className, onClick }) {
 
 // container : élément de la carte. t : fonction de traduction.
 // onMessage(key, kind) : affiche un message à l'utilisateur (erreur de position…).
+// getLanguage() : langue de l'interface (noms du fond vectoriel). isMember() : utilisateur connecté.
+// onClearMessage(key) : retire ce message s'il est encore affiché.
 // onPosition() : position GPS changée (position.current).
 // covered() : pixels de la carte cachés par le panneau et les cartes flottantes, { left, right, bottom } ; la carte reste
 // pleine largeur sous le panneau, et ce qu'elle centre doit tomber dans la partie visible.
-export function createMap(container, { t, onMessage, onPosition, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function createMap(container, { t, getLanguage, isMember, onMessage, onClearMessage, onPosition, covered = () => ({ left: 0, bottom: 0 }) }) {
   const initialView = readView();
   const map = L.map(container, { zoomControl: false, attributionControl: false }).setView(initialView.center, initialView.zoom);
   map.on('moveend', () => storeView(map));
@@ -145,16 +161,38 @@ export function createMap(container, { t, onMessage, onPosition, covered = () =>
 
   // Fonds de carte.
   const layers = {};
-  for (const [id, def] of Object.entries(BASE_LAYERS)) layers[id] = L.tileLayer(def.url, def.options);
-  let currentLayer = readBaseLayer();
-  layers[currentLayer].addTo(map);
+  const layerOf = (id) => {
+    layers[id] ??= createBaseLayer(id, {
+      lang: getLanguage(),
+      onError: () => onMessage('map.vector.unavailable', 'error'),
+      onBack: () => onClearMessage('map.vector.unavailable'),
+    });
+    return layers[id];
+  };
+  let currentLayer = readBaseLayer({ member: isMember() });
+  layerOf(currentLayer).addTo(map);
 
   let layersControl = null;
   function buildLayersControl() {
     layersControl?.remove();
     const entries = {};
-    for (const [id, def] of Object.entries(BASE_LAYERS)) entries[t(def.labelKey)] = layers[id];
+    for (const [id, def] of Object.entries(BASE_LAYERS)) {
+      if (isAvailable(id, isMember())) entries[t(def.labelKey)] = layerOf(id);
+    }
     layersControl = L.control.layers(entries, null, { position: CONTROLS_POSITION, collapsed: true }).addTo(map);
+  }
+  // Connexion ou déconnexion : fonds proposés, et fond affiché, revus (C-09). Le choix du fond est retiré
+  // d'abord : ce changement n'est pas un choix de l'utilisateur, il n'est pas mémorisé.
+  function accessChanged() {
+    layersControl?.remove();
+    layersControl = null;
+    const wanted = readBaseLayer({ member: isMember() });
+    if (wanted !== currentLayer) {
+      layerOf(currentLayer).remove();
+      currentLayer = wanted;
+      layerOf(wanted).addTo(map);
+    }
+    buildLayersControl();
   }
   map.on('baselayerchange', (event) => {
     const id = Object.keys(layers).find((key) => layers[key] === event.layer);
@@ -239,6 +277,7 @@ export function createMap(container, { t, onMessage, onPosition, covered = () =>
   if (nativeFullscreen) document.addEventListener('fullscreenchange', fullscreenChanged);
 
   function relocalize() {
+    layers.vector?.setLanguage(getLanguage());
     buildLayersControl();
     for (const [el, key] of [[zoom._zoomInButton, 'map.zoomIn'], [zoom._zoomOutButton, 'map.zoomOut']]) {
       el.title = t(key);
@@ -301,6 +340,7 @@ export function createMap(container, { t, onMessage, onPosition, covered = () =>
   return {
     map,
     relocalize,
+    accessChanged,
     showPlace,
     clearPlace,
     centerOn,

@@ -225,7 +225,7 @@ function panelCover() {
 function ensureMap() {
   if (mapView) return mapView.refresh();
   if (!window.L) return setNotice('error.MAP_UNAVAILABLE', 'error'); // script Leaflet non chargé
-  mapView = createMap($('map'), { t, onMessage: setNotice, covered: panelCover, onPosition: () => trackEditor?.positionChanged() });
+  mapView = createMap($('map'), { t, getLanguage, isMember: () => Boolean(currentUser), onMessage: setNotice, onClearMessage: clearNotice, covered: panelCover, onPosition: () => trackEditor?.positionChanged() });
   placeSearch = setupPlaceSearch({
     form: $('search-form'),
     list: $('search-results'),
@@ -388,6 +388,7 @@ async function submitting(form, action) {
 function showApp() {
   showView('view-app');
   renderUser();
+  if (mapView) mapView.accessChanged();
   ensureMap();
   places?.start();
   hikeTraces?.setShown(places.showsHikes(), { mineOnly: places.mineOnly() });

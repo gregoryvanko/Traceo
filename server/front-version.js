@@ -12,6 +12,7 @@ export const VENDOR_FILES = Object.freeze({
   leaflet: ['leaflet.css', 'leaflet.js', 'images/layers.png', 'images/layers-2x.png', 'images/marker-icon.png', 'images/marker-icon-2x.png', 'images/marker-shadow.png'],
   'leaflet-editable': ['Leaflet.Editable.js'],
   'chart.js': ['chart.umd.min.js'],
+  'protomaps-leaflet': ['protomaps-leaflet.js'],
 });
 
 // Hors de la version : le service worker lui-même.

@@ -58,6 +58,8 @@
   "map.layer.osm": "OpenStreetMap",
   "map.layer.topo": "Topographic (OpenTopoMap)",
   "map.layer.satellite": "Satellite (Esri)",
+  "map.layer.vector": "Hiking (OpenFreeMap)",
+  "map.vector.unavailable": "The “Hiking” base map could not be loaded. Try again later or choose another base map.",
   "map.zoomIn": "Zoom in",
   "map.zoomOut": "Zoom out",
   "map.locate": "Center on my location",
