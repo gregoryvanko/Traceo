@@ -56,7 +56,7 @@ export const BASE_LAYERS = Object.freeze({
 });
 const DEFAULT_BASE_LAYER = 'osm';
 
-function readBaseLayer() {
+export function readBaseLayer() {
   try {
     const stored = localStorage.getItem(BASE_LAYER_KEY);
     return stored in BASE_LAYERS ? stored : DEFAULT_BASE_LAYER;
