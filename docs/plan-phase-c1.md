@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase C1 (terrain hors ligne)
 
-> **Version v1.2 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. Plus aucun point ouvert ; les hypothèses sont en section 7. Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
+> **Version v1.3 du 23/12/2026** (résultat de l'essai sur iPhone), aucun code dans l'application. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. Plus aucun point ouvert ; les hypothèses sont en section 7. Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
 > Contradictions en section 3, choix en section 4, lots en section 5. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée.
 
 ## 1. Périmètre
@@ -90,7 +90,7 @@ Mesuré sur les vraies tuiles d'OpenFreeMap, zooms 0 à 14, pour des carrés :
 
 - Les zooms 0 à 6 pèsent **4,7 Mo** à eux seuls, sur l'appareil, quelle que soit la randonnée. En partant du zoom 7, la vue couvre encore toute une région : je propose de s'en passer (`H-C12`).
 - **Simulé**, zone entourée et 200 m autour : une boucle de 60 km sinueux demande environ 120 tuiles ; une très grande boucle de 100 km sans aucun détour, environ 450.
-- **Mesuré par la page d'essai** (PR 118, navigateur de bureau) : randonnée de 65 km en 4 jours autour de Rixensart, zone entourée et 200 m, zooms 7 à 14 : **178 tuiles, 7,7 Mo**, 6 secondes. Les tuiles y sont recompressées avant d'être gardées, ce qui ramène la place occupée au poids transféré.
+- **Mesuré par la page d'essai** (PR 118, navigateur de bureau, puis même poids sur l'iPhone de Gregory) : randonnée de 65 km en 4 jours autour de Rixensart, zone entourée et 200 m, zooms 7 à 14 : **178 tuiles, 7,7 Mo**, 6 secondes. Les tuiles y sont recompressées avant d'être gardées, ce qui ramène la place occupée au poids transféré.
 - **Résultat estimé** : **5 à 15 Mo** pour la plupart des randonnées de 4 jours, sans photos ; davantage en traversant une grande ville. Les 3 000 tuiles ne sont atteintes que vers 80 × 80 km ; les 50 Mo, seulement avec plusieurs centaines de km² de ville dense.
 
 ## 3. Contradictions et points flous
@@ -120,10 +120,10 @@ Mesuré sur les vraies tuiles d'OpenFreeMap, zooms 0 à 14, pour des carrés :
 
 | # | Question | Options | Recommandée, ou décision |
 |---|---|---|---|
-| **Q1** | **Commencer par un essai sur ton iPhone ?** | **A** : oui, une page d'essai jetable sur le serveur de dev, avec une zone fixe. **B** : l'essai se fait dans les lots normaux. **C** : pas d'essai. | **Validé : A.** Essai lancé, zone centrée sur **Rixensart** (décision de Gregory). |
+| **Q1** | **Commencer par un essai sur ton iPhone ?** | **A** : oui, une page d'essai jetable sur le serveur de dev, avec une zone fixe. **B** : l'essai se fait dans les lots normaux. **C** : pas d'essai. | **Validé : A.** Essai fait le 23/12/2026, zone centrée sur **Rixensart** (décision de Gregory). |
 | **Q2** | **Randonnée publique d'un autre** (X1) | **A** : bouton « Rendre disponible hors ligne » sur toute randonnée qu'on peut lire, sans autre condition. **B** : seulement si elle est en favori. **C** : seulement les siennes. | **Tranché** : toute randonnée **publique**, et **mes** randonnées, privées comprises, toujours **choisies une par une** ; rien n'est mis hors ligne automatiquement (un favori non plus). L'administrateur n'emporte pas les randonnées privées des autres (lecture littérale de la réponse). |
 | **Q3** | Randonnée emportée, puis **dépubliée ou supprimée** | **A** : la copie de l'appareil reste, avec la mention « n'est plus publique » et sans mise à jour. **B** : elle s'efface au retour du réseau. | **Tranché : B.** J'avais recommandé A. La copie n'est effacée qu'**une fois la randonnée fermée** ; règles sous le tableau. |
-| **Q4** | **Afficheur** du fond vectoriel | **A** : `protomaps-leaflet`, simple calque Leaflet, peu d'évolutions à attendre. **B** : MapLibre inséré dans Leaflet par un plugin, plus rapide en principe, plus lourd, polices et icônes à héberger. **C** : remplacer Leaflet par MapLibre. | **Tranché : on garde Leaflet**, donc A. C est écarté. B, qui reste un calque de Leaflet, n'est qu'un repli si l'essai montre que le téléphone rame. |
+| **Q4** | **Afficheur** du fond vectoriel | **A** : `protomaps-leaflet`, simple calque Leaflet, peu d'évolutions à attendre. **B** : MapLibre inséré dans Leaflet par un plugin, plus rapide en principe, plus lourd, polices et icônes à héberger. **C** : remplacer Leaflet par MapLibre. | **Tranché : on garde Leaflet**, donc A. C est écarté. B, qui reste un calque de Leaflet, n'était qu'un repli si le téléphone ramait : l'essai du 23/12/2026 l'écarte. |
 | **Q5** | **Largeur du couloir** (X3) | **A** : 500 m de chaque côté. **B** : 250 m. **C** : 1 km. Toujours arrondi à la tuile entière, plus une vue d'ensemble aux petits zooms. | **A**. Selon ma simulation, B retire environ 20 % des tuiles et C en ajoute environ 20 %. **Remplacé par 200 m** (Q20). |
 | **Q6** | **POI emportés** (X2) | **A** : ceux à moins de 500 m de la trace, et les bivouacs communautaires de ce couloir. **B** : POI seulement. **C** : aucun. | **A** : un point d'eau ou un bivouac de repli sert surtout sur le terrain. **Remplacé par Q18, puis par les 200 m** (Q20). |
 | **Q7** | **Courbes de niveau : par quoi commencer ?** | **A** : Copernicus 30 m partout d'abord, puis les modèles nationaux un pays à la fois. **B** : modèles nationaux tout de suite. **C** : 30 m seulement. | Tranché d'abord : B, puis **annulé le même jour par Q22 : pas de courbes.** |
@@ -181,24 +181,24 @@ On n'efface que si le serveur **répond** que la randonnée n'est plus lisible, 
 
 ## 5. Lots, dans l'ordre proposé
 
-Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires jusqu'au résultat de l'essai.**
+Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en cause.
 
 ### Lot C1-0 : essai sur iPhone (Q1)
-- **Lancé le 23/12/2026** dans un fil à part.
-- Page séparée, non liée dans l'application : environ 20 × 20 km autour de **Rixensart**, fond vectoriel, une trace, la position. Retirée à la fin.
+- **Fait le 23/12/2026** sur l'iPhone de Gregory : **tous les critères sont remplis**, Leaflet et `protomaps-leaflet` suffisent (Q4 A). Gregory juge la carte assez lisible pour marcher (sentiers, noms, couleurs) : `style.js` sert de base au style de C1-2.
+- Page séparée, non liée dans l'application : environ 20 × 20 km autour de **Rixensart**, fond vectoriel, une trace, la position. Retirée à la fin ; son code reste lisible dans Git (`e518c67`, dossier `public/essai-hors-ligne/`), dont `zone.js` (choix des tuiles) et `style.js`, à reprendre dans C1-2 et C1-3.
 - Carte prise chez **OpenFreeMap** par l'iPhone (Q21), pour essayer aussi le téléchargement direct ; demandé au fil de l'essai le 23/12/2026.
-- **Ce que l'essai doit dire** :
+- **Ce que l'essai devait dire, et ce qu'il a donné** (iOS 27.2 selon Safari, application installée, écran ×3) :
 
-| Essai | Réussi si | Sinon |
-|---|---|---|
-| Mode avion, application fermée puis rouverte | elle s'ouvre, carte complète | la phase est à repenser (app native) |
-| Zoom et déplacement | fluide à l'usage | essayer MapLibre (Q4 B) |
-| GPS en mode avion, dehors | position en moins d'une minute environ | l'annoncer dans l'interface, ou revoir C-10 |
-| Écran verrouillé puis rallumé | la position reprend seule | la relancer par un bouton |
-| Partage d'un fichier GPX | s'ouvre dans Fichiers ou une autre application | chercher un autre mode d'export |
-| Taille | mesurée, comparée aux 10 à 15 Mo mesurés pour une zone voisine | revoir la zone ou les zooms |
+| Essai | Réussi si | Sinon | Résultat |
+|---|---|---|---|
+| Mode avion, application fermée puis rouverte | elle s'ouvre, carte complète | la phase est à repenser (app native) | **Réussi** : ouverte hors ligne, 178 tuiles sur 178, carte affichée en 56 ms |
+| Zoom et déplacement | fluide à l'usage | essayer MapLibre (Q4 B) | **Réussi** : 58 images/s en général, 54 au pire sur 32 gestes ; plus long blocage 98 ms |
+| GPS en mode avion, dehors | position en moins d'une minute environ | l'annoncer dans l'interface, ou revoir C-10 | **Réussi** : 3 s, à ± 10 m (un seul relevé) |
+| Écran verrouillé puis rallumé | la position reprend seule | la relancer par un bouton | **Réussi** : reprise seule en 7 s, à ± 16 m (un seul relevé) |
+| Partage d'un fichier GPX | s'ouvre dans Fichiers ou une autre application | chercher un autre mode d'export | **Réussi** : partagé hors ligne, et le fichier s'ouvre bien (confirmé par Gregory) |
+| Taille | mesurée, comparée aux 10 à 15 Mo mesurés pour une zone voisine | revoir la zone ou les zooms | **7,7 Mo** pour 65 km en 4 jours, téléchargés en 2 s ; stockage protégé accordé par l'iPhone |
 
-- **Limite de cette zone** : elle est peu vallonnée et assez bâtie, donc différente de la montagne. Sans courbes, l'écart d'affichage devrait être plus faible que prévu.
+- **Limite de cette zone** : elle est peu vallonnée et assez bâtie, donc différente de la montagne. Sans courbes, l'écart d'affichage devrait être plus faible que prévu. La fluidité en montagne, et avec une vraie randonnée affichée (étapes, bivouacs, POI), reste à vérifier en C1-3 et C1-8.
 - **Pas de test de conservation après 8 jours** (décision de Gregory, 23/12/2026) : la PWA vise des randonnées de 4 jours au plus, enregistrées la veille et gardées 7 jours au plus (`C-18`). On **ne saura donc pas** si l'iPhone garde les données au-delà ; en échange, l'application vérifie la randonnée à chaque ouverture (`C-19`).
 
 ### Lot C1-1 : ouverture sans réseau
@@ -255,7 +255,7 @@ C1-1 ─┴────────┘        └─ C1-7 ─┴─ C1-8
 
 ## 7. Hypothèses
 
-- H-C1 : l'iPhone de Gregory est sous iOS 18.4 ou plus récent, et son serveur est servi en HTTPS, comme aujourd'hui.
+- H-C1 : l'iPhone de Gregory est sous iOS 18.4 ou plus récent (confirmé par l'essai : 27.2), et son serveur est servi en HTTPS, comme aujourd'hui.
 - H-C2 : la « zone entourée » est l'enveloppe convexe de toute la trace, sauts compris, plus 200 m.
 - H-C3 : le fond en ligne suit les mises à jour d'OpenFreeMap ; une carte déjà téléchargée ne change qu'avec « mettre à jour ».
 - H-C4 : la position n'est jamais envoyée au serveur.
