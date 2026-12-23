@@ -391,6 +391,8 @@
   "admin.logs.user": "User",
   "admin.logs.allUsers": "All",
   "admin.logs.noUser": "No user (visitor, system)",
+  "admin.logs.ip": "IP address",
+  "admin.logs.allIps": "All",
   "admin.logs.from": "From",
   "admin.logs.to": "To",
   "admin.logs.clear": "Clear filters",

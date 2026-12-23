@@ -11,7 +11,7 @@
 //     d'un autre ; accepter (exécutée) ou refuser (sans motif) ; toucher = la fiche du point ;
 //     un déplacement montre la position actuelle et la proposée sur une petite carte (move-map.js) ;
 //   - avis (B-35, lot B8) : liste globale ; toucher = le contenu visé ; corbeille = supprimer, confirmé ;
-//   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
+//   - logs (ADM-05, ADM-06) : filtres type, utilisateur, adresse IP, période ; détail au toucher ; « plus anciens » ;
 //   - paramètres (ADM-16, ADM-13) : attente avant publication, conservation des logs, profil BRouter ; enregistrés seuls.
 
 import { api } from './api.js';
@@ -713,13 +713,18 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     const to = dayStart($('admin-logs-to').value, true);
     if (type) params.set('type', type);
     if (user) params.set('user', user);
+    const ip = $('admin-logs-ip').value.trim();
+    if (ip) params.set('ip', ip);
     if (from) params.set('from', from);
     if (to) params.set('to', to);
     if (before) params.set('before', before);
     return params.toString();
   }
 
+  let logsRequest = 0; // Entrée dans un filtre lance deux lectures : seule la dernière est affichée
+
   async function loadLogs({ more = false } = {}) {
+    const request = ++logsRequest;
     logsLoaded = true;
     if (!more) {
       logs = [];
@@ -729,6 +734,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     }
     $('admin-logs-more').disabled = true;
     const res = await api('GET', `/admin/logs?${logQuery(more ? logsNext : '')}`);
+    if (request !== logsRequest) return;
     $('admin-logs-more').disabled = false;
     if (failed(res)) return;
     logs = [...logs, ...res.data.logs];
@@ -742,6 +748,9 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     const object = log.details?.object ? ` · ${log.details.object}` : '';
     return `${log.action ?? ''}${object}`;
   }
+
+  // Une adresse IPv4 peut être enregistrée sous sa forme IPv6 (::ffff:192.0.2.1).
+  const shownIp = (ip) => ip?.replace(/^::ffff:(?=\d+\.)/i, '') ?? '—';
 
   // Détail : tous les champs enregistrés (déjà masqués à l'écriture), sauf ceux du résumé.
   function logDetail(log) {
@@ -760,6 +769,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
         el('span', 'log-row__time', formatDateTime(log.date)),
         el('span', `log-badge log-badge--${log.type}`, t(`admin.logs.type.${log.type}`)),
         el('span', 'log-row__user', log.user ? ownerName(log.user) : '—'),
+        el('span', 'log-row__ip', shownIp(log.ip)),
         el('span', 'log-row__summary', logSummary(log)),
       );
       const detail = el('pre', 'log-row__detail', logDetail(log));
@@ -779,7 +789,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     event.preventDefault();
     loadLogs();
   });
-  for (const id of ['admin-logs-type', 'admin-logs-user', 'admin-logs-from', 'admin-logs-to']) {
+  for (const id of ['admin-logs-type', 'admin-logs-user', 'admin-logs-ip', 'admin-logs-from', 'admin-logs-to']) {
     $(id).addEventListener('change', () => loadLogs());
   }
   // Pseudo choisi dans les suggestions, ou champ vidé : rechargé tout de suite (sans attendre de
@@ -788,6 +798,10 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     const value = event.target.value.trim();
     const known = [...$('admin-logs-users').options].some((o) => o.value === value);
     if (value === '' || known) loadLogs();
+  });
+  // Croix du champ : adresse effacée.
+  $('admin-logs-ip').addEventListener('input', (event) => {
+    if (event.target.value === '') loadLogs();
   });
   $('admin-logs-clear').addEventListener('click', () => {
     $('admin-logs-form').reset();

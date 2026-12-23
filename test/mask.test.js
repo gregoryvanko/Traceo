@@ -39,6 +39,7 @@ test('les identifiants intégrés à une URI sont masqués même sans être conn
 
 test('les paramètres sensibles de l\'URL sont masqués, les autres gardés', () => {
   assert.equal(maskUrl('/api/x?token=abc&page=2&reset_token=z'), `/api/x?token=${MASK}&page=2&reset_token=${MASK}`);
+  assert.equal(maskUrl('/api/admin/logs?type=error&ip=192.0.2.1&zip=a'), `/api/admin/logs?type=error&ip=${MASK}&zip=a`);
   assert.equal(maskUrl('/api/x'), '/api/x');
 });
 

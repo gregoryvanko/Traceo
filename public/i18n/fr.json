@@ -391,6 +391,8 @@
   "admin.logs.user": "Utilisateur",
   "admin.logs.allUsers": "Tous",
   "admin.logs.noUser": "Sans utilisateur (visiteur, système)",
+  "admin.logs.ip": "Adresse IP",
+  "admin.logs.allIps": "Toutes",
   "admin.logs.from": "Du",
   "admin.logs.to": "Au",
   "admin.logs.clear": "Effacer les filtres",
