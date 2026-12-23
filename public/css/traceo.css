@@ -517,6 +517,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-view.panel-open .app-panel { transform: none; visibility: visible; }
 .app-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
+.app-panel__head .help-button { margin: 0 auto 0 0; } /* juste à côté du titre, la croix reste à droite */
 /* Bandeau « e-mail non vérifié » : en tête de « Mes enregistrements » depuis le 19/12/2026 (avant,
    dans « Mes randonnées » seulement, recette du lot 14, point 2). */
 /* Panneau ouvert sur grand écran : la carte reste pleine largeur, la recherche se décale à droite
@@ -979,7 +980,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-delete { margin-right: auto; color: var(--color-error); border-color: var(--color-error); }
 /* Bivouacs et POI communautaires (18/12/2026) : filtre « créés par moi », créateur, demandes. */
 .places-mine { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; cursor: pointer; }
-.places-zone { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font-size: 0.85rem; color: var(--color-grey); }
 .place-creator { margin: calc(-1 * var(--space-2)) 0 0; color: var(--color-grey); font-size: 0.9rem; }
 .place-creator[hidden] { display: none; }
 .place-requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -1008,11 +1008,12 @@ body.map-maximized .app-view .map-area { left: 0; }
   line-height: 1.4;
 }
 .help-bubble::before { /* pointe de la bulle, sous le « ? » */
-  content: ""; position: absolute; top: -7px; right: 0.9rem;
+  content: ""; position: absolute; top: -7px; left: calc(var(--help-arrow, 50%) - 6px);
   width: 12px; height: 12px; background: var(--color-white);
   border-left: 1px solid var(--color-border); border-top: 1px solid var(--color-border);
   transform: rotate(45deg);
 }
+.help-bubble__text { margin: 0; }
 .help-bubble__title { margin: 0 0 var(--space-1); font-weight: 600; }
 .help-bubble__steps { margin: 0; padding-left: 1.2rem; }
 .help-bubble__steps > li { margin-bottom: var(--space-1); }
