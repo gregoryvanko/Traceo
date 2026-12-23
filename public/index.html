@@ -480,6 +480,8 @@
           </div>
           <!-- Actions et « ? » sous le titre, qui garde toute la largeur (demande de Gregory, 23/12/2026). -->
           <div id="stages-actions" class="stages-actions">
+            <!-- Titre et description, pour qui peut les modifier (demande de Gregory, 23/12/2026) : même dialogue que dans la barre. -->
+            <button type="button" id="stages-details" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:track.details;title:track.details" aria-label="Modifier le titre et la description" title="Modifier le titre et la description"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 8V5h11v3M8.5 5v14M6 19h5M15 12h6M15 16h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <!-- Ajouter un GPX en étape(s) supplémentaire(s) à la fin de la randonnée (demande de Gregory,
                  18/12/2026) : même icône que l'import de « Mes randonnées ». -->
             <button type="button" id="stages-import" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:stages.import;title:stages.import" aria-label="Ajouter une étape depuis un GPX" title="Ajouter une étape depuis un GPX"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M12 10.5v7M9 14.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -506,7 +508,7 @@
             </ol>
             <p class="help-bubble__note" data-i18n="stages.help.note">L'étape suivante commence à ce point. Refaites-le pour chaque étape ; le dernier point de la trace termine la dernière.</p>
           </div>
-          <!-- Lot B2 : fiche publique (B-13, B-06), en tête des étapes d'une randonnée publique. -->
+          <!-- Lot B2 : fiche publique (B-13, B-06), en tête des étapes ; description seule pour une randonnée privée (23/12/2026). -->
           <div id="hike-sheet" class="hike-sheet" hidden>
             <p id="hike-sheet-author" class="hint"></p>
             <button type="button" id="hike-sheet-rating" class="rating-link" data-i18n-attr="title:reviews.see" hidden></button>

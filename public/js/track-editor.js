@@ -332,13 +332,19 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
   function renderSheetHead() {
     $('stages-hike').textContent = hike?.title ?? '';
     const isPublic = hike?.visibility === 'public';
-    $('hike-sheet').hidden = !isPublic;
+    // Description : pour toute randonnée, privée comprise (demande de Gregory, 23/12/2026) ; auteur et
+    // date de publication : publique seulement.
+    const description = hike?.description ?? '';
+    $('hike-sheet').hidden = !isPublic && !description;
+    $('hike-sheet-author').hidden = !isPublic;
+    $('hike-sheet-description').textContent = description;
+    $('hike-sheet-description').hidden = !description;
     if (isPublic) {
       const date = new Date(hike.publishedAt).toLocaleDateString(getLanguage(), { day: '2-digit', month: '2-digit', year: 'numeric' });
       $('hike-sheet-author').replaceChildren(...authorNodes('hikes.publishedBy', 'hikes.publishedByDeleted', { date }));
-      $('hike-sheet-description').textContent = hike.description ?? '';
     }
     // Ce qui sert à modifier n'a pas de sens en lecture.
+    $('stages-details').hidden = readOnly();
     $('stages-import').hidden = readOnly();
     // En suivi, l'export reste aussi pour les miennes : les listes ne sont plus accessibles (Q17).
     $('stages-export').hidden = !following && (hike?.mine !== false || !isPublic);
@@ -540,9 +546,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     onHikeAction(action, hike);
   });
   // Titre et description (demande de Gregory, 23/12/2026) : même dialogue que « Renommer » du menu ⋯.
-  $('track-details').addEventListener('click', () => {
-    if (hike) onHikeAction('rename', hike);
-  });
+  for (const id of ['track-details', 'stages-details']) {
+    $(id).addEventListener('click', () => {
+      if (hike) onHikeAction('rename', hike);
+    });
+  }
   $('track-favorite').addEventListener('click', async () => {
     if (!hike) return;
     const { id, favorite } = hike;
