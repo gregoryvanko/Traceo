@@ -5,12 +5,13 @@
 //
 // Fusion calculée ici, sur la taille réelle des icônes (demande de Gregory, 23/12/2026). Le plugin
 // Leaflet.markercluster, utilisé avant, regroupait à moins de 40 px de distance : trop peu pour une
-// icône à deux pastilles (environ 90 px de large), et trop pour deux icônes seules avec un rayon plus
+// icône de groupe (jusqu'à une centaine de px de large), et trop pour deux icônes seules avec un rayon plus
 // grand. Géométrie : marker-layout.js.
 //
-// Chaque marqueur ajouté porte options.group : 'hike' (randonnée) ou 'place' (bivouac ou POI).
+// Chaque marqueur ajouté porte options.group : 'hike' (randonnée), 'bivouac' ou 'poi'.
 
 import { fanOffsets, mergeOverlapping, overlaps } from './marker-layout.js';
+import { KIND_ICONS } from './places.js';
 
 const L = window.L;
 
@@ -21,34 +22,35 @@ export const CLUSTER_OFF_ZOOM = 15;
 
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 const svg = (body) => `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">${body}</svg>`;
-// Randonnée : même dessin que son icône. Bivouacs et POI : un repère de lieu, distinct de la tente
-// du bivouac et des icônes des types de POI (demande de Gregory, 17/12/2026).
+// Randonnée et bivouac : même dessin que leur icône. POI, tous types confondus : un repère de lieu,
+// distinct des icônes des types.
 const HIKE_SVG = svg('<circle cx="6" cy="19" r="2.5" fill="currentColor"/><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>'
   + '<path d="M8.5 19h8a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
 const PLACE_SVG = svg('<path d="M12 21.5s-7-6.3-7-11.5a7 7 0 0 1 14 0c0 5.2-7 11.5-7 11.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/>');
 
-const countKinds = (markers) => {
-  const hikes = markers.filter((m) => m.options.group === 'hike').length;
-  return { hikes, places: markers.length - hikes };
-};
+const GROUP_ICONS = { hike: HIKE_SVG, bivouac: svg(KIND_ICONS.bivouac), poi: PLACE_SVG };
 
-// Taille de l'icône qui représente ces marqueurs. Pour un groupe, elle suit le CSS de
-// .marker-group__part : bords, marges, pictogramme (36 px) et chiffres (9 px chacun, arrondi au-dessus).
+// Sortes présentes, dans l'ordre d'affichage : [[sorte, nombre]], sans les nombres à zéro.
+const countKinds = (markers) => Object.keys(GROUP_ICONS)
+  .map((kind) => [kind, markers.filter((m) => m.options.group === kind).length])
+  .filter(([, count]) => count);
+
+// Taille de l'icône qui représente ces marqueurs. Pour un groupe, elle suit le CSS de .marker-group :
+// bords et marges (20 px), puis par sorte pictogramme (17 px), chiffres (9 px chacun, arrondi
+// au-dessus) et espace entre deux sortes (8 px).
 function iconSize(markers) {
   if (markers.length === 1) return markers[0].options.icon.options.iconSize;
-  const { hikes, places } = countKinds(markers);
-  const widths = [hikes, places].filter(Boolean).map((n) => 36 + 9 * String(n).length);
-  return [widths.reduce((sum, w) => sum + w, 2 * (widths.length - 1)), isCoarsePointer() ? 34 : 28];
+  const widths = countKinds(markers).map(([, count]) => 17 + 9 * String(count).length);
+  return [widths.reduce((sum, w) => sum + w, 20 + 8 * (widths.length - 1)), isCoarsePointer() ? 34 : 28];
 }
 
-// Icône d'un groupe : une pastille par sorte présente (violette pour les randonnées, blanche à
-// bord noir pour les bivouacs et POI), chacune avec son nombre et son pictogramme.
+// Icône d'un groupe : une seule pastille, avec le nombre et le pictogramme de chaque sorte présente
+// (demande de Gregory, 23/12/2026, à la place d'une pastille par sorte).
 function groupIcon(markers) {
-  const { hikes, places } = countKinds(markers);
-  const parts = [];
-  if (hikes) parts.push(`<span class="marker-group__part marker-group__part--hike">${hikes}${HIKE_SVG}</span>`);
-  if (places) parts.push(`<span class="marker-group__part marker-group__part--place">${places}${PLACE_SVG}</span>`);
-  return L.divIcon({ className: 'marker-group', html: parts.join(''), iconSize: iconSize(markers) });
+  const html = countKinds(markers)
+    .map(([kind, count]) => `<span class="marker-group__part marker-group__part--${kind}">${count}${GROUP_ICONS[kind]}</span>`)
+    .join('');
+  return L.divIcon({ className: 'marker-group', html, iconSize: iconSize(markers) });
 }
 
 // isBusy() : vrai si un toucher de la carte sert à autre chose (placer un bivouac ou un POI) ;

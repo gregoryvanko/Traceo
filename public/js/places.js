@@ -208,7 +208,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       // Fiche ouverte : son marqueur se glisse aussi (en plus du bouton « déplacer », choix de Gregory,
       // 15/12/2026), en modification seulement (pas en lecture, demande de Gregory, 19/12/2026).
       const marker = L.marker([item.lat, item.lon], {
-        group: 'place', icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
+        group: item.kind === 'bivouac' ? 'bivouac' : 'poi', icon, title: placeName(item), bubblingMouseEvents: false, zIndexOffset: selected ? 500 : 0,
         draggable: selected && !placing && current?.mode === 'edit',
       });
       if (selected) {
