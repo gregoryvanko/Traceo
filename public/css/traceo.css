@@ -605,8 +605,9 @@ body.map-maximized .app-view .map-area { left: 0; }
 .admin-badge[hidden] { display: none; }
 .app-menu__list .lang-switch { justify-content: flex-start; }
 .app-menu__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-/* Lot 13 : liens vers les textes juridiques, discrets, en bas du menu (CGU-01, PC-01). */
-.app-menu__legal { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: 0.8rem; }
+/* Lot 13 : liens vers les textes juridiques, discrets, en bas du menu (CGU-01, PC-01),
+   en petit et toujours sur une seule ligne (demande de Gregory, 23/12/2026). */
+.app-menu__legal { display: flex; justify-content: space-between; gap: var(--space-3); white-space: nowrap; margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: 0.7rem; }
 .app-menu__legal a { color: var(--color-grey); }
 
 /* ---- Lot 4 : « Mes randonnées » ---- */
