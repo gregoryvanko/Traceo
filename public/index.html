@@ -330,6 +330,8 @@
             <button type="button" id="track-recompute" class="icon-button track-tool" data-i18n-attr="aria-label:track.recompute;title:track.recompute" aria-label="Recalculer les segments en attente" title="Recalculer les segments en attente"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button type="button" id="track-crosshair-toggle" class="icon-button track-tool" aria-pressed="false" data-i18n-attr="aria-label:track.crosshair.show;title:track.crosshair.show" aria-label="Afficher le réticule" title="Afficher le réticule"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></g></svg></button>
             <button type="button" id="track-add-center" class="icon-button track-tool" data-i18n-attr="aria-label:track.addCenter;title:track.addCenter" aria-label="Ajouter un point sous le réticule" title="Ajouter un point sous le réticule"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M12 10v4M10 12h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <!-- Demande de Gregory, 23/12/2026 : titre et description, sans passer par « Mes enregistrements ». -->
+            <button type="button" id="track-details" class="icon-button track-tool" data-i18n-attr="aria-label:track.details;title:track.details" aria-label="Modifier le titre et la description" title="Modifier le titre et la description"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 8V5h11v3M8.5 5v14M6 19h5M15 12h6M15 16h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <!-- Demande de Gregory, 23/12/2026 : publier ou rendre privée, en mode « édition » seulement. L'icône
                montre l'état : cadenas = privée, globe sur fond bleu = publique. -->
@@ -945,13 +947,13 @@
   <dialog id="hike-rename-dialog" class="dialog dialog--action">
     <form method="dialog" class="form" novalidate>
       <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-      <h2 class="dialog__title" data-i18n="hikes.rename">Renommer</h2>
+      <h2 class="dialog__title" data-i18n="hikes.details">Titre et description</h2>
       <label class="field">
         <span data-i18n="hikes.title">Titre</span>
         <input name="title" type="text" maxlength="120" required autofocus>
       </label>
       <label class="field">
-        <span data-i18n="hikes.description">Description (facultative)</span>
+        <span data-role="description-label" data-i18n="hikes.description">Description (facultative)</span>
         <textarea name="description" rows="4" maxlength="5000"></textarea>
       </label>
       <p class="error-box" data-role="error" role="alert" hidden></p>

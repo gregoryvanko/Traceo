@@ -581,9 +581,9 @@ function openHike(hike, options) {
     },
     // Lot B3 (B-22) : export GPX de la randonnée publique d'un autre, même dialogue que les miennes.
     onExport: (source) => requireAccount() && hikesPanel?.act('export', source),
-    // Publier ou rendre privée en mode « édition » (Gregory, 23/12/2026) : dialogues de hikes.js. Pour la
+    // Publier, rendre privée, titre et description en mode « édition » (Gregory, 23/12/2026) : dialogues de hikes.js. Pour la
     // randonnée d'un autre (administrateur), comme depuis la liste globale de l'administration.
-    onVisibility: (action, hike) => hikesPanel?.act(action, hike, hike.mine === false ? () => {} : undefined),
+    onHikeAction: (action, hike) => hikesPanel?.act(action, hike, hike.mine === false ? () => {} : undefined),
     onShare,
     onStateChange: (state) => hikeTraces?.setState(state),
     // Randonnée fermée : le panneau revient à la liste de la carte, sans s'ouvrir d'office.
