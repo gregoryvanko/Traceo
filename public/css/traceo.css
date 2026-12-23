@@ -1049,6 +1049,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Téléphone : le titre cède la place pour que × titre étapes profil ✓ tiennent sur une ligne. */
 @media (max-width: 47.99rem) {
   .track-toolbar__title { flex: 1 1 0; }
+  /* Outils un peu moins larges : avec « titre et description » et le réticule, ils tiennent sur une ligne. */
+  .track-toolbar__tools .track-tool { min-width: 2.5rem; }
 }
 
 /* Traces des randonnées de la zone visible (zoom 12 et plus) : violet vif sous la trace ouverte,

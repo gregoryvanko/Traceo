@@ -82,14 +82,14 @@ const toPoint = (latlng) => {
 };
 
 // mapView : carte (map.js). onSaved(hike) : la randonnée enregistrée (pour la liste).
-// onVisibility(action, hike) : dialogue « publish » ou « unpublish » de la randonnée ouverte.
+// onHikeAction(action, hike) : dialogue « publish », « unpublish » ou « rename » (titre et description) de la randonnée ouverte.
 // onClose() : retour à la liste. onUnauthorized() : jeton refusé. onMessage(key, kind) : message.
 // onClearMessage(key) : retire le message du bandeau s'il est encore affiché.
 // getLanguage() : langue active (format des nombres du profil).
 // onOpenProfile(login) : pseudo de l'auteur touché (B-40). onShare({ kind, id, title }) : lien de partage (B-27).
 // places : bivouacs et POI de la carte (lot 8, places.js) ; l'éditeur y prend le toucher d'un
 // bivouac en édition et y cache les bivouacs déjà dessinés par la trace.
-export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onVisibility, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
+export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, onHikeAction, onClose, onStateChange, onUnauthorized, onMessage, onClearMessage, onFocusStage, onOpenProfile, onShare, places, reviews, covered = () => ({ left: 0, bottom: 0 }) }) {
   const { map } = mapView;
   // Plugin d'édition, sur la carte existante (équivalent de l'option « editable: true »).
   // Pas de « marqueurs du milieu » : l'insertion se fait sur la trace routée, pas sur la ligne de
@@ -477,7 +477,11 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
       if (saveState === 'failed') onMessage('track.publish.unsaved', 'error');
       return;
     }
-    onVisibility(action, hike);
+    onHikeAction(action, hike);
+  });
+  // Titre et description (demande de Gregory, 23/12/2026) : même dialogue que « Renommer » du menu ⋯.
+  $('track-details').addEventListener('click', () => {
+    if (hike) onHikeAction('rename', hike);
   });
   $('track-favorite').addEventListener('click', async () => {
     if (!hike) return;
