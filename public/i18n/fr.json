@@ -261,6 +261,8 @@
   "gpx.format.tracks": "Une trace par jour (conseillé)",
   "gpx.format.segments": "Une seule trace, un segment par jour",
   "gpx.format.files": "Un fichier par jour (archive ZIP)",
+  "gpx.export.saved": "Fichier fabriqué d'après la copie enregistrée sur l'appareil le {date}.",
+  "gpx.export.savedPartial": "Fichier fabriqué d'après la copie enregistrée sur l'appareil.",
   "gpx.export.confirm": "Exporter",
   "gpx.import": "Importer un GPX",
   "gpx.import.confirm": "Importer",
@@ -703,7 +705,7 @@
   "offline.logout.title": "Se déconnecter ?",
   "offline.logout.note": "Randonnées enregistrées qui seront effacées de l'appareil : {count}.",
   "offline.logout.action": "Se déconnecter et effacer",
-  "offline.gpx": "L'export GPX n'est pas encore disponible sans réseau.",
+  "offline.gpx": "Sans réseau, seule une randonnée enregistrée sur l'appareil peut être exportée.",
   "offline.partial.open": "Enregistrement incomplet : la carte peut avoir des trous.",
   "error.OFFLINE_FORBIDDEN": "Cette randonnée est privée : seul son auteur peut l'enregistrer.",
   "error.OFFLINE_ZONE_TOO_LARGE": "La zone de cette randonnée est trop grande pour être gardée sur l'appareil. Partagez-la en plusieurs randonnées."

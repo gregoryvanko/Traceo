@@ -34,6 +34,13 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
 - **A-66** Tout GPX exporté contient la mention « © contributeurs OpenStreetMap (ODbL) » dans ses métadonnées.
 - **B-22** Exporter le GPX de la randonnée publique d'un autre (gardé quand la reprise a été abandonnée, décision de Gregory, 22/12/2026). Réservé aux utilisateurs connectés : un visiteur sans compte ne peut pas exporter. Mise en œuvre (lot B3) : bouton d'export en tête de sa fiche, même dialogue et mêmes formats que `A-64`, bivouacs de moins de 24 h compris (`B-26`).
 - **C-14** Exporter le GPX depuis le téléphone, y compris hors ligne : **un seul fichier**, toute la randonnée ou une étape ; l'archive ZIP reste réservée au mode en ligne (plan C1, validé par Gregory, 23/12/2026).
+  Mise en œuvre (lot C1-6, 23/12/2026, choix à valider par Gregory) :
+  - même bouton (carte des étapes, en suivi) et même dialogue qu'en ligne, sans le choix de l'archive ZIP ; le fichier est **identique à celui du serveur** (même code), à l'heure d'export près ;
+  - il vient de la **copie enregistrée sur l'appareil**, dont le dialogue donne la date : une modification faite depuis n'y est pas. Une copie incomplète s'exporte aussi, seuls des morceaux de carte ou des photos y manquent ;
+  - la copie sert sans réseau, quand le serveur ne répond pas en 8 secondes, et quand la randonnée est suivie depuis l'appareil, même si le réseau est revenu ;
+  - iPhone et iPad : **feuille de partage** ; ailleurs, téléchargement. En ligne, l'export du serveur ne change pas ;
+  - une randonnée qui n'est pas enregistrée ne s'exporte pas sans réseau : un message le dit ;
+  - un export sans réseau n'est **pas journalisé** : le serveur n'en sait rien.
 
 ## Hypothèses
 

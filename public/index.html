@@ -1101,11 +1101,13 @@
         <div class="choices choices--sub" data-role="formats">
           <label class="choice"><input type="radio" name="format" value="tracks" checked><span data-i18n="gpx.format.tracks">Une trace par jour (conseillé)</span></label>
           <label class="choice"><input type="radio" name="format" value="segments"><span data-i18n="gpx.format.segments">Une seule trace, un segment par jour</span></label>
-          <label class="choice"><input type="radio" name="format" value="files"><span data-i18n="gpx.format.files">Un fichier par jour (archive ZIP)</span></label>
+          <label id="gpx-format-files" class="choice"><input type="radio" name="format" value="files"><span data-i18n="gpx.format.files">Un fichier par jour (archive ZIP)</span></label>
         </div>
         <label class="choice"><input type="radio" name="what" value="stage"><span data-i18n="gpx.export.stage">Une étape seule</span></label>
         <div class="field choices--sub"><select name="stage" data-i18n-attr="aria-label:gpx.export.stage" aria-label="Une étape seule" disabled></select></div>
       </fieldset>
+      <!-- Lot C1-6 : fichier fabriqué d'après la copie gardée sur l'appareil. -->
+      <p id="gpx-export-note" class="hint" hidden></p>
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <button type="submit" class="button dialog__action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="gpx.export.confirm">Exporter</span></button>
     </form>

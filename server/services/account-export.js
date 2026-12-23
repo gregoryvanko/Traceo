@@ -23,7 +23,7 @@ import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { Review } from '../models/review.js';
 import { Photo } from '../models/photo.js';
-import { buildGpxFiles, fileSlug } from './gpx.js';
+import { buildGpxFiles, fileSlug } from '../../public/js/gpx-export.js';
 
 export const EXPORT_FORMAT = 'traceo-account-export';
 export const EXPORT_VERSION = 1;

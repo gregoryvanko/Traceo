@@ -105,7 +105,8 @@ import { readBbox } from './place-fields.js';
 import { readHikeRanges } from './hike-filters.js';
 import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity.js';
 import { deletePlace, loginsOf } from '../services/place-actions.js';
-import { buildGpxFiles, parseGpx, GPX_CREATOR, importableLines, linesSummary, planImport, appendPlan, appendBudget, fileSlug, GpxError, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../services/gpx.js';
+import { buildGpxFiles, fileSlug, GPX_CREATOR, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../../public/js/gpx-export.js';
+import { parseGpx, importableLines, linesSummary, planImport, appendPlan, appendBudget, GpxError } from '../services/gpx.js';
 import { createZip } from '../services/zip.js';
 import { canTakeOffline, offlineHike } from '../services/offline-hike.js';
 

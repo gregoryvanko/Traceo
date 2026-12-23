@@ -461,6 +461,9 @@ function ensureHikesPanel() {
       hikeTraces?.refresh();
     },
     onOffline: (hike) => offline.openDialog(hike),
+    // Export GPX d'après la copie de l'appareil (C-14) : sans réseau, quand le serveur ne répond pas, ou
+    // quand c'est elle qui est suivie.
+    savedCopy: (id, { serverFailed = false } = {}) => (serverFailed || savedFollow || !connection.isOnline() ? offline.packOf(id) : null),
     onDeleted: (id) => {
       offline.remove(id);
       hikeTraces?.refresh();
@@ -717,11 +720,7 @@ function openHike(hike, options) {
       if (!hikeTraces?.list().some((h) => h.id === saved.id)) hikeTraces?.refresh();
     },
     // Lot B3 (B-22) : export GPX de la randonnée publique d'un autre, même dialogue que les miennes.
-    // Sans réseau : lot C1-6.
-    onExport: (source) => {
-      if (!connection.isOnline()) setNotice('offline.gpx');
-      else if (requireAccount()) hikesPanel?.act('export', source);
-    },
+    onExport: (source) => requireAccount() && hikesPanel?.act('export', source),
     // Publier, rendre privée, titre et description en mode « édition » (Gregory, 23/12/2026) : dialogues de hikes.js. Pour la
     // randonnée d'un autre (administrateur), comme depuis la liste globale de l'administration.
     onHikeAction: (action, hike) => hikesPanel?.act(action, hike, hike.mine === false ? () => {} : undefined),

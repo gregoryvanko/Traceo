@@ -5,6 +5,9 @@
 // (public/js/track-editor.js, appelé par main.js via onOpen).
 
 import { api, apiUpload, apiDownload, saveBlob } from './api.js';
+import { connection } from './connection.js';
+import { buildSavedGpx, DEFAULT_GPX_FORMAT } from './gpx-export.js';
+import { shareFile } from './share.js';
 import { listStages } from './stages.js';
 import { translatePage } from './i18n.js';
 
@@ -29,9 +32,11 @@ function savedSort() {
 // onUnauthorized : jeton refusé (retour à la connexion) ; onMessage(key, kind) : message global.
 // onOpen(hike) : ouvrir la randonnée (forme complète) sur la carte. onChanged(hike) : randonnée
 // renommée ; onDeleted(id) : randonnée supprimée (pour fermer celle qui est ouverte).
+// savedCopy(id, { serverFailed }) : copie gardée sur l'appareil { hike, places, savedAt } à exporter à la
+// place du serveur, ou null (lot C1-6).
 // onCreateOpen() : la carte « Nouvelle randonnée » s'ouvre (option B, 19/12/2026 : « Mes
 // enregistrements » se ferme pour la laisser voir).
-export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, onOffline, onCreateOpen }) {
+export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, onChanged, onDeleted, onOffline, savedCopy, onCreateOpen }) {
   let hikes = [];
   let loaded = false;
   let loadRequest = 0;
@@ -300,7 +305,10 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   // ---- GPX (lot 10) ---------------------------------------------------------------
 
   // Export (A-64) : toute la randonnée (3 formats, « une trace par jour » par défaut) ou une étape.
+  // Sans réseau (C-14, lot C1-6) : le fichier est fabriqué ici, d'après la copie gardée sur l'appareil.
   const exportForm = $('gpx-export-dialog').querySelector('form');
+  const SAVED_COPY_TIMEOUT_MS = 8000;
+  let exportCopy = null; // copie dont vient le fichier, ou null : le serveur
 
   function syncExportForm() {
     const stage = exportForm.what.value === 'stage';
@@ -310,7 +318,36 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
   }
   for (const input of exportForm.querySelectorAll('[name="what"]')) input.addEventListener('change', syncExportForm);
 
+  function fillExportStages(full) {
+    const stages = listStages(full);
+    const chosen = exportForm.stage.value;
+    exportForm.stage.replaceChildren(...stages.map((stage) => {
+      const option = document.createElement('option');
+      option.value = String(stage.index);
+      option.textContent = stage.name || t('stages.default', { n: stage.index + 1 });
+      return option;
+    }));
+    if (stages[Number(chosen)]) exportForm.stage.value = chosen || '0';
+    return stages.length > 0;
+  }
+
+  // Un seul fichier d'après la copie : l'archive ZIP reste en ligne (Q11).
+  function setExportCopy(copy) {
+    exportCopy = copy;
+    $('gpx-format-files').hidden = Boolean(copy);
+    const note = $('gpx-export-note');
+    note.hidden = !copy;
+    if (!copy) return;
+    if (exportForm.format.value === 'files') exportForm.format.value = DEFAULT_GPX_FORMAT;
+    const date = copy.savedAt && new Date(copy.savedAt).toLocaleString(getLanguage(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    note.textContent = date ? t('gpx.export.saved', { date }) : t('gpx.export.savedPartial');
+    fillExportStages(copy.hike);
+    exportForm.querySelector('button[type="submit"]').disabled = false;
+  }
+
   async function openExport(hike) {
+    const copy = savedCopy(hike.id);
+    if (!copy && !connection.isOnline()) return onMessage('offline.gpx', 'error');
     const dialog = $('gpx-export-dialog');
     clearError(exportForm);
     exportForm.reset();
@@ -319,23 +356,26 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     const submit = exportForm.querySelector('button[type="submit"]');
     submit.disabled = true;
     syncExportForm();
+    setExportCopy(copy);
     dialog.showModal();
-    // Les noms des étapes sont dans la forme complète de la randonnée.
-    const res = await api('GET', `/hikes/${encodeURIComponent(hike.id)}`);
-    if (failed(res, exportForm.querySelector('[data-role="error"]'))) return;
-    const full = res.data.hike;
-    const stages = listStages(full);
-    if (!stages.length) {
-      failed({ ok: false, code: 'HIKE_WITHOUT_TRACK' }, exportForm.querySelector('[data-role="error"]'));
-      return;
-    }
-    for (const stage of stages) {
-      const option = document.createElement('option');
-      option.value = String(stage.index);
-      option.textContent = stage.name || t('stages.default', { n: stage.index + 1 });
-      exportForm.stage.append(option);
-    }
-    submit.disabled = false;
+    if (copy) return undefined;
+    // Les noms des étapes sont dans la forme complète de la randonnée. Une copie sur l'appareil prend le
+    // relais d'un serveur muet.
+    const fallback = savedCopy(hike.id, { serverFailed: true });
+    const res = await api('GET', `/hikes/${encodeURIComponent(hike.id)}`, undefined, { timeout: fallback ? SAVED_COPY_TIMEOUT_MS : undefined });
+    if (!dialog.open || pendingAction !== hike) return undefined;
+    if (res.code === 'NETWORK' && fallback) return setExportCopy(fallback);
+    if (failed(res, exportForm.querySelector('[data-role="error"]'))) return undefined;
+    if (fillExportStages(res.data.hike)) submit.disabled = false;
+    else failed({ ok: false, code: 'HIKE_WITHOUT_TRACK' }, exportForm.querySelector('[data-role="error"]'));
+    return undefined;
+  }
+
+  // Fabriqué et partagé sans rien attendre : l'iPhone n'ouvre sa feuille de partage que sur un toucher.
+  async function exportSaved() {
+    const stage = exportForm.what.value === 'stage' ? Number(exportForm.stage.value) : null;
+    const file = buildSavedGpx(exportCopy, { format: exportForm.format.value, stage, lang: getLanguage() });
+    if (await shareFile(new Blob([file.content], { type: 'application/gpx+xml' }), file.name)) $('gpx-export-dialog').close();
   }
 
   exportForm.addEventListener('submit', async (event) => {
@@ -347,10 +387,17 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     const submit = exportForm.querySelector('button[type="submit"]');
     submit.disabled = true;
     try {
-      const res = await apiDownload(`/hikes/${encodeURIComponent(pendingAction.id)}/gpx?${params}`);
-      if (failed(res, exportForm.querySelector('[data-role="error"]'))) return;
+      if (exportCopy) return await exportSaved();
+      const { id } = pendingAction;
+      const res = await apiDownload(`/hikes/${encodeURIComponent(id)}/gpx?${params}`);
+      if (failed(res, exportForm.querySelector('[data-role="error"]'))) {
+        const copy = res.code === 'NETWORK' && savedCopy(id, { serverFailed: true });
+        if (copy) setExportCopy(copy);
+        return undefined;
+      }
       saveBlob(res.blob, res.filename);
       $('gpx-export-dialog').close();
+      return undefined;
     } finally {
       submit.disabled = false;
     }

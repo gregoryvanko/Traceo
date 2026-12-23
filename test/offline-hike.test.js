@@ -15,6 +15,7 @@ import { Hike } from '../server/models/hike.js';
 import { Bivouac } from '../server/models/bivouac.js';
 import { Poi } from '../server/models/poi.js';
 import { Photo } from '../server/models/photo.js';
+import { buildSavedGpx } from '../public/js/gpx-export.js';
 import { zoneOf } from '../public/js/offline-zone.js';
 import { downloadPack, gunzip } from '../public/js/offline-download.js';
 import { createVectorSource } from '../public/js/vector-source.js';
@@ -307,6 +308,33 @@ test('GET /hikes/:id/offline : tout ce qu\'il faut emporter', { skip }, async ()
   assert.deepEqual([body.photoCount, body.photoBytes], [1, 12]);
   const mine = await call(`/hikes/${ids.open}/offline`, alice.token);
   assert.ok(mine.body.places.some((p) => p.name === 'Récent'), 'mes points récents viennent avec');
+});
+
+test('GPX sans réseau : le même fichier que le serveur, étape par étape aussi', { skip }, async () => {
+  const day = (lat, lon, extra = {}) => ({ lat, lon, ...extra });
+  const { _id } = await Hike.create({
+    owner: alice.id, title: 'Été & crêtes', description: 'Deux <jours>', visibility: 'public', publishedAt: new Date(), stats: track.stats,
+    waypoints: [day(45, 6), day(45.05, 6.1, { stop: 'bivouac', bivouac: ids.own, stageName: 'Montée', stageNote: 'Dur' }), day(45.06, 6.12), day(45.1, 6.1)],
+    segments: [
+      { mode: 'routed', status: 'computed', coordinates: [[6, 45, 1000.04], [6.05, 45.02], [6.1, 45.05, 1100]] },
+      { mode: 'jump', status: 'computed', coordinates: [[6.1, 45.05], [6.12, 45.06]] },
+      { mode: 'free', status: 'computed', coordinates: [[6.12, 45.06], [6.1, 45.1]] },
+    ],
+    finalStage: { name: '', note: 'Descente' },
+    bivouacs: [ids.own],
+  });
+  await Bivouac.updateOne({ _id: ids.own }, { description: 'Plat', remarks: 'Source', elevation: 812 }, { timestamps: false });
+  const { body } = await call(`/hikes/${_id}/offline`, bob.token);
+  const untimed = (xml) => xml.replace(/<time>.*<\/time>/, '');
+  for (const [query, options] of [['format=tracks&lang=fr', { lang: 'fr' }], ['format=segments&lang=en', { format: 'segments', lang: 'en' }], ['stage=0&lang=fr', { stage: 0, lang: 'fr' }], ['stage=1&lang=en', { stage: 1, lang: 'en' }]]) {
+    const response = await fetch(`${baseUrl}/api/hikes/${_id}/gpx?${query}`, { headers: { Authorization: `Bearer ${bob.token}` } });
+    const expected = await response.text();
+    const file = buildSavedGpx(body, options);
+    assert.match(expected, /<cmt>Source<\/cmt>/);
+    assert.equal(untimed(file.content), untimed(expected), query);
+    assert.ok(response.headers.get('content-disposition').includes(`"${file.name}"`));
+  }
+  await Hike.deleteOne({ _id });
 });
 
 test('GET /hikes/:id/offline?summary=1 : les tailles seulement', { skip }, async () => {
