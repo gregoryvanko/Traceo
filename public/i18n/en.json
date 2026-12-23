@@ -85,7 +85,7 @@
   "hikes.delete.confirm": "Delete permanently",
   "hikes.delete.question": "Delete the hike “{title}”?",
   "hikes.delete.note": "Its bivouacs are kept.",
-  "hikes.empty": "No hikes yet. Create one with the + button.",
+  "hikes.empty": "No hikes yet. Create one with “New hike” in the menu.",
   "hikes.km": "{value} km",
   "hikes.updated": "updated {date}",
   "hikes.actions": "Actions",

@@ -455,7 +455,6 @@ export function setupHikes({ t, getLanguage, onUnauthorized, onMessage, onOpen, 
     } else createForm.reset();
   }
 
-  $('hike-new').addEventListener('click', () => setCreateOpen(true));
   createForm.querySelector('[data-action="cancel"]').addEventListener('click', () => setCreateOpen(false));
   createForm.addEventListener('submit', async (event) => {
     event.preventDefault();
