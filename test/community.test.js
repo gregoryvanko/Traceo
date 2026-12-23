@@ -21,12 +21,13 @@ import { Poi } from '../server/models/poi.js';
 import { Photo } from '../server/models/photo.js';
 import { Favorite } from '../server/models/favorite.js';
 import { PlaceRequest } from '../server/models/place-request.js';
-import { CREATOR_FREE_MS } from '../server/models/place-rights.js';
+import { AppSettings, APP_DEFAULTS, HOUR_MS } from '../server/models/app-settings.js';
 import { RoutingError } from '../server/services/routing.js';
 import { buildAccountExport } from '../server/services/account-export.js';
 
 const uri = process.env.TEST_MONGODB_URI;
 const skip = !uri && 'TEST_MONGODB_URI non défini';
+const CREATOR_FREE_MS = APP_DEFAULTS.placeDelayHours * HOUR_MS;
 const ADMIN = { login: 'chef', password: 'mot-de-passe-admin' };
 
 let server;
@@ -479,4 +480,52 @@ test('favoris : bivouacs et POI communautaires des autres, avec les randonnées'
   assert.deepEqual((await favorites(bob)).map((f) => f.id), [bivouac]);
   assert.equal((await call('DELETE', `/bivouacs/${bivouac}`, { token: await adminToken() })).status, 200);
   assert.equal(await Favorite.countDocuments({}), 0);
+});
+
+test('délai avant publication (ADM-16) : 24 h par défaut, réglable ; un point déjà communautaire le reste', { skip }, async () => {
+  await AppSettings.deleteMany({});
+  const anna = await signup('anna');
+  const bob = await signup('bob');
+  const admin = await adminToken();
+  const add = async (name, lat) => (await call('POST', '/pois', { token: anna, body: { type: 'water', name, lat, lon: 6 } })).body.poi;
+  const delayOf = (poi) => (new Date(poi.communityAt) - new Date(poi.createdAt)) / HOUR_MS;
+  const read = async (id) => (await call('GET', `/pois/${id}`, { token: admin })).body.poi;
+  const seenByBob = async (id) => (await call('GET', `/pois/${id}`, { token: bob })).status === 200;
+
+  // Réservé à l'administrateur.
+  assert.equal((await call('GET', '/admin/settings', { token: bob })).status, 403);
+  assert.equal((await call('PUT', '/admin/settings', { token: bob, body: { placeDelayHours: 1 } })).status, 403);
+
+  const initial = await call('GET', '/admin/settings', { token: admin });
+  assert.deepEqual(initial.body, { settings: { placeDelayHours: 24 }, defaults: { placeDelayHours: 24 }, limits: { placeDelayHours: { min: 1, max: 720 } } });
+  assert.equal((await call('GET', '/legal')).body.placeDelayHours, 24);
+
+  const old = await add('Ancien', 45); // communautaire depuis longtemps
+  await age(Poi, old.id);
+  const recent = await add('Récent', 45.1); // créé à l'instant
+  const middle = await add('Entre deux', 45.2); // créé il y a 5 h
+  const created = new Date(Date.now() - 5 * HOUR_MS);
+  await Poi.collection.updateOne({ _id: new mongoose.Types.ObjectId(middle.id) }, { $set: { createdAt: created, communityAt: new Date(created.getTime() + CREATOR_FREE_MS) } });
+
+  // Délai plus long : l'ancien reste public, les autres attendent plus.
+  assert.equal((await call('PUT', '/admin/settings', { token: admin, body: { placeDelayHours: 72 } })).status, 200);
+  assert.equal(await seenByBob(old.id), true);
+  assert.equal(delayOf(await read(recent.id)), 72);
+  assert.equal(delayOf(await read(middle.id)), 72);
+  assert.equal(delayOf(await add('Nouveau', 45.3)), 72);
+  assert.equal((await call('GET', '/legal')).body.placeDelayHours, 72);
+
+  // Délai plus court : celui de 5 h devient public aussitôt, le récent non.
+  assert.equal((await call('PUT', '/admin/settings', { token: admin, body: { placeDelayHours: 2 } })).status, 200);
+  assert.equal(await seenByBob(middle.id), true);
+  assert.equal(await seenByBob(recent.id), false);
+  const entry = logs.filter((l) => l.action === 'admin.app_settings').at(-1);
+  assert.deepEqual(entry.details, { object: 'settings', changed: { placeDelayHours: 2 }, published: 1 });
+
+  for (const body of [{ placeDelayHours: 0 }, { placeDelayHours: 721 }, { placeDelayHours: 1.5 }, { placeDelayHours: '24' }, { placeDelayHours: null }, { inconnu: 1 }, []]) {
+    const res = await call('PUT', '/admin/settings', { token: admin, body });
+    assert.equal(res.status, 400, JSON.stringify(body));
+    assert.equal(res.body.error.code, 'INVALID_SETTINGS');
+  }
+  await AppSettings.deleteMany({});
 });

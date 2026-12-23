@@ -10,7 +10,7 @@
 //   - l'altitude vient de BRouter (calculée par le serveur).
 // Décisions de Gregory (18/12/2026, bivouacs et POI communautaires, règle simplifiée) :
 //   - un bivouac comme un POI a toujours un nom ;
-//   - pendant 24 h, seul son créateur le voit (petit sablier sur l'icône) et en fait ce qu'il veut ;
+//   - pendant le délai réglé par l'administrateur (24 h par défaut, ADM-16), seul son créateur le voit (petit sablier sur l'icône) et en fait ce qu'il veut ;
 //     ensuite il est communautaire : toute modification de la fiche (proposée depuis la même fiche),
 //     tout déplacement, toute suppression est une DEMANDE validée par l'administrateur (qui, lui,
 //     agit directement) ; les demandes en attente se suivent sur la fiche ;
@@ -24,6 +24,7 @@
 import { replaceMarkers } from './marker-groups.js';
 import { rangeFilters } from './range-filters.js';
 import { api } from './api.js';
+import { formatDelay } from './delay.js';
 import { translatePage } from './i18n.js';
 import { setupPhotos } from './photos.js';
 import { textWithLogin } from './user-profile.js';
@@ -527,6 +528,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   // pour un point pas encore créé).
   function showForm(kind, data, { draft = false, onCreated = null, forTrack = false, mode = draft ? 'edit' : 'read' } = {}) {
     current = { kind, data, draft, onCreated, forTrack, mode };
+    if (draft) loadPlaceDelay();
     card.hidden = false;
     clearError();
     const isBivouac = kind === 'bivouac';
@@ -660,11 +662,23 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   const dateTime = (value) => new Date(value).toLocaleString(getLanguage(), { dateStyle: 'short', timeStyle: 'short' });
   const isAdmin = () => getUser?.()?.role === 'admin';
 
+  // Délai avant qu'un point devienne public (ADM-16), relu à chaque nouveau point : l'administrateur
+  // peut le changer à tout moment.
+  let placeDelayHours = null;
+  async function loadPlaceDelay() {
+    const res = await api('GET', '/legal');
+    if (!res.ok) return;
+    placeDelayHours = res.data.placeDelayHours;
+    if (current?.draft) renderCreator();
+  }
+
   function renderCreator() {
     const { data, draft } = current;
     const parts = [];
     let creator = []; // pseudo à toucher : son profil public (B-40)
-    if (draft) parts.push(t('places.draftNote'));
+    if (draft) {
+      if (placeDelayHours) parts.push(t('places.draftNote', { delay: formatDelay(placeDelayHours, getLanguage()) }));
+    }
     else {
       if (data.creator?.login) creator = textWithLogin('places.creator', data.creator.login, {}, { t, onOpenProfile });
       else parts.push(t('places.creatorDeleted'));
