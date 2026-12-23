@@ -352,7 +352,7 @@
   "account.places": "Mes bivouacs et POI",
   "account.bivouacs": "bivouacs",
   "account.pois": "POI",
-  "account.pending": "Dont {count} de moins de 24 h, pas encore en partage",
+  "account.pending": "Dont {count} pas encore public(s)",
   "account.community": "Communauté",
   "account.favorites": "favoris",
   "account.reviews": "avis écrits",

@@ -12,7 +12,7 @@ import { countFavorites } from './favorites.js';
 //   since : mois d'inscription « AAAA-MM », comme sur le profil public ;
 //   hikes : { public, private, distance, ascent } (sommes en mètres, publiques et privées ensemble) ;
 //   bivouacs, pois : créés par lui, comme dans « Mes enregistrements » ; pending : ceux des deux qui
-//     ont moins de 24 h, donc pas encore visibles de la communauté ;
+//     ne sont pas encore publics, d'après leur communityAt (jamais un délai recalculé ici) ;
 //   favorites : ceux de la liste des favoris ; reviews : avis qu'il a écrits.
 export async function accountSummary(user) {
   const mine = { creator: user._id };
