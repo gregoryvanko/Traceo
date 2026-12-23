@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase B (communauté)
 
-> Version **v1.8 du 22/12/2026** : lots **B1** à **B8 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md), [reprise-randonnee.md](reprise-randonnee.md), [avis.md](avis.md), [compte-utilisateur.md](compte-utilisateur.md) et [landing-page.md](landing-page.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), le lot B9 n'est pas commencé. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
+> Version **v1.9 du 22/12/2026** : lots **B1** à **B8 développés** (voir [publication.md](publication.md), [recherche.md](recherche.md), [reprise-randonnee.md](reprise-randonnee.md), [avis.md](avis.md), [compte-utilisateur.md](compte-utilisateur.md) et [landing-page.md](landing-page.md)) ; le lot B3 devient **favoris et export**, la reprise étant abandonnée (décision de Gregory, 22/12/2026), le lot **B9** est déroulé côté Claude ([recette-phase-b.md](recette-phase-b.md)), restent les essais de Gregory. Réponses de Gregory du 18/12/2026 intégrées (section 3) et reportées dans les specs ; plus aucun point ouvert. Établi à partir de `dev` après la clôture de la phase A (specs `docs/*.md`, `CLAUDE.md`, décisions des bivouacs communautaires du 18/12/2026).
 > Les choix proposés sont en section 3, les contradictions entre specs en section 2. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée ; les specs seront mises à jour une fois les réponses reçues, dans cette même PR.
 
 ## 1. Périmètre de la phase B
@@ -136,6 +136,7 @@ Pour chaque lot : contenu, dépendances, ce qui est testable à la fin. Chaque l
 - *Testable* : après suppression d'un compte, ses avis ont disparu, ses randonnées publiques restent.
 
 ### Lot B9 : recette de fin de phase B
+- **Déroulé le 22/12/2026** dans l'environnement de Claude : voir [recette-phase-b.md](recette-phase-b.md) ; restent les essais de Gregory sur ses appareils.
 - Dérouler les 3 critères du README §8 (critère B-1 réécrit, X2) sur ordinateur, iPad et iPhone, avec deux comptes et un visiteur ; corriger, puis figer. Déroulé dans `docs/recette-phase-b.md`.
 
 ## 5. Dépendances (résumé)

@@ -81,6 +81,7 @@ const toPoint = (latlng) => {
   const { lat, lng } = L.latLng(latlng).wrap();
   return { lat: Number(lat.toFixed(6)), lon: Number(lng.toFixed(6)) };
 };
+const roundedElevation = ({ elevation }) => (Number.isFinite(elevation) ? Math.round(elevation) : null);
 const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 
 // mapView : carte (map.js). onUnauthorized() : jeton refusé. onMessage(key, kind) : message global.
@@ -728,7 +729,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     $('place-back').title = t('places.cancelEdit');
     $('place-back').setAttribute('aria-label', $('place-back').title);
     // Altitude : calculée par BRouter, corrigeable à la main ; un déplacement la recalcule.
-    form.elevation.value = data.elevation ?? '';
+    // En mètres entiers, comme à la lecture et comme le serveur les attend.
+    form.elevation.value = roundedElevation(data) ?? '';
     const hikes = $('place-hikes');
     hikes.replaceChildren();
     const usedBy = data.hikes ?? [];
@@ -777,7 +779,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     }
     // N'envoie l'altitude que si elle a été changée dans le champ.
     const elevation = form.elevation.value.trim();
-    const shown = current.data.elevation ?? null;
+    const shown = roundedElevation(current.data);
     const typed = elevation === '' ? null : Number(elevation);
     if (typed !== null && !Number.isFinite(typed)) return { error: 'error.INVALID_ELEVATION' };
     if (typed !== shown) body.elevation = typed;

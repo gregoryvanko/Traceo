@@ -960,11 +960,16 @@ async function start() {
 }
 
 // Lien ouvert dans un onglet où Traceo est déjà chargé : seul le fragment change.
-window.addEventListener('hashchange', () => {
+function followLink() {
   const shared = takeSharedLink();
   if (!shared) return handleLink();
   if (!currentUser && !visitor) enterVisitor();
   return openShared(shared);
-});
+}
 
-start();
+// Un lien arrivé pendant le démarrage attend sa fin : sinon le démarrage revenait à la landing page
+// par-dessus la fiche tout juste ouverte (lot B9).
+start().finally(() => {
+  followLink();
+  window.addEventListener('hashchange', followLink);
+});
