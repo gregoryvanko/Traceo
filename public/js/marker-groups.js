@@ -1,7 +1,7 @@
 // Groupe d'icônes commun aux randonnées (sous le zoom 12) et aux bivouacs et POI (demande de
 // Gregory, 17/12/2026 : un seul groupe pour les deux sortes). Les icônes qui se chevaucheraient
 // fusionnent en une icône qui donne le nombre de chaque sorte ; la toucher les écarte en éventail,
-// et chacune se touche ensuite.
+// et chacune se touche ensuite. Au-delà de FAN_MAX points, pas d'éventail : la carte zoome sur eux.
 //
 // Fusion calculée ici, sur la taille réelle des icônes (demande de Gregory, 23/12/2026). Le plugin
 // Leaflet.markercluster, utilisé avant, regroupait à moins de 40 px de distance : trop peu pour une
@@ -10,6 +10,7 @@
 //
 // Chaque marqueur ajouté porte options.group : 'hike' (randonnée), 'bivouac' ou 'poi'.
 
+import { TRACES_MIN_ZOOM } from './hike-traces.js';
 import { fanOffsets, mergeOverlapping, overlaps } from './marker-layout.js';
 import { KIND_ICONS } from './places.js';
 
@@ -19,6 +20,9 @@ const L = window.L;
 // édition, un bivouac touché s'ajoute à la trace) (validé par Gregory, 17/12/2026). Les icônes
 // des randonnées, elles, ne s'affichent que sous le zoom 12.
 export const CLUSTER_OFF_ZOOM = 15;
+
+// Nombre maximal de points d'un éventail (demande de Gregory, 23/12/2026).
+const FAN_MAX = 10;
 
 // Ouverture et fermeture de l'éventail : les icônes partent de la pastille et y reviennent (demande
 // de Gregory, 23/12/2026) ; durée à garder d'accord avec .marker-fan-moving du CSS. Aucune animation
@@ -61,8 +65,8 @@ function groupIcon(markers) {
 }
 
 // isBusy() : vrai si un toucher de la carte sert à autre chose (placer un bivouac ou un POI) ;
-// le groupe ne s'écarte pas.
-export function createMarkerGroup(map, { isBusy = () => false } = {}) {
+// le groupe ne s'écarte pas. zoomInOn(latlngs, maxZoom) : zoome sur des points (map.js).
+export function createMarkerGroup(map, { zoomInOn, isBusy = () => false }) {
   const markers = new Set();
   const layer = L.layerGroup().addTo(map);
   let shown = []; // icônes affichées : { x, y, width, height, points: [{ marker }], icon }
@@ -144,6 +148,15 @@ export function createMarkerGroup(map, { isBusy = () => false } = {}) {
     fan.timer = setTimeout(() => list.forEach((m) => m.getElement()?.classList.remove('marker-fan-moving')), FAN_MS);
   }
 
+  // Groupe trop nombreux pour un éventail. Avec des randonnées, pas plus loin que le zoom où leurs
+  // traces remplacent leurs icônes ; sinon, jusqu'à celui où plus rien n'est regroupé. Aucun groupe
+  // ne reste donc bloqué, même si ses points sont trop proches pour que le zoom les sépare avant.
+  function zoomInOnGroup(item) {
+    const list = item.points.map((p) => p.marker);
+    const hasHikes = list.some((m) => m.options.group === 'hike');
+    zoomInOn(list.map((m) => m.getLatLng()), hasHikes ? TRACES_MIN_ZOOM : CLUSTER_OFF_ZOOM);
+  }
+
   function render() {
     closeFan();
     layer.clearLayers();
@@ -163,7 +176,8 @@ export function createMarkerGroup(map, { isBusy = () => false } = {}) {
         item.icon = L.marker(map.unproject([item.x, item.y], zoom), { icon: groupIcon(item.points.map((p) => p.marker)) });
         item.icon.on('click', () => {
           if (isBusy()) return;
-          if (fan?.item === item) closeFan({ animate: true });
+          if (item.points.length > FAN_MAX) zoomInOnGroup(item);
+          else if (fan?.item === item) closeFan({ animate: true });
           else openFan(item);
         });
       }

@@ -226,6 +226,20 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     if (left || right || bottom) map.panBy([(right - left) / 2, bottom / 2], { animate: false });
   }
 
+  // Zoome sur des points, cadrés dans la partie visible : toujours un niveau de plus au moins, et pas
+  // au-delà de maxZoom sinon.
+  function zoomInOn(latlngs, maxZoom) {
+    const { left = 0, right = 0, bottom = 0 } = covered();
+    const bounds = L.latLngBounds(latlngs);
+    const margin = 40; // icônes entières, pas collées au bord
+    // Carte presque toute recouverte : au moins 1 px de place, donc un seul niveau de plus.
+    const size = map.getSize();
+    const padding = L.point(Math.min(left + right + 2 * margin, size.x - 1), Math.min(bottom + 2 * margin, size.y - 1));
+    const zoom = Math.max(map.getZoom() + 1, Math.min(map.getBoundsZoom(bounds, false, padding), maxZoom));
+    const center = map.project(bounds.getCenter(), zoom).add([(right - left) / 2, bottom / 2]);
+    map.setView(map.unproject(center, zoom), zoom);
+  }
+
   // Lieu trouvé par la recherche (A-02) : un repère, et la carte cadrée dessus.
   let placeMarker = null;
   function showPlace(place) {
@@ -252,6 +266,7 @@ export function createMap(container, { t, onMessage, covered = () => ({ left: 0,
     showPlace,
     clearPlace,
     centerOn,
+    zoomInOn,
     bboxParam,
     center() {
       const { lat, lng } = map.getCenter().wrap();
