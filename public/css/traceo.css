@@ -1404,10 +1404,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 .find-range legend { float: left; margin-right: var(--space-1); padding: 0; font-size: 0.9rem; }
 .find-range input { box-sizing: border-box; width: 4.4rem; min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-size: 1rem; }
 .find-filters-toggle.is-active { background: var(--color-blue); color: var(--color-white); }
-.find-zone { margin-bottom: var(--space-2); }
-.find-kinds { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-width: 0; margin: 0 0 var(--space-2); padding: 0; border: 0; }
-.find-kinds[hidden] { display: none; }
-.find-kind { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.25rem; font-size: 0.9rem; cursor: pointer; }
+.find-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+#find-kind[hidden] { display: none; }
 @media (max-width: 47.99rem) {
   .find-range { width: 100%; }
   .find-range legend { flex: 1; width: 7rem; }

@@ -8,7 +8,6 @@
 //   - toucher un résultat ferme la page : randonnée ouverte et cadrée, ou fiche du point.
 
 import { api } from './api.js';
-import { placeIcon } from './places.js';
 import { resultRows } from './result-rows.js';
 import { rangeFilters } from './range-filters.js';
 
@@ -21,9 +20,6 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   const form = $('find-form');
   const ranges = rangeFilters($('find-filters'));
   const rows = resultRows({ t, getLanguage });
-  // Sortes de points (demande de Gregory, 23/12/2026) : plusieurs à la fois, aucune cochée = toutes.
-  const kindBoxes = [...$('find-kinds').querySelectorAll('input')];
-  for (const box of kindBoxes) box.nextElementSibling.innerHTML = placeIcon({ kind: box.value }, 16);
   let tab = 'hikes';
   let items = [];
   let page = 1;
@@ -46,8 +42,8 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     if (q) params.set('q', q);
     if ($('find-zone').checked) params.set('bbox', getBbox());
     if (tab !== 'hikes') {
-      const kinds = kindBoxes.filter((box) => box.checked).map((box) => box.value);
-      if (kinds.length) params.set('types', kinds.join(','));
+      const kind = $('find-kind-select').value;
+      if (kind !== 'all') params.set('types', kind);
       return params;
     }
     const { params: bounds, error } = ranges.read();
@@ -69,7 +65,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   function renderFilters() {
     const hikes = tab === 'hikes';
     const active = hikes && ($('find-bivouacs').checked || $('find-rating').value !== '' || ranges.isActive());
-    $('find-kinds').hidden = hikes;
+    $('find-kind').hidden = hikes;
     $('find-filters-toggle').hidden = !hikes;
     $('find-filters-toggle').classList.toggle('is-active', active);
     $('find-filters').hidden = !hikes || $('find-filters-toggle').getAttribute('aria-expanded') !== 'true';
@@ -136,12 +132,22 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
 
   // ---- Commandes ------------------------------------------------------------------
 
+  // Champ de texte : ce qui est vraiment cherché dans l'onglet (nom seulement pour un point).
+  function labelText() {
+    const key = `find.placeholder.${tab}`;
+    const input = form.elements.findText;
+    input.dataset.i18nAttr = `placeholder:${key};aria-label:${key}`;
+    input.placeholder = t(key);
+    input.setAttribute('aria-label', t(key));
+  }
+
   function showTab(name) {
     tab = name;
     for (const button of view.querySelectorAll('[data-find-tab]')) {
       button.setAttribute('aria-selected', String(button.dataset.findTab === name));
     }
     $('find-section').textContent = t(`records.tab.${name}`);
+    labelText();
     run();
   }
 
@@ -200,6 +206,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     isOpen: () => !view.hidden,
     relocalize() {
       $('find-section').textContent = t(`records.tab.${tab}`);
+      labelText();
       setStatus(status);
       render();
     },
@@ -209,7 +216,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
       request += 1;
       form.elements.findText.value = '';
       $('find-zone').checked = false;
-      for (const box of kindBoxes) box.checked = false;
+      $('find-kind-select').value = 'all';
       clearFilters();
       $('find-filters-toggle').setAttribute('aria-expanded', 'false');
       renderFilters();
