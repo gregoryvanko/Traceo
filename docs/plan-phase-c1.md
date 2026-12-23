@@ -66,6 +66,7 @@ Application installée sur l'écran d'accueil :
 | Adresse des tuiles | Elle contient la date de la version : à relire à chaque téléchargement, jamais écrite en dur. |
 | Garantie | **Aucune** : le service peut s'arrêter ou changer sans préavis. Une carte déjà téléchargée reste utilisable. |
 | Attribution | OpenFreeMap, OpenMapTiles et OpenStreetMap. |
+| Identification | Par l'en-tête `Referer`, que le navigateur envoie seul : ne jamais poser de `Referrer-Policy: no-referrer` sur Traceo. |
 
 Cela confirme la décision du 12/12/2026 : seul le fond vectoriel va hors ligne.
 
@@ -89,6 +90,7 @@ Mesuré sur les vraies tuiles d'OpenFreeMap, zooms 0 à 14, pour des carrés :
 
 - Les zooms 0 à 6 pèsent **4,7 Mo** à eux seuls, sur l'appareil, quelle que soit la randonnée. En partant du zoom 7, la vue couvre encore toute une région : je propose de s'en passer (`H-C12`).
 - **Simulé**, zone entourée et 200 m autour : une boucle de 60 km sinueux demande environ 120 tuiles ; une très grande boucle de 100 km sans aucun détour, environ 450.
+- **Mesuré par la page d'essai** (PR 118, navigateur de bureau) : randonnée de 65 km en 4 jours autour de Rixensart, zone entourée et 200 m, zooms 7 à 14 : **178 tuiles, 7,7 Mo**, 6 secondes. Les tuiles y sont recompressées avant d'être gardées, ce qui ramène la place occupée au poids transféré.
 - **Résultat estimé** : **5 à 15 Mo** pour la plupart des randonnées de 4 jours, sans photos ; davantage en traversant une grande ville. Les 3 000 tuiles ne sont atteintes que vers 80 × 80 km ; les 50 Mo, seulement avec plusieurs centaines de km² de ville dense.
 
 ## 3. Contradictions et points flous
@@ -226,6 +228,7 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 - Un appel donne la randonnée complète, les points à emporter (zone entourée et 200 m, Q20), la liste des tuiles et la taille estimée ; l'iPhone télécharge les tuiles **directement à la source**, 4 à la fois au plus, en plusieurs fois si la zone dépasse les limites, avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04) ; vérification à chaque ouverture et conseil de revérifier avant le départ (C-19). Mode de stockage persistant demandé.
 - Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » avec réseau, et seule page d'accueil sans réseau (C-21) ; avertissement et mise à jour si l'original a changé (C-06) ; effacement à la fermeture si elle n'est plus lisible, randonnée ouverte retenue d'un lancement à l'autre (Q3) ; photos au choix (C-07, Q16).
 - Choisir une randonnée de la liste ouvre le mode « suivre » du lot C1-4, avec les données de l'appareil, en lecture seule (`H-11`), profil, étapes et fiches compris (Q17). En ligne, lancer « Suivre » sur une randonnée non enregistrée propose de l'enregistrer (Q19).
+- Tuiles recompressées (gzip) avant d'être gardées ; après une coupure, seules les manquantes sont redemandées. Choix des tuiles et style repris de la page d'essai.
 - **Taille estimée** (C-04) : calculée à partir du nombre de tuiles et d'un poids moyen, donc approximative. J'ai mesuré de 15 Ko (Mont-Blanc) à 250 Ko (Bruxelles) par tuile au zoom 14 : à annoncer comme un ordre de grandeur.
 - *Dépend de* : C1-1, C1-2 et C1-4.
 - *Testable* : critères 1 et 3 ; coupure en plein téléchargement ; OpenFreeMap en panne, message clair ; zone au-delà des limites ; randonnée d'autrui dépubliée, ouverte puis fermée ; application tuée pendant qu'elle est ouverte ; panne du serveur, qui ne doit rien effacer.
