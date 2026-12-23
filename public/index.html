@@ -58,16 +58,24 @@
           <span class="menu-button__bars" aria-hidden="true"></span>
         </button>
         <div id="app-menu" class="app-menu__list" hidden>
-          <p class="user-login"><span id="user-login"></span><span id="admin-badge" class="admin-badge" role="img" data-i18n-attr="aria-label:app.admin;title:app.admin" aria-label="Administrateur" title="Administrateur" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></p>
+          <!-- Ordre du menu (demande de Gregory, 23/12/2026) : pseudo et déconnexion, ajouts, séparateur,
+               le reste, puis textes juridiques et langue. -->
+          <div class="app-menu__row">
+            <p class="user-login"><span id="user-login"></span><span id="admin-badge" class="admin-badge" role="img" data-i18n-attr="aria-label:app.admin;title:app.admin" aria-label="Administrateur" title="Administrateur" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></p>
+            <button type="button" id="logout-button" data-member class="button button--secondary button--small button--icon logout-button" data-i18n-attr="aria-label:auth.logout;title:auth.logout" aria-label="Se déconnecter" title="Se déconnecter">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <!-- 18/12/2026 (Gregory) : créer une randonnée depuis le menu (carte flottante de création). -->
+          <button type="button" id="hike-add-toggle" class="button button--secondary button--small menu-toggle" aria-controls="hike-create-card"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="hikes.new">Nouvelle randonnée</span></button>
+          <!-- 18/12/2026 : créer un bivouac ou un POI hors édition (choisir le type, toucher la carte, remplir la fiche). -->
+          <button type="button" id="place-add-toggle" class="button button--secondary button--small menu-toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="places.new">Ajouter un bivouac ou un POI</span></button>
+          <hr class="app-menu__separator">
           <!-- 19/12/2026 (Gregory) : une seule entrée « Mes enregistrements » à la place de « Mes randonnées »
                et « Bivouacs et POI ». -->
           <button type="button" id="records-toggle" data-member class="button button--secondary button--small menu-toggle" aria-controls="records-view" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="records.title">Mes enregistrements</span></button>
           <!-- Lot B4 : recherche de randonnées publiques, bivouacs et POI communautaires. -->
           <button type="button" id="find-toggle" class="button button--secondary button--small menu-toggle" aria-controls="find-view" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6.8 13.2l3.7-6 3.7 6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span data-i18n="find.title">Rechercher</span></button>
-          <!-- 18/12/2026 (Gregory) : créer une randonnée depuis le menu (ouvre « Mes enregistrements » avec le formulaire de création). -->
-          <button type="button" id="hike-add-toggle" class="button button--secondary button--small menu-toggle" aria-controls="records-view"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="hikes.new">Nouvelle randonnée</span></button>
-          <!-- 18/12/2026 : créer un bivouac ou un POI hors édition (choisir le type, toucher la carte, remplir la fiche). -->
-          <button type="button" id="place-add-toggle" class="button button--secondary button--small menu-toggle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="places.new">Ajouter un bivouac ou un POI</span></button>
           <!-- Lot 12 : mon compte (export de mes données, suppression du compte, T-07). -->
           <button type="button" id="account-toggle" data-member class="button button--secondary button--small menu-toggle" aria-controls="account-dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="account.title">Mon compte</span></button>
           <!-- Lot B7 : visiteur sans compte. -->
@@ -75,23 +83,17 @@
           <button type="button" class="button button--secondary button--small menu-toggle" data-visitor data-auth="signup" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M2.5 21c0-4 3.4-7 7.5-7 1.6 0 3 .4 4.2 1.2M18.5 14.5v6M15.5 17.5h6"/></g></svg><span data-i18n="auth.tab.signup">Créer un compte</span></button>
           <!-- Lot 11 : administration, pour l'administrateur seul. -->
           <button type="button" id="admin-toggle" class="button button--secondary button--small menu-toggle" aria-controls="admin-view" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="admin.title">Administration</span></button>
-          <!-- Langue et déconnexion sur une même ligne, déconnexion en icône (demande de Gregory, 15/12/2026). -->
-          <div class="app-menu__row">
+          <!-- Lot 13 : textes juridiques accessibles depuis l'application (CGU-01, PC-01). -->
+          <div class="app-menu__legal">
+            <a data-legal-link="terms" href="/legal/terms.fr.html" data-i18n="legal.terms">Conditions d'utilisation</a>
+            <a data-legal-link="privacy" href="/legal/privacy.fr.html" data-i18n="legal.privacy">Confidentialité</a>
             <div class="lang-switch">
               <button type="button" class="button--icon lang-toggle" data-i18n-attr="aria-label:lang.switch;title:lang.switch">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
                 <span class="lang-toggle__code" aria-hidden="true">FR</span>
               </button>
             </div>
-            <button type="button" id="logout-button" data-member class="button button--secondary button--small button--icon logout-button" data-i18n-attr="aria-label:auth.logout;title:auth.logout" aria-label="Se déconnecter" title="Se déconnecter">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
           </div>
-          <!-- Lot 13 : textes juridiques accessibles depuis l'application (CGU-01, PC-01). -->
-          <p class="app-menu__legal">
-            <a data-legal-link="terms" href="/legal/terms.fr.html" data-i18n="legal.terms">Conditions d'utilisation</a>
-            <a data-legal-link="privacy" href="/legal/privacy.fr.html" data-i18n="legal.privacy">Confidentialité</a>
-          </p>
         </div>
       </div>
     </div>
@@ -624,7 +626,7 @@
       <section id="records-view" class="admin-view records-view" aria-labelledby="records-title" hidden>
         <div class="admin-view__inner">
           <div class="admin-head">
-            <h1 id="records-title"><span data-i18n="records.title">Mes enregistrements</span> · <span id="records-section"></span></h1>
+            <h1 id="records-title"><span data-i18n="records.title">Mes enregistrements</span><span data-i18n="title.separator"> : </span><span id="records-section"></span></h1>
             <button type="button" id="records-close" class="icon-button" data-i18n-attr="aria-label:records.close;title:records.close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
           </div>
         <div id="verify-banner" class="banner" hidden>
@@ -633,9 +635,9 @@
         </div>
           <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:records.title">
             <button type="button" class="admin-tab" role="tab" data-records-tab="hikes" aria-selected="true" data-i18n-attr="aria-label:records.tab.hikes;title:records.tab.hikes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg></button>
+            <button type="button" class="admin-tab" role="tab" data-records-tab="places" aria-selected="false" data-i18n-attr="aria-label:records.tab.places;title:records.tab.places"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <!-- Randonnées publiques, bivouacs et POI des autres gardés en favoris (B-41, demande de Gregory, 22/12/2026). -->
             <button type="button" class="admin-tab" role="tab" data-records-tab="favorites" aria-selected="false" data-i18n-attr="aria-label:records.tab.favorites;title:records.tab.favorites" aria-label="Favoris" title="Favoris"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
-            <button type="button" class="admin-tab" role="tab" data-records-tab="places" aria-selected="false" data-i18n-attr="aria-label:records.tab.places;title:records.tab.places"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
 
             <!-- Menu ⋯ d'une randonnée : renommer, publier, exporter, supprimer (une seule copie, déplacée sous la carte visée). -->
@@ -802,7 +804,7 @@
       <section id="admin-view" class="admin-view" aria-labelledby="admin-title" hidden>
         <div class="admin-view__inner">
           <div class="admin-head">
-            <h1 id="admin-title"><span data-i18n="admin.title">Administration</span> · <span id="admin-section"></span></h1>
+            <h1 id="admin-title"><span data-i18n="admin.title">Administration</span><span data-i18n="title.separator"> : </span><span id="admin-section"></span></h1>
             <button type="button" id="admin-close" class="icon-button" data-i18n-attr="aria-label:admin.close;title:admin.close" aria-label="Fermer l'administration" title="Fermer l'administration"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
           </div>
           <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:admin.title">
@@ -920,10 +922,6 @@
               </label>
               <p class="hint" data-i18n="admin.settings.placeDelayHours.effect">Un point déjà public le reste. Le nouveau délai vaut pour tous les autres : s'il est plus court, certains peuvent devenir publics aussitôt.</p>
               <p class="error-box" data-role="error" role="alert" hidden></p>
-              <div class="form-actions">
-                <button type="button" id="admin-settings-defaults" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:admin.routing.defaults;title:admin.routing.defaults" aria-label="Revenir aux valeurs par défaut" title="Revenir aux valeurs par défaut"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 1 0 2.3-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.save;title:hikes.save" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              </div>
             </form>
 
             <!-- Profil BRouter hiking-mountain (ADM-13) : appliqué au calcul suivant. -->
@@ -960,10 +958,6 @@
                 <label class="choice"><input type="checkbox" name="allow_ferries"><span><span data-i18n="admin.routing.allow_ferries">Autoriser les ferries</span> <small class="hint" data-default="allow_ferries"></small></span></label>
               </fieldset>
               <p class="error-box" data-role="error" role="alert" hidden></p>
-              <div class="form-actions">
-                <button type="button" id="admin-routing-defaults" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:admin.routing.defaults;title:admin.routing.defaults" aria-label="Revenir aux valeurs par défaut" title="Revenir aux valeurs par défaut"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 13a8 8 0 1 0 2.3-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <button type="submit" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.save;title:hikes.save" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              </div>
             </form>
           </div>
         </div>
@@ -1180,6 +1174,15 @@
       <button type="submit" class="button dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 12 20 4l-6 16-3-7-7-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="places.request.send">Envoyer la demande</span></button>
     </form>
   </dialog>
+  <!-- Attente avant publication raccourcie (ADM-16) : des points peuvent devenir publics sans retour possible. -->
+  <dialog id="admin-delay-dialog" class="dialog dialog--action">
+    <form method="dialog" class="form">
+      <button type="button" class="dialog__close" data-action="cancel" data-i18n-attr="aria-label:hikes.cancel;title:hikes.cancel" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="admin-delay-text" class="dialog__title" tabindex="-1" autofocus></p>
+      <p data-i18n="admin.settings.shorten.detail">Des bivouacs et POI pas encore publics peuvent le devenir aussitôt. C'est définitif.</p>
+      <button type="submit" value="ok" class="button dialog__action"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="hikes.save">Enregistrer</span></button>
+    </form>
+  </dialog>
   <!-- Lot 11 : suppression d'un utilisateur ou de la randonnée d'un autre, depuis l'administration. -->
   <dialog id="admin-delete-dialog" class="dialog dialog--action">
     <form method="dialog" class="form">
@@ -1230,8 +1233,14 @@
       <p class="error-box" data-role="error" role="alert" hidden></p>
       <div class="account-actions">
         <button type="button" id="account-profile" class="account-action"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="account-action__title" data-i18n="account.profile">Voir mon profil public</span></button>
-        <button type="button" id="account-export" class="account-action" aria-describedby="account-export-hint"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="account-action__title" data-i18n="account.export">Exporter mes données</span></button>
-        <p id="account-export-hint" class="hint account-action__hint" data-i18n="account.export.hint">Une archive ZIP avec vos données (JSON, avis et favoris compris), vos randonnées en GPX et les photos de vos bivouacs et POI.</p>
+        <!-- Contenu de l'archive dans une bulle « ? », comme ailleurs (demande de Gregory, 23/12/2026). -->
+        <div class="account-action-row">
+          <button type="button" id="account-export" class="account-action" aria-describedby="account-export-hint"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="account-action__title" data-i18n="account.export">Exporter mes données</span></button>
+          <button type="button" id="account-export-help" class="icon-button help-button" data-help="account-export-hint" aria-expanded="false" aria-controls="account-export-hint" data-i18n-attr="aria-label:account.export.help" aria-label="Que contient l'export ?"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
+          <div id="account-export-hint" class="help-bubble" role="tooltip" hidden>
+            <p class="help-bubble__text" data-i18n="account.export.hint">Une archive ZIP avec vos données (JSON, avis et favoris compris), vos randonnées en GPX et les photos de vos bivouacs et POI.</p>
+          </div>
+        </div>
         <div id="account-delete-area">
           <button type="button" id="account-delete" class="account-action account-action--danger" aria-describedby="account-delete-hint"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="account-action__title" data-i18n="account.delete">Supprimer mon compte</span></button>
           <p id="account-delete-hint" class="hint account-action__hint" data-i18n="account.delete.hint">La suppression efface définitivement votre compte, votre profil public, vos randonnées privées, vos avis, vos favoris, vos bivouacs et POI pas encore publics et votre journal. Vos randonnées publiques, et les bivouacs et POI partagés avec la communauté, restent, sans votre pseudo.</p>

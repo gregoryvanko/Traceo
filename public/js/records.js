@@ -2,11 +2,11 @@
 // en liste dans une page opaque par-dessus la carte, comme l'administration. Elle remplace les listes
 // « Mes randonnées » et « Bivouacs et POI » du panneau de gauche ; une seule entrée du menu hamburger.
 //   - onglet Randonnées : la liste de hikes.js (tri, zone visible, recherche, création, import, menu ⋯) ;
+//   - onglet Bivouacs et POI : ceux que j'ai créés, partout (GET /api/account/places), filtre par type
+//     et recherche ;
 //   - onglet Favoris (B-41, demande de Gregory, 22/12/2026) : randonnées publiques, bivouacs et
 //     POI communautaires des autres (GET /api/account/favorites), avec leur auteur, filtre par sorte et
-//     recherche ; l'étoile retire, ou remet, le favori ;
-//   - onglet Bivouacs et POI : ceux que j'ai créés, partout (GET /api/account/places), filtre par type
-//     et recherche.
+//     recherche ; l'étoile retire, ou remet, le favori.
 // Toucher un élément ferme la page et l'ouvre sur la carte (randonnée cadrée sur sa trace ; bivouac ou
 // POI : carte centrée dessus seulement, sans fiche, décision de Gregory, 19/12/2026).
 

@@ -10,14 +10,13 @@
 //     d'un autre ; accepter (exécutée) ou refuser (sans motif) ; toucher = la fiche du point ;
 //   - avis (B-35, lot B8) : liste globale ; toucher = le contenu visé ; corbeille = supprimer, confirmé ;
 //   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
-//   - routage (ADM-13) : paramètres du profil BRouter hiking-mountain.
+//   - paramètres (ADM-16, ADM-13) : attente avant publication, profil BRouter ; enregistrés seuls.
 
 import { api } from './api.js';
 import { kindIcon, placeIcon } from './places.js';
 import { starIcon } from './reviews.js';
 
 const $ = (id) => document.getElementById(id);
-const BOOLEAN_SETTINGS = ['consider_elevation', 'consider_noise', 'consider_river', 'consider_forest', 'consider_town', 'iswet', 'allow_steps', 'allow_ferries'];
 
 function normalize(text) {
   return String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -704,22 +703,124 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
   });
   $('admin-logs-more').addEventListener('click', () => loadLogs({ more: true }));
 
-  // ---- Paramètres généraux (ADM-16) ---------------------------------------------------
+  // ---- Paramètres (ADM-16, ADM-13) ------------------------------------------------------
+  // Chaque changement s'enregistre seul, avec un message de confirmation (demande de Gregory,
+  // 23/12/2026) : une case ou une liste aussitôt, un nombre en quittant le champ ou avec Entrée,
+  // jamais à chaque touche. Une valeur refusée affiche une erreur et l'ancienne revient.
+
+  let settingsQueue = Promise.resolve(); // un enregistrement à la fois, dans l'ordre des changements
+
+  // saved() : valeurs enregistrées (null : pas encore lues) ; onSaved(data) : réponse du serveur ;
+  // check(name, value) : texte d'erreur ou null ; confirmed(name, value) : accord, si besoin.
+  function setupAutosave({ form, path, labels, saved, onSaved, check, confirmed = async () => true }) {
+    const box = form.querySelector('[data-role="error"]');
+    const inputs = [...form.querySelectorAll('[name]')];
+    const read = (input) => (input.type === 'checkbox' ? input.checked : Number(input.value));
+    const write = (input, value) => {
+      if (input.type === 'checkbox') input.checked = value;
+      else input.value = String(value);
+    };
+    const restore = (input) => write(input, saved()[input.name]);
+
+    function refuse(input, error) {
+      restore(input);
+      box.textContent = t('admin.settings.kept', { error });
+      input.closest('.field, .choice').after(box); // sous le champ en cause
+      box.hidden = false;
+    }
+
+    function shownValue(input) {
+      if (input.type === 'checkbox') return t(input.checked ? 'places.tristate.yes' : 'places.tristate.no');
+      if (input.tagName === 'SELECT') return input.selectedOptions[0].textContent;
+      return read(input).toLocaleString(lang());
+    }
+
+    async function save(input) {
+      if (!saved()) return;
+      const { name } = input;
+      const value = read(input);
+      if (value === saved()[name]) return;
+      box.hidden = true;
+      const error = check(name, value);
+      if (error) {
+        refuse(input, error);
+        return;
+      }
+      if (!await confirmed(name, value)) {
+        restore(input);
+        return;
+      }
+      const res = await api('PUT', path, { [name]: value });
+      if (!res.ok) {
+        if (res.status === 401) onUnauthorized();
+        else refuse(input, t(errorKey(res.code)));
+        return;
+      }
+      onSaved(res.data);
+      // Changé de nouveau pendant l'enregistrement : la suite de la file s'en charge.
+      if (read(input) !== value) return;
+      restore(input); // valeur arrondie par le serveur
+      onMessage('admin.settings.saved', 'ok', { params: { name: t(`${labels}.${name}`), value: shownValue(input) } });
+    }
+
+    const queue = (input) => {
+      settingsQueue = settingsQueue.then(() => save(input)).catch((err) => console.error(err));
+    };
+    for (const input of inputs) input.addEventListener(input.type === 'number' ? 'blur' : 'change', () => queue(input));
+    form.addEventListener('input', () => { box.hidden = true; });
+    // Entrée dans un champ.
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (inputs.includes(document.activeElement)) queue(document.activeElement);
+    });
+
+    return {
+      fill() {
+        box.hidden = true;
+        if (saved()) inputs.forEach(restore);
+      },
+      // Page fermée pendant une saisie : elle est terminée, comme en quittant le champ.
+      leave() {
+        if (inputs.includes(document.activeElement)) document.activeElement.blur();
+      },
+    };
+  }
+
+  // ---- Paramètres généraux ----
+
+  let appSettings = null; // { settings, defaults, limits }
+  const delayDialog = $('admin-delay-dialog');
+  delayDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => delayDialog.close());
+
+  // Attente raccourcie : des points deviennent publics sans retour possible, donc à confirmer.
+  function confirmShorterDelay(hours) {
+    $('admin-delay-text').textContent = t('admin.settings.shorten', { hours });
+    delayDialog.returnValue = '';
+    delayDialog.showModal();
+    return new Promise((resolve) => {
+      delayDialog.addEventListener('close', () => resolve(delayDialog.returnValue === 'ok'), { once: true });
+    });
+  }
 
   const appForm = $('admin-settings-form');
-  const appError = appForm.querySelector('[data-role="error"]');
-  let appSettings = null; // { settings, defaults, limits }
+  const appFields = setupAutosave({
+    form: appForm,
+    path: '/admin/settings',
+    labels: 'admin.settings',
+    saved: () => appSettings?.settings,
+    onSaved: (data) => { appSettings = data; },
+    check: (name, value) => {
+      const { min, max } = appSettings.limits[name];
+      return Number.isInteger(value) && value >= min && value <= max ? null : t('admin.settings.invalidDelay', { min, max });
+    },
+    confirmed: async (name, value) => value > appSettings.settings[name] || confirmShorterDelay(value),
+  });
 
   async function loadAppSettings() {
     const res = await api('GET', '/admin/settings');
     if (failed(res)) return;
     appSettings = res.data;
-    fillAppSettings(appSettings.settings);
-  }
-
-  function fillAppSettings(values) {
-    appError.hidden = true;
-    appForm.placeDelayHours.value = values.placeDelayHours;
+    appFields.fill();
     renderAppHints();
   }
 
@@ -732,45 +833,26 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     $('admin-settings-default').textContent = t('admin.routing.default', { value: appSettings.defaults.placeDelayHours });
   }
 
-  appForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!appSettings) return;
-    appError.hidden = true;
-    const placeDelayHours = Number(appForm.placeDelayHours.value);
-    const { min, max } = appSettings.limits.placeDelayHours;
-    if (!Number.isInteger(placeDelayHours) || placeDelayHours < min || placeDelayHours > max) {
-      appError.textContent = t('admin.settings.invalidDelay', { min, max });
-      appError.hidden = false;
-      return;
-    }
-    const res = await api('PUT', '/admin/settings', { placeDelayHours });
-    if (failed(res, appError)) return;
-    appSettings = res.data;
-    fillAppSettings(appSettings.settings);
-    onMessage('admin.settings.saved');
-  });
-  $('admin-settings-defaults').addEventListener('click', () => {
-    if (appSettings) fillAppSettings(appSettings.defaults);
-  });
-
-  // ---- Paramètres BRouter -----------------------------------------------------------
+  // ---- Paramètres BRouter ----
 
   const settingsForm = $('admin-routing-form');
-  const settingsError = settingsForm.querySelector('[data-role="error"]');
+  const routingFields = setupAutosave({
+    form: settingsForm,
+    path: '/admin/routing-settings',
+    labels: 'admin.routing',
+    saved: () => settings,
+    onSaved: (data) => { ({ settings, defaults } = data); },
+    check: (name, value) => {
+      const next = { ...settings, [name]: value };
+      return next.SAC_scale_preferred > next.SAC_scale_limit ? t('admin.routing.preferredAboveLimit') : null;
+    },
+  });
 
   async function loadSettings() {
     const res = await api('GET', '/admin/routing-settings');
     if (failed(res)) return;
     ({ settings, defaults } = res.data);
-    fillSettings(settings);
-  }
-
-  function fillSettings(values) {
-    settingsError.hidden = true;
-    settingsForm.hiking_routes_preference.value = values.hiking_routes_preference;
-    settingsForm.SAC_scale_limit.value = String(values.SAC_scale_limit);
-    settingsForm.SAC_scale_preferred.value = String(values.SAC_scale_preferred);
-    for (const key of BOOLEAN_SETTINGS) settingsForm[key].checked = values[key];
+    routingFields.fill();
     renderDefaults();
   }
 
@@ -783,36 +865,6 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       hint.textContent = t('admin.routing.default', { value: shown });
     }
   }
-
-  function readSettings() {
-    const out = {
-      hiking_routes_preference: Number(settingsForm.hiking_routes_preference.value),
-      SAC_scale_limit: Number(settingsForm.SAC_scale_limit.value),
-      SAC_scale_preferred: Number(settingsForm.SAC_scale_preferred.value),
-    };
-    for (const key of BOOLEAN_SETTINGS) out[key] = settingsForm[key].checked;
-    return out;
-  }
-
-  settingsForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    settingsError.hidden = true;
-    const body = readSettings();
-    if (body.SAC_scale_preferred > body.SAC_scale_limit) {
-      settingsError.textContent = t('admin.routing.preferredAboveLimit');
-      settingsError.hidden = false;
-      return;
-    }
-    const res = await api('PUT', '/admin/routing-settings', body);
-    if (failed(res, settingsError)) return;
-    ({ settings, defaults } = res.data);
-    fillSettings(settings);
-    onMessage('admin.routing.saved');
-  });
-  // Valeurs par défaut du profil officiel : remplies dans le formulaire, enregistrées par ✓.
-  $('admin-routing-defaults').addEventListener('click', () => {
-    if (defaults) fillSettings(defaults);
-  });
 
   // ---- Ouverture / fermeture ----------------------------------------------------------
 
@@ -832,6 +884,8 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
 
   function close() {
     if (view.hidden) return;
+    appFields.leave();
+    routingFields.leave();
     view.hidden = true;
     document.body.classList.remove('is-admin');
     if (deleteDialog.open) deleteDialog.close();
@@ -859,6 +913,10 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     isOpen: () => !view.hidden,
     relocalize,
     reset() {
+      // Déconnexion : une saisie en cours est abandonnée, pas enregistrée.
+      appFields.fill();
+      routingFields.fill();
+      if (delayDialog.open) delayDialog.close();
       close();
       users = null;
       hikes = null;
