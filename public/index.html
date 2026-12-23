@@ -651,12 +651,11 @@
                     <option value="distance" data-i18n="hikes.sort.distance">Distance</option>
                   </select>
                 </label>
-                <!-- Tri, recherche, import et ajout sur une seule ligne (demande de Gregory, 19/12/2026). -->
+                <!-- Tri, recherche et import sur une seule ligne (19/12/2026) ; création par le menu seulement (demandes de Gregory, 23/12/2026). -->
                 <input id="hikes-search" class="admin-search hikes-search" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:records.hikes.search;aria-label:records.hikes.search">
                 <!-- Lot 10 : import d'un GPX (A-60) ; crée une nouvelle randonnée. -->
                 <button type="button" id="hike-import" class="button button--secondary button--small button--icon" data-i18n-attr="aria-label:gpx.import;title:gpx.import" aria-label="Importer un GPX" title="Importer un GPX"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M12 10.5v7M9 14.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 <input type="file" id="hike-import-file" accept=".gpx,application/gpx+xml" hidden>
-                <button type="button" id="hike-new" class="button button--small button--icon" data-i18n-attr="aria-label:hikes.new;title:hikes.new" aria-label="Nouvelle randonnée" title="Nouvelle randonnée"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
               </div>
               <p id="hikes-status" class="status" role="status"></p>
               <ul id="hikes-list" class="hikes-list"></ul>

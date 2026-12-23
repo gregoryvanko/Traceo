@@ -8,7 +8,7 @@ Phases : **A** (import/export), **B** (`B-22`), **C1** (`C-14`). Retour à la [v
 
 ### Import
 
-- **A-60** Importer un fichier GPX pour créer une randonnée (bouton d'import à côté du « + » de « Mes randonnées » ; la randonnée créée s'ouvre) :
+- **A-60** Importer un fichier GPX pour créer une randonnée (bouton d'import à côté de la recherche de « Mes randonnées » ; la randonnée créée s'ouvre) :
   - une trace (`trk`) devient la trace de la randonnée ; ses morceaux (`trkseg`) sont **mis bout à bout**, ils ne deviennent pas des étapes (une montre en crée à chaque pause) (décision de Gregory, 16/12/2026) ;
   - une route (`rte`) devient une suite de points de passage reliés par des **segments routés**, calculés par BRouter à l'ouverture (décision de Gregory, 16/12/2026) ; un fichier qui a des traces et des routes n'importe que les traces ;
   - un waypoint (`wpt`) dont le type ou le symbole est `bivouac`, `Campground`, `Camping`, `Camp` ou `Campsite` (casse ignorée ; choix 4 validé par Gregory, 16/12/2026) à moins de 50 m d'une fin d'étape (ou du départ) devient le **bivouac** de ce point ; il **réutilise un bivouac de l'utilisateur à moins de 20 m**, sinon un bivouac est créé ; **tous les autres waypoints sont ignorés** (décisions de Gregory, 16/12/2026, qui remplacent « POI convertibles en bivouacs », `H-07`).
