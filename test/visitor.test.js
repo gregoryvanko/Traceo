@@ -164,7 +164,7 @@ test('sans compte : aucune liste ne montre un contenu privé ou de moins de 24 h
   }
   assert.deepEqual((await read(`/hikes?bbox=${BBOX}`)).body.hikes.map((h) => [h.title, h.mine, h.author.login]), [['Tour public', false, 'alice']]);
   assert.deepEqual((await read(`/bivouacs?bbox=${BBOX}`)).body.bivouacs.map((b) => b.name), ['Partagé']);
-  assert.deepEqual((await read(`/pois?bbox=${BBOX}`)).body.pois.map((p) => p.name), ['Source']);
+  assert.deepEqual((await read(`/pois?bbox=${BBOX}`)).body.pois.map((p) => [p.name, p.creator.login]), [['Source', 'alice']]);
   assert.deepEqual((await read('/search?kind=hikes')).body.hikes.map((h) => [h.title, h.mine]), [['Tour public', false]]);
   assert.equal((await read('/users/alice')).body.user.hikes, 1);
 });

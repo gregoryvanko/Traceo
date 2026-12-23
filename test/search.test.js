@@ -185,6 +185,22 @@ test('bivouacs et POI : communautaires seulement, par nom et par zone', { skip }
   assert.equal(danger.kind, 'danger');
 });
 
+test('bivouacs et POI : une ou plusieurs sortes', { skip }, async () => {
+  await addBivouac('Replat');
+  await addPoi('Source');
+  await addPoi('Belvédère', { type: 'viewpoint' });
+  await addPoi('Falaise', { type: 'danger' });
+  assert.equal((await names({})).length, 4, 'toutes par défaut');
+  assert.deepEqual(await names({ types: 'bivouac' }), ['Replat']);
+  assert.deepEqual(await names({ types: 'water' }), ['Source']);
+  assert.deepEqual((await names({ types: 'bivouac,danger' })).sort(), ['Falaise', 'Replat']);
+  assert.deepEqual(await names({ types: 'viewpoint,danger', q: 'falaise' }), ['Falaise']);
+  for (const types of ['', 'lac', 'water,', 'water,lac']) {
+    const res = await call('GET', `/search?kind=places&types=${types}`, { token: bob.token });
+    assert.deepEqual([res.status, res.body.error?.code], [400, 'INVALID_SEARCH'], types);
+  }
+});
+
 test('pagination : pas de doublon ni d\'oubli, avec et sans zone, deux collections comprises', { skip }, async () => {
   const total = SEARCH_PAGE_SIZE + 5;
   for (let i = 0; i < total; i += 1) await addHike(`Boucle ${i}`);

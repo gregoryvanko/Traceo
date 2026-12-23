@@ -1,5 +1,5 @@
 // Page « Rechercher » (lot B4, B-10 et B-11) : randonnées publiques, bivouacs et POI communautaires, par
-// texte, par zone de la carte et, pour les randonnées, par nombre d'étapes, distance, D+, présence de
+// texte, par zone de la carte, par sorte pour les bivouacs et POI et, pour les randonnées, par nombre d'étapes, distance, D+, présence de
 // bivouacs et note moyenne (GET /api/search). Même présentation que « Mes enregistrements ». Ouverte par le menu
 // hamburger ; à ne pas confondre avec la recherche de LIEUX
 // (place-search.js), en haut de la carte.
@@ -8,6 +8,7 @@
 //   - toucher un résultat ferme la page : randonnée ouverte et cadrée, ou fiche du point.
 
 import { api } from './api.js';
+import { placeIcon } from './places.js';
 import { resultRows } from './result-rows.js';
 import { rangeFilters } from './range-filters.js';
 
@@ -20,6 +21,9 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   const form = $('find-form');
   const ranges = rangeFilters($('find-filters'));
   const rows = resultRows({ t, getLanguage });
+  // Sortes de points (demande de Gregory, 23/12/2026) : plusieurs à la fois, aucune cochée = toutes.
+  const kindBoxes = [...$('find-kinds').querySelectorAll('input')];
+  for (const box of kindBoxes) box.nextElementSibling.innerHTML = placeIcon({ kind: box.value }, 16);
   let tab = 'hikes';
   let items = [];
   let page = 1;
@@ -41,7 +45,11 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
     const q = form.elements.findText.value.trim();
     if (q) params.set('q', q);
     if ($('find-zone').checked) params.set('bbox', getBbox());
-    if (tab !== 'hikes') return params;
+    if (tab !== 'hikes') {
+      const kinds = kindBoxes.filter((box) => box.checked).map((box) => box.value);
+      if (kinds.length) params.set('types', kinds.join(','));
+      return params;
+    }
     const { params: bounds, error } = ranges.read();
     if (error) return invalid(error);
     for (const [name, value] of Object.entries(bounds)) params.set(name, value);
@@ -61,6 +69,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
   function renderFilters() {
     const hikes = tab === 'hikes';
     const active = hikes && ($('find-bivouacs').checked || $('find-rating').value !== '' || ranges.isActive());
+    $('find-kinds').hidden = hikes;
     $('find-filters-toggle').hidden = !hikes;
     $('find-filters-toggle').classList.toggle('is-active', active);
     $('find-filters').hidden = !hikes || $('find-filters-toggle').getAttribute('aria-expanded') !== 'true';
@@ -200,6 +209,7 @@ export function setupSearch({ t, getLanguage, getBbox, onUnauthorized, onOpenHik
       request += 1;
       form.elements.findText.value = '';
       $('find-zone').checked = false;
+      for (const box of kindBoxes) box.checked = false;
       clearFilters();
       $('find-filters-toggle').setAttribute('aria-expanded', 'false');
       renderFilters();

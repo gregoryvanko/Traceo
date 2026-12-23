@@ -89,7 +89,7 @@
             <a data-legal-link="privacy" href="/legal/privacy.fr.html" data-i18n="legal.privacy">Confidentialité</a>
             <div class="lang-switch">
               <button type="button" class="button--icon lang-toggle" data-i18n-attr="aria-label:lang.switch;title:lang.switch">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
+                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg>
                 <span class="lang-toggle__code" aria-hidden="true">FR</span>
               </button>
             </div>
@@ -771,6 +771,13 @@
                 </select></label>
               <button type="button" id="find-filters-clear" class="icon-button" data-i18n-attr="aria-label:find.filters.clear;title:find.filters.clear" aria-label="Effacer les filtres" title="Effacer les filtres" hidden>×</button>
             </div>
+            <!-- Sortes de points, onglet « Bivouacs et POI » (demande de Gregory, 23/12/2026) : icônes ajoutées par search.js. -->
+            <fieldset id="find-kinds" class="find-kinds" data-i18n-attr="aria-label:places.filter" aria-label="Filtrer par type" hidden>
+              <label class="find-kind"><input type="checkbox" value="bivouac"><span class="place-card__icon place-marker--bivouac"></span><span data-i18n="places.filter.bivouac">Bivouacs</span></label>
+              <label class="find-kind"><input type="checkbox" value="water"><span class="place-card__icon place-marker--water"></span><span data-i18n="places.filter.water">Points d'eau</span></label>
+              <label class="find-kind"><input type="checkbox" value="viewpoint"><span class="place-card__icon place-marker--viewpoint"></span><span data-i18n="places.filter.viewpoint">Points de vue</span></label>
+              <label class="find-kind"><input type="checkbox" value="danger"><span class="place-card__icon place-marker--danger"></span><span data-i18n="places.filter.danger">Dangers</span></label>
+            </fieldset>
             <label class="places-mine find-zone"><input type="checkbox" id="find-zone"><span data-i18n="find.zone">Seulement dans la zone visible de la carte</span></label>
           </form>
           <p id="find-status" class="status" role="status"></p>

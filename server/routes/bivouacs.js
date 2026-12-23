@@ -10,7 +10,8 @@
 //   GET    /api/bivouacs?bbox=ouest,sud,est,nord  bivouacs de la zone visible (carte et liste) :
 //                                                  communautaires, les miens, ceux de mes
 //                                                  randonnées ; tous pour l'admin
-//                                                  → { bivouacs, truncated }
+//                                                  → { bivouacs, truncated },
+//                                                  creator { id, login }
 //   GET    /api/bivouacs/:id                       fiche → { bivouac } (voir place-sheet.js), avec
 //                                                  hikes : MES randonnées qui l'utilisent (toutes
 //                                                  pour l'admin) ; publicHikes : nombre de randonnées
@@ -49,7 +50,7 @@ import { Hike } from '../models/hike.js';
 import { visibleFilter } from '../models/place-rights.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 import { assertNotTooClose, findNearPlace } from '../services/place-proximity.js';
-import { movePlace, deletePlace } from '../services/place-actions.js';
+import { movePlace, deletePlace, loginsOf } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
 import { mountReviewRoutes } from './reviews.js';
@@ -163,8 +164,9 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
     const mine = req.user.role === 'admin' || req.user.visitor ? [] : await Hike.distinct('bivouacs', { owner: req.user.id });
     const filter = { ...bbox, ...visibleFilter(req.user, mine) };
     const docs = await Bivouac.find(filter).sort({ updatedAt: -1 }).limit(BBOX_LIMIT + 1);
+    const logins = await loginsOf(docs.map((b) => b.creator));
     res.json({
-      bivouacs: docs.slice(0, BBOX_LIMIT).map((b) => ({ ...b.toSummaryJSON(), updatedAt: b.updatedAt })),
+      bivouacs: docs.slice(0, BBOX_LIMIT).map((b) => ({ ...b.toSummaryJSON(), creator: b.creatorJSON(logins), updatedAt: b.updatedAt })),
       truncated: docs.length > BBOX_LIMIT,
     });
   });
