@@ -39,7 +39,7 @@ const logSchema = new mongoose.Schema(
     // Si MongoDB est injoignable, l'écriture échoue tout de suite au lieu d'attendre :
     // la perte de ces logs est acceptée (décision de Gregory, 12/12/2026).
     bufferCommands: false,
-    // L'index TTL est géré à part (ensureLogRetention), car sa durée vient de la configuration.
+    // L'index TTL est géré à part (ensureLogRetention), car sa durée est réglable (ADM-07).
     autoIndex: true,
   },
 );
@@ -52,7 +52,7 @@ export const Log = mongoose.models.Log ?? mongoose.model('Log', logSchema);
 
 export const TTL_INDEX_NAME = 'date_ttl';
 
-// Crée l'index TTL sur « date », ou met à jour sa durée si LOG_RETENTION_DAYS a changé.
+// Crée l'index TTL sur « date », ou met à jour sa durée si elle a changé (au démarrage, ou réglée par l'administrateur).
 // MongoDB supprime alors lui-même les logs plus vieux que la durée (tâche de fond, toutes les ~60 s).
 export async function ensureLogRetention(days, connection = mongoose.connection) {
   const expireAfterSeconds = days * 24 * 60 * 60;

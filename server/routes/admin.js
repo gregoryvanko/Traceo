@@ -6,6 +6,8 @@
 //                                            lastSeenAt : dernière utilisation d'une connexion
 //   GET    /api/admin/users/:id/footprint     ce que sa suppression effacerait → { hikes, bivouacs,
 //                                            pois, otherHikes, kept, keptHikes, reviews }
+//   GET    /api/admin/users/:id/summary       ses chiffres, comme dans son « Mon compte », sans son e-mail
+//                                            (demande de Gregory, 23/12/2026) → voir GET /api/account/summary
 //   DELETE /api/admin/users/:id               supprimer le compte et ses données (ADM-04, ADM-11)
 //                                            → { deleted: { hikes, bivouacs, pois, photos, reviews, detachedHikes } }
 //   GET    /api/admin/logs?type=&user=&from=&to=&before=&limit=   logs (ADM-05, ADM-06), les plus
@@ -13,10 +15,12 @@
 //                                            passer en before pour la page suivante, null à la fin
 //   GET    /api/admin/routing-settings        paramètres BRouter (ADM-13) → { settings, defaults }
 //   PUT    /api/admin/routing-settings        les modifier (tout ou partie) → { settings, defaults }
-//   GET    /api/admin/settings                paramètres généraux (ADM-16) → { settings: { placeDelayHours },
+//   GET    /api/admin/settings                paramètres généraux (ADM-16) → { settings: { placeDelayHours,
+//                                            logRetentionDays },
 //                                            defaults, limits }
 //   PUT    /api/admin/settings                les modifier (tout ou partie) → idem ; un nouveau délai
-//                                            vaut aussi pour les points pas encore communautaires
+//                                            vaut aussi pour les points pas encore communautaires,
+//                                            une nouvelle durée aussi pour les logs déjà enregistrés
 //   GET    /api/admin/hikes                   liste globale des randonnées, privées comprises (ADM-09)
 //                                            → { hikes: [{ …résumé, owner: { id, login } }], truncated }
 //   GET    /api/admin/places                  liste globale des bivouacs et POI → { places, truncated }
@@ -47,11 +51,12 @@ import { AuthToken } from '../models/auth-token.js';
 import { Hike } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
-import { Log, LOG_TYPES } from '../models/log.js';
+import { Log, LOG_TYPES, ensureLogRetention } from '../models/log.js';
 import { RoutingSettings, ROUTING_DEFAULTS, loadRoutingSettings } from '../models/routing-settings.js';
-import { APP_DEFAULTS, APP_LIMITS, loadAppSettings, saveAppSettings } from '../models/app-settings.js';
+import { appDefaults, APP_LIMITS, loadAppSettings, saveAppSettings } from '../models/app-settings.js';
 import { applyPlaceDelay } from '../models/place-rights.js';
 import { deleteAccount, accountFootprint, AccountDeletionError } from '../services/account-deletion.js';
+import { accountSummary } from '../services/account-summary.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 import { Review } from '../models/review.js';
 import { Photo } from '../models/photo.js';
@@ -180,7 +185,7 @@ function readAppSettings(body, current) {
   const bad = (message) => new ApiError(400, 'INVALID_SETTINGS', message);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('objet attendu');
   for (const [key, value] of Object.entries(body)) {
-    if (!Object.hasOwn(APP_DEFAULTS, key)) throw bad(`paramètre inconnu : ${key}`);
+    if (!Object.hasOwn(APP_LIMITS, key)) throw bad(`paramètre inconnu : ${key}`);
     const { min, max } = APP_LIMITS[key];
     if (!Number.isInteger(value) || value < min || value > max) throw bad(`${key} : entier de ${min} à ${max}`);
   }
@@ -234,6 +239,10 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
     res.json(await accountFootprint(user._id));
   });
 
+  router.get('/users/:id/summary', async (req, res) => {
+    res.json(await accountSummary(await loadUser(req)));
+  });
+
   router.delete('/users/:id', async (req, res) => {
     const user = await loadUser(req);
     try {
@@ -278,7 +287,7 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
 
   // ---- Paramètres généraux (ADM-16) ----
 
-  const appSettingsJSON = async () => ({ settings: await loadAppSettings(), defaults: APP_DEFAULTS, limits: APP_LIMITS });
+  const appSettingsJSON = async () => ({ settings: await loadAppSettings(), defaults: appDefaults(), limits: APP_LIMITS });
 
   router.get('/settings', async (req, res) => {
     res.json(await appSettingsJSON());
@@ -287,8 +296,10 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
   router.put('/settings', async (req, res) => {
     const current = await loadAppSettings();
     const next = readAppSettings(req.body, current);
-    await saveAppSettings(next);
     const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => current[k] !== v));
+    // D'abord l'index : si MongoDB le refuse, la durée affichée reste celle qui s'applique.
+    if (changed.logRetentionDays) await ensureLogRetention(next.logRetentionDays);
+    await saveAppSettings(changed);
     const details = { object: 'settings', changed };
     if (changed.placeDelayHours) details.published = await applyPlaceDelay([Bivouac, Poi], next.placeDelayHours);
     logger.activity(ACTIVITIES.APP_SETTINGS, { req, details });

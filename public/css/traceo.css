@@ -22,6 +22,7 @@
   --space-4: 1.5rem;
   --space-5: 2.5rem;
   --header-height: 3.25rem;
+  --field-height: 2.75rem;        /* champs et listes déroulantes (demande de Gregory, 23/12/2026) */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -206,7 +207,7 @@ a:hover { color: var(--color-blue-dark); }
 .form { display: flex; flex-direction: column; gap: var(--space-3); }
 .field { display: flex; flex-direction: column; gap: var(--space-1); }
 .field input {
-  min-height: 2.75rem;
+  min-height: var(--field-height);
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -662,14 +663,15 @@ body.map-maximized .app-view .map-area { left: 0; }
    recherche prend la place libre ; le tri rétrécit si besoin (téléphone). */
 .hikes-toolbar .hikes-sort { flex: 0 4 auto; }
 .hikes-toolbar .hikes-sort select { text-overflow: ellipsis; }
-.hikes-toolbar .hikes-search { flex: 1 1 8rem; width: auto; min-width: 7rem; min-height: 2.25rem; margin: 0; font-size: 1rem; }
-.hikes-toolbar #hike-import { flex: none; }
+.hikes-toolbar .hikes-search { flex: 1 1 8rem; width: auto; min-width: 7rem; margin: 0; font-size: 1rem; }
+.hikes-toolbar #hike-import, #find-form .hikes-toolbar .button--icon { flex: none; min-width: var(--field-height); height: var(--field-height); }
 /* Tri : pastille avec icône (option A). */
 .hikes-sort {
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+  height: var(--field-height);
   padding: 0 var(--space-1) 0 var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -679,7 +681,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hikes-sort:focus-within { border-color: var(--color-blue); }
 .hikes-sort select {
   min-width: 0;
-  min-height: 2.25rem;
+  height: 100%;
   padding: 0 var(--space-1);
   border: 0;
   background: transparent;
@@ -689,11 +691,6 @@ body.map-maximized .app-view .map-area { left: 0; }
   cursor: pointer;
 }
 .hikes-sort select:focus-visible { outline: none; }
-/* « Mes enregistrements » et administration : tri et filtres à la hauteur de la zone de recherche voisine (demande de
-   Gregory, 23/12/2026). Hauteur fixe : Safari ignore min-height sur une liste déroulante. */
-.admin-view .hikes-sort { height: 2.5rem; }
-.admin-view .hikes-toolbar .hikes-sort { height: 2.25rem; }
-.admin-view .hikes-sort select { height: 100%; min-height: 0; }
 .hike-form { margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
 .hikes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 
@@ -792,6 +789,11 @@ body.map-maximized .app-view .map-area { left: 0; }
 .dialog__title { font-weight: 600; font-size: 1.1rem; line-height: 1.3; padding-right: 2.5rem; }
 .dialog__action { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; font-weight: 600; }
 .dialog__action svg { display: block; flex: 0 0 auto; }
+
+/* « Créer » : une ligne par sorte, avec l'icône et la couleur de la carte. */
+.create-choices { display: flex; flex-direction: column; gap: var(--space-2); }
+.create-choice { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 3rem; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.create-choice:hover, .create-choice:focus-visible { border-color: var(--color-blue); background: var(--color-blue-light); }
 
 /* Lot 10 : choix d'un dialogue (format d'export GPX, traces à importer). */
 .choices { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -992,18 +994,8 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .place-hint[hidden] { display: none; }
 .place-hint > span { flex: 1; }
 .place-hint .icon-button { min-width: 2.25rem; min-height: 2.25rem; font-size: 1.2rem; }
-/* Création (menu, 18/12/2026) : choix du type dans le bandeau. */
-.place-hint { flex-wrap: wrap; }
-.place-hint > #place-hint-text { order: 1; }
-.place-hint > #place-hint-close { order: 2; }
-.place-hint > .place-kinds { order: 3; flex: 1 0 100%; justify-content: center; margin: 0 0 var(--space-1); }
-.place-hint .place-kind { min-width: 2.5rem; min-height: 2.5rem; width: 2.5rem; height: 2.5rem; font-size: inherit; }
 
 /* « Mes bivouacs » dans le panneau. */
-.place-kinds { display: flex; gap: var(--space-2); justify-content: flex-end; margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
-.place-kinds[hidden] { display: none; }
-.place-kind { width: 2.75rem; height: 2.75rem; border: 2px solid var(--place-color); border-radius: 50%; background: rgb(255 255 255 / 0.85); color: var(--place-color); }
-.place-kind:hover, .place-kind:focus-visible { background: var(--place-color); color: #ffffff; }
 .places-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .place-card { display: flex; border: 1px solid var(--color-border); border-radius: var(--radius); background: rgb(255 255 255 / 0.85); }
 .place-card:hover { border-color: var(--color-blue); }
@@ -1017,7 +1009,9 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .place-form { display: flex; flex-direction: column; gap: var(--space-3); }
 .place-form[hidden], .place-form [hidden] { display: none; }
 .place-attributes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-3); }
-.field select { font: inherit; font-size: 1rem; min-height: 2.5rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: var(--color-black); }
+/* Listes déroulantes : même hauteur partout, celle des champs. Hauteur fixe : Safari ignore min-height
+   sur une liste déroulante. */
+.field select { font: inherit; font-size: 1rem; height: var(--field-height); padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: var(--color-black); }
 .field select:focus { border-color: var(--color-blue); outline: none; }
 .place-info { margin: 0; color: var(--color-grey); font-size: 0.9rem; }
 .place-info p { margin: 0; }
@@ -1025,11 +1019,12 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .place-delete { margin-right: auto; color: var(--color-error); border-color: var(--color-error); }
 /* Bivouacs et POI communautaires (18/12/2026) : filtre « créés par moi », créateur, demandes. */
 .places-mine { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; cursor: pointer; }
-.place-creator { margin: calc(-1 * var(--space-2)) 0 0; color: var(--color-grey); font-size: 0.9rem; }
+.place-creator { min-width: 0; margin: 0; color: var(--color-grey); font-size: 0.9rem; }
 .place-creator[hidden] { display: none; }
-/* « ? » de l'avertissement B-07 à la suite du créateur ; cible tactile gardée sans agrandir la ligne. */
+/* Créateur, « ? » de l'avertissement B-07 à sa suite, favori et partage à droite. */
 .place-origin { position: relative; display: flex; align-items: center; gap: var(--space-1); }
-.place-origin .help-button { margin: -0.7rem 0 -0.5rem; }
+.place-origin .help-button { margin: 0; }
+.place-origin__actions { flex: none; display: flex; gap: var(--space-2); margin-left: auto; }
 /* Bulle posée par-dessus la suite : dans le flux, la refermer en touchant « Modifier » décalait le bouton sous le doigt. */
 .place-origin .help-bubble { position: absolute; z-index: 1; top: 100%; left: 0; right: 0; margin: var(--space-2) 0 0; }
 .place-requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -1040,7 +1035,9 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .track-stage-highlight { stroke: #111111; stroke-width: 9; stroke-opacity: 0.35; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 
 /* Liste des étapes dans le panneau. */
-.stages-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.stages-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
+.stages-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.stages-actions .help-button { margin-left: 0; }
 .stages-head__hike { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Aide « ? » (demande de Gregory, 15/12/2026) : bulle sous l'en-tête, dans le flux du panneau
    (une bulle posée par-dessus serait coupée par le défilement du panneau quand la liste est courte). */
@@ -1268,7 +1265,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 
 .admin-search {
   width: 100%;
-  min-height: 2.5rem;
+  min-height: var(--field-height);
   margin-bottom: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-border);
@@ -1279,7 +1276,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .admin-filters .admin-search { flex: 1 1 12rem; width: auto; margin: 0; }
 .admin-filters__actions { display: flex; gap: var(--space-2); margin-left: auto; }
 .field--compact { gap: 0; font-size: 0.85rem; color: var(--color-grey); }
-.field--compact select, .field--compact input { box-sizing: border-box; height: 2.5rem; min-height: 0; padding: 0 var(--space-2); font-size: 0.95rem; color: var(--color-black); }
+.field--compact select, .field--compact input { box-sizing: border-box; height: var(--field-height); min-height: 0; padding: 0 var(--space-2); font-size: 0.95rem; color: var(--color-black); }
 @media (min-width: 48rem) { .field--compact select, #admin-logs-user { max-width: 14rem; } }
 
 .admin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1290,15 +1287,16 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .admin-row__open--place { flex-direction: row; align-items: center; gap: var(--space-2); }
 .admin-row__title { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-row__meta { color: var(--color-grey); font-size: 0.85rem; }
+.admin-visibility--public svg { color: var(--color-blue); }
 .admin-owner { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .admin-row__action { flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-right: var(--space-1); color: var(--color-blue); }
 .admin-row__action--danger { color: var(--color-error); }
-/* Accepter / refuser une demande : toute la hauteur du cadre, carte comprise (demande de Gregory, 23/12/2026). */
-.admin-row--request { align-items: stretch; gap: 0; }
+/* Boutons sur toute la hauteur du cadre : demandes (carte comprise), randonnées, avis (demandes de Gregory, 23/12/2026). */
+.admin-row--full { align-items: stretch; gap: 0; }
 /* Texte plus étroit : titre sur plusieurs lignes plutôt que coupé. */
 .admin-row--request .admin-row__title { white-space: normal; }
-.admin-row--request .admin-row__action { min-width: 3.25rem; height: auto; margin: 0; border-left: 1px solid var(--color-border); border-radius: 0; }
-.admin-row--request .admin-row__action:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
+.admin-row--full .admin-row__action { min-width: 3.25rem; height: auto; margin: 0; border-left: 1px solid var(--color-border); border-radius: 0; }
+.admin-row--full .admin-row__action:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
 .admin-more { display: flex; margin: var(--space-3) auto 0; }
 
 /* Logs : une ligne par entrée, détail au toucher. */
@@ -1441,7 +1439,6 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .hike-sheet__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .place-card__icon--hike-other { border-color: #48627d; background: #48627d; }
 #stages-back { margin-left: auto; }
-.help-button:not([hidden]) + #stages-back { margin-left: 0; }
 /* Favoris (B-41) : étoile, pleine quand la randonnée est dans mes favoris. */
 .favorite-button { flex: 0 0 auto; color: var(--color-blue); }
 .favorite-button[aria-pressed="true"] path { fill: currentColor; }
@@ -1450,7 +1447,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .find-filters[hidden] { display: none; }
 .find-range { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
 .find-range legend { float: left; margin-right: var(--space-1); padding: 0; font-size: 0.9rem; }
-.find-range input { box-sizing: border-box; width: 4.4rem; min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-size: 1rem; }
+.find-range input { box-sizing: border-box; width: 4.4rem; min-height: var(--field-height); padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-size: 1rem; }
 .find-filters-toggle.is-active { background: var(--color-blue); color: var(--color-white); }
 .find-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
 #find-kind[hidden] { display: none; }
@@ -1499,7 +1496,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .rating-input__star input:focus-visible + span { outline: 2px solid var(--color-blue); }
 .rating-input__star:not(.is-on) path { fill: none; }
 .find-rating { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; }
-.find-rating select { min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: var(--color-black); font: inherit; font-size: 1rem; }
+.find-rating select { height: var(--field-height); padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: var(--color-black); font: inherit; font-size: 1rem; }
 @media (max-width: 47.99rem) {
   .find-rating { width: 100%; }
   .find-rating span { flex: 1; }
@@ -1516,7 +1513,6 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .profile-section { margin: 0 0 var(--space-2); font-size: 1rem; }
 
 /* ---- Lot B7 : partage ---- */
-.share-button { flex: 0 0 auto; color: var(--color-blue); }
 /* Copie du lien sans presse-papiers : champ hors écran. */
 .share-copy { position: fixed; top: 0; left: -100vw; }
 
