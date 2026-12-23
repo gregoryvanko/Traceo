@@ -32,7 +32,8 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **Relance** : la randonnée suivie et enregistrée se rouvre aussitôt depuis l'appareil, sans attendre le serveur ; la session est vérifiée en quittant le suivi.
 - **Compte** : déconnexion (après confirmation), suppression du compte ou connexion d'un autre compte effacent toutes les copies. Identifiant, pseudo et rôle sont gardés sur l'appareil pour l'ouverture sans réseau, jamais le mot de passe.
 - **Administrateur** : pas de mise hors ligne de la randonnée privée d'un autre. La mise hors ligne est une activité du journal (`offline`).
-- **Pas encore** : export GPX sans réseau (lot C1-6), textes juridiques et d'aide (lot C1-7).
+- **Export GPX sans réseau** : lot C1-6, voir `C-14` dans [gpx.md](gpx.md).
+- **Pas encore** : textes juridiques et d'aide (lot C1-7).
 - **Non vérifié** : vrai iPhone, vraie randonnée de plusieurs jours, stockage plein.
 
 ## Explicitement exclu

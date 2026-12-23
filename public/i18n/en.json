@@ -261,6 +261,8 @@
   "gpx.format.tracks": "One track per day (recommended)",
   "gpx.format.segments": "A single track, one segment per day",
   "gpx.format.files": "One file per day (ZIP archive)",
+  "gpx.export.saved": "File made from the copy saved on the device on {date}.",
+  "gpx.export.savedPartial": "File made from the copy saved on the device.",
   "gpx.export.confirm": "Export",
   "gpx.import": "Import a GPX",
   "gpx.import.confirm": "Import",
@@ -703,7 +705,7 @@
   "offline.logout.title": "Sign out?",
   "offline.logout.note": "Saved hikes that will be erased from the device: {count}.",
   "offline.logout.action": "Sign out and erase",
-  "offline.gpx": "GPX export is not available without a network yet.",
+  "offline.gpx": "Without a network, only a hike saved on the device can be exported.",
   "offline.partial.open": "Incomplete copy: the map may have gaps.",
   "error.OFFLINE_FORBIDDEN": "This hike is private: only its author can save it.",
   "error.OFFLINE_ZONE_TOO_LARGE": "The area of this hike is too large to be kept on the device. Split it into several hikes."

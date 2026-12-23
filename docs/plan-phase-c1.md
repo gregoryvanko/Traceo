@@ -249,6 +249,7 @@ Chaque lot donne une PR vers `dev`. L'essai du 23/12/2026 ne remet aucun lot en 
 - *Testable* : critères 1 et 3 ; coupure en plein téléchargement ; OpenFreeMap en panne, message clair ; zone au-delà des limites ; randonnée d'autrui dépubliée, ouverte puis fermée ; application tuée pendant qu'elle est ouverte ; panne du serveur, qui ne doit rien effacer.
 
 ### Lot C1-6 : export GPX hors ligne
+- **Développé le 23/12/2026** ; choix à valider dans [gpx.md](gpx.md), `C-14`. Essai sur un vrai iPhone à faire.
 - Fabrication du GPX déplacée dans un module commun au serveur et au navigateur, sans changer les fichiers produits ; partage par la feuille de l'iPhone (C-14, Q11).
 - *Dépend de* : C1-5.
 - *Testable* : critère 2 ; fichier identique à celui du serveur.

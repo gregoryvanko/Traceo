@@ -87,11 +87,3 @@ export function parseXml(source) {
 export const childrenNamed = (element, name) => element.children.filter((c) => c.name === name);
 export const childNamed = (element, name) => element.children.find((c) => c.name === name) ?? null;
 export const childText = (element, name) => childNamed(element, name)?.text.trim() ?? '';
-
-// Écriture : texte et attributs échappés.
-export function escapeXml(value) {
-  return String(value).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c])
-    // Caractères interdits en XML 1.0 (contrôles), retirés.
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
-}

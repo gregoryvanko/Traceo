@@ -6,6 +6,7 @@ import { api, apiBlob } from './api.js';
 import { connection } from './connection.js';
 import { createOfflineStore } from './offline-store.js';
 import { downloadPack, gunzip, MAX_TILES } from './offline-download.js';
+import { isAppleMobile } from './share.js';
 import { readTileTemplate } from './vector-source.js';
 import { getSourceUrl } from './vector-layer.js';
 
@@ -47,9 +48,8 @@ function writeStoredUser(user) {
 
 // iPhone et iPad : seulement dans l'application installée (C-18) ; Safari efface sinon après 7 jours.
 export function savingSupport() {
-  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-  if (apple && !installed) return 'install';
+  if (isAppleMobile() && !installed) return 'install';
   if (!window.indexedDB || !window.CompressionStream || !navigator.serviceWorker) return 'browser';
   return 'ok';
 }

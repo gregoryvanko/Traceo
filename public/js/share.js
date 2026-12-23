@@ -3,6 +3,8 @@
 // secret dans ce lien : un contenu redevenu privé ou supprimé ne s'ouvre plus.
 // Téléphone et tablette : feuille de partage du système ; ailleurs : lien copié.
 
+import { saveBlob } from './api.js';
+
 const LINK = /^#(hike|bivouac|poi)=([0-9a-f]{24})$/i;
 
 export const shareUrl = ({ kind, id }) => `${window.location.origin}${window.location.pathname}#${kind}=${id}`;
@@ -47,4 +49,22 @@ export async function share(target, { onMessage }) {
   }
   if (await copy(url)) onMessage('share.copied');
   else onMessage('share.failed', 'error');
+}
+
+export const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// Fichier fabriqué sur l'appareil (export GPX sans réseau, C-14) : feuille de partage sur iPhone et iPad,
+// téléchargement ailleurs. Faux si le partage est annulé. À appeler directement sur un toucher.
+export async function shareFile(blob, filename) {
+  const data = { files: [new File([blob], filename, { type: blob.type })] };
+  if (isAppleMobile() && navigator.canShare?.(data)) {
+    try {
+      await navigator.share(data);
+      return true;
+    } catch (error) {
+      if (error.name === 'AbortError') return false;
+    }
+  }
+  saveBlob(blob, filename);
+  return true;
 }
