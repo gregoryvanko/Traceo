@@ -601,15 +601,11 @@ function openHike(hike, options) {
       if (index !== null && isPhone()) setStagesOpen(false);
     },
   });
+  // Barre minimale : étapes (ou fiche d'une randonnée publique) et profil fermés, leurs boutons les
+  // ouvrent (demande de Gregory, 23/12/2026).
   setStagesOpen(false);
   if (isPhone()) setPanelOpen(false);
   trackEditor.open(hike, options);
-  // Randonnée publique d'un autre (lot B2, X12) : sa fiche s'ouvre avec elle ; sur téléphone, elle
-  // cacherait la trace : le bouton de la barre l'ouvre.
-  if (hike.canEdit === false && !isPhone()) {
-    setStagesOpen(true);
-    if (options?.fit !== false) trackEditor.fit();
-  }
   return undefined;
 }
 
