@@ -655,11 +655,11 @@ body.map-maximized .app-view .map-area { left: 0; }
   cursor: pointer;
 }
 .hikes-sort select:focus-visible { outline: none; }
-/* « Mes enregistrements » : tri et filtres à la hauteur de la zone de recherche voisine (demande de
+/* « Mes enregistrements » et administration : tri et filtres à la hauteur de la zone de recherche voisine (demande de
    Gregory, 23/12/2026). Hauteur fixe : Safari ignore min-height sur une liste déroulante. */
-.records-view .hikes-sort { height: 2.5rem; }
-.records-view .hikes-toolbar .hikes-sort { height: 2.25rem; }
-.records-view .hikes-sort select { height: 100%; min-height: 0; }
+.admin-view .hikes-sort { height: 2.5rem; }
+.admin-view .hikes-toolbar .hikes-sort { height: 2.25rem; }
+.admin-view .hikes-sort select { height: 100%; min-height: 0; }
 .hike-form { margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
 .hikes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 
