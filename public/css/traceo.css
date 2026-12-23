@@ -786,7 +786,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Option A (Gregory, 14/12/2026) : une seule barre × | titre | outils | crayon (✓ en édition).
    Ordinateur et iPad : tout sur une ligne, outils entre deux séparateurs.
    Téléphone : × titre ✓ sur la première ligne, outils sur toute la largeur en dessous. */
-.track-toolbar:not([hidden]) { display: flex; align-items: center; gap: var(--space-1); }
+.track-toolbar:not([hidden]) { display: flex; flex-direction: column; }
+.track-toolbar__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .track-toolbar__tools { display: flex; align-items: center; gap: 0; }
 .track-toolbar__tools[hidden] { display: none; }
 .track-toolbar__title { flex: 1 1 auto; min-width: 0; max-width: 16rem; padding: 0 var(--space-1); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -795,7 +796,7 @@ body.map-maximized .app-view .map-area { left: 0; }
   .track-toolbar__tools { padding: 0 var(--space-1); border-left: 1px solid var(--color-border); border-right: 1px solid var(--color-border); }
 }
 @media (max-width: 47.99rem) {
-  .track-toolbar { left: var(--space-2); right: var(--space-2); transform: none; width: auto; max-width: none; flex-wrap: wrap; }
+  .track-toolbar { left: var(--space-2); right: var(--space-2); transform: none; width: auto; max-width: none; }
   .track-toolbar__title { max-width: none; }
   .track-toolbar__tools { order: 1; flex: 1 0 100%; flex-wrap: wrap; justify-content: space-between; padding-top: var(--space-1); border-top: 1px solid var(--color-border); }
 }
@@ -820,11 +821,11 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-tool--visibility.is-public { background: var(--color-blue-light); color: var(--color-blue); }
 #track-crosshair-toggle[aria-pressed="true"] { background: var(--color-blue-light); color: var(--color-blue); }
 
-/* Lot 6 : profil altimétrique dans la barre (option B, Gregory, 15/12/2026). Ouvert, il occupe une
-   première ligne pleine largeur ; la barre s'élargit. */
-.track-toolbar { flex-wrap: wrap; }
-.track-profile { order: -1; flex: 1 0 100%; min-width: 0; padding: var(--space-1) var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); }
-.track-profile[hidden] { display: none; }
+/* Lot 6 : chiffres et profil altimétrique au-dessus des boutons (option B, Gregory, 15/12/2026). Les
+   chiffres sont toujours là (Gregory, 23/12/2026) ; le profil ouvert élargit la barre. */
+.track-info { min-width: 0; padding: var(--space-1); border-bottom: 1px solid var(--color-border); }
+.track-info[hidden] { display: none; }
+.track-toolbar.has-profile .track-info { padding-bottom: var(--space-2); }
 .track-profile__stats { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-weight: 600; font-size: 0.95rem; }
 /* min-width: 0 et la largeur du parent : sans cela, le canevas de Chart.js garde sa largeur
    précédente quand la barre rétrécit (panneau des étapes ouvert sur iPad) et déborde sous les

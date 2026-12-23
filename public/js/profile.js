@@ -135,6 +135,11 @@ export function createProfile({ map, elements, t, getLanguage }) {
             type: 'linear',
             bounds: 'data',
             grid: { display: false },
+            // Chart.js garde une graduation après la fin de la trace (4 km pour 3,5 km) et lui réserve
+            // de la place : le graphique s'arrêtait avant le bord droit.
+            afterBuildTicks: (axis) => {
+              axis.ticks = axis.ticks.filter((tick) => tick.value <= axis.max);
+            },
             ticks: {
               maxRotation: 0,
               includeBounds: false,
