@@ -56,7 +56,7 @@ function renderNotice() {
   const el = $('notice');
   el.hidden = !notice;
   if (!notice) return;
-  $('notice-text').textContent = t(notice.key);
+  $('notice-text').textContent = t(notice.key, notice.params);
   // Avis de changement des textes juridiques (lot 13) : liens vers les deux textes à la suite.
   if (notice.legalLinks) {
     ['terms', 'privacy'].forEach((doc, i) => {
@@ -75,8 +75,8 @@ function renderNotice() {
 const NOTICE_TIMEOUT_MS = 5000;
 let noticeTimer = null;
 
-function setNotice(key, kind = 'ok', { legalLinks = false } = {}) {
-  notice = key ? { key, kind, legalLinks } : null;
+function setNotice(key, kind = 'ok', { legalLinks = false, params } = {}) {
+  notice = key ? { key, kind, legalLinks, params } : null;
   clearTimeout(noticeTimer);
   if (notice && kind === 'ok' && !legalLinks) {
     const shown = notice;
@@ -741,8 +741,8 @@ $('logout-button').addEventListener('click', () => {
   logout();
 });
 
-// Menu hamburger (connecté, toutes tailles d'écran) : pseudo, « Mes randonnées », langue,
-// déconnexion. S'ouvre au clic, se ferme au clic ailleurs ou avec Échap.
+// Menu hamburger (connecté, toutes tailles d'écran) : pseudo et déconnexion, ajouts,
+// autres écrans, puis textes juridiques et langue (ordre demandé par Gregory, 23/12/2026). S'ouvre au clic, se ferme au clic ailleurs ou avec Échap.
 function setAppMenuOpen(open) {
   $('app-menu').hidden = !open;
   $('menu-button').setAttribute('aria-expanded', String(open));

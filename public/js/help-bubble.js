@@ -35,7 +35,10 @@ export function setupHelpBubbles(root = document) {
       if (!bubble.hidden && !button.contains(event.target) && !bubble.contains(event.target)) close();
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !bubble.hidden) { close(); button.focus(); }
+      if (event.key !== 'Escape' || bubble.hidden) return;
+      event.preventDefault(); // dans un dialogue (« Mon compte ») : ferme la bulle, pas le dialogue
+      close();
+      button.focus();
     });
   }
 }
