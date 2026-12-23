@@ -134,7 +134,10 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       if (!users) loadUsers();
       if (!logsLoaded) loadLogs();
     }
-    if (name === 'routing') loadSettings();
+    if (name === 'settings') {
+      loadAppSettings();
+      loadSettings();
+    }
   }
 
   for (const button of view.querySelectorAll('[data-admin-tab]')) {
@@ -701,6 +704,55 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
   });
   $('admin-logs-more').addEventListener('click', () => loadLogs({ more: true }));
 
+  // ---- Paramètres généraux (ADM-16) ---------------------------------------------------
+
+  const appForm = $('admin-settings-form');
+  const appError = appForm.querySelector('[data-role="error"]');
+  let appSettings = null; // { settings, defaults, limits }
+
+  async function loadAppSettings() {
+    const res = await api('GET', '/admin/settings');
+    if (failed(res)) return;
+    appSettings = res.data;
+    fillAppSettings(appSettings.settings);
+  }
+
+  function fillAppSettings(values) {
+    appError.hidden = true;
+    appForm.placeDelayHours.value = values.placeDelayHours;
+    renderAppHints();
+  }
+
+  function renderAppHints() {
+    if (!appSettings) return;
+    const { min, max } = appSettings.limits.placeDelayHours;
+    appForm.placeDelayHours.min = min;
+    appForm.placeDelayHours.max = max;
+    $('admin-settings-range').textContent = t('admin.settings.placeDelayHours.hint', { min, max, days: max / 24 });
+    $('admin-settings-default').textContent = t('admin.routing.default', { value: appSettings.defaults.placeDelayHours });
+  }
+
+  appForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!appSettings) return;
+    appError.hidden = true;
+    const placeDelayHours = Number(appForm.placeDelayHours.value);
+    const { min, max } = appSettings.limits.placeDelayHours;
+    if (!Number.isInteger(placeDelayHours) || placeDelayHours < min || placeDelayHours > max) {
+      appError.textContent = t('admin.settings.invalidDelay', { min, max });
+      appError.hidden = false;
+      return;
+    }
+    const res = await api('PUT', '/admin/settings', { placeDelayHours });
+    if (failed(res, appError)) return;
+    appSettings = res.data;
+    fillAppSettings(appSettings.settings);
+    onMessage('admin.settings.saved');
+  });
+  $('admin-settings-defaults').addEventListener('click', () => {
+    if (appSettings) fillAppSettings(appSettings.defaults);
+  });
+
   // ---- Paramètres BRouter -----------------------------------------------------------
 
   const settingsForm = $('admin-routing-form');
@@ -797,6 +849,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     renderUserFilter();
     $('admin-logs').replaceChildren();
     if (logsLoaded) renderLogs(logs);
+    renderAppHints();
     renderDefaults();
   }
 

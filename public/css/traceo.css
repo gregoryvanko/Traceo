@@ -517,6 +517,7 @@ body.map-maximized .app-view .map-area { left: 0; }
 .app-view.panel-open .app-panel { transform: none; visibility: visible; }
 .app-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .app-panel__head h1 { margin: 0; font-size: 1.3rem; }
+.app-panel__head .help-button { margin: 0 auto 0 0; } /* juste à côté du titre, la croix reste à droite */
 /* Bandeau « e-mail non vérifié » : en tête de « Mes enregistrements » depuis le 19/12/2026 (avant,
    dans « Mes randonnées » seulement, recette du lot 14, point 2). */
 /* Panneau ouvert sur grand écran : la carte reste pleine largeur, la recherche se décale à droite
@@ -605,8 +606,9 @@ body.map-maximized .app-view .map-area { left: 0; }
 .admin-badge[hidden] { display: none; }
 .app-menu__list .lang-switch { justify-content: flex-start; }
 .app-menu__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-/* Lot 13 : liens vers les textes juridiques, discrets, en bas du menu (CGU-01, PC-01). */
-.app-menu__legal { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: 0.8rem; }
+/* Lot 13 : liens vers les textes juridiques, discrets, en bas du menu (CGU-01, PC-01),
+   en petit et toujours sur une seule ligne (demande de Gregory, 23/12/2026). */
+.app-menu__legal { display: flex; justify-content: space-between; gap: var(--space-3); white-space: nowrap; margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: 0.7rem; }
 .app-menu__legal a { color: var(--color-grey); }
 
 /* ---- Lot 4 : « Mes randonnées » ---- */
@@ -786,7 +788,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 /* Option A (Gregory, 14/12/2026) : une seule barre × | titre | outils | crayon (✓ en édition).
    Ordinateur et iPad : tout sur une ligne, outils entre deux séparateurs.
    Téléphone : × titre ✓ sur la première ligne, outils sur toute la largeur en dessous. */
-.track-toolbar:not([hidden]) { display: flex; align-items: center; gap: var(--space-1); }
+.track-toolbar:not([hidden]) { display: flex; flex-direction: column; }
+.track-toolbar__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .track-toolbar__tools { display: flex; align-items: center; gap: 0; }
 .track-toolbar__tools[hidden] { display: none; }
 .track-toolbar__title { flex: 1 1 auto; min-width: 0; max-width: 16rem; padding: 0 var(--space-1); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -795,7 +798,7 @@ body.map-maximized .app-view .map-area { left: 0; }
   .track-toolbar__tools { padding: 0 var(--space-1); border-left: 1px solid var(--color-border); border-right: 1px solid var(--color-border); }
 }
 @media (max-width: 47.99rem) {
-  .track-toolbar { left: var(--space-2); right: var(--space-2); transform: none; width: auto; max-width: none; flex-wrap: wrap; }
+  .track-toolbar { left: var(--space-2); right: var(--space-2); transform: none; width: auto; max-width: none; }
   .track-toolbar__title { max-width: none; }
   .track-toolbar__tools { order: 1; flex: 1 0 100%; flex-wrap: wrap; justify-content: space-between; padding-top: var(--space-1); border-top: 1px solid var(--color-border); }
 }
@@ -820,11 +823,11 @@ body.map-maximized .app-view .map-area { left: 0; }
 .track-tool--visibility.is-public { background: var(--color-blue-light); color: var(--color-blue); }
 #track-crosshair-toggle[aria-pressed="true"] { background: var(--color-blue-light); color: var(--color-blue); }
 
-/* Lot 6 : profil altimétrique dans la barre (option B, Gregory, 15/12/2026). Ouvert, il occupe une
-   première ligne pleine largeur ; la barre s'élargit. */
-.track-toolbar { flex-wrap: wrap; }
-.track-profile { order: -1; flex: 1 0 100%; min-width: 0; padding: var(--space-1) var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); }
-.track-profile[hidden] { display: none; }
+/* Lot 6 : chiffres et profil altimétrique au-dessus des boutons (option B, Gregory, 15/12/2026). Les
+   chiffres sont toujours là (Gregory, 23/12/2026) ; le profil ouvert élargit la barre. */
+.track-info { min-width: 0; padding: var(--space-1); border-bottom: 1px solid var(--color-border); }
+.track-info[hidden] { display: none; }
+.track-toolbar.has-profile .track-info { padding-bottom: var(--space-2); }
 .track-profile__stats { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-weight: 600; font-size: 0.95rem; }
 /* min-width: 0 et la largeur du parent : sans cela, le canevas de Chart.js garde sa largeur
    précédente quand la barre rétrécit (panneau des étapes ouvert sur iPad) et déborde sous les
@@ -979,7 +982,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-delete { margin-right: auto; color: var(--color-error); border-color: var(--color-error); }
 /* Bivouacs et POI communautaires (18/12/2026) : filtre « créés par moi », créateur, demandes. */
 .places-mine { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; cursor: pointer; }
-.places-zone { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font-size: 0.85rem; color: var(--color-grey); }
 .place-creator { margin: calc(-1 * var(--space-2)) 0 0; color: var(--color-grey); font-size: 0.9rem; }
 .place-creator[hidden] { display: none; }
 .place-requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -1008,11 +1010,12 @@ body.map-maximized .app-view .map-area { left: 0; }
   line-height: 1.4;
 }
 .help-bubble::before { /* pointe de la bulle, sous le « ? » */
-  content: ""; position: absolute; top: -7px; right: 0.9rem;
+  content: ""; position: absolute; top: -7px; left: calc(var(--help-arrow, 50%) - 6px);
   width: 12px; height: 12px; background: var(--color-white);
   border-left: 1px solid var(--color-border); border-top: 1px solid var(--color-border);
   transform: rotate(45deg);
 }
+.help-bubble__text { margin: 0; }
 .help-bubble__title { margin: 0 0 var(--space-1); font-weight: 600; }
 .help-bubble__steps { margin: 0; padding-left: 1.2rem; }
 .help-bubble__steps > li { margin-bottom: var(--space-1); }
@@ -1260,6 +1263,8 @@ body.map-maximized .app-view .map-area { left: 0; }
 }
 
 .admin-routing { max-width: 36rem; }
+.admin-settings h2 { margin: 0 0 var(--space-3); font-size: 1.1rem; }
+.admin-settings form + h2 { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 .admin-routing__flags { gap: var(--space-3); }
 .admin-routing select, .admin-routing input[type="number"] { max-width: 12rem; }
 

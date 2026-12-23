@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createApp } from '../server/app.js';
 import { isPublicRoute } from '../server/middleware/auth.js';
+import { formatDelay } from '../public/js/delay.js';
 import { CGU_VERSION, PRIVACY_VERSION } from '../server/legal.js';
 
 // Lot 13 : PWA installable (manifeste, service worker) et textes juridiques.
@@ -10,7 +11,7 @@ let server;
 let baseUrl;
 
 before(async () => {
-  const app = createApp({ isDatabaseConnected: () => true, contactEmail: 'contact@example.com' });
+  const app = createApp({ isDatabaseConnected: () => true, contactEmail: 'contact@example.com', loadSettings: async () => ({ placeDelayHours: 24 }) });
   server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -25,6 +26,7 @@ test('GET /api/legal donne les versions en vigueur et le contact de l\'éditeur'
   assert.deepEqual(await response.json(), {
     terms: { version: CGU_VERSION },
     privacy: { version: PRIVACY_VERSION },
+    placeDelayHours: 24,
     contactEmail: 'contact@example.com',
   });
 });
@@ -90,4 +92,15 @@ test('index.html déclare le manifeste et relie les textes juridiques', () => {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest">/);
   for (const doc of ['terms', 'privacy']) assert.match(html, new RegExp(`data-legal-link="${doc}"`));
+});
+
+test('délai en toutes lettres, et repris par les textes juridiques (ADM-16)', () => {
+  assert.equal(formatDelay(1, 'fr').replace(/\s/g, ' '), '1 heure');
+  assert.equal(formatDelay(24, 'fr').replace(/\s/g, ' '), '24 heures');
+  assert.equal(formatDelay(36, 'en'), '36 hours');
+  assert.equal(formatDelay(168, 'en'), '7 days');
+  for (const name of ['terms.fr', 'terms.en', 'privacy.fr', 'privacy.en']) {
+    const html = readFileSync(new URL(`../public/legal/${name}.html`, import.meta.url), 'utf8');
+    assert.match(html, /data-legal="delay"/, name);
+  }
 });

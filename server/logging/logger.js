@@ -24,6 +24,7 @@ export const ACTIVITIES = Object.freeze({
   // Lot 11 : suppression d'un compte (par l'admin ou, au lot 12, par l'utilisateur) et réglages BRouter.
   USER_DELETED: 'user.deleted',
   ROUTING_SETTINGS: 'admin.routing_settings',
+  APP_SETTINGS: 'admin.app_settings', // paramètres généraux (ADM-16)
   CREATE: 'create',
   UPDATE: 'update',
   DELETE: 'delete',

@@ -13,6 +13,10 @@
 //                                            passer en before pour la page suivante, null à la fin
 //   GET    /api/admin/routing-settings        paramètres BRouter (ADM-13) → { settings, defaults }
 //   PUT    /api/admin/routing-settings        les modifier (tout ou partie) → { settings, defaults }
+//   GET    /api/admin/settings                paramètres généraux (ADM-16) → { settings: { placeDelayHours },
+//                                            defaults, limits }
+//   PUT    /api/admin/settings                les modifier (tout ou partie) → idem ; un nouveau délai
+//                                            vaut aussi pour les points pas encore communautaires
 //   GET    /api/admin/hikes                   liste globale des randonnées, privées comprises (ADM-09)
 //                                            → { hikes: [{ …résumé, owner: { id, login } }], truncated }
 //   GET    /api/admin/places                  liste globale des bivouacs et POI → { places, truncated }
@@ -31,7 +35,7 @@
 //   POST   /api/admin/requests/:id/refuse     l'effacer sans rien changer → 204
 // Ouvrir, modifier ou supprimer une randonnée, un bivouac ou un POI d'autrui passe par leurs API
 // habituelles (/api/hikes, /api/bivouacs, /api/pois), où l'administrateur a tous les droits.
-// Erreurs : 400 INVALID_LOG_FILTER, INVALID_ROUTING_SETTINGS, CANNOT_DELETE_ADMIN ; 404 USER_NOT_FOUND,
+// Erreurs : 400 INVALID_LOG_FILTER, INVALID_ROUTING_SETTINGS, INVALID_SETTINGS, CANNOT_DELETE_ADMIN ; 404 USER_NOT_FOUND,
 //           REQUEST_NOT_FOUND ; 409 PLACE_TOO_CLOSE (déplacement accepté trop près d'un autre point).
 
 import { Router } from 'express';
@@ -45,6 +49,8 @@ import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { Log, LOG_TYPES } from '../models/log.js';
 import { RoutingSettings, ROUTING_DEFAULTS, loadRoutingSettings } from '../models/routing-settings.js';
+import { APP_DEFAULTS, APP_LIMITS, loadAppSettings, saveAppSettings } from '../models/app-settings.js';
+import { applyPlaceDelay } from '../models/place-rights.js';
 import { deleteAccount, accountFootprint, AccountDeletionError } from '../services/account-deletion.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 import { Review } from '../models/review.js';
@@ -169,6 +175,18 @@ function readSettings(body, current) {
   return next;
 }
 
+// Paramètres généraux : entiers, dans leurs bornes.
+function readAppSettings(body, current) {
+  const bad = (message) => new ApiError(400, 'INVALID_SETTINGS', message);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('objet attendu');
+  for (const [key, value] of Object.entries(body)) {
+    if (!Object.hasOwn(APP_DEFAULTS, key)) throw bad(`paramètre inconnu : ${key}`);
+    const { min, max } = APP_LIMITS[key];
+    if (!Number.isInteger(value) || value < min || value > max) throw bad(`${key} : entier de ${min} à ${max}`);
+  }
+  return { ...current, ...body };
+}
+
 // elevationOf(point, req) : altitude BRouter d'un point déplacé (services/elevation.js).
 export function adminRouter({ logger, elevationOf = async () => null }) {
   const router = Router();
@@ -256,6 +274,25 @@ export function adminRouter({ logger, elevationOf = async () => null }) {
     const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => current[k] !== v));
     logger.activity(ACTIVITIES.ROUTING_SETTINGS, { req, details: { object: 'routing', changed } });
     res.json({ settings: await loadRoutingSettings(), defaults: ROUTING_DEFAULTS });
+  });
+
+  // ---- Paramètres généraux (ADM-16) ----
+
+  const appSettingsJSON = async () => ({ settings: await loadAppSettings(), defaults: APP_DEFAULTS, limits: APP_LIMITS });
+
+  router.get('/settings', async (req, res) => {
+    res.json(await appSettingsJSON());
+  });
+
+  router.put('/settings', async (req, res) => {
+    const current = await loadAppSettings();
+    const next = readAppSettings(req.body, current);
+    await saveAppSettings(next);
+    const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => current[k] !== v));
+    const details = { object: 'settings', changed };
+    if (changed.placeDelayHours) details.published = await applyPlaceDelay([Bivouac, Poi], next.placeDelayHours);
+    logger.activity(ACTIVITIES.APP_SETTINGS, { req, details });
+    res.json(await appSettingsJSON());
   });
 
   // ---- Listes globales (ADM-09) ----

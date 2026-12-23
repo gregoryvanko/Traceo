@@ -121,7 +121,7 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     getLanguage,
     elements: { stats: $('track-profile-stats'), chart: $('track-profile-chart'), empty: $('track-profile-empty') },
   });
-  // Profil et chiffres cachés à chaque randonnée ouverte : barre minimale (demande de Gregory, 23/12/2026).
+  // Profil caché à chaque randonnée ouverte ; les chiffres restent visibles (demandes de Gregory, 23/12/2026).
   let profileVisible = false;
   // Lot 7 : étapes et bivouacs.
   const keyMap = new Map(); // clé temporaire (ou id supprimé puis recréé) → id du bivouac
@@ -527,6 +527,8 @@ export function setupTrackEditor({ mapView, t, getLanguage, onSaved, onExport, o
     map.getContainer().classList.toggle('is-track-editing', editing);
     $('track-toolbar').classList.toggle('has-profile', profileVisible);
     $('track-profile').hidden = !profileVisible;
+    // Chiffres dès qu'il y a une trace ; randonnée vide : rien, sauf profil ouvert.
+    $('track-info').hidden = !profileVisible && !(history && current().segments.length);
     $('track-profile-toggle').setAttribute('aria-pressed', String(profileVisible));
     setButton('track-profile-toggle', { label: t(profileVisible ? 'profile.hide' : 'profile.show') });
     const edit = $('track-edit');
