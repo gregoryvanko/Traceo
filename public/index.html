@@ -518,9 +518,14 @@
         </div>
         <div class="float-card__body">
           <!-- Créateur, délai avant publication, proposition à l'admin (décisions de Gregory, 18/12/2026). -->
-          <p id="place-creator" class="hint place-creator"></p>
-          <!-- B-07 : avertissement de tout point communautaire (lot B2). -->
-          <p id="place-warning" class="place-warning" data-i18n="places.warning" hidden>Point proposé par la communauté, non vérifié ; renseignez-vous sur les règles locales.</p>
+          <div class="place-origin">
+            <p id="place-creator" class="hint place-creator"></p>
+            <!-- B-07 : avertissement de tout point communautaire, dans une bulle « ? » (demande de Gregory, 23/12/2026). -->
+            <button type="button" id="place-warning-help" class="icon-button help-button" data-help="place-warning" aria-expanded="false" aria-controls="place-warning" data-i18n-attr="aria-label:places.warning.help" aria-label="Ce point est-il vérifié ?" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.1" fill="currentColor"/></svg></button>
+            <div id="place-warning" class="help-bubble" role="tooltip" hidden>
+              <p class="help-bubble__text" data-i18n="places.warning">Point proposé par la communauté, non vérifié ; renseignez-vous sur les règles locales.</p>
+            </div>
+          </div>
           <!-- Demandes en attente sur ce point (suivi sur la fiche, décision de Gregory, 18/12/2026). -->
           <ul id="place-requests" class="place-requests" hidden></ul>
           <!-- Photos en haut de la fiche, sous le nom (décision de Gregory, 16/12/2026). -->
@@ -538,7 +543,7 @@
           <div id="place-read" class="place-read" hidden>
             <p id="place-read-meta" class="hint"></p>
             <p id="place-read-description" class="place-read__text"></p>
-            <ul id="place-read-attributes" class="place-chips" data-for="bivouac"></ul>
+            <ul id="place-read-attributes" class="place-facts" data-for="bivouac"></ul>
             <p id="place-read-remarks" class="place-read__text"></p>
             <div class="place-info" data-for="bivouac">
               <p id="place-hikes-title"></p>
