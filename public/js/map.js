@@ -30,14 +30,18 @@ const POINT_ZOOM = 15;
 const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 
 // Fonds de carte (A-04). Politique d'usage OSM : attribution visible, pas de pré-téléchargement.
+// edgeColor : couleur dominante du fond, donnée à la barre d'état de l'application installée sur un
+// iPhone ou un iPad (.status-strip de traceo.css) ; opaque.
 export const BASE_LAYERS = Object.freeze({
   osm: {
     labelKey: 'map.layer.osm',
+    edgeColor: '#f2efe9',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     options: { maxZoom: 19, attribution: `${OSM_ATTRIBUTION} contributors` },
   },
   topo: {
     labelKey: 'map.layer.topo',
+    edgeColor: '#f2efe9',
     url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
     options: {
       subdomains: 'abc',
@@ -52,6 +56,7 @@ export const BASE_LAYERS = Object.freeze({
   // agrandies (certaines régions n'ont pas d'images plus fines).
   satellite: {
     labelKey: 'map.layer.satellite',
+    edgeColor: '#13281a',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     options: {
       maxZoom: 19,
@@ -60,7 +65,7 @@ export const BASE_LAYERS = Object.freeze({
     },
   },
   // Lot C1-2 : dessiné par le navigateur (vector-layer.js), sans adresse ici.
-  vector: { labelKey: 'map.layer.vector', membersOnly: true },
+  vector: { labelKey: 'map.layer.vector', edgeColor: '#ebe7df', membersOnly: true },
 });
 const DEFAULT_BASE_LAYER = 'osm';
 
@@ -169,8 +174,10 @@ export function createMap(container, { t, getLanguage, isMember, onMessage, onCl
     });
     return layers[id];
   };
+  const showEdgeColor = () => document.documentElement.style.setProperty('--map-edge-color', BASE_LAYERS[currentLayer].edgeColor);
   let currentLayer = readBaseLayer({ member: isMember() });
   layerOf(currentLayer).addTo(map);
+  showEdgeColor();
 
   let layersControl = null;
   function buildLayersControl() {
@@ -191,6 +198,7 @@ export function createMap(container, { t, getLanguage, isMember, onMessage, onCl
       layerOf(currentLayer).remove();
       currentLayer = wanted;
       layerOf(wanted).addTo(map);
+      showEdgeColor();
     }
     buildLayersControl();
   }
@@ -199,6 +207,7 @@ export function createMap(container, { t, getLanguage, isMember, onMessage, onCl
     if (id) {
       currentLayer = id;
       storeBaseLayer(id);
+      showEdgeColor();
     }
   });
 
