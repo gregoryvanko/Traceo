@@ -987,6 +987,11 @@ body.map-maximized .app-view .map-area { left: 0; }
 .places-mine { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.9rem; cursor: pointer; }
 .place-creator { margin: calc(-1 * var(--space-2)) 0 0; color: var(--color-grey); font-size: 0.9rem; }
 .place-creator[hidden] { display: none; }
+/* « ? » de l'avertissement B-07 à la suite du créateur ; cible tactile gardée sans agrandir la ligne. */
+.place-origin { position: relative; display: flex; align-items: center; gap: var(--space-1); }
+.place-origin .help-button { margin: -0.7rem 0 -0.5rem; }
+/* Bulle posée par-dessus la suite : dans le flux, la refermer en touchant « Modifier » décalait le bouton sous le doigt. */
+.place-origin .help-bubble { position: absolute; z-index: 1; top: 100%; left: 0; right: 0; margin: var(--space-2) 0 0; }
 .place-requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .place-requests li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border: 1px solid var(--color-blue); border-radius: var(--radius); background: var(--color-blue-light); color: var(--color-blue-dark); font-size: 0.9rem; }
 .place-form small.hint { display: block; margin-top: var(--space-1); color: var(--color-grey); font-size: 0.85rem; }
@@ -1336,8 +1341,14 @@ body.map-maximized .app-view .map-area { left: 0; }
 .place-read { display: flex; flex-direction: column; gap: var(--space-2); }
 .place-read p { margin: 0; }
 .place-read__text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.place-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.place-chips li { padding: 0.1rem 0.6rem; border: 1px solid var(--color-border); border-radius: 999px; background: #ffffff; font-size: 0.85rem; }
+/* Attributs d'un bivouac (demande de Gregory, 23/12/2026) : une rangée de cases, icône au-dessus du texte. */
+.place-facts { display: flex; margin: 0; padding: var(--space-2) 0; list-style: none; border: 1px solid var(--color-border); border-radius: var(--radius); background: rgb(255 255 255 / 0.85); }
+.place-facts[hidden] { display: none; }
+.place-fact { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 var(--space-1); font-size: 0.85rem; line-height: 1.25; text-align: center; }
+.place-fact + .place-fact { border-left: 1px solid var(--color-border); }
+.place-fact svg { flex: none; color: var(--color-blue); }
+.place-fact--no { color: var(--color-grey); }
+.place-fact--no svg { color: inherit; opacity: 0.7; }
 .place-read__actions { display: flex; align-items: center; gap: var(--space-2); }
 .place-read__actions .place-delete { margin-right: 0; }
 .place-sheet .form-actions { display: flex; gap: var(--space-2); }
@@ -1369,7 +1380,6 @@ body.map-maximized .app-view .map-area { left: 0; }
 .hike-sheet { margin-bottom: var(--space-2); }
 .hike-sheet p { margin: 0 0 var(--space-1); }
 .hike-sheet__text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.place-warning { margin: 0; padding: var(--space-1) var(--space-2); border-left: 3px solid var(--color-black); background: var(--color-blue-light); font-size: 0.85rem; }
 .place-card__icon--hike-other { border-color: #48627d; background: #48627d; }
 #stages-back { margin-left: auto; }
 .help-button:not([hidden]) + #stages-back { margin-left: 0; }

@@ -28,7 +28,8 @@ export function setupHelpBubbles(root = document) {
     button.addEventListener('mouseleave', () => { if (canHover() && !pinned) show(false); });
     button.addEventListener('click', () => {
       // Avec une souris, la bulle est déjà visible au survol : le clic la fige ou la referme.
-      pinned = !pinned;
+      // Bulle cachée entre-temps par l'écran qui la porte : ce clic la rouvre.
+      pinned = !(pinned && !bubble.hidden);
       show(pinned || (canHover() && button.matches(':hover')));
     });
     document.addEventListener('pointerdown', (event) => {

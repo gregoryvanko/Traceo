@@ -57,6 +57,15 @@ export const KIND_ICONS = Object.freeze({
   viewpoint: `<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" ${stroke}/><circle cx="12" cy="12" r="3" ${stroke}/>`,
   danger: `<path d="M12 3.5 2.5 20h19L12 3.5z" ${stroke}/><path d="M12 10v4.5M12 17.2v.3" ${stroke}/>`,
 });
+// Attributs d'un bivouac en lecture (demande de Gregory, 23/12/2026) : goutte, toit, sol plat, tente.
+const FACT_ICONS = Object.freeze({
+  water: KIND_ICONS.water,
+  shelter: `<path d="M3 11.5 12 4l9 7.5M6 9.5V20h12V9.5" ${stroke}/>`,
+  flat: `<path d="M3 18h18M6 13h12M8.5 10.5 6 13l2.5 2.5M15.5 10.5 18 13l-2.5 2.5" ${stroke}/>`,
+  tents: KIND_ICONS.bivouac,
+});
+const SLOPE = `<path d="M3 19h18V7z" ${stroke}/>`; // terrain pas plat : une pente, plus lisible qu'un sol barré
+const NO_BAR = `<path d="M4 4l16 16" ${stroke}/>`; // « non » : icône barrée
 export const kindIcon = (kind, size) => svg(KIND_ICONS[kind] ?? KIND_ICONS.bivouac, size);
 // Petit sablier d'un point encore dans ses 24 h (décision de Gregory, 18/12/2026, N5).
 const HOURGLASS = '<span class="place-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" focusable="false"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
@@ -569,6 +578,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     form.hidden = mode !== 'edit';
     photos.setEditable(mode === 'edit');
     $('place-card-title').textContent = draft ? t(`places.newKind.${data.kind}`) : placeName(data);
+    renderCreator();
     renderFavorite();
     // Moins de 24 h : pas encore de lien (B-27).
     $('place-share').hidden = mode !== 'read' || Boolean(data.pending);
@@ -587,23 +597,29 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     };
     text('place-read-description', kind === 'bivouac' ? data.description : '');
     text('place-read-remarks', data.remarks);
-    const chips = $('place-read-attributes');
-    chips.replaceChildren();
+    // Une case par attribut renseigné : icône bleue (oui) ou grise et barrée (non), avec son texte.
+    const facts = $('place-read-attributes');
+    facts.replaceChildren();
+    const addFact = (icon, yes, label) => {
+      const li = document.createElement('li');
+      li.className = yes ? 'place-fact' : 'place-fact place-fact--no';
+      li.innerHTML = svg(!yes && icon === 'flat' ? SLOPE : FACT_ICONS[icon] + (yes ? '' : NO_BAR), 24);
+      const span = document.createElement('span');
+      span.textContent = label;
+      li.append(span);
+      facts.append(li);
+    };
     if (kind === 'bivouac') {
       const a = data.attributes ?? {};
       for (const key of ['water', 'shelter', 'flat']) {
-        if (!a[key] || a[key] === 'unknown') continue;
-        const li = document.createElement('li');
-        li.textContent = `${t(`places.attr.${key}`)} : ${t(`places.tristate.${a[key]}`)}`;
-        chips.append(li);
+        if (a[key] === 'yes' || a[key] === 'no') addFact(key, a[key] === 'yes', t(`places.fact.${key}.${a[key]}`));
       }
-      if (a.tentCapacity !== null && a.tentCapacity !== undefined) {
-        const li = document.createElement('li');
-        li.textContent = `${t('places.attr.tentCapacity')} : ${a.tentCapacity}`;
-        chips.append(li);
+      const tents = a.tentCapacity;
+      if (tents !== null && tents !== undefined) {
+        addFact('tents', tents > 0, t(`places.fact.tents.${tents === 0 ? 'none' : tents === 1 ? 'one' : 'many'}`, { n: tents }));
       }
     }
-    chips.hidden = !chips.children.length;
+    facts.hidden = !facts.children.length;
     const edit = t(data.canEdit ? 'places.edit' : 'places.propose');
     $('place-edit-label').textContent = edit;
     // Bivouac de moins de 24 h d'un autre, lu par une randonnée publique (B-26) : rien à modifier.
@@ -673,7 +689,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
 
   function renderCreator() {
-    const { data, draft } = current;
+    const { data, draft, mode } = current;
     const parts = [];
     let creator = []; // pseudo à toucher : son profil public (B-40)
     if (draft) {
@@ -685,12 +701,15 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       // Pendant 24 h : visible de son créateur seul, qui le modifie librement (N1, N5).
       if (data.pending && data.canEdit && !isAdmin()) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
       else if (data.pending && data.communityAt) parts.push(t('places.communityFrom', { date: dateTime(data.communityAt) }));
-      // Après : les changements sont proposés à l'administrateur (N2).
-      if (getUser() && !data.canEdit && !data.readOnly) parts.push(t('places.proposeNote'));
+      // Après : les changements sont proposés à l'administrateur (N2) ; dit en modification
+      // seulement (demande de Gregory, 23/12/2026).
+      if (mode === 'edit' && getUser() && !data.canEdit && !data.readOnly) parts.push(t('places.proposeNote'));
     }
     // Avertissement B-07 : tout point communautaire, et le bivouac récent d'un autre lu par une
-    // randonnée publique.
-    $('place-warning').hidden = draft || (data.pending && !data.readOnly);
+    // randonnée publique ; bulle « ? », en lecture (demande de Gregory, 23/12/2026).
+    const noWarning = draft || mode !== 'read' || Boolean(data.pending && !data.readOnly);
+    $('place-warning-help').hidden = noWarning;
+    if (noWarning) $('place-warning').hidden = true;
     $('place-creator').replaceChildren(...creator, creator.length && parts.length ? ' ' : '', parts.join(' '));
     $('place-creator').hidden = !creator.length && !parts.length;
     $('place-name-label').textContent = t('places.name.required');
