@@ -1,6 +1,6 @@
 # Traceo : plan de développement de la phase C1 (terrain hors ligne)
 
-> **Version v0.3 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. Plus aucun point ouvert, sous réserve des hypothèses signalées. Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
+> **Version v0.4 du 23/12/2026**, aucun code. Réponses de Gregory du 23/12/2026 intégrées (section 4) et reportées dans les specs. Plus aucun point ouvert, sous réserve des hypothèses signalées. Établi à partir de `dev` (`5da5085`), des specs `docs/*.md`, de `CLAUDE.md` et de sources externes consultées le 23/12/2026 (section 2).
 > Contradictions en section 3, choix en section 4, lots en section 5. Selon la règle de Gregory (18/12/2026), **un choix sans réponse vaut accord** avec l'option recommandée.
 
 ## 1. Périmètre
@@ -8,7 +8,7 @@
 | Domaine | Exigences | Spec |
 |---|---|---|
 | Fond vectoriel avec courbes de niveau, en ligne et hors ligne | C-08, C-09, A-04 (quatrième fond), T-03 (attributions) | [hors-ligne.md](hors-ligne.md), [carte.md](carte.md) |
-| Mise hors ligne d'une randonnée | C-01 à C-07 | [hors-ligne.md](hors-ligne.md) |
+| Mise hors ligne d'une randonnée | C-01 à C-07, C-16 à C-19 | [hors-ligne.md](hors-ligne.md) |
 | Position GPS | C-10, C-11, C-13 | [position-gps.md](position-gps.md) |
 | Consultation sur le terrain | C-12, C-15 | [position-gps.md](position-gps.md) |
 | Export GPX hors ligne | C-14 | [gpx.md](gpx.md) |
@@ -146,12 +146,11 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 | Zoom et déplacement | fluide à l'usage | essayer MapLibre (Q4 B) |
 | GPS en mode avion, dehors | position en moins d'une minute environ | l'annoncer dans l'interface, ou revoir C-10 |
 | Écran verrouillé puis rallumé | la position reprend seule | la relancer par un bouton |
-| Rouverture après 8 jours ou plus sans usage | tout est encore là | avertir et vérifier avant chaque départ |
 | Partage d'un fichier GPX | s'ouvre dans Fichiers ou une autre application | chercher un autre mode d'export |
 | Taille | mesurée, comparée aux 5 à 25 Mo | revoir Q5 |
 
 - **Limites de cette zone** : elle déborde en Flandre, donc il faut les deux modèles belges ; elle est **peu vallonnée**, donc elle ne dit pas si l'affichage reste fluide en montagne, où j'ai mesuré des courbes environ 8 fois plus lourdes qu'en Ardenne. À compléter par un petit extrait de montagne, à regarder chez soi.
-- L'attente des 8 jours ne bloque pas C1-1, utile dans tous les cas.
+- **Pas de test de conservation après 8 jours** (décision de Gregory, 23/12/2026) : la PWA vise des randonnées de 4 jours au plus, enregistrées la veille et gardées 7 jours au plus (`C-18`). On **ne saura donc pas** si l'iPhone garde les données au-delà ; en échange, l'application vérifie la randonnée à chaque ouverture (`C-19`).
 
 ### Lot C1-1 : ouverture sans réseau
 - Service worker qui garde l'application (HTML, JS, CSS, bibliothèques, traductions, icônes) en une version entière (Q10) ; le serveur en fournit la liste et l'empreinte, sans étape de build. Les appels `/api` ne sont jamais gardés par lui.
@@ -174,7 +173,7 @@ Chaque lot donne une PR vers `dev`. **Les lots C1-2 et suivants sont provisoires
 
 ### Lot C1-4 : mise hors ligne et consultation
 - Bouton « Rendre disponible hors ligne » sur mes randonnées et sur toute randonnée publique, une par une (C-01, Q2).
-- Un appel donne la randonnée complète, les points du couloir (Q6), la liste des tuiles et la taille ; téléchargement avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04). Mode de stockage persistant demandé.
+- Un appel donne la randonnée complète, les points du couloir (Q6), la liste des tuiles et la taille ; téléchargement avec progression, reprise après coupure, vérification finale et « prête hors ligne » (C-04) ; vérification à chaque ouverture et conseil de revérifier avant le départ (C-19). Mode de stockage persistant demandé.
 - Liste des randonnées hors ligne avec espace occupé et suppression (C-05), dans « Mes enregistrements » ; avertissement et mise à jour si l'original a changé (C-06) ; effacement à la fermeture si elle n'est plus lisible, randonnée ouverte retenue d'un lancement à l'autre (Q3) ; photos au choix (C-07, Q16).
 - Consultation sans réseau : carte, étapes, bivouacs, POI, fiches, profil (C-12), en lecture seule (`H-11`).
 - *Dépend de* : C1-1, C1-2 et la Belgique de C1-3.
@@ -216,6 +215,7 @@ La recette (C1-8) attend les quatre pays. Si la France ou l'Espagne tarde, on pe
 - H-C4 : la position n'est jamais envoyée au serveur.
 - H-C5 : Android et ordinateur profitent du hors ligne, mais seuls iPhone et iPad sont visés par la recette.
 - H-C6 : même façon de travailler qu'en phase B (une PR par lot, validation en un message, fusion avec le feu vert de Gregory).
+- H-C7 : 4 jours et 7 jours sont un cadre d'usage documenté, pas une limite imposée par l'application (`C-18`).
 
 ## 8. Biais
 
