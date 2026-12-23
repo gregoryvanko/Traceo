@@ -6,6 +6,7 @@
 //   - randonnées (ADM-09) : liste globale, privées comprises ; toucher = l'ouvrir sur la carte ;
 //     menu ⋯ : renommer, exporter, supprimer (dialogues de « Mes randonnées ») ;
 //   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
+//     corbeille = supprimer, confirmé (demande de Gregory, 24/12/2026) ;
 //   - demandes (18/12/2026) : déplacer, supprimer un bivouac / POI communautaire, retirer la photo
 //     d'un autre ; accepter (exécutée) ou refuser (sans motif) ; toucher = la fiche du point ;
 //     un déplacement montre la position actuelle et la proposée sur une petite carte (move-map.js) ;
@@ -29,7 +30,8 @@ function normalize(text) {
 // ou d'un POI ; onHikeAction(action, hike, done) : renommer, publier, exporter ou supprimer avec
 // les dialogues de « Mes randonnées » (menu ⋯, choix 15 de Gregory, 16/12/2026).
 // onOpenAccount(user) : la fiche « Mon compte » d'un utilisateur, en lecture.
-// onPlacesChanged() : une demande acceptée a déplacé ou supprimé un point (couche de la carte à jour).
+// onPlacesChanged(deleted) : un point a changé (demande acceptée) ou a été supprimé, deleted = { kind, id }
+// (carte, fiche et randonnée ouvertes dessous à jour).
 export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onOpenAccount, onHikeAction, onClose, onPlacesChanged }) {
   const view = $('admin-view');
   let tab = 'users';
@@ -43,7 +45,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
   let logsLoaded = false;
   let settings = null;
   let defaults = null;
-  let pendingDelete = null; // { item } : utilisateur à supprimer ; { request } : suppression demandée à accepter ; { review } : avis
+  let pendingDelete = null; // { item } : utilisateur à supprimer ; { request } : suppression demandée à accepter ; { review } : avis ; { place } : bivouac ou POI
 
   // ---- Formats ----------------------------------------------------------------
 
@@ -169,7 +171,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     const shown = users.filter((u) => !query || normalize(u.login).includes(query));
     setStatus('admin-users-status', shown.length ? 'admin.users.count' : 'admin.empty', { count: shown.length, total: users.length });
     for (const user of shown) {
-      const li = el('li', 'admin-row');
+      const li = el('li', 'admin-row admin-row--full');
       const body = el('button', 'admin-row__body admin-row__open');
       body.type = 'button';
       body.title = t('admin.users.open');
@@ -339,7 +341,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       && (!query || normalize(p.name).includes(query) || normalize(ownerName(p.creator)).includes(query)));
     setStatus('admin-places-status', shown.length ? 'admin.places.count' : 'admin.empty', { count: shown.length, total: places.length });
     for (const place of shown) {
-      const li = el('li', 'admin-row');
+      const li = el('li', 'admin-row admin-row--full');
       const open = el('button', 'admin-row__body admin-row__open admin-row__open--place');
       open.type = 'button';
       open.title = t('admin.places.open');
@@ -360,7 +362,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
         close();
         onOpenPlace(place.kind, place.id);
       });
-      li.append(open);
+      li.append(open, iconButton('trash', 'places.delete', () => confirmDeletePlace(place), 'admin-row__action--danger'));
       list.append(li);
     }
   }
@@ -502,7 +504,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       renderRequests();
     }
     onMessage(res.status === 404 ? 'admin.requests.gone' : action === 'accept' ? 'admin.requests.accepted' : 'admin.requests.refused');
-    onPlacesChanged?.();
+    onPlacesChanged?.(action === 'accept' && request.kind === 'delete' && res.ok ? { kind: request.place.kind, id: request.place.id } : undefined);
   }
 
   // ---- Avis (B-35, lot B8) ----------------------------------------------------------
@@ -553,7 +555,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
   }
   $('admin-reviews-search').addEventListener('input', renderReviews);
 
-  // ---- Suppression (utilisateur, avis, randonnée) ------------------------------------------
+  // ---- Suppression (utilisateur, avis, bivouac ou POI) ------------------------------------------
 
   const deleteDialog = $('admin-delete-dialog');
   const deleteForm = deleteDialog.querySelector('form');
@@ -608,6 +610,38 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     onMessage('admin.reviews.deleted');
   }
 
+  // Même suppression que depuis la fiche (décision de Gregory, 15/12/2026) : elle est directe pour
+  // l'administrateur, sans passer par une demande.
+  function confirmDeletePlace(place) {
+    pendingDelete = { place };
+    deleteError.hidden = true;
+    const name = place.name || t(`places.kind.${place.kind}`);
+    $('admin-delete-text').textContent = t(`places.delete.confirm.${place.kind === 'bivouac' ? 'bivouac' : 'poi'}`, { name });
+    $('admin-delete-detail').textContent = t('admin.places.deleteDetail');
+    const waiting = requests?.filter((r) => r.place.id === place.id).length ?? 0;
+    const extra = [
+      place.hikes ? t('admin.places.deleteUsed', { count: place.hikes }) : '',
+      waiting ? t('admin.places.deleteRequests', { count: waiting }) : '',
+    ].filter(Boolean).join(' ');
+    $('admin-delete-extra').textContent = extra;
+    $('admin-delete-extra').hidden = !extra;
+    deleteDialog.showModal();
+  }
+
+  async function deletePlace(place) {
+    const res = await api('DELETE', `/${place.kind === 'bivouac' ? 'bivouacs' : 'pois'}/${encodeURIComponent(place.id)}`);
+    // Déjà supprimé ailleurs : le résultat est le même.
+    if (res.status !== 404 && failed(res, deleteError)) return;
+    deleteDialog.close();
+    pendingDelete = null;
+    places = places?.filter((p) => p.id !== place.id) ?? null;
+    reviews = null; // les siens sont supprimés avec lui
+    renderPlaces();
+    loadRequests(); // celles qui le visaient aussi : nombre de l'onglet à jour
+    onMessage('admin.places.deleted');
+    onPlacesChanged?.({ kind: place.kind, id: place.id });
+  }
+
   deleteDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => deleteDialog.close());
   deleteForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -623,6 +657,11 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     button.disabled = true;
     if (pendingDelete.review) {
       await deleteReview(pendingDelete.review);
+      button.disabled = false;
+      return;
+    }
+    if (pendingDelete.place) {
+      await deletePlace(pendingDelete.place);
       button.disabled = false;
       return;
     }

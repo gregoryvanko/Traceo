@@ -452,7 +452,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     renderLayer();
   }
 
-  $('place-hint-close').addEventListener('click', () => stopPlacing());
+  // « Annuler » (demande de Gregory, 23/12/2026) : rien n'est encore créé, il n'y a rien à supprimer.
+  $('place-hint-cancel').addEventListener('click', () => stopPlacing());
 
   map.on('click', (e) => placeAt(e.latlng));
 
@@ -1071,6 +1072,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     // changements non enregistrés perdus) (demande de Gregory, 18/12/2026).
     closeSheet() {
       if (current) closeForm();
+    },
+    // Point supprimé depuis l'administration : mêmes suites que depuis sa fiche.
+    deletedElsewhere({ kind, id }) {
+      if (current?.data.id === id) closeForm();
+      if (kind === 'bivouac') onBivouacChanged?.({ type: 'deleted', id });
+      refresh();
     },
     // Favori ajouté ou retiré depuis « Mes enregistrements ».
     favoriteChanged,

@@ -661,8 +661,9 @@ function setupAdminView() {
     // Bivouac ou POI d'un autre : sa fiche dans le panneau, la carte centrée dessus.
     onOpenPlace: (kind, id) => places?.open(kind, id),
     onOpenAccount: (user) => openAccount(user),
-    onPlacesChanged: () => {
-      places?.refresh();
+    onPlacesChanged: (deleted) => {
+      if (deleted) places?.deletedElsewhere(deleted);
+      else places?.refresh();
     },
     // Renommer, exporter, supprimer : mêmes dialogues que « Mes randonnées »
     // (choix 15, Gregory, 16/12/2026) ; hikes.js prévient déjà l'éditeur et les traces.

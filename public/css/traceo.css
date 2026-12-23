@@ -983,7 +983,9 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .place-marker .place-badge svg, .place-card__icon .place-badge svg { width: 10px; height: 10px; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
 .menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
-.map.is-placing, .map.is-placing .leaflet-interactive { cursor: crosshair; }
+/* Position à choisir : grande croix cerclée de blanc, plus visible sur la carte que celle du système
+   (demande de Gregory, 23/12/2026). */
+.map.is-placing, .map.is-placing .leaflet-interactive { cursor: url("../icons/cursor-cross.svg") 16 16, crosshair; }
 .place-hint {
   position: absolute;
   z-index: 1001;
@@ -1005,7 +1007,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 }
 .place-hint[hidden] { display: none; }
 .place-hint > span { flex: 1; }
-.place-hint .icon-button { min-width: 2.25rem; min-height: 2.25rem; font-size: 1.2rem; }
+.place-hint .button { flex: none; }
 
 /* « Mes bivouacs » dans le panneau. */
 .places-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1303,7 +1305,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .admin-owner { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .admin-row__action { flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-right: var(--space-1); color: var(--color-blue); }
 .admin-row__action--danger { color: var(--color-error); }
-/* Boutons sur toute la hauteur du cadre : demandes (carte comprise), randonnées, avis (demandes de Gregory, 23/12/2026). */
+/* Boutons sur toute la hauteur du cadre : demandes (carte comprise), randonnées, avis, utilisateurs, bivouacs et POI (demandes de Gregory, 23 et 24/12/2026). */
 .admin-row--full { align-items: stretch; gap: 0; }
 /* Texte plus étroit : titre sur plusieurs lignes plutôt que coupé. */
 .admin-row--request .admin-row__title { white-space: normal; }
