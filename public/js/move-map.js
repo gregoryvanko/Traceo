@@ -3,22 +3,22 @@
 // Même fond que la grande carte ; zoom par les boutons (ou deux doigts). La molette et, sur écran
 // tactile, un seul doigt font défiler la liste des demandes, pas la carte.
 
-import { BASE_LAYERS, readBaseLayer } from './map.js';
+import { createBaseLayer, readBaseLayer } from './map.js';
 
 const L = window.L;
 const MARKER_SIZE = 30;
 const MAX_ZOOM = 17; // au-delà, plus assez de repères autour des deux points
 
-// from, to : { lat, lon } ; kind : type du point (couleur) ; iconHtml : son icône. Renvoie la carte Leaflet.
-export function createMoveMap(container, { from, to, kind, iconHtml, t }) {
+// from, to : { lat, lon } ; kind : type du point (couleur) ; iconHtml : son icône ; lang : langue de l'interface. Renvoie la carte Leaflet.
+export function createMoveMap(container, { from, to, kind, iconHtml, t, lang }) {
   const map = L.map(container, { zoomControl: false, attributionControl: false, scrollWheelZoom: false, dragging: !L.Browser.mobile });
   const points = [[from.lat, from.lon], [to.lat, to.lon]];
   // Marge : marqueurs et étiquettes restent dans la carte, à gauche des boutons de zoom.
   map.fitBounds(points, { paddingTopLeft: [70, 52], paddingBottomRight: [110, 52], maxZoom: MAX_ZOOM, animate: false });
   L.control.attribution({ prefix: false }).addTo(map);
   L.control.zoom({ position: 'topright', zoomInTitle: t('map.zoomIn'), zoomOutTitle: t('map.zoomOut') }).addTo(map);
-  const base = BASE_LAYERS[readBaseLayer()];
-  L.tileLayer(base.url, base.options).addTo(map);
+  // Fond indisponible : la petite carte garde ses deux points, sans message.
+  createBaseLayer(readBaseLayer({ member: true }), { lang, onError: () => {} }).addTo(map);
 
   L.polyline(points, { className: 'move-map__line', interactive: false }).addTo(map);
   // Étiquettes au-dessus du point le plus au nord, sous l'autre : elles ne se recouvrent jamais.
