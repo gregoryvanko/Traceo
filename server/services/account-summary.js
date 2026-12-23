@@ -1,5 +1,5 @@
 // Mes chiffres (demande de Gregory, 23/12/2026) : écran « Mon compte », pour le titulaire du compte
-// seulement. Le profil public (routes/users.js) ne donne que ce qui est public.
+// et, sans l'e-mail, pour l'administrateur (GET /api/admin/users/:id/summary). Le profil public (routes/users.js) ne donne que ce qui est public.
 
 import { Hike } from '../models/hike.js';
 import { Bivouac } from '../models/bivouac.js';

@@ -2,7 +2,7 @@
 // /api/admin sont de toute façon refusées côté serveur à tout autre utilisateur.
 // Une page opaque par-dessus la carte (choix de Claude, à valider), ouverte par le menu hamburger,
 // en sept onglets à icônes :
-//   - utilisateurs (ADM-03) : liste, logs d'un utilisateur, suppression confirmée (ADM-04) ;
+//   - utilisateurs (ADM-03) : liste, toucher = sa fiche « Mon compte », en lecture ; logs d'un utilisateur, suppression confirmée (ADM-04) ;
 //   - randonnées (ADM-09) : liste globale, privées comprises ; toucher = l'ouvrir sur la carte ;
 //     menu ⋯ : renommer, exporter, supprimer (dialogues de « Mes randonnées ») ;
 //   - bivouacs et POI (ADM-09) : liste globale ; toucher = sa fiche, dans le panneau, sur la carte ;
@@ -11,7 +11,7 @@
 //     un déplacement montre la position actuelle et la proposée sur une petite carte (move-map.js) ;
 //   - avis (B-35, lot B8) : liste globale ; toucher = le contenu visé ; corbeille = supprimer, confirmé ;
 //   - logs (ADM-05, ADM-06) : filtres type, utilisateur, période ; détail au toucher ; « plus anciens » ;
-//   - paramètres (ADM-16, ADM-13) : attente avant publication, profil BRouter ; enregistrés seuls.
+//   - paramètres (ADM-16, ADM-13) : attente avant publication, conservation des logs, profil BRouter ; enregistrés seuls.
 
 import { api } from './api.js';
 import { kindIcon, placeIcon } from './places.js';
@@ -28,8 +28,9 @@ function normalize(text) {
 // onOpenHike(id) : ouvrir une randonnée sur la carte ; onOpenPlace(kind, id) : la fiche d'un bivouac
 // ou d'un POI ; onHikeAction(action, hike, done) : renommer, publier, exporter ou supprimer avec
 // les dialogues de « Mes randonnées » (menu ⋯, choix 15 de Gregory, 16/12/2026).
+// onOpenAccount(user) : la fiche « Mon compte » d'un utilisateur, en lecture.
 // onPlacesChanged() : une demande acceptée a déplacé ou supprimé un point (couche de la carte à jour).
-export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onHikeAction, onClose, onPlacesChanged }) {
+export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage, onOpenHike, onOpenPlace, onOpenAccount, onHikeAction, onClose, onPlacesChanged }) {
   const view = $('admin-view');
   let tab = 'users';
   let users = null;
@@ -90,6 +91,8 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     bivouacs: '<path d="M2 20h20M12 4 3 20M12 4l9 16M12 13l-3 7M12 13l3 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     pois: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/>',
     stages: '<path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    public: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g>',
+    private: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>',
     user: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
     cross: '<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
@@ -167,7 +170,10 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     setStatus('admin-users-status', shown.length ? 'admin.users.count' : 'admin.empty', { count: shown.length, total: users.length });
     for (const user of shown) {
       const li = el('li', 'admin-row');
-      const body = el('div', 'admin-row__body');
+      const body = el('button', 'admin-row__body admin-row__open');
+      body.type = 'button';
+      body.title = t('admin.users.open');
+      body.addEventListener('click', () => onOpenAccount(user));
       const title = el('span', 'admin-row__title', user.login);
       if (user.role === 'admin') {
         const badge = el('span', 'admin-badge');
@@ -214,7 +220,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     const shown = hikes.filter((h) => !query || normalize(h.title).includes(query) || normalize(ownerName(h.owner)).includes(query));
     setStatus('admin-hikes-status', shown.length ? 'admin.hikes.count' : 'admin.empty', { count: shown.length, total: hikes.length });
     for (const hike of shown) {
-      const li = el('li', 'admin-row');
+      const li = el('li', 'admin-row admin-row--full');
       const open = el('button', 'admin-row__body admin-row__open');
       open.type = 'button';
       open.title = t('hikes.open');
@@ -222,11 +228,17 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
       stats.append(stat('hikes', formatKm(hike.distance), 'hikes.stat.distance'));
       // Randonnée sans trace : pas d'étapes affichées (A-70, 18/12/2026).
       if (hike.stageCount) stats.append(stat('stages', hike.stageCount, 'hikes.stat.stages'));
+      // Publique (globe bleu) ou privée (cadenas gris), en icône seule (demande de Gregory, 23/12/2026).
+      const visibility = hike.visibility === 'public' ? 'public' : 'private';
+      const badge = el('span', `hike-stat admin-visibility--${visibility}`);
+      badge.innerHTML = icon(visibility, 16);
+      badge.title = t(`hikes.visibility.${visibility}`);
+      badge.setAttribute('role', 'img');
+      badge.setAttribute('aria-label', badge.title);
+      stats.append(badge);
       const owner = el('span', 'admin-row__meta admin-owner');
       owner.innerHTML = icon('user', 14);
       owner.append(el('span', '', ownerName(hike.owner)), el('span', '', `· ${formatDate(hike.updatedAt)}`));
-      // Randonnée publique : même pastille que dans « Mes randonnées » (lot B1, ADM-08).
-      if (hike.visibility === 'public') owner.append(el('span', 'hike-badge hike-badge--public', t('hikes.visibility.public')));
       open.append(el('span', 'admin-row__title', hike.title), stats, owner);
       open.addEventListener('click', () => {
         close();
@@ -410,7 +422,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     if (!requests) return;
     setStatus('admin-requests-status', requests.length ? '' : 'admin.requests.empty');
     for (const r of requests) {
-      const li = el('li', 'admin-row admin-row--request');
+      const li = el('li', 'admin-row admin-row--full admin-row--request');
       const open = el('button', 'admin-row__body admin-row__open admin-row__open--place');
       open.type = 'button';
       open.title = t('admin.places.open');
@@ -513,7 +525,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     setStatus('admin-reviews-status', shown.length ? 'admin.reviews.count' : 'admin.empty', { count: shown.length, total: reviews.length });
     for (const review of shown) {
       const { target } = review;
-      const li = el('li', 'admin-row');
+      const li = el('li', 'admin-row admin-row--full');
       const open = el('button', 'admin-row__body admin-row__open');
       open.type = 'button';
       open.title = t('admin.reviews.open');
@@ -833,9 +845,11 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
   const delayDialog = $('admin-delay-dialog');
   delayDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => delayDialog.close());
 
-  // Attente raccourcie : des points deviennent publics sans retour possible, donc à confirmer.
-  function confirmShorterDelay(hours) {
-    $('admin-delay-text').textContent = t('admin.settings.shorten', { hours });
+  // Durée raccourcie : des points deviennent publics, ou des logs sont effacés, sans retour possible,
+  // donc à confirmer.
+  function confirmShorter(name, value) {
+    $('admin-delay-text').textContent = t(`admin.settings.${name}.shorten`, { value });
+    $('admin-delay-detail').textContent = t(`admin.settings.${name}.shortenDetail`);
     delayDialog.returnValue = '';
     delayDialog.showModal();
     return new Promise((resolve) => {
@@ -843,35 +857,38 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     });
   }
 
-  const appForm = $('admin-settings-form');
-  const appFields = setupAutosave({
-    form: appForm,
+  // Une section par sujet, donc un formulaire chacune, pour les mêmes paramètres.
+  const appForms = [$('admin-settings-form'), $('admin-retention-form')];
+  const appFields = appForms.map((form) => setupAutosave({
+    form,
     path: '/admin/settings',
     labels: 'admin.settings',
     saved: () => appSettings?.settings,
     onSaved: (data) => { appSettings = data; },
     check: (name, value) => {
       const { min, max } = appSettings.limits[name];
-      return Number.isInteger(value) && value >= min && value <= max ? null : t('admin.settings.invalidDelay', { min, max });
+      return Number.isInteger(value) && value >= min && value <= max ? null : t(`admin.settings.${name}.invalid`, { min, max });
     },
-    confirmed: async (name, value) => value > appSettings.settings[name] || confirmShorterDelay(value),
-  });
+    confirmed: async (name, value) => value > appSettings.settings[name] || confirmShorter(name, value),
+  }));
 
   async function loadAppSettings() {
     const res = await api('GET', '/admin/settings');
     if (failed(res)) return;
     appSettings = res.data;
-    appFields.fill();
+    for (const fields of appFields) fields.fill();
     renderAppHints();
   }
 
   function renderAppHints() {
     if (!appSettings) return;
-    const { min, max } = appSettings.limits.placeDelayHours;
-    appForm.placeDelayHours.min = min;
-    appForm.placeDelayHours.max = max;
-    $('admin-settings-range').textContent = t('admin.settings.placeDelayHours.hint', { min, max, days: max / 24 });
-    $('admin-settings-default').textContent = t('admin.routing.default', { value: appSettings.defaults.placeDelayHours });
+    for (const input of appForms.flatMap((form) => [...form.querySelectorAll('[name]')])) {
+      const { min, max } = appSettings.limits[input.name];
+      input.min = min;
+      input.max = max;
+      const hint = input.closest('.field').querySelector('[data-role="hint"]');
+      hint.textContent = `${t(`admin.settings.${input.name}.hint`, { min, max, days: max / 24 })} ${t('admin.routing.default', { value: appSettings.defaults[input.name] })}`;
+    }
   }
 
   // ---- Paramètres BRouter ----
@@ -925,7 +942,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
 
   function close() {
     if (view.hidden) return;
-    appFields.leave();
+    for (const fields of appFields) fields.leave();
     routingFields.leave();
     view.hidden = true;
     document.body.classList.remove('is-admin');
@@ -955,7 +972,7 @@ export function setupAdmin({ getUser, t, getLanguage, onUnauthorized, onMessage,
     relocalize,
     reset() {
       // Déconnexion : une saisie en cours est abandonnée, pas enregistrée.
-      appFields.fill();
+      for (const fields of appFields) fields.fill();
       routingFields.fill();
       if (delayDialog.open) delayDialog.close();
       close();

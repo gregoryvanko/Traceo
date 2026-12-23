@@ -15,7 +15,8 @@ import { Hike } from '../server/models/hike.js';
 import { Bivouac } from '../server/models/bivouac.js';
 import { Poi } from '../server/models/poi.js';
 import { Photo } from '../server/models/photo.js';
-import { Log } from '../server/models/log.js';
+import { Log, TTL_INDEX_NAME } from '../server/models/log.js';
+import { AppSettings, setDefaultLogRetention } from '../server/models/app-settings.js';
 import { RoutingSettings, ROUTING_DEFAULTS } from '../server/models/routing-settings.js';
 
 const uri = process.env.TEST_MONGODB_URI;
@@ -101,7 +102,7 @@ after(async () => {
 beforeEach(async () => {
   if (skip) return;
   await settle();
-  await Promise.all([User, AuthToken, EmailToken, Hike, Bivouac, Poi, Photo, Log, RoutingSettings].map((m) => m.deleteMany({})));
+  await Promise.all([User, AuthToken, EmailToken, Hike, Bivouac, Poi, Photo, Log, RoutingSettings, AppSettings].map((m) => m.deleteMany({})));
   await ensureAdmin(ADMIN);
   lastSettings = null;
 });
@@ -110,7 +111,7 @@ test('toutes les routes admin : 401 sans jeton, 403 pour un utilisateur', { skip
   const { token } = await signup('marcheur');
   const id = new mongoose.Types.ObjectId();
   const routes = [
-    ['GET', '/admin/users'], ['GET', `/admin/users/${id}/footprint`], ['DELETE', `/admin/users/${id}`],
+    ['GET', '/admin/users'], ['GET', `/admin/users/${id}/footprint`], ['GET', `/admin/users/${id}/summary`], ['DELETE', `/admin/users/${id}`],
     ['GET', '/admin/logs'], ['GET', '/admin/routing-settings'], ['PUT', '/admin/routing-settings'],
     ['GET', '/admin/hikes'], ['GET', '/admin/places'], ['GET', '/admin/reviews'],
   ];
@@ -145,6 +146,52 @@ test('liste des utilisateurs : dates et nombre de randonnées, bivouacs, POI', {
   // Jamais l'e-mail ni l'empreinte du mot de passe.
   assert.equal(byLogin.anna.email, undefined);
   assert.equal(byLogin.anna.passwordHash, undefined);
+});
+
+test('fiche « Mon compte » d\'un utilisateur : ses chiffres, sans son e-mail', { skip }, async () => {
+  const anna = await signup('anna');
+  const admin = await adminToken();
+  await call('POST', '/hikes', { token: anna.token, body: { title: 'A' } });
+  await call('POST', '/pois', { token: anna.token, body: { lat: 45, lon: 6, type: 'water', name: 'Source' } });
+
+  const res = await call('GET', `/admin/users/${anna.id}/summary`, { token: admin });
+  assert.equal(res.status, 200);
+  // Exactement ce que l'utilisateur voit lui-même, et pas les chiffres de l'administrateur.
+  assert.deepEqual(res.body, (await call('GET', '/account/summary', { token: anna.token })).body);
+  assert.equal(res.body.hikes.private, 1);
+  assert.equal(res.body.pois, 1);
+  assert.doesNotMatch(JSON.stringify(res.body), /@example\.com/);
+  for (const id of ['pas-un-id', new mongoose.Types.ObjectId()]) {
+    assert.equal((await call('GET', `/admin/users/${id}/summary`, { token: admin })).body.error.code, 'USER_NOT_FOUND');
+  }
+});
+
+test('conservation des logs : réglable, appliquée aussitôt à MongoDB, LOG_RETENTION_DAYS par défaut', { skip }, async () => {
+  const admin = await adminToken();
+  const ttlDays = async () => (await Log.collection.indexes()).find((i) => i.name === TTL_INDEX_NAME)?.expireAfterSeconds / 86400;
+  const read = async () => (await call('GET', '/admin/settings', { token: admin })).body.settings.logRetentionDays;
+
+  const res = await call('PUT', '/admin/settings', { token: admin, body: { logRetentionDays: 30 } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.settings, { placeDelayHours: 24, logRetentionDays: 30 });
+  assert.equal(await ttlDays(), 30);
+  assert.equal((await call('GET', '/legal')).body.logRetentionDays, 30);
+  await settle();
+  const entry = await Log.findOne({ action: 'admin.app_settings' });
+  assert.deepEqual(entry.details, { object: 'settings', changed: { logRetentionDays: 30 } });
+
+  for (const value of [0, 366, 1.5, '30', null]) {
+    const bad = await call('PUT', '/admin/settings', { token: admin, body: { logRetentionDays: value } });
+    assert.equal(bad.body.error?.code, 'INVALID_SETTINGS', String(value));
+  }
+  assert.equal(await ttlDays(), 30);
+
+  // Tant qu'elle n'est pas réglée, même après un autre réglage, la durée suit LOG_RETENTION_DAYS.
+  await AppSettings.deleteMany({});
+  await call('PUT', '/admin/settings', { token: admin, body: { placeDelayHours: 48 } });
+  setDefaultLogRetention(45);
+  assert.equal(await read(), 45);
+  setDefaultLogRetention(90);
 });
 
 test('suppression d\'un utilisateur : données, photos, jetons et logs effacés, suppression journalisée sans pseudo', { skip }, async () => {

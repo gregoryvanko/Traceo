@@ -658,6 +658,7 @@ function setupAdminView() {
     },
     // Bivouac ou POI d'un autre : sa fiche dans le panneau, la carte centrée dessus.
     onOpenPlace: (kind, id) => places?.open(kind, id),
+    onOpenAccount: (user) => openAccount(user),
     onPlacesChanged: () => {
       places?.refresh();
     },
@@ -971,8 +972,8 @@ $('resend-button').addEventListener('click', async () => {
 });
 
 // Lot 12 : « Mon compte » (T-07), dialogue créé au premier usage.
-$('account-toggle').addEventListener('click', () => {
-  setAppMenuOpen(false);
+// user : utilisateur consulté par l'administrateur ; sans lui, mon compte.
+function openAccount(user) {
   account ??= setupAccount({
     t,
     getLanguage,
@@ -985,7 +986,11 @@ $('account-toggle').addEventListener('click', () => {
       setNotice('account.deleted');
     },
   });
-  account.open();
+  account.open(user);
+}
+$('account-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  openAccount();
 });
 
 $('admin-toggle').addEventListener('click', () => {

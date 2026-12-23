@@ -4,4 +4,4 @@
 // nouvelle acceptation (CGU-04, PC-03).
 // La version des CGU est enregistrée avec la date d'acceptation à l'inscription (CGU-03).
 export const CGU_VERSION = '2026-12-24';
-export const PRIVACY_VERSION = '2026-12-24';
+export const PRIVACY_VERSION = '2026-12-25';

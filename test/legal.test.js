@@ -11,7 +11,7 @@ let server;
 let baseUrl;
 
 before(async () => {
-  const app = createApp({ isDatabaseConnected: () => true, contactEmail: 'contact@example.com', loadSettings: async () => ({ placeDelayHours: 24 }) });
+  const app = createApp({ isDatabaseConnected: () => true, contactEmail: 'contact@example.com', loadSettings: async () => ({ placeDelayHours: 24, logRetentionDays: 90 }) });
   server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -27,6 +27,7 @@ test('GET /api/legal donne les versions en vigueur et le contact de l\'éditeur'
     terms: { version: CGU_VERSION },
     privacy: { version: PRIVACY_VERSION },
     placeDelayHours: 24,
+    logRetentionDays: 90,
     contactEmail: 'contact@example.com',
   });
 });
