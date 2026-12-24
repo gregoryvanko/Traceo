@@ -1,5 +1,5 @@
 // Test d'intégration avec une vraie base MongoDB.
-// Ignoré sauf si TEST_MONGODB_URI est défini, par exemple avec le docker-compose de dev :
+// Ignoré sauf si TEST_MONGODB_URI est défini, par exemple avec une MongoDB locale :
 //   TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test
 
 import { test } from 'node:test';

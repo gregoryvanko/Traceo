@@ -1,7 +1,6 @@
 # Jamais dans l'image : secrets, dépendances locales, fichiers de dev.
 .env
 .env.*
-!.env.example
 node_modules
 .git
 .github
@@ -9,7 +8,7 @@ dev
 docs
 scripts
 test
-docker-compose.yml
+docker-compose.dev.yml
 docker-compose.prod.yml
 Dockerfile
 .dockerignore

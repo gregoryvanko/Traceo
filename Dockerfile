@@ -1,6 +1,6 @@
 # Image de production de Traceo (serveur Express + front servi tel quel).
 # Aucune configuration ni aucun secret dans l'image : tout passe par les variables
-# d'environnement du container (voir .env.example). Le fichier .env n'est jamais copié
+# d'environnement du container (voir .env.prod.example). Le fichier .env n'est jamais copié
 # (exclu par .dockerignore).
 
 FROM node:22-alpine
