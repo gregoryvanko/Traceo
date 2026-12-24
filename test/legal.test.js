@@ -49,6 +49,8 @@ test('le manifeste est servi en JSON et décrit une application installable', as
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.name && manifest.short_name);
+  // Une icône SVG dans le manifeste peut priver l'iPhone d'icône d'écran d'accueil (bug WebKit 256429).
+  assert.ok(manifest.icons.every((i) => i.type === 'image/png'));
   for (const size of ['192x192', '512x512']) {
     const icon = manifest.icons.find((i) => i.sizes === size && i.type === 'image/png');
     assert.ok(icon, size);
