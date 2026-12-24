@@ -24,6 +24,22 @@ La consultation hors ligne est pensée pour les **randonnées de 4 jours au maxi
 
 Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus longue et n'efface rien au bout de 7 jours.
 
+## Quel fichier pour quel usage
+
+Trois fichiers Docker Compose, chacun avec son exemple de `.env` :
+
+| Usage | Compose | `.env` à copier | Ce qui est lancé | À fournir soi-même |
+|---|---|---|---|---|
+| **Développer** : exécuter le code du dossier | [`docker-compose.yml`](docker-compose.yml) | [`.env.example`](.env.example) | MongoDB, BRouter et Mailpit ; pas Traceo, lancé hors Docker par `npm run dev` | Node.js 22 |
+| **Essayer la version `dev`** sur un serveur | [`docker-compose.dev.yml`](docker-compose.dev.yml) | [`.env.dev.example`](.env.dev.example) | Traceo (`gregoryvanko/traceo-test:latest`, publiée depuis `dev`), BRouter et Mailpit | MongoDB et Traefik, sur le réseau Docker `frontend` |
+| **Production** | [`docker-compose.prod.yml`](docker-compose.prod.yml) | [`.env.prod.example`](.env.prod.example) | Traceo (`gregoryvanko/traceo:latest`, publiée depuis `main`) et BRouter | MongoDB et Traefik, sur le réseau Docker `frontend` ; un serveur d'envoi d'e-mails |
+
+- **`.env`** : le seul fichier de variables réellement lu. Il est créé à partir de l'exemple qui correspond à l'usage, dans le même dossier que le compose, et n'est jamais versionné. `.env.example` décrit toutes les variables du serveur ; les deux autres exemples ajoutent celles que lit Docker Compose (`PROXY_NETWORK`, `TRAEFIK_*`, et `BROUTER_SEGMENTS_DIR` en production).
+- **Adresse de BRouter** (`BROUTER_URL`) : `http://localhost:17777` quand Traceo tourne hors Docker (`npm run dev`), `http://brouter:17777` quand Traceo est dans un container.
+- **Tuiles de BRouter** : dans `dev/brouter/segments4` pour les deux premiers usages (`scripts/fetch-brouter-segments.sh`), dans `BROUTER_SEGMENTS_DIR` en production ([commande](#données-de-routage-de-la-production-tuiles-brouter)).
+- `docker-compose.yml` et `docker-compose.dev.yml` publient les mêmes ports (17777, 1025, 8025) : ne pas les lancer en même temps sur une même machine.
+- Sans `-f`, `docker compose` prend `docker-compose.yml`. Pour les deux autres, toujours préciser le fichier : `docker compose -f docker-compose.dev.yml …` ou `docker compose -f docker-compose.prod.yml …`.
+
 ## Développer en local
 
 Prérequis : **Node.js 22** ou plus récent, **Docker** avec Docker Compose.
@@ -65,6 +81,18 @@ Les PR visent `dev` ; `dev` est fusionnée dans `main` de temps en temps, par un
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 ```
 
+### Essayer la version `dev` (docker compose)
+
+```bash
+cp .env.dev.example .env        # puis le remplir
+scripts/fetch-brouter-segments.sh   # tuiles BRouter, une seule fois
+docker compose -f docker-compose.dev.yml up -d
+# mise à jour après un push sur dev :
+docker compose -f docker-compose.dev.yml pull && docker compose -f docker-compose.dev.yml up -d
+```
+
+L'application répond à l'adresse `TRAEFIK_HOST`, par Traefik. Les e-mails ne partent pas : Mailpit les retient, sur le port 8025 de la machine.
+
 ### Lancer l'image sur le serveur (docker compose)
 
 [`docker-compose.prod.yml`](docker-compose.prod.yml) lance l'image stable `gregoryvanko/traceo:latest`, publiée depuis `main`, reliée à une base MongoDB existante qui tourne dans un autre container : Traceo la rejoint par `MONGODB_URI`, sur un réseau Docker existant nommé `frontend`, partagé avec BRouter (lancé par ce fichier, `BROUTER_URL`) et Traefik. Aucun port n'est publié sur l'hôte : Traefik, lui aussi en container, joint Traceo par ce même réseau (`PROXY_NETWORK=frontend`) ; Traceo s'y déclare par des labels (domaine `TRAEFIK_HOST`, point d'entrée `TRAEFIK_ENTRYPOINT`, résolveur de certificats `TRAEFIK_CERTRESOLVER`).
@@ -94,6 +122,24 @@ docker compose -f docker-compose.prod.yml restart brouter
 ```
 
 `BROUTER_SEGMENTS_DIR` s'écrit sans guillemets dans le `.env`, et l'utilisateur qui lance la commande doit pouvoir écrire dans ce dossier. `scripts/fetch-brouter-segments.sh` ne sert qu'au développement : il écrit dans `dev/brouter/segments4`.
+
+#### Envoi des e-mails avec Infomaniak
+
+Dans le `.env` de production, si l'adresse d'envoi est hébergée chez Infomaniak :
+
+```
+SMTP_HOST=mail.infomaniak.com
+SMTP_PORT=587
+SMTP_USER=adresse-complete@example.com
+SMTP_PASSWORD='mot-de-passe-d-appareil'
+MAIL_FROM=Traceo <adresse-complete@example.com>
+```
+
+- `SMTP_USER` : l'adresse e-mail entière, pas l'identifiant du compte Infomaniak.
+- `SMTP_PASSWORD` : un « mot de passe d'appareil » créé chez Infomaniak pour cette adresse, pas le mot de passe du compte. Garder les guillemets simples : sans eux, docker compose interprète le caractère `$`.
+- `MAIL_FROM` : la même adresse que `SMTP_USER` ; une adresse différente peut être refusée.
+
+Appliquer ensuite le changement avec `docker compose -f docker-compose.prod.yml up -d` (`restart` ne relit pas le `.env`). Aide d'Infomaniak : [envoi authentifié](https://www.infomaniak.com/fr/support/faq/2023/utiliser-lenvoi-authentifie-de-mail-depuis-un-site-web), [erreurs de connexion](https://www.infomaniak.com/fr/support/faq/2218/service-mail-resolve-configuration-and-connection-errors-in-a-mail-client).
 
 Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variables `DOCKERHUB_IMAGE` (image publiée depuis `dev`, ex. `gregoryvanko/traceo-test`) et `DOCKERHUB_IMAGE_MAIN` (image publiée depuis `main`) ; noms mis en minuscules par le workflow, Docker Hub les exige.
 
