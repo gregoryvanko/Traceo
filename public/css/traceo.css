@@ -1263,11 +1263,14 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .admin-owner { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .admin-row__action { flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-right: var(--space-1); color: var(--color-blue); }
 .admin-row__action--danger { color: var(--color-error); }
-/* Boutons sur toute la hauteur du cadre : demandes (carte comprise), randonnées, avis, utilisateurs, bivouacs et POI (demandes de Gregory, 23 et 24/12/2026). */
+/* Boutons sur toute la hauteur du cadre, sans trait entre eux : demandes (carte comprise), randonnées, avis, utilisateurs, bivouacs et POI (demandes de Gregory, 23 et 24/12/2026). */
 .admin-row--full { align-items: stretch; gap: 0; }
+/* Survol : toute la carte en bleu, boutons compris (demande de Gregory, 24/12/2026). */
+.admin-row--full:hover { background: var(--color-blue-light); }
+.admin-row--full .admin-row__open:hover, .admin-row--full .admin-row__action:hover { background: none; }
 /* Texte plus étroit : titre sur plusieurs lignes plutôt que coupé. */
 .admin-row--request .admin-row__title { white-space: normal; }
-.admin-row--full .admin-row__action { min-width: 3.25rem; height: auto; margin: 0; border-left: 1px solid var(--color-border); border-radius: 0; }
+.admin-row--full .admin-row__action { min-width: 3.25rem; height: auto; margin: 0; border-radius: 0; }
 .admin-row--full .admin-row__action:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
 .admin-more { display: flex; margin: var(--space-3) auto 0; }
 
