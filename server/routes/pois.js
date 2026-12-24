@@ -8,7 +8,9 @@
 //   GET    /api/pois?bbox=ouest,sud,est,nord   POI de la zone visible (carte et liste) → { pois, truncated },
 //                                               creator { id, login }
 //   GET    /api/pois/:id                        fiche → { poi } (voir place-sheet.js)
-//   POST   /api/pois                            { type, lat, lon, name, remarks? } → 201 { poi }
+//   POST   /api/pois                            { type, lat, lon, name, remarks? } → 201 { poi } ;
+//                                               { …, clientId } : envoi rejoué sans doublon
+//                                               (services/client-id.js) → 200 { poi, known: true }
 //   PATCH  /api/pois/:id                        { type?, name?, remarks?, elevation?, lat?, lon? } → { poi }
 //                                               (canEdit)
 //   DELETE /api/pois/:id                        → 204 (canDelete ; ses photos sont supprimées avec lui)
@@ -18,7 +20,7 @@
 // L'altitude est demandée à BRouter à la création et à chaque déplacement, comme pour un bivouac.
 // Un point de même type à moins de 50 m : 409 PLACE_TOO_CLOSE (création, déplacement, changement de type).
 // Erreurs : 400 INVALID_BBOX, INVALID_POSITION, INVALID_POI_TYPE, NAME_REQUIRED, INVALID_NAME,
-//           INVALID_TEXT ; 403 PLACE_LOCKED ; 404 POI_NOT_FOUND ; 409 PLACE_TOO_CLOSE.
+//           INVALID_TEXT, INVALID_CLIENT_ID ; 403 PLACE_LOCKED ; 404 POI_NOT_FOUND ; 409 PLACE_TOO_CLOSE.
 
 import { Router } from 'express';
 import mongoose from 'mongoose';
@@ -27,6 +29,7 @@ import { ACTIVITIES } from '../logging/logger.js';
 import { Poi, POI_TYPES, POI_NAME_MAX_LENGTH, POI_REMARKS_MAX_LENGTH } from '../models/poi.js';
 import { visibleFilter } from '../models/place-rights.js';
 import { assertNotTooClose } from '../services/place-proximity.js';
+import { createOnce, readClientId } from '../services/client-id.js';
 import { movePlace, deletePlace, loginsOf } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
@@ -96,13 +99,17 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
   router.post('/', async (req, res) => {
     const body = req.body ?? {};
     const position = readPosition(body);
-    const doc = new Poi({ creator: req.user.id, type: readType(body.type), ...position });
+    const clientId = readClientId(body.clientId);
+    const doc = new Poi({ creator: req.user.id, clientId, type: readType(body.type), ...position });
     applyBody(doc, body);
-    await assertNotTooClose(doc.type, position, req.user);
-    doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
-    await doc.save();
+    const saved = await createOnce(Poi, { creator: req.user.id, clientId }, async () => {
+      await assertNotTooClose(doc.type, position, req.user);
+      doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
+      return doc.save();
+    });
+    if (saved.known) return res.json({ poi: await fullJSON(saved.doc, req.user), known: true });
     activity(req, ACTIVITIES.CREATE, doc);
-    res.status(201).json({ poi: await fullJSON(doc, req.user) });
+    return res.status(201).json({ poi: await fullJSON(doc, req.user) });
   });
 
   router.patch('/:id', async (req, res) => {

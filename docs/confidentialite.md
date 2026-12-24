@@ -44,5 +44,6 @@ Phase : **A** (elle s'applique dès l'inscription). Retour à la [vue d'ensemble
   - position GPS jamais envoyée ni enregistrée (`C-10`) ; mais une carte **centrée** sur elle fait connaître la zone affichée au fournisseur du fond et au journal de Traceo, et reste la dernière vue du navigateur ;
   - OpenFreeMap, contacté directement par l'appareil, voit l'adresse IP et la zone de la randonnée enregistrée (`C-22`) ;
   - identifiant interne, pseudo et rôle gardés dans le navigateur pour l'ouverture sans réseau.
+- **Points créés sans réseau** (`C-24`, version `2026-12-26`, à relire par Gregory) : fiche et position gardées dans le navigateur jusqu'à l'envoi.
 - **Stockage dans le navigateur** : jeton de connexion, langue, réglages d'affichage ; ni cookie publicitaire ni mesure d'audience (ajouté au lot 13).
 

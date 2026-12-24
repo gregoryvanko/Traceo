@@ -8,6 +8,7 @@
 
 import mongoose from 'mongoose';
 import { placeRights } from './place-rights.js';
+import { clientIdField } from '../services/client-id.js';
 
 // Types, liste fermée (A-54) ; d'autres pourront s'ajouter.
 export const POI_TYPES = Object.freeze(['water', 'viewpoint', 'danger']);
@@ -37,6 +38,7 @@ const poiSchema = new mongoose.Schema(
 poiSchema.index({ lat: 1, lon: 1 });
 
 placeRights(poiSchema);
+clientIdField(poiSchema);
 
 // Forme courte (couche de la carte, liste).
 poiSchema.methods.toSummaryJSON = function toSummaryJSON() {

@@ -1,6 +1,7 @@
 // Comptes : utilisateurs et administrateur unique (rôle « admin », créé depuis le .env au démarrage).
 
 import mongoose from 'mongoose';
+import { HELP_IDS } from '../../public/js/help-content.js';
 
 export const ROLES = Object.freeze(['user', 'admin']);
 
@@ -31,6 +32,8 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: { type: Date, default: null },
     // Dernier export de ses données (lot 12) : un export par minute au plus.
     lastExportAt: { type: Date, default: null },
+    // Aides du premier usage déjà ouvertes (T-17) : chacune ne s'ouvre d'elle-même qu'une fois par compte.
+    helpSeen: { type: [{ type: String, enum: HELP_IDS }], default: [] },
   },
   { collection: 'users', timestamps: true },
 );

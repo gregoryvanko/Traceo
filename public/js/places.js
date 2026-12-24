@@ -24,8 +24,10 @@
 
 import { rangeFilters } from './range-filters.js';
 import { api } from './api.js';
+import { connection } from './connection.js';
 import { formatDelay } from './delay.js';
 import { translatePage } from './i18n.js';
+import { findNear, isTemporary, newClientId } from './pending-places.js';
 import { setupPhotos } from './photos.js';
 import { textWithLogin } from './user-profile.js';
 
@@ -46,6 +48,8 @@ const RANGES_KEY = 'traceo.hikeRanges'; // filtres étapes, distance, D+ des ran
 const LAYER_DELAY_MS = 300;
 // Réseau trop lent en suivant une randonnée gardée sur l'appareil : ses points à elle servent.
 const DEVICE_TIMEOUT_MS = 6000;
+// Création sans réponse au bout de cette attente : le point est gardé sur l'appareil.
+const CREATE_TIMEOUT_MS = 15_000;
 const PLACE_ZOOM = 15;
 // Regroupement des marqueurs proches, avec les icônes des randonnées : marker-groups.js
 // (demandes de Gregory, 17/12/2026).
@@ -71,7 +75,12 @@ const NO_BAR = `<path d="M4 4l16 16" ${stroke}/>`; // « non » : icône barrée
 export const kindIcon = (kind, size) => svg(KIND_ICONS[kind] ?? KIND_ICONS.bivouac, size);
 // Petit sablier d'un point encore dans ses 24 h (décision de Gregory, 18/12/2026, N5).
 const HOURGLASS = '<span class="place-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" focusable="false"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-export const placeIcon = (item, size) => kindIcon(item.kind, size) + (item.pending ? HOURGLASS : '');
+// Créé sans réseau (C-24) : flèche vers le haut tant qu'il attend l'envoi, « ! » si le serveur l'a refusé.
+const badge = (name, path) => `<span class="place-badge place-badge--${name}" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" focusable="false"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+const TO_SEND = badge('queued', 'M12 21V4M5 11l7-7 7 7');
+const REJECTED = badge('rejected', 'M12 3v11M12 20.5v.1');
+const badgeOf = (item) => (item.error ? REJECTED : item.queued ? TO_SEND : item.pending ? HOURGLASS : '');
+export const placeIcon = (item, size) => kindIcon(item.kind, size) + badgeOf(item);
 
 function readStored(key, fallback) {
   try {
@@ -108,7 +117,9 @@ const pathOf = (kind) => (kind === 'bivouac' ? 'bivouacs' : 'pois');
 // de la zone (getHikes() → [{ id, title }], onOpenHike(id)), et son filtre vaut aussi pour la carte
 // (onFilterChange(filtre) : traces montrées ou cachées).
 // onOpenProfile(login) : pseudo du créateur touché sur la fiche (B-40).
-export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, onOpenProfile, requireAccount, onShare, reviews, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
+// pending : bivouacs et POI créés sans réseau, pas encore envoyés (pending-places.js). getHikeId() : randonnée
+// suivie, ou null. onKept(place, id) : point créé ou modifié (place), ou supprimé (null) pendant le suivi.
+export function setupPlaces({ pending, getHikeId = () => null, onKept = () => {}, mapView, markerGroup, t, getLanguage, getUser, onUnauthorized, onMessage, onShowPanel, onPlacing, onBivouacChanged, onOpenProfile, requireAccount, onShare, reviews, getHikes = () => [], onOpenHike, onFilterChange, onRangesChange }) {
   const { map } = mapView;
   // Marqueurs dans le groupe commun aux icônes des randonnées (marker-groups.js) ; la fiche ouverte
   // a le sien à part (glissable, jamais regroupé).
@@ -156,6 +167,27 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   // Avis d'un bivouac communautaire (lot B5), sur sa fiche en lecture. reviews : setupReviews().
   const reviewSection = reviews.createSection($('place-reviews'));
+
+  // ---- Points créés sans réseau (C-24) --------------------------------------------------------
+
+  // Même forme que la fiche du serveur ; id propre à l'appareil, sans photos tant qu'il n'est pas envoyé.
+  const localId = (clientId) => `local-${clientId}`;
+  const queuedItem = (p) => ({
+    name: '', remarks: '', description: '', attributes: {}, elevation: null, ...p.body,
+    id: localId(p.clientId), clientId: p.clientId, kind: p.kind, lat: p.lat, lon: p.lon, updatedAt: p.createdAt,
+    creator: { id: p.user, login: getUser()?.login }, queued: true, error: p.error, pending: true,
+    canEdit: true, canMove: true, canDelete: true, photos: [], photoLimit: 0,
+  });
+  const queued = () => (getUser() ? pending.list().map(queuedItem) : []);
+  // En suivi, les fiches sont en lecture, sauf mes points tout récents : pour corriger ce que je viens d'ajouter.
+  // Un bivouac de la trace suivie n'y est pas modifiable ; un point déjà envoyé demande du réseau.
+  const canEditHere = (data) => !following || data.queued
+    || Boolean(data.pending && data.canEdit && isMine(data) && !hidden.has(data.id) && connection.isOnline());
+  // Sans réseau, la règle des 50 m est vérifiée avec les points connus de l'appareil ; le serveur refera la sienne.
+  function nearOnDevice(point, exceptId = null) {
+    return findNear(point, [...queued(), ...layerItems, ...(device?.places ?? [])].filter((p) => p.id !== exceptId));
+  }
+  const showNear = (near) => showError('error.PLACE_TOO_CLOSE_NAMED', { name: placeName(near) });
 
   // ---- Couche de la carte -------------------------------------------------------------------
 
@@ -213,9 +245,10 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const size = isCoarsePointer() ? [34, 34] : [28, 28];
     // Fiche ouverte d'un contenu absent de la couche (hors de la zone chargée, ou pas encore créé) :
     // son marqueur est ajouté.
-    const items = current && (current.draft || !layerItems.some((i) => i.id === current.data.id))
-      ? [...layerItems, { ...current.data }]
-      : layerItems;
+    const known = [...queued(), ...layerItems];
+    const items = current && (current.draft || !known.some((i) => i.id === current.data.id))
+      ? [...known, { ...current.data }]
+      : known;
     for (const item of items) {
       if (item.kind === 'bivouac' && hidden.has(item.id)) continue;
       // Filtre du panneau, appliqué aussi à la carte (19/12/2026) ; la fiche ouverte reste visible.
@@ -243,9 +276,10 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       marker.on('click', (e) => {
         L.DomEvent.stop(e);
         // Position choisie sur un marqueur existant : vaut un toucher de la carte à cet endroit.
-        if (placing) return placeAt(e.latlng);
+        if (placing) return aimAt(e.latlng);
         if (!item.id) return undefined;
-        if (interceptor?.(item)) return undefined;
+        // Pas encore sur le serveur : ne peut pas servir à une trace.
+        if (!item.queued && interceptor?.(item)) return undefined;
         // Choisi dans un éventail : la carte zoome dessus (demande de Gregory, 23/12/2026).
         return openPlace(item.kind, item.id, { center: markerGroup.isFanned(marker) });
       });
@@ -327,10 +361,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     $('places-filter').value = filter;
     $('places-mine').checked = mine;
     const status = $('places-status');
-    const items = layerItems.filter(matches);
+    const bounds = map.getBounds();
+    const known = [...queued().filter((p) => bounds.contains([p.lat, p.lon])), ...layerItems];
+    const items = known.filter(matches);
     const hikes = showsHikes() ? getHikes().filter((h) => !mineOnly() || h.mine) : [];
     for (const hike of hikes) list.append(hikeRow(hike));
-    const total = layerItems.length + getHikes().length;
+    const total = known.length + getHikes().length;
     const filtered = total || Object.keys(rangeParams).length; // le serveur ne renvoie que les randonnées filtrées
     status.textContent = !layerLoaded ? t('app.loading') : items.length || hikes.length ? '' : t(filtered ? 'places.emptyFilter' : 'places.empty');
     status.hidden = !status.textContent;
@@ -353,7 +389,8 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       const meta = document.createElement('span');
       meta.className = 'place-card__meta';
       const parts = [byLine(isMine(item), item.creator)];
-      if (item.pending) parts.push(t('places.pending'));
+      if (item.queued) parts.push(t(item.error ? 'places.rejected' : 'places.queued'));
+      else if (item.pending) parts.push(t('places.pending'));
       meta.textContent = parts.join(' · ');
       body.append(name, meta);
       open.append(icon, body);
@@ -423,6 +460,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   function hintKey() {
     if (!placing) return '';
+    if (placing.aim) return 'places.aimHint';
     if (placing.request) return 'places.request.moveHint';
     return placing.id ? 'places.moveHint' : `places.placeHint.${placing.kind}`;
   }
@@ -430,6 +468,9 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   function renderHint() {
     $('place-hint-text').textContent = hintKey() ? t(hintKey()) : '';
     $('place-hint').hidden = !placing;
+    $('place-hint').classList.toggle('has-aim', Boolean(placing?.aim));
+    $('place-hint-confirm').hidden = !placing?.aim;
+    $('place-crosshair').hidden = !placing?.aim;
   }
 
   // « Créer » du menu, type choisi : un brouillon ouvert est abandonné (rien n'était créé).
@@ -439,8 +480,10 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   }
 
   // Choix d'une position sur la carte : nouveau bivouac / POI, ou déplacement (id), direct ou demandé.
+  // Écran tactile (demande de Gregory, 24/12/2026) : la croix au centre de la carte désigne l'endroit, et un
+  // bouton valide ; toucher la carte y amène la croix. À la souris : un clic suffit.
   function startPlacing(target) {
-    placing = target;
+    placing = { ...target, aim: isCoarsePointer() };
     renderHint();
     map.getContainer().classList.add('is-placing');
     onPlacing?.(true);
@@ -458,7 +501,14 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
   // « Annuler » (demande de Gregory, 23/12/2026) : rien n'est encore créé, il n'y a rien à supprimer.
   $('place-hint-cancel').addEventListener('click', () => stopPlacing());
 
-  map.on('click', (e) => placeAt(e.latlng));
+  $('place-hint-confirm').addEventListener('click', () => placeAt(map.getCenter()));
+
+  map.on('click', (e) => aimAt(e.latlng));
+
+  function aimAt(latlng) {
+    if (placing?.aim) return map.panTo(latlng);
+    return placeAt(latlng);
+  }
 
   function placeAt(latlng) {
     if (!placing) return undefined;
@@ -534,6 +584,14 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
 
   // goneKey : message si le point n'est plus lisible (lien de partage).
   async function openPlace(kind, id, { center, goneKey = null }) {
+    const waiting = queued().find((p) => p.id === id);
+    if (waiting) {
+      if (placing) stopPlacing();
+      showForm(kind, waiting);
+      onShowPanel?.();
+      if (center) mapView.centerOn([waiting.lat, waiting.lon], Math.max(map.getZoom(), PLACE_ZOOM));
+      return undefined;
+    }
     const local = device?.places.find((p) => p.id === id);
     const res = local && !device.isOnline() ? { ok: false } : await api('GET', `/${pathOf(kind)}/${encodeURIComponent(id)}`, undefined, { timeout: local ? DEVICE_TIMEOUT_MS : undefined });
     if (local && !res.ok) {
@@ -585,8 +643,18 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     if (isBivouac && !draft && !data.pending && !following) reviewSection.show('bivouac', data.id);
     else reviewSection.clear();
     renderMode();
+    showRejection();
     scrollToTop();
     renderLayer();
+  }
+
+  // Point refusé par le serveur à l'envoi : la raison, sur sa fiche.
+  function showRejection() {
+    const { error } = current.data;
+    if (!error) return;
+    const { near, hidden: isHidden } = error;
+    const { key, params } = apiErrorText({ code: error.code, data: { error: { near, hidden: isHidden } } });
+    showError(key, params);
   }
 
   // Contenu de la fiche remis en haut : autre point, ou passage de la lecture à la modification.
@@ -646,7 +714,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const edit = t(data.canEdit ? 'places.edit' : 'places.propose');
     $('place-edit-label').textContent = edit;
     // Bivouac de moins de 24 h d'un autre, lu par une randonnée publique (B-26) : rien à modifier.
-    $('place-edit').hidden = Boolean(data.readOnly) || following;
+    $('place-edit').hidden = Boolean(data.readOnly) || !canEditHere(data);
   }
 
   function setMode(mode) {
@@ -716,13 +784,14 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const parts = [];
     let creator = []; // pseudo à toucher : son profil public (B-40)
     if (draft) {
+      if (!connection.isOnline()) parts.push(t('places.draftOffline'));
       if (placeDelayHours) parts.push(t('places.draftNote', { delay: formatDelay(placeDelayHours, getLanguage()) }));
-    }
+    } else if (data.queued) parts.push(t(data.error ? 'places.rejectedNote' : 'places.queuedNote'));
     else {
       if (data.creator?.login) creator = textWithLogin('places.creator', data.creator.login, {}, { t, onOpenProfile: following ? null : onOpenProfile });
       else parts.push(t('places.creatorDeleted'));
       // Pendant 24 h : visible de son créateur seul, qui le modifie librement (N1, N5).
-      if (data.pending && data.canEdit && !isAdmin() && !following) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
+      if (data.pending && data.canEdit && !isAdmin() && canEditHere(data)) parts.push(t('places.freeUntil', { date: dateTime(data.communityAt) }));
       else if (data.pending && data.communityAt) parts.push(t('places.communityFrom', { date: dateTime(data.communityAt) }));
       // Après : les changements sont proposés à l'administrateur (N2) ; dit en modification
       // seulement (demande de Gregory, 23/12/2026).
@@ -847,6 +916,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     if (!current) return;
     const { kind, data, draft } = current;
     if (draft) return createPlace(body);
+    if (data.queued) return saveQueued(body, { moved });
     // Après 24 h : la fiche modifiée devient une proposition à l'administrateur (N2).
     if (!moved && !data.canEdit) return openRequest({ kind: 'edit', changes: body });
     const res = await api('PATCH', `/${pathOf(kind)}/${encodeURIComponent(data.id)}`, body);
@@ -865,6 +935,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
         renderMode();
       } else showForm(kind, next);
     }
+    if (following) onKept(next, next.id);
     if (kind === 'bivouac') {
       if (moved) onBivouacChanged?.({ type: 'moved', id: next.id, lat: next.lat, lon: next.lon });
       else onBivouacChanged?.({ type: 'renamed', id: next.id, name: next.name });
@@ -873,13 +944,65 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     return undefined;
   }
 
+  // Point qui attend l'envoi : modifié ou déplacé sur l'appareil.
+  function saveQueued(body, { moved }) {
+    const { kind, data } = current;
+    const point = { kind: body.type ?? data.kind, lat: body.lat ?? data.lat, lon: body.lon ?? data.lon };
+    const near = connection.isOnline() ? null : nearOnDevice(point, data.id);
+    if (near) {
+      renderLayer(); // le marqueur glissé revient à sa place
+      return showNear(near);
+    }
+    let entry;
+    try {
+      entry = pending.update(data.clientId, { ...point, body: moved ? {} : body });
+    } catch {
+      return showError('error.DEVICE_FULL');
+    }
+    if (!entry) return undefined;
+    if (moved) {
+      // La saisie en cours reste dans le formulaire.
+      current.data = queuedItem(entry);
+      clearError();
+      renderFormInfo();
+      renderMode();
+      renderLayer();
+    } else showForm(kind, queuedItem(entry));
+    pending.sync();
+    return undefined;
+  }
+
+  // Création gardée sur l'appareil : réseau absent, ou Traceo sans réponse.
+  function queuePlace(body) {
+    const { kind, data, clientId } = current;
+    const point = { kind: body.type ?? data.kind, lat: data.lat, lon: data.lon };
+    const near = nearOnDevice(point);
+    if (near) return showNear(near);
+    let entry;
+    try {
+      entry = pending.add({ clientId, ...point, body, hikeId: following ? getHikeId() : null });
+    } catch {
+      return showError('error.DEVICE_FULL');
+    }
+    showForm(kind, queuedItem(entry));
+    onMessage('places.kept');
+    pending.sync();
+    return undefined;
+  }
+
   // Premier « Enregistrer » d'une fiche nouvelle : le point est créé, la fiche reste ouverte pour
-  // ajouter des photos (choix de Claude, à valider).
+  // ajouter des photos (choix de Claude, à valider). Sans réseau, il est gardé sur l'appareil (C-24), sauf
+  // pour la trace en cours d'édition, qui a besoin du serveur.
   async function createPlace(body) {
-    const { kind, data, onCreated, forTrack } = current;
-    const res = await api('POST', `/${pathOf(kind)}`, { ...body, lat: data.lat, lon: data.lon, ...(forTrack ? { forTrack: true } : {}) });
+    const draft = current;
+    const { kind, data, onCreated, forTrack } = draft;
+    draft.clientId ??= newClientId();
+    if (!forTrack && !connection.isOnline()) return queuePlace(body);
+    const res = await api('POST', `/${pathOf(kind)}`, { ...body, lat: data.lat, lon: data.lon, ...(forTrack ? { forTrack: true } : { clientId: draft.clientId }) }, { timeout: forTrack ? undefined : CREATE_TIMEOUT_MS });
+    const lost = !forTrack && isTemporary(res);
+    if (lost && current === draft) queuePlace(body);
     if (res.status === 401) return onUnauthorized();
-    if (!current?.draft) return undefined; // fiche abandonnée pendant l'envoi
+    if (lost || current !== draft) return undefined; // fiche abandonnée pendant l'envoi
     if (!res.ok) {
       const { key, params } = apiErrorText(res);
       return showError(key, params);
@@ -887,6 +1010,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     const created = res.data.bivouac ?? res.data.poi;
     showForm(kind, created);
     onMessage(res.data.reused ? 'places.reused' : 'places.created');
+    if (following) onKept(created, created.id);
     onCreated?.(created, { reused: Boolean(res.data.reused) });
     refresh();
     return undefined;
@@ -941,6 +1065,12 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     event.preventDefault();
     if (!current) return deleteDialog.close();
     const { kind, data } = current;
+    if (data.queued) {
+      deleteDialog.close();
+      closeForm();
+      pending.remove(data.clientId);
+      return undefined;
+    }
     const res = await api('DELETE', `/${pathOf(kind)}/${encodeURIComponent(data.id)}`);
     if (res.status === 401) {
       deleteDialog.close();
@@ -954,6 +1084,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     }
     deleteDialog.close();
     closeForm();
+    if (following) onKept(null, data.id);
     if (kind === 'bivouac') onBivouacChanged?.({ type: 'deleted', id: data.id });
     refresh();
     return undefined;
@@ -1040,6 +1171,7 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
     start() {
       active = true;
       $('places-mine').closest('label').hidden = !getUser();
+      renderLayer(); // sans réseau, au moins les points qui attendent l'envoi
       loadLayer();
     },
     reset() {
@@ -1109,12 +1241,40 @@ export function setupPlaces({ mapView, markerGroup, t, getLanguage, getUser, onU
       return openPlace(kind, id, { center, goneKey });
     },
     // Point dont la fiche est ouverte : { kind, id }, ou null.
-    openTarget: () => (current && !current.draft ? { kind: current.kind === 'bivouac' ? 'bivouac' : 'poi', id: current.data.id } : null),
+    openTarget: () => (current && !current.draft && !current.data.queued ? { kind: current.kind === 'bivouac' ? 'bivouac' : 'poi', id: current.data.id } : null),
     // Fiche vide d'un bivouac pour un point de la trace (éditeur, N4) : rien n'est créé avant
     // « Enregistrer » ; onCreated(bivouac, { reused }) le rattache alors au point.
     createForTrack(point, onCreated) {
       if (placing) stopPlacing();
       openDraft('bivouac', point, { onCreated, forTrack: true, center: false });
+    },
+    // Points créés sans réseau, en attente d'envoi, pour « Mes enregistrements ».
+    queued,
+    pendingChanged() {
+      if (!active) return;
+      renderLayer();
+      if (listShown) renderList();
+    },
+    // Envoyé : la fiche ouverte devient celle du serveur, sans perdre une saisie en cours.
+    queuedSent({ clientId }, place) {
+      layerItems = [place, ...layerItems.filter((i) => i.id !== place.id)];
+      if (current?.data.id === localId(clientId)) {
+        if (current.mode === 'read') showForm(current.kind, place);
+        else {
+          const untouched = form.elevation.value === String(roundedElevation(current.data) ?? '');
+          current.data = place;
+          if (untouched) form.elevation.value = roundedElevation(place) ?? '';
+          clearError();
+          renderMode();
+        }
+      }
+      refresh();
+    },
+    queuedRejected({ clientId, error }) {
+      if (current?.data.id !== localId(clientId)) return;
+      current.data = { ...current.data, error };
+      renderMode();
+      showRejection();
     },
     // Bivouacs dessinés par la randonnée ouverte (points de sa trace) : pas en double dans la couche.
     setHidden(ids) {

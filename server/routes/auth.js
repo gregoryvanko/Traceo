@@ -37,9 +37,9 @@ const invalidCredentials = () =>
 const invalidLink = () => new ApiError(400, 'INVALID_LINK', 'Lien invalide, expiré ou déjà utilisé');
 
 // cguVersion : version des CGU acceptée à l'inscription (lot 13 : le front compare avec la version en
-// vigueur pour informer d'un changement, CGU-04).
+// vigueur pour informer d'un changement, CGU-04). helpSeen : aides du premier usage déjà ouvertes (T-17).
 function userJSON(user) {
-  return { ...user.toPublicJSON(), emailVerified: user.emailVerified, cguVersion: user.cgu?.version ?? null };
+  return { ...user.toPublicJSON(), emailVerified: user.emailVerified, cguVersion: user.cgu?.version ?? null, helpSeen: [...(user.helpSeen ?? [])] };
 }
 
 function bodyOf(req) {

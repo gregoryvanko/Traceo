@@ -147,7 +147,7 @@ async function fill(token) {
 }
 
 test('les routes /account exigent une connexion', { skip }, async () => {
-  for (const [method, path] of [['GET', '/account/export'], ['GET', '/account/footprint'], ['GET', '/account/places'], ['GET', '/account/summary'], ['POST', '/account/delete']]) {
+  for (const [method, path] of [['GET', '/account/export'], ['GET', '/account/footprint'], ['GET', '/account/places'], ['GET', '/account/summary'], ['POST', '/account/help-seen'], ['POST', '/account/delete']]) {
     assert.equal((await call(method, path, { body: method === 'POST' ? { login: 'x' } : undefined })).status, 401, `${method} ${path}`);
   }
 });
@@ -383,4 +383,19 @@ test('export : un par minute au plus', { skip }, async () => {
   // Une minute plus tard, c'est de nouveau possible.
   await User.updateOne({ loginLower: 'anna' }, { $set: { lastExportAt: new Date(Date.now() - 61_000) } });
   assert.equal((await call('GET', '/account/export', { token: anna.token })).status, 200);
+});
+
+test('aide du premier usage : gardée avec le compte, une seule fois chacune', { skip }, async () => {
+  const body = { login: 'aidee', email: 'aidee@example.org', password: PASSWORD, acceptCgu: true, lang: 'fr' };
+  const { token, user } = (await call('POST', '/auth/signup', { body })).body;
+  assert.deepEqual(user.helpSeen, []);
+  for (const help of ['map', 'map', 'hike']) {
+    assert.equal((await call('POST', '/account/help-seen', { token, body: { help } })).status, 200);
+  }
+  assert.deepEqual((await call('GET', '/auth/me', { token })).body.user.helpSeen, ['map', 'hike']);
+  for (const help of ['autre', undefined, { $ne: null }]) {
+    const res = await call('POST', '/account/help-seen', { token, body: { help } });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'INVALID_HELP');
+  }
 });

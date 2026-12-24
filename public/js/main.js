@@ -14,6 +14,7 @@ import { setupPlaces } from './places.js';
 import { setupCreateDialog } from './create-dialog.js';
 import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
+import { setupHelp } from './help.js';
 import { setupAdmin } from './admin.js';
 import { setupRecords } from './records.js';
 import { setupReviews } from './reviews.js';
@@ -26,6 +27,7 @@ import { connection, watchConnection } from './connection.js';
 import { setupAppUpdate } from './app-update.js';
 import { readFollow, writeFollow } from './follow-memory.js';
 import { setupOffline, readStoredUser } from './offline.js';
+import { createPendingPlaces } from './pending-places.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['view-loading', 'view-landing', 'view-reset', 'view-app', 'view-offline'];
@@ -54,6 +56,34 @@ let appUpdate = null; // mises à jour de l'application gardée sur l'appareil (
 let updateReady = false; // nouvelle version prête, message affiché
 let offline = null; // randonnées gardées sur l'appareil (lot C1-5)
 let account = null; // « Mon compte » (lot 12) : export des données, suppression du compte
+
+// Bivouacs et POI créés sans réseau (C-24) : envoyés dès qu'une session est ouverte et que Traceo répond.
+const pendingPlaces = createPendingPlaces({
+  api,
+  storage: () => localStorage,
+  getUserId: () => (currentUser ?? readStoredUser())?.id ?? null,
+  isOnline: () => Boolean(currentUser) && connection.isOnline(),
+  onChange: () => {
+    renderPendingPlaces();
+    places?.pendingChanged();
+  },
+  onSent: (entry, place) => {
+    if (entry.hikeId) offline.keepPlace(entry.hikeId, place.id, place);
+    places?.queuedSent(entry, place);
+    records?.refresh();
+    setNotice('places.sent', 'ok', { params: { name: place.name } });
+  },
+  onRejected: (entry) => {
+    places?.queuedRejected(entry);
+    setNotice('places.notSent', 'error', { params: { name: entry.body.name } });
+  },
+});
+
+function renderPendingPlaces() {
+  const count = pendingPlaces.list().length;
+  $('offline-unsent').hidden = !count;
+  $('offline-unsent').textContent = t('offline.unsent', { count });
+}
 
 // ---- Affichage -------------------------------------------------------------
 
@@ -94,16 +124,20 @@ function renderNotice() {
 const NOTICE_TIMEOUT_MS = 5000;
 let noticeTimer = null;
 
+// Message d'information affiché : effacé après l'attente, comptée à partir de cet appel.
+function startNoticeTimer() {
+  clearTimeout(noticeTimer);
+  if (!notice || notice.kind !== 'ok' || notice.legalLinks) return;
+  const shown = notice;
+  noticeTimer = setTimeout(() => {
+    if (notice === shown && !$('help-dialog').open) setNotice(null); // caché derrière l'aide : relancé à sa fermeture
+  }, NOTICE_TIMEOUT_MS);
+}
+
 function setNotice(key, kind = 'ok', { legalLinks = false, params } = {}) {
   if (key === 'error.NETWORK' && !$('view-offline').hidden) return; // la page sans réseau le dit déjà
   notice = key ? { key, kind, legalLinks, params } : null;
-  clearTimeout(noticeTimer);
-  if (notice && kind === 'ok' && !legalLinks) {
-    const shown = notice;
-    noticeTimer = setTimeout(() => {
-      if (notice === shown) setNotice(null);
-    }, NOTICE_TIMEOUT_MS);
-  }
+  startNoticeTimer();
   renderNotice();
 }
 
@@ -257,6 +291,9 @@ function ensureMap() {
   const markerGroup = createMarkerGroup(mapView.map, { zoomInOn: mapView.zoomInOn, isBusy: () => places?.takesMapClick() ?? false });
   reviews = setupReviews({ requireAccount, t, getLanguage, onUnauthorized: sessionExpired, onMessage: setNotice, onOpenProfile: openProfile });
   places = setupPlaces({
+    pending: pendingPlaces,
+    getHikeId: () => trackEditor?.openHikeId ?? null,
+    onKept: (place, id) => offline.keepPlace(trackEditor?.openHikeId, id, place),
     reviews,
     mapView,
     markerGroup,
@@ -274,6 +311,7 @@ function ensureMap() {
     },
     // Sur téléphone, le tiroir cache la carte : il se referme le temps de toucher la carte.
     onPlacing: (on) => {
+      if (on) setNotice(null); // un message cacherait la consigne et ses boutons
       if (on && isPhone()) setPanelOpen(false);
       // Téléphone : la fiche s'efface le temps de toucher la carte (CSS).
       document.body.classList.toggle('is-placing', on);
@@ -314,6 +352,7 @@ function renderUser() {
   // Sans réseau, aucune fonction des phases A et B (C-21) : ni menu, ni carte.
   const inApp = (Boolean(currentUser) || visitor) && $('view-offline').hidden;
   $('user-area').hidden = !inApp || following;
+  $('follow-create').hidden = !inApp || !following;
   $('header-lang').hidden = inApp;
   for (const el of document.querySelectorAll('[data-member]')) el.hidden = visitor;
   for (const el of document.querySelectorAll('[data-visitor]')) el.hidden = !visitor;
@@ -492,7 +531,8 @@ function enterApp(user, token) {
     onShowHikes: () => hikesPanel?.show(),
     onShowOffline: () => offline.check(),
     // Bivouac ou POI : carte centrée dessus seulement (décision de Gregory, 19/12/2026).
-    onOpenPlace: (place) => places?.show(place),
+    onOpenPlace: (place) => (place.queued ? places?.open(place.kind, place.id) : places?.show(place)),
+    getQueued: () => places?.queued() ?? [],
     // Favori (B-41) : ouvert comme depuis la carte, en lecture, cadré sur sa trace.
     onOpenHike: (id) => openHikeById(id, { fit: true }),
     onFavoriteChanged: (id, favorite) => {
@@ -505,13 +545,16 @@ function enterApp(user, token) {
   // la liste des randonnées est chargée pour « Mes enregistrements ».
   hikesPanel.show();
   if (user.role === 'admin') setupAdminView();
+  pendingPlaces.sync();
   checkLegalUpdates(user);
   // Connexion demandée depuis une fiche (invitation), ou lien de partage reçu : la fiche s'ouvre.
   // Sinon, la randonnée suivie quand l'application s'est arrêtée reprend (C-20).
   if (resume) {
     writeFollow(null);
     openShared(resume);
-  } else resumeFollow();
+  } else if (readFollow()) resumeFollow();
+  // Premier usage (T-17). Une fiche ou un suivi à rouvrir passe avant : l'aide attend la prochaine ouverture.
+  else help.first('map');
   resume = null;
 }
 
@@ -556,6 +599,7 @@ function followSaved(pack, { fit = true, distance = null } = {}) {
   if (pack.gone) setNotice('offline.gone.open', 'error', { params: { title: pack.hike.title } });
   else if (pack.status !== 'ready') setNotice('offline.partial.open', 'error');
   offline.check();
+  pendingPlaces.sync();
   return undefined;
 }
 
@@ -798,6 +842,7 @@ function leaveApp() {
   account?.reset();
   mapView?.exitFullscreen();
   mapView?.position.stop();
+  help.close();
   setAppMenuOpen(false);
   renderUser();
   showTab('login');
@@ -814,6 +859,7 @@ function showOffline() {
   $('offline-close').hidden = !currentUser;
   showView('view-offline');
   renderUser();
+  renderPendingPlaces();
   offline.load();
 }
 
@@ -843,6 +889,7 @@ connection.onChange((online) => {
   places?.refresh();
   hikeTraces?.refresh();
   if (currentUser) offline.check();
+  pendingPlaces.sync();
   return undefined;
 });
 
@@ -942,7 +989,11 @@ async function logout() {
 $('logout-button').addEventListener('click', async () => {
   setAppMenuOpen(false);
   // Q12 : la déconnexion efface les randonnées gardées sur l'appareil.
-  if (offline.hasPacks() && !(await offline.confirmLogout())) return;
+  // Les points créés sans réseau partent d'abord ; ceux qui restent seraient perdus : dit avant.
+  await pendingPlaces.sync();
+  const unsent = pendingPlaces.list().length;
+  if ((offline.hasPacks() || unsent) && !(await offline.confirmLogout({ unsent }))) return;
+  pendingPlaces.clear();
   writeFollow(null);
   await logout();
   await offline.clear();
@@ -984,6 +1035,7 @@ function openAccount(user) {
     onUnauthorized: sessionExpired,
     onOpenProfile: openProfile,
     onDeleted: () => {
+      pendingPlaces.clear();
       offline.clear();
       leaveApp();
       setNotice('account.deleted');
@@ -1020,10 +1072,24 @@ $('panel-toggle').addEventListener('click', () => {
   showPlacesPanel();
   return undefined;
 });
+// Aides (T-17, Gregory, 24/12/2026) : chacune s'ouvre d'elle-même une fois par compte, puis par le menu.
+const help = setupHelp({
+  t,
+  getUser: () => currentUser,
+  // Le message de bienvenue, caché derrière l'aide, garde toute sa durée une fois celle-ci fermée.
+  onClose: startNoticeTimer,
+});
+$('help-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  $('menu-button').focus(); // le focus y reviendra à la fermeture
+  help.openList();
+});
 // « Créer » (demande de Gregory, 23/12/2026) : une randonnée (carte flottante de création), ou un
 // bivouac ou un POI hors édition (toucher la carte, puis remplir la fiche).
 const openCreateDialog = setupCreateDialog({
-  onChoose: (kind) => {
+  onChoose: async (kind) => {
+    await help.first(kind === 'hike' ? 'hike' : 'place');
+    if (!currentUser) return undefined; // session perdue pendant la lecture de l'aide
     admin?.close();
     if (kind === 'hike') return hikesPanel?.startCreate();
     records?.close();
@@ -1039,6 +1105,8 @@ $('create-toggle').addEventListener('click', () => {
   $('menu-button').focus();
   openCreateDialog();
 });
+// Suivi (demande de Gregory, 24/12/2026) : « + » à la place du menu, pour ajouter un bivouac ou un POI.
+$('follow-create').addEventListener('click', () => openCreateDialog({ hike: false }));
 $('track-stages-toggle').addEventListener('click', () => {
   if (!$('stages-view').hidden) return setStagesOpen(false);
   setStagesOpen(true);
@@ -1143,6 +1211,7 @@ onLanguageChange(() => {
   search?.relocalize();
   userProfile?.relocalize();
   offline?.relocalize();
+  renderPendingPlaces();
 });
 
 // ---- Démarrage -------------------------------------------------------------

@@ -131,6 +131,7 @@ export async function buildAccountExport(userId, { lang = 'fr', now = new Date()
       login: user.login,
       role: user.role,
       email: user.email,
+      helpSeen: [...(user.helpSeen ?? [])],
       emailVerified: user.emailVerified,
       createdAt: iso(user.createdAt),
       lastLoginAt: iso(user.lastLoginAt),
