@@ -1,25 +1,3 @@
-# Production de Traceo : lance l'image publiée sur Docker Hub (pas le compose de dev).
-#
-# Sur le serveur, dans un dossier contenant ce fichier :
-#   1. copier .env.prod.example en .env et le remplir (ce .env n'est jamais versionné) ;
-#   2. docker compose -f docker-compose.prod.yml up -d
-# Mettre à jour après un push sur main (nouvelle image latest) :
-#   docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
-# Journal de démarrage (une seule ligne en cas d'échec) :
-#   docker compose -f docker-compose.prod.yml logs traceo
-#
-# Choix de déploiement (validés par Gregory, 13/12/2026) :
-#   - MongoDB est l'instance existante de Gregory, dans un autre container : Traceo rejoint son réseau
-#     Docker (MONGODB_NETWORK) et l'URI utilise le nom de ce container (validé 13/12/2026) ;
-#   - le proxy inverse HTTPS est Traefik, dans un autre container : Traceo rejoint son réseau Docker
-#     (PROXY_NETWORK) et se déclare par des labels ; aucun port publié sur l'hôte (validé 13/12/2026) ;
-#   - BRouter est lancé par ce compose, à côté de Traceo, sur un réseau privé (« internal ») : aucun port
-#     publié, BROUTER_URL fixé à http://brouter:17777 (décision de Gregory, 14/12/2026, qui remplace
-#     le BRouter dans un container à part). Les tuiles .rd5 sont dans un dossier du serveur
-#     (BROUTER_SEGMENTS_DIR), à remplir avec scripts/fetch-brouter-segments.sh ou à la main ;
-#   - côté Traefik, le point d'entrée HTTPS s'appelle « websecure » et le résolveur de certificats
-#     « cloudflare » (validé 13/12/2026 ; réglables par TRAEFIK_ENTRYPOINT et TRAEFIK_CERTRESOLVER).
-
 name: traceo
 
 services:
@@ -31,8 +9,6 @@ services:
     environment:
       # Port interne du container, fixe : le port exposé se règle dans « ports ».
       PORT: "3000"
-      # BRouter est le service « brouter » de ce compose : adresse fixe, pas dans le .env.
-      BROUTER_URL: http://brouter:17777
     # Aucun port publié : seul Traefik, sur le même réseau Docker, joint le port 3000.
     expose:
       - "3000"
@@ -46,19 +22,8 @@ services:
       traefik.http.routers.traceo.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-cloudflare}
       traefik.http.services.traceo.loadbalancer.server.port: "3000"
     networks:
-      - mongodb
-      - internal
-      - proxy
-    # Sonde de santé : celle de l'image (GET /api/health).
-    # Si MongoDB est injoignable au démarrage, le serveur s'arrête et Docker le relance.
-    # Pas de depends_on vers BRouter : s'il ne répond pas, Traceo trace en ligne droite (T-09).
+      - frontend
 
-  # Routage sur sentiers. Même image que le compose de dev : branche master de BRouter figée par son
-  # empreinte, car la dernière version publiée (v1.7.8) ne lit pas le format 11 des tuiles actuelles
-  # de brouter.de (« lookup version mismatch »). Revenir à une version publiée dès qu'il y en a une.
-  # L'image tourne en utilisateur non root (uid 1000) : les .rd5 doivent être lisibles par tous.
-  # Mettre à jour les tuiles : les remplacer dans BROUTER_SEGMENTS_DIR puis
-  #   docker compose -f docker-compose.prod.yml restart brouter
   brouter:
     image: ghcr.io/abrensch/brouter@sha256:e48f8eb9b5daeb14af708b3bf49c3d741697b8178968033ff14f21f25ccd56f2
     restart: unless-stopped
@@ -71,18 +36,8 @@ services:
     expose:
       - "17777"
     networks:
-      - internal
-
+      - frontend
 
 networks:
-  # Réseau Docker existant de la MongoDB (pas créé par ce compose). Son nom : `docker network ls`,
-  # souvent <projet>_default si MongoDB est lancée par un autre docker compose.
-  mongodb:
+  frontend:
     external: true
-    name: ${MONGODB_NETWORK:?MONGODB_NETWORK doit être renseigné dans le .env}
-  # Réseau privé entre Traceo et BRouter, créé par ce compose.
-  internal: {}
-  # Réseau Docker existant du proxy inverse HTTPS (pas créé par ce compose).
-  proxy:
-    external: true
-    name: ${PROXY_NETWORK:?PROXY_NETWORK doit être renseigné dans le .env}

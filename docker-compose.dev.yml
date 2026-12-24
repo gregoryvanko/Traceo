@@ -30,6 +30,18 @@ services:
     networks:
       - frontend
 
+  brouter:
+    image: ghcr.io/abrensch/brouter@sha256:e48f8eb9b5daeb14af708b3bf49c3d741697b8178968033ff14f21f25ccd56f2
+    ports:
+      - "17777:17777"
+    volumes:
+      - ./dev/brouter/segments4:/segments4:ro
+    environment:
+      MAXTHREADS: "2"
+      JAVA_OPTS: "-Xmx512M -Xms128M -DmaxRunningTime=300 -DuseRFCMimeType=false"
+    networks:
+      - frontend
+
 networks:
   frontend:
     external: true

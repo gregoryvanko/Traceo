@@ -67,10 +67,10 @@ docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 
 ### Lancer l'image sur le serveur (docker compose)
 
-[`docker-compose.prod.yml`](docker-compose.prod.yml) lance l'image stable `gregoryvanko/traceo:latest`, publiée depuis `main`, reliée à une base MongoDB existante qui tourne dans un autre container : Traceo rejoint son réseau Docker (`MONGODB_NETWORK`) et s'y connecte par `MONGODB_URI`. Aucun port n'est publié sur l'hôte : Traefik, lui aussi en container, rejoint Traceo par son réseau Docker (`PROXY_NETWORK`) ; Traceo s'y déclare par des labels (domaine `TRAEFIK_HOST`, point d'entrée `TRAEFIK_ENTRYPOINT`, résolveur de certificats `TRAEFIK_CERTRESOLVER`).
+[`docker-compose.prod.yml`](docker-compose.prod.yml) lance l'image stable `gregoryvanko/traceo:latest`, publiée depuis `main`, reliée à une base MongoDB existante qui tourne dans un autre container : Traceo la rejoint par `MONGODB_URI`, sur un réseau Docker existant nommé `frontend`, partagé avec BRouter (lancé par ce fichier, `BROUTER_URL`) et Traefik. Aucun port n'est publié sur l'hôte : Traefik, lui aussi en container, joint Traceo par ce même réseau (`PROXY_NETWORK=frontend`) ; Traceo s'y déclare par des labels (domaine `TRAEFIK_HOST`, point d'entrée `TRAEFIK_ENTRYPOINT`, résolveur de certificats `TRAEFIK_CERTRESOLVER`).
 
 ```bash
-cp .env.prod.example .env      # puis le remplir (APP_URL, MONGODB_NETWORK, MONGODB_URI, PROXY_NETWORK, TRAEFIK_*, ADMIN_*, SMTP_*, MAIL_FROM)
+cp .env.prod.example .env      # puis le remplir (APP_URL, MONGODB_URI, PROXY_NETWORK, TRAEFIK_*, ADMIN_*, ORS_API_KEY, SMTP_*, MAIL_FROM, BROUTER_*)
 docker compose -f docker-compose.prod.yml up -d
 # mise à jour après un push sur main :
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
