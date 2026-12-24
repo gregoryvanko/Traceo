@@ -23,7 +23,8 @@ function normalize(text) {
 
 // onShowHikes() : recharger la liste des randonnées (hikes.js) ; onShowOffline() : contrôler celles de l'appareil ; onOpenPlace(place) : carte centrée
 // dessus ; onOpenHike(id) : favori ouvert ; onFavoriteChanged(id, favori) ; onClose() : page refermée.
-export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShowHikes, onShowOffline, onOpenPlace, onOpenHike, onFavoriteChanged, onClose }) {
+// getQueued() : bivouacs et POI créés sans réseau, pas encore envoyés.
+export function setupRecords({ getQueued = () => [], t, getLanguage, onUnauthorized, onMessage, onShowHikes, onShowOffline, onOpenPlace, onOpenHike, onFavoriteChanged, onClose }) {
   const view = $('records-view');
   let tab = 'hikes';
   let places = null; // null : pas encore chargés
@@ -99,8 +100,9 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
     list.replaceChildren();
     const filter = $('records-places-filter').value;
     const query = normalize($('records-places-search').value.trim());
-    const shown = places.filter((p) => (filter === 'all' || p.kind === filter) && (!query || normalize(p.name).includes(query)));
-    if (!places.length) setStatus('records.places.empty');
+    const all = [...getQueued(), ...places];
+    const shown = all.filter((p) => (filter === 'all' || p.kind === filter) && (!query || normalize(p.name).includes(query)));
+    if (!all.length) setStatus('records.places.empty');
     else if (!shown.length) setStatus('records.noMatch');
     else setStatus(truncated ? 'records.places.truncated' : null);
     for (const place of shown) {
@@ -115,8 +117,9 @@ export function setupRecords({ t, getLanguage, onUnauthorized, onMessage, onShow
       text.append(el('span', 'admin-row__title', place.name || t(`places.kind.${place.kind}`)));
       const meta = el('span', 'admin-row__meta admin-owner');
       meta.append(el('span', '', t(`places.kind.${place.kind}`)));
-      if (place.pending) meta.append(el('span', '', `· ${t('places.pending')}`));
-      if (place.kind === 'bivouac') meta.append(el('span', '', `· ${t(place.hikes ? 'records.places.usedBy' : 'records.places.unused', { count: place.hikes })}`));
+      if (place.queued) meta.append(el('span', '', `· ${t(place.error ? 'places.rejected' : 'places.queued')}`));
+      else if (place.pending) meta.append(el('span', '', `· ${t('places.pending')}`));
+      if (place.kind === 'bivouac' && !place.queued) meta.append(el('span', '', `· ${t(place.hikes ? 'records.places.usedBy' : 'records.places.unused', { count: place.hikes })}`));
       meta.append(el('span', '', `· ${formatDate(place.updatedAt)}`));
       text.append(meta);
       open.append(iconBox, text);

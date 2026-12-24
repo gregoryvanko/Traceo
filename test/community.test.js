@@ -533,3 +533,27 @@ test('délai avant publication (ADM-16) : 24 h par défaut, réglable ; un point
   }
   await AppSettings.deleteMany({});
 });
+
+test('création rejouée avec le même clientId (point créé sans réseau) : un seul point', { skip }, async () => {
+  const alice = await signup('alice');
+  const bob = await signup('bob');
+  for (const [path, key, model, extra] of [['/bivouacs', 'bivouac', Bivouac, {}], ['/pois', 'poi', Poi, { type: 'water' }]]) {
+    const body = { ...extra, lat: 45, lon: 6, name: 'Point', clientId: 'a'.repeat(32) };
+    const first = await call('POST', path, { token: alice, body });
+    assert.equal(first.status, 201);
+    const again = await call('POST', path, { token: alice, body });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.known, true);
+    assert.equal(again.body[key].id, first.body[key].id);
+    // Deux envois en même temps.
+    const both = await Promise.all([1, 2].map(() => call('POST', path, { token: alice, body: { ...body, lat: 46, clientId: 'b'.repeat(32) } })));
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 201]);
+    // Le même identifiant chez un autre compte n'ouvre pas le point d'alice.
+    assert.equal((await call('POST', path, { token: bob, body })).body.error.code, 'PLACE_TOO_CLOSE');
+    assert.equal(await model.countDocuments(), 2);
+    assert.equal((await call('POST', path, { token: alice, body: { ...body, clientId: 'x y' } })).body.error.code, 'INVALID_CLIENT_ID');
+    // Sans clientId : plusieurs points par compte, comme avant.
+    assert.equal((await call('POST', path, { token: alice, body: { ...extra, lat: 47, lon: 6, name: 'A' } })).status, 201);
+    assert.equal((await call('POST', path, { token: alice, body: { ...extra, lat: 48, lon: 6, name: 'B' } })).status, 201);
+  }
+});

@@ -938,6 +938,8 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 /* Sur la carte, `.place-marker` garde le `position: absolute` de Leaflet : `relative` décalerait les marqueurs voisins. */
 .place-card__icon { position: relative; }
 .place-badge { position: absolute; right: -5px; bottom: -5px; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #ffffff; color: #111111; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35); }
+.place-badge--queued { background: var(--color-blue); color: #ffffff; }
+.place-badge--rejected { background: var(--color-error); color: #ffffff; }
 .place-marker .place-badge svg, .place-card__icon .place-badge svg { width: 10px; height: 10px; }
 .menu-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
 .menu-toggle[aria-pressed="false"] { color: var(--color-grey); border-color: var(--color-border); }
@@ -966,6 +968,10 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .place-hint[hidden] { display: none; }
 .place-hint > span { flex: 1; }
 .place-hint .button { flex: none; }
+/* Écran tactile : texte, puis « Annuler » et « Placer ici » sur leur ligne. */
+.place-hint.has-aim { flex-wrap: wrap; padding: var(--space-2); }
+.place-hint.has-aim > span { flex: 1 0 100%; text-align: center; }
+.place-hint.has-aim .button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: 2.75rem; }
 
 /* « Mes bivouacs » dans le panneau. */
 .places-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1518,6 +1524,7 @@ body.is-following #panel-toggle, body.is-following #verify-banner { display: non
 .offline-pill:disabled { cursor: default; }
 /* Création d'un bivouac ou d'un POI : le bandeau prend cette place. */
 .map-area:has(.place-hint:not([hidden])) .offline-pill { top: calc(var(--space-2) + 7rem + var(--top-inset)); }
+.map-area:has(.place-hint.has-aim:not([hidden])) .offline-pill { top: calc(var(--space-2) + 10.5rem + var(--top-inset)); }
 .offline-state { display: flex; align-items: center; gap: var(--space-2); color: var(--color-grey); }
 .offline-state svg { flex: none; }
 .offline-retry { display: inline-flex; align-items: center; gap: var(--space-2); }

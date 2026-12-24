@@ -54,6 +54,8 @@
           <span class="lang-toggle__code" aria-hidden="true">FR</span>
         </button>
       </div>
+      <!-- Suivi d'une randonnée : ajouter un bivouac ou un POI, à la place du menu (demande de Gregory, 24/12/2026). -->
+      <button type="button" id="follow-create" class="menu-button" aria-haspopup="dialog" aria-controls="create-dialog" data-i18n-attr="aria-label:follow.create;title:follow.create" aria-label="Ajouter un bivouac ou un POI" title="Ajouter un bivouac ou un POI" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <!-- Connecté : tout passe par le menu hamburger, à droite, sur toutes les tailles d'écran. -->
       <div id="user-area" class="app-menu" hidden>
         <button type="button" id="menu-button" class="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="app-menu" data-i18n-attr="aria-label:menu.label;title:menu.label">
@@ -127,6 +129,7 @@
         <ul class="admin-list"></ul>
         <p data-role="space" class="hint" hidden></p>
       </div>
+      <p id="offline-unsent" class="hint" hidden></p>
       <p class="hint" data-i18n="offline.hint">Sans réseau, Traceo ne montre que les randonnées enregistrées sur l'appareil. Touchez-en une pour la suivre. Le reste revient tout seul avec le réseau.</p>
       <button type="button" id="offline-retry" class="button button--secondary offline-retry"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-.6 4M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="offline.retry">Réessayer</span></button>
     </section>
@@ -467,7 +470,10 @@
         <p id="place-hint" class="place-hint" role="status" hidden>
           <span id="place-hint-text"></span>
           <button type="button" id="place-hint-cancel" class="button button--secondary button--small" data-i18n="places.cancelPlacing">Annuler</button>
+          <!-- Écran tactile : la croix au centre de la carte désigne l'endroit, ce bouton le valide. -->
+          <button type="button" id="place-hint-confirm" class="button button--small" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="places.confirmPlacing">Placer ici</span></button>
         </p>
+        <div id="place-crosshair" class="track-crosshair" aria-hidden="true" hidden></div>
         <!-- Lot 5 : randonnée ouverte. Barre de la trace ; les outils d'édition n'apparaissent
              qu'en mode « édition » (A-26). Textes et icônes mis à jour par track-editor.js. -->
         <div id="track-crosshair" class="track-crosshair" aria-hidden="true" hidden></div>

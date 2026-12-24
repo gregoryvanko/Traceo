@@ -11,6 +11,7 @@
 
 import mongoose from 'mongoose';
 import { placeRights } from './place-rights.js';
+import { clientIdField } from '../services/client-id.js';
 import { reviewStatsSchema, reviewStatsJSON } from './review.js';
 
 // Eau, abri, terrain plat : oui / non / inconnu (A-51).
@@ -57,6 +58,7 @@ const bivouacSchema = new mongoose.Schema(
 bivouacSchema.index({ lat: 1, lon: 1 });
 
 placeRights(bivouacSchema);
+clientIdField(bivouacSchema);
 
 bivouacSchema.methods.toSummaryJSON = function toSummaryJSON() {
   return {
