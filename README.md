@@ -76,6 +76,25 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 ```
 
+#### Données de routage de la production (tuiles BRouter)
+
+À lancer dans le dossier qui contient `docker-compose.prod.yml` et le `.env`, avant le premier démarrage, puis pour mettre les tuiles à jour (toutes sont retéléchargées). 15 tuiles, environ 1,2 Go : Belgique, Luxembourg, France métropolitaine avec la Corse, Espagne avec les Baléares et les Canaries (`W15_N25` et `W20_N25`).
+
+```bash
+DIR=$(grep '^BROUTER_SEGMENTS_DIR=' .env | cut -d= -f2-)
+echo "Dossier : ${DIR:?BROUTER_SEGMENTS_DIR est vide}" && mkdir -p "$DIR" &&
+for t in W10_N35 W5_N35 E0_N35 W10_N40 W5_N40 E0_N40 E5_N40 \
+         W10_N45 W5_N45 E0_N45 E5_N45 E0_N50 E5_N50 W15_N25 W20_N25; do
+  curl -fL --retry 3 -o "$DIR/$t.rd5.tmp" "https://brouter.de/brouter/segments4/$t.rd5" \
+    && chmod 644 "$DIR/$t.rd5.tmp" && mv "$DIR/$t.rd5.tmp" "$DIR/$t.rd5" \
+    || echo "ÉCHEC : $t"
+done
+# si BRouter tourne déjà :
+docker compose -f docker-compose.prod.yml restart brouter
+```
+
+`BROUTER_SEGMENTS_DIR` s'écrit sans guillemets dans le `.env`, et l'utilisateur qui lance la commande doit pouvoir écrire dans ce dossier. `scripts/fetch-brouter-segments.sh` ne sert qu'au développement : il écrit dans `dev/brouter/segments4`.
+
 Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variables `DOCKERHUB_IMAGE` (image publiée depuis `dev`, ex. `gregoryvanko/traceo-test`) et `DOCKERHUB_IMAGE_MAIN` (image publiée depuis `main`) ; noms mis en minuscules par le workflow, Docker Hub les exige.
 
 ## Documentation
