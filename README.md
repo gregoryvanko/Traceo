@@ -24,6 +24,22 @@ La consultation hors ligne est pensée pour les **randonnées de 4 jours au maxi
 
 Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus longue et n'efface rien au bout de 7 jours.
 
+## Quel fichier pour quel usage
+
+Trois fichiers Docker Compose, chacun avec son exemple de `.env` :
+
+| Usage | Compose | `.env` à copier | Ce qui est lancé | À fournir soi-même |
+|---|---|---|---|---|
+| **Développer** : exécuter le code du dossier | [`docker-compose.yml`](docker-compose.yml) | [`.env.example`](.env.example) | MongoDB, BRouter et Mailpit ; pas Traceo, lancé hors Docker par `npm run dev` | Node.js 22 |
+| **Essayer la version `dev`** sur un serveur | [`docker-compose.dev.yml`](docker-compose.dev.yml) | [`.env.dev.example`](.env.dev.example) | Traceo (`gregoryvanko/traceo-test:latest`, publiée depuis `dev`), BRouter et Mailpit | MongoDB et Traefik, sur le réseau Docker `frontend` |
+| **Production** | [`docker-compose.prod.yml`](docker-compose.prod.yml) | [`.env.prod.example`](.env.prod.example) | Traceo (`gregoryvanko/traceo:latest`, publiée depuis `main`) et BRouter | MongoDB et Traefik, sur le réseau Docker `frontend` ; un serveur d'envoi d'e-mails |
+
+- **`.env`** : le seul fichier de variables réellement lu. Il est créé à partir de l'exemple qui correspond à l'usage, dans le même dossier que le compose, et n'est jamais versionné. `.env.example` décrit toutes les variables du serveur ; les deux autres exemples ajoutent celles que lit Docker Compose (`PROXY_NETWORK`, `TRAEFIK_*`, et `BROUTER_SEGMENTS_DIR` en production).
+- **Adresse de BRouter** (`BROUTER_URL`) : `http://localhost:17777` quand Traceo tourne hors Docker (`npm run dev`), `http://brouter:17777` quand Traceo est dans un container.
+- **Tuiles de BRouter** : dans `dev/brouter/segments4` pour les deux premiers usages (`scripts/fetch-brouter-segments.sh`), dans `BROUTER_SEGMENTS_DIR` en production ([commande](#données-de-routage-de-la-production-tuiles-brouter)).
+- `docker-compose.yml` et `docker-compose.dev.yml` publient les mêmes ports (17777, 1025, 8025) : ne pas les lancer en même temps sur une même machine.
+- Sans `-f`, `docker compose` prend `docker-compose.yml`. Pour les deux autres, toujours préciser le fichier : `docker compose -f docker-compose.dev.yml …` ou `docker compose -f docker-compose.prod.yml …`.
+
 ## Développer en local
 
 Prérequis : **Node.js 22** ou plus récent, **Docker** avec Docker Compose.
@@ -64,6 +80,18 @@ Les PR visent `dev` ; `dev` est fusionnée dans `main` de temps en temps, par un
 ```bash
 docker run -d -p 3000:3000 --env-file .env <image Docker Hub>:latest
 ```
+
+### Essayer la version `dev` (docker compose)
+
+```bash
+cp .env.dev.example .env        # puis le remplir
+scripts/fetch-brouter-segments.sh   # tuiles BRouter, une seule fois
+docker compose -f docker-compose.dev.yml up -d
+# mise à jour après un push sur dev :
+docker compose -f docker-compose.dev.yml pull && docker compose -f docker-compose.dev.yml up -d
+```
+
+L'application répond à l'adresse `TRAEFIK_HOST`, par Traefik. Les e-mails ne partent pas : Mailpit les retient, sur le port 8025 de la machine.
 
 ### Lancer l'image sur le serveur (docker compose)
 
