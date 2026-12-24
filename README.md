@@ -95,6 +95,24 @@ docker compose -f docker-compose.prod.yml restart brouter
 
 `BROUTER_SEGMENTS_DIR` s'écrit sans guillemets dans le `.env`, et l'utilisateur qui lance la commande doit pouvoir écrire dans ce dossier. `scripts/fetch-brouter-segments.sh` ne sert qu'au développement : il écrit dans `dev/brouter/segments4`.
 
+#### Envoi des e-mails avec Infomaniak
+
+Dans le `.env` de production, si l'adresse d'envoi est hébergée chez Infomaniak :
+
+```
+SMTP_HOST=mail.infomaniak.com
+SMTP_PORT=587
+SMTP_USER=adresse-complete@example.com
+SMTP_PASSWORD='mot-de-passe-d-appareil'
+MAIL_FROM=Traceo <adresse-complete@example.com>
+```
+
+- `SMTP_USER` : l'adresse e-mail entière, pas l'identifiant du compte Infomaniak.
+- `SMTP_PASSWORD` : un « mot de passe d'appareil » créé chez Infomaniak pour cette adresse, pas le mot de passe du compte. Garder les guillemets simples : sans eux, docker compose interprète le caractère `$`.
+- `MAIL_FROM` : la même adresse que `SMTP_USER` ; une adresse différente peut être refusée.
+
+Appliquer ensuite le changement avec `docker compose -f docker-compose.prod.yml up -d` (`restart` ne relit pas le `.env`). Aide d'Infomaniak : [envoi authentifié](https://www.infomaniak.com/fr/support/faq/2023/utiliser-lenvoi-authentifie-de-mail-depuis-un-site-web), [erreurs de connexion](https://www.infomaniak.com/fr/support/faq/2218/service-mail-resolve-configuration-and-connection-errors-in-a-mail-client).
+
 Configuration GitHub requise (Settings > Secrets and variables > Actions) : secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` (jeton d'accès Docker Hub, pas le mot de passe), variables `DOCKERHUB_IMAGE` (image publiée depuis `dev`, ex. `gregoryvanko/traceo-test`) et `DOCKERHUB_IMAGE_MAIN` (image publiée depuis `main`) ; noms mis en minuscules par le workflow, Docker Hub les exige.
 
 ## Documentation
