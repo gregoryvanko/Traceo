@@ -14,6 +14,7 @@ import { setupPlaces } from './places.js';
 import { setupCreateDialog } from './create-dialog.js';
 import { setupHikeTraces } from './hike-traces.js';
 import { setupHelpBubbles } from './help-bubble.js';
+import { setupHelp } from './help.js';
 import { setupAdmin } from './admin.js';
 import { setupRecords } from './records.js';
 import { setupReviews } from './reviews.js';
@@ -123,16 +124,20 @@ function renderNotice() {
 const NOTICE_TIMEOUT_MS = 5000;
 let noticeTimer = null;
 
+// Message d'information affiché : effacé après l'attente, comptée à partir de cet appel.
+function startNoticeTimer() {
+  clearTimeout(noticeTimer);
+  if (!notice || notice.kind !== 'ok' || notice.legalLinks) return;
+  const shown = notice;
+  noticeTimer = setTimeout(() => {
+    if (notice === shown && !$('help-dialog').open) setNotice(null); // caché derrière l'aide : relancé à sa fermeture
+  }, NOTICE_TIMEOUT_MS);
+}
+
 function setNotice(key, kind = 'ok', { legalLinks = false, params } = {}) {
   if (key === 'error.NETWORK' && !$('view-offline').hidden) return; // la page sans réseau le dit déjà
   notice = key ? { key, kind, legalLinks, params } : null;
-  clearTimeout(noticeTimer);
-  if (notice && kind === 'ok' && !legalLinks) {
-    const shown = notice;
-    noticeTimer = setTimeout(() => {
-      if (notice === shown) setNotice(null);
-    }, NOTICE_TIMEOUT_MS);
-  }
+  startNoticeTimer();
   renderNotice();
 }
 
@@ -547,7 +552,9 @@ function enterApp(user, token) {
   if (resume) {
     writeFollow(null);
     openShared(resume);
-  } else resumeFollow();
+  } else if (readFollow()) resumeFollow();
+  // Premier usage (T-17). Une fiche ou un suivi à rouvrir passe avant : l'aide attend la prochaine ouverture.
+  else help.first('map');
   resume = null;
 }
 
@@ -835,6 +842,7 @@ function leaveApp() {
   account?.reset();
   mapView?.exitFullscreen();
   mapView?.position.stop();
+  help.close();
   setAppMenuOpen(false);
   renderUser();
   showTab('login');
@@ -1064,10 +1072,24 @@ $('panel-toggle').addEventListener('click', () => {
   showPlacesPanel();
   return undefined;
 });
+// Aides (T-17, Gregory, 24/12/2026) : chacune s'ouvre d'elle-même une fois par compte, puis par le menu.
+const help = setupHelp({
+  t,
+  getUser: () => currentUser,
+  // Le message de bienvenue, caché derrière l'aide, garde toute sa durée une fois celle-ci fermée.
+  onClose: startNoticeTimer,
+});
+$('help-toggle').addEventListener('click', () => {
+  setAppMenuOpen(false);
+  $('menu-button').focus(); // le focus y reviendra à la fermeture
+  help.openList();
+});
 // « Créer » (demande de Gregory, 23/12/2026) : une randonnée (carte flottante de création), ou un
 // bivouac ou un POI hors édition (toucher la carte, puis remplir la fiche).
 const openCreateDialog = setupCreateDialog({
-  onChoose: (kind) => {
+  onChoose: async (kind) => {
+    await help.first(kind === 'hike' ? 'hike' : 'place');
+    if (!currentUser) return undefined; // session perdue pendant la lecture de l'aide
     admin?.close();
     if (kind === 'hike') return hikesPanel?.startCreate();
     records?.close();

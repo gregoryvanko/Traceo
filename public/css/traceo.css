@@ -757,6 +757,25 @@ body.map-maximized .app-view .map-area { left: 0; }
 .create-choice { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 3rem; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-white); color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .create-choice:hover, .create-choice:focus-visible { border-color: var(--color-blue); background: var(--color-blue-light); }
 
+/* T-17 : aides. Titre et bouton toujours visibles, seul le contenu défile. */
+.help-dialog[open] { display: flex; flex-direction: column; gap: var(--space-2); width: min(34rem, calc(100% - 2 * var(--space-2))); max-height: min(46rem, calc(100dvh - 2 * var(--space-3) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); overflow: hidden; }
+.help-dialog__head { display: flex; align-items: center; gap: var(--space-1); min-height: 1.75rem; }
+.help-dialog__back { flex: none; margin-left: calc(-1 * var(--space-2)); color: var(--color-blue); }
+.help-dialog__back[hidden] { display: none; }
+.help-dialog__body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--space-3)); padding: var(--space-1) var(--space-3); }
+.help-dialog > .dialog__action { flex: none; }
+.help-section { margin: var(--space-3) 0 var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border); color: var(--color-blue); font-size: 0.95rem; }
+.help-rows { display: flex; flex-direction: column; gap: 0.75rem; list-style: none; padding: 0; }
+.help-row { display: flex; align-items: flex-start; gap: 0.75rem; }
+.help-row__icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; }
+.help-row__icon:not(.place-card__icon) { border-radius: var(--radius); background: var(--color-blue-light); color: var(--color-blue); }
+.help-row__icon.place-card__icon { width: 2rem; height: 2rem; margin: 0 0.125rem; }
+.help-dialog > .dialog__action[hidden] { display: none; }
+.help-row__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+.help-row__text span { font-size: 0.92rem; }
+.help-rows--steps { counter-reset: help; }
+.help-rows--steps .help-row::before { counter-increment: help; content: counter(help); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--color-blue); color: var(--color-white); font-weight: 700; }
+
 /* Lot 10 : choix d'un dialogue (format d'export GPX, traces à importer). */
 .choices { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .choices--sub { padding-left: 1.9rem; }
