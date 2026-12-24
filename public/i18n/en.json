@@ -775,5 +775,19 @@
   "offline.gpx": "Without a network, only a hike saved on the device can be exported.",
   "offline.partial.open": "Incomplete copy: the map may have gaps.",
   "error.OFFLINE_FORBIDDEN": "This hike is private: only its author can save it.",
-  "error.OFFLINE_ZONE_TOO_LARGE": "The area of this hike is too large to be kept on the device. Split it into several hikes."
+  "error.OFFLINE_ZONE_TOO_LARGE": "The area of this hike is too large to be kept on the device. Split it into several hikes.",
+  "follow.create": "Add a bivouac or a POI",
+  "places.aimHint": "Move the cross to the right spot, then confirm.",
+  "places.confirmPlacing": "Place here",
+  "places.queued": "Waiting to be sent",
+  "places.rejected": "Refused when sent",
+  "places.kept": "Kept on the device. It will be sent as soon as Traceo responds.",
+  "places.sent": "“{name}” has been sent.",
+  "places.notSent": "“{name}” could not be sent. It stays on the device: open its sheet to correct it.",
+  "places.draftOffline": "Offline: it will be kept on the device, then sent as soon as Traceo responds.",
+  "places.queuedNote": "Kept on this device only. It will be sent as soon as Traceo responds; you can then add photos.",
+  "places.rejectedNote": "Kept on this device only: Traceo refused it. Edit it, move it or delete it.",
+  "error.DEVICE_FULL": "The device could not keep this point: storage full or blocked.",
+  "offline.unsent": "Bivouacs and POIs waiting to be sent: {count}. They will go as soon as Traceo responds.",
+  "offline.logout.unsent": "Bivouacs and POIs not sent yet, which will be lost: {count}."
 }

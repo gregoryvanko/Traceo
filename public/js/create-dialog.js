@@ -17,7 +17,9 @@ export function setupCreateDialog({ onChoose }) {
     });
   }
   dialog.querySelector('[data-action="cancel"]').addEventListener('click', () => dialog.close());
-  return () => {
+  // hike : faux pendant le suivi, où l'on n'ajoute qu'un bivouac ou un POI.
+  return ({ hike = true } = {}) => {
+    dialog.querySelector('[data-create="hike"]').hidden = !hike;
     if (!dialog.open) dialog.showModal();
   };
 }

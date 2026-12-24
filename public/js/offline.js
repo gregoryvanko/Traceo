@@ -102,6 +102,17 @@ export function setupOffline({ t, getLanguage, onMessage, onUnauthorized, isFoll
     for (const pack of removed) await store.deletePack(pack.key);
   }
 
+  // Point créé, modifié (place) ou supprimé (null) pendant le suivi : la copie de la randonnée le sait, pour qu'il
+  // reste sur la carte si le réseau se perd de nouveau. En lecture, comme les autres points de la copie.
+  async function keepPlace(hikeId, id, place) {
+    for (const pack of packs.filter((p) => p.hike.id === hikeId && p.places)) {
+      const index = pack.places.findIndex((p) => p.id === id);
+      const kept = place ? [{ ...place, canEdit: false, canMove: false, canDelete: false, readOnly: true, requests: [], photos: pack.places[index]?.photos ?? [] }] : [];
+      pack.places.splice(index < 0 ? pack.places.length : index, index < 0 ? 0 : 1, ...kept);
+      await store.putPack({ ...pack }).catch(() => {}); // appareil plein : le point est sur le serveur
+    }
+  }
+
   async function clear() {
     packs = [];
     writeStoredUser(null);
@@ -443,6 +454,7 @@ export function setupOffline({ t, getLanguage, onMessage, onUnauthorized, isFoll
     check,
     clear,
     remove,
+    keepPlace,
     propose,
     openDialog,
     packOf,
@@ -455,7 +467,15 @@ export function setupOffline({ t, getLanguage, onMessage, onUnauthorized, isFoll
       await check();
     },
     confirmGone: (title) => confirm({ title: t('offline.gone.title', { title }), note: t('offline.gone.note'), action: t('offline.gone.action') }),
-    confirmLogout: () => confirm({ title: t('offline.logout.title'), note: t('offline.logout.note', { count: hikeIds().length }), action: t('offline.logout.action') }),
+    // unsent : bivouacs et POI pas encore envoyés, perdus par la déconnexion.
+    confirmLogout: ({ unsent = 0 } = {}) => confirm({
+      title: t('offline.logout.title'),
+      note: [
+        unsent && t('offline.logout.unsent', { count: unsent }),
+        packs.length && t('offline.logout.note', { count: hikeIds().length }),
+      ].filter(Boolean).join(' '),
+      action: t('offline.logout.action'),
+    }),
     // Carte et photos lues sur l'appareil par la carte et les fiches (setDevice).
     deviceOf(pack) {
       const read = (path) => store.getFile(pack.key, path).catch(() => undefined);

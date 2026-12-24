@@ -775,5 +775,19 @@
   "offline.gpx": "Sans réseau, seule une randonnée enregistrée sur l'appareil peut être exportée.",
   "offline.partial.open": "Enregistrement incomplet : la carte peut avoir des trous.",
   "error.OFFLINE_FORBIDDEN": "Cette randonnée est privée : seul son auteur peut l'enregistrer.",
-  "error.OFFLINE_ZONE_TOO_LARGE": "La zone de cette randonnée est trop grande pour être gardée sur l'appareil. Partagez-la en plusieurs randonnées."
+  "error.OFFLINE_ZONE_TOO_LARGE": "La zone de cette randonnée est trop grande pour être gardée sur l'appareil. Partagez-la en plusieurs randonnées.",
+  "follow.create": "Ajouter un bivouac ou un POI",
+  "places.aimHint": "Amenez la croix à l'endroit voulu, puis validez.",
+  "places.confirmPlacing": "Placer ici",
+  "places.queued": "En attente d'envoi",
+  "places.rejected": "Refusé à l'envoi",
+  "places.kept": "Gardé sur l'appareil. Il sera envoyé dès que Traceo répondra.",
+  "places.sent": "« {name} » est envoyé.",
+  "places.notSent": "« {name} » n'a pas pu être envoyé. Il reste sur l'appareil : ouvrez sa fiche pour le corriger.",
+  "places.draftOffline": "Hors ligne : il sera gardé sur l'appareil, puis envoyé dès que Traceo répondra.",
+  "places.queuedNote": "Gardé sur cet appareil seulement. Il sera envoyé dès que Traceo répondra ; vous pourrez alors ajouter des photos.",
+  "places.rejectedNote": "Gardé sur cet appareil seulement : Traceo l'a refusé. Modifiez-le, déplacez-le ou supprimez-le.",
+  "error.DEVICE_FULL": "L'appareil n'a pas pu garder ce point : mémoire pleine ou bloquée.",
+  "offline.unsent": "Bivouacs et POI en attente d'envoi : {count}. Ils partiront dès que Traceo répondra.",
+  "offline.logout.unsent": "Bivouacs et POI pas encore envoyés, qui seront perdus : {count}."
 }

@@ -19,6 +19,20 @@ Phase : **C1**. Retour à la [vue d'ensemble](README.md).
 - **C-19** À chaque ouverture, l'application **vérifie que chaque randonnée hors ligne est complète** : « prête hors ligne », ou « incomplète, à recharger ». À la fin du téléchargement, elle conseille de revérifier avant le départ, avec du réseau.
 - **C-09** Le fond vectoriel est **réservé aux utilisateurs connectés** : un visiteur ne peut pas l'utiliser (décision de Gregory, 12/12/2026). Avec une source directe (`C-22`), c'est l'interface qui ne le propose pas ; la source, elle, est publique.
 
+- **C-24** **Ajouter un bivouac ou un POI sans réseau** (demande de Gregory, 24/12/2026) : il est gardé sur l'appareil, puis envoyé au serveur dès que Traceo répond. C'est la seule création possible hors ligne (exception à `H-11`).
+
+## Mise en œuvre de C-24 (24/12/2026, choix à valider par Gregory)
+
+- **Quand** : réseau absent, ou serveur sans réponse claire (15 s au plus). Le point reste sur la carte avec une petite **flèche bleue**, même après un arrêt de l'application. Le même mécanisme sert hors suivi si le réseau se perd ; pas pour un point de trace converti en bivouac, qui a besoin du serveur.
+- **Envoi** : automatique, **application ouverte** (au lancement, au retour du réseau, puis toutes les minutes en cas d'échec) ; iOS ne permet pas l'envoi application fermée. Chaque point porte un identifiant (`clientId`) : une réponse perdue ne crée pas de doublon.
+- **Délai de 24 h** : compté depuis l'arrivée sur le serveur, pas depuis la création sur le terrain. Altitude calculée à ce moment aussi.
+- **Avant l'envoi** : le point se modifie, se déplace et se supprime sur l'appareil. **Pas de photos** : elles s'ajoutent une fois le point envoyé.
+- **Règle des 50 m** : vérifiée sur l'appareil avec les points qu'il connaît, puis par le serveur. **Refusé** (un autre point créé entre-temps, par exemple), il reste sur l'appareil avec un « ! » rouge et la raison sur sa fiche ; il repart une fois modifié ou déplacé.
+- **Copie de la randonnée suivie** : le point envoyé y est ajouté, pour rester visible si le réseau se perd de nouveau.
+- **Où les voir** : carte, « Mes enregistrements », et leur nombre sur la page sans réseau.
+- **Compte** : se déconnecter envoie d'abord ce qui peut l'être, puis prévient de ce qui serait perdu. Un autre compte qui se connecte ne les voit pas et ne les efface pas.
+- **Non vérifié** : vrai iPhone.
+
 ## Mise en œuvre (lot C1-5, 23/12/2026, choix à valider par Gregory)
 
 - **Où** : bouton dans la carte des étapes (ou la fiche d'une randonnée publique), entrée du menu ⋯ de mes randonnées, et proposition en touchant « Suivre », avec « Suivre sans enregistrer ». Liste : onglet « Hors ligne » de « Mes enregistrements », avant les favoris, et page d'accueil sans réseau.
@@ -63,7 +77,7 @@ Le dernier niveau de zoom pèse à lui seul plus que tous les autres réunis : c
 | Id | Hypothèse | Pourquoi elle compte |
 |---|---|---|
 | H-27 | Retirée le 23/12/2026 : plus de courbes de niveau. | |
-| H-11 | Hors ligne, la consultation est en lecture seule. | Évite la gestion de conflits de synchronisation. |
+| H-11 | Hors ligne, la consultation est en lecture seule, sauf l'ajout d'un bivouac ou d'un POI (`C-24`). | Évite la gestion de conflits de synchronisation. |
 
 ### Source des tuiles hors ligne : décision
 

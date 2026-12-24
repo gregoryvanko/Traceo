@@ -25,7 +25,9 @@
 //                                                  { …, forTrack: true } : point de la trace converti
 //                                                  dans l'éditeur (origin 'track') ; un bivouac à
 //                                                  moins de 50 m est alors repris, même caché d'un
-//                                                  autre (N7) → 200 { bivouac, reused: true }
+//                                                  autre (N7) → 200 { bivouac, reused: true } ;
+//                                                  { …, clientId } : envoi rejoué sans doublon
+//                                                  (services/client-id.js) → 200 { bivouac, known: true }
 //   PATCH  /api/bivouacs/:id                       modifier les mêmes champs (canEdit) ; lat + lon le
 //                                                  déplacent, pour toutes ses randonnées → { bivouac }
 //   DELETE /api/bivouacs/:id                       supprimer (canDelete) → { detached: [{ id, title }] } :
@@ -39,7 +41,7 @@
 // L'altitude est demandée à BRouter à la création et à chaque déplacement (A-51).
 // Un bivouac invisible pour l'utilisateur répond 404 BIVOUAC_NOT_FOUND, comme un bivouac inexistant.
 // Erreurs : 400 INVALID_BBOX, INVALID_POSITION, INVALID_NAME, NAME_REQUIRED, INVALID_TEXT,
-//           INVALID_ATTRIBUTES ; 403 PLACE_LOCKED ; 404 BIVOUAC_NOT_FOUND ; 409 PLACE_TOO_CLOSE.
+//           INVALID_ATTRIBUTES, INVALID_CLIENT_ID ; 403 PLACE_LOCKED ; 404 BIVOUAC_NOT_FOUND ; 409 PLACE_TOO_CLOSE.
 
 import { Router } from 'express';
 import mongoose from 'mongoose';
@@ -50,6 +52,7 @@ import { Hike } from '../models/hike.js';
 import { visibleFilter } from '../models/place-rights.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 import { assertNotTooClose, findNearPlace } from '../services/place-proximity.js';
+import { createOnce, readClientId } from '../services/client-id.js';
 import { movePlace, deletePlace, loginsOf } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
@@ -183,17 +186,21 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
     const body = req.body ?? {};
     const position = readPosition(body);
     const forTrack = body.forTrack === true;
-    const doc = new Bivouac({ creator: req.user.id, origin: forTrack ? 'track' : 'list', ...position });
+    const clientId = readClientId(body.clientId);
+    const doc = new Bivouac({ creator: req.user.id, clientId, origin: forTrack ? 'track' : 'list', ...position });
     applyBody(doc, body);
     if (forTrack) {
       const near = await findNearPlace('bivouac', position, req.user);
       if (near) return res.json({ bivouac: await fullJSON(near, req.user), reused: true });
     }
-    await assertNotTooClose('bivouac', position, req.user);
-    doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
-    await doc.save();
+    const saved = await createOnce(Bivouac, { creator: req.user.id, clientId }, async () => {
+      await assertNotTooClose('bivouac', position, req.user);
+      doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
+      return doc.save();
+    });
+    if (saved.known) return res.json({ bivouac: await fullJSON(saved.doc, req.user), known: true });
     activity(req, ACTIVITIES.CREATE, doc);
-    res.status(201).json({ bivouac: await fullJSON(doc, req.user) });
+    return res.status(201).json({ bivouac: await fullJSON(doc, req.user) });
   });
 
   router.patch('/:id', async (req, res) => {
