@@ -26,18 +26,13 @@ Ce sont des conseils d'usage : l'application ne bloque pas une randonnée plus l
 
 ## Développer en local
 
-Prérequis : **Docker** avec Docker Compose, un réseau Docker `frontend` où tournent déjà une base **MongoDB** et **Traefik** (non fournis par ce dépôt) ; **Node.js 22** ou plus récent pour les tests ou pour lancer le serveur hors Docker.
-
-```bash
-cp .env.dev.example .env        # puis renseigner les variables [obligatoire]
-scripts/fetch-brouter-segments.sh   # données de routage, tuiles 5° x 5° (Belgique, Ardennes, Luxembourg par défaut)
-docker compose -f docker-compose.dev.yml up -d   # image publiée depuis dev, BRouter et Mailpit
-```
-
-Ce compose lance l'image publiée depuis `dev`, pas le code du dossier. Pour essayer une modification du code, lancer le serveur hors Docker, avec dans le `.env` des adresses joignables depuis la machine (`BROUTER_URL=http://localhost:17777`, `SMTP_HOST=localhost`, `APP_URL=http://localhost:3000`, et une `MONGODB_URI` accessible) :
+Prérequis : **Node.js 22** ou plus récent, **Docker** avec Docker Compose.
 
 ```bash
 npm install
+cp .env.example .env            # puis renseigner les variables [obligatoire] (valeurs « dev : » indiquées)
+scripts/fetch-brouter-segments.sh   # données de routage, tuiles 5° x 5° (Belgique, Ardennes, Luxembourg par défaut)
+npm run dev:services            # MongoDB, BRouter et Mailpit en local
 npm run dev                     # serveur sur http://localhost:3000, redémarre à chaque modification
                                 # front modifié : toucher « Recharger » dans l'application (ou Maj + recharger)
 npm test                        # tests node:test
@@ -45,12 +40,13 @@ npm test                        # tests node:test
 
 | Service local | Adresse |
 |---|---|
-| Application (`npm run dev`) | http://localhost:3000 |
-| API de santé (`npm run dev`) | http://localhost:3000/api/health |
+| Application | http://localhost:3000 |
+| API de santé | http://localhost:3000/api/health |
+| MongoDB | mongodb://localhost:27017/traceo |
 | BRouter | http://localhost:17777 |
 | E-mails capturés (Mailpit) | http://localhost:8025 (SMTP sur le port 1025) |
 
-Les tests qui ont besoin de MongoDB (connexion, comptes et authentification) sont ignorés par défaut ; pour les lancer avec une MongoDB joignable depuis la machine : `TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test`. **Cette base de test est vidée** par les tests : ne jamais y mettre la base de dev ou de production.
+Les tests qui ont besoin de MongoDB (connexion, comptes et authentification) sont ignorés par défaut ; pour les lancer avec la base du docker-compose : `TEST_MONGODB_URI=mongodb://localhost:27017/traceo-test npm test`. **Cette base de test est vidée** par les tests : ne jamais y mettre la base de dev ou de production.
 
 Le serveur refuse de démarrer si une variable obligatoire manque ou est mal formée : il écrit alors une seule ligne sur la sortie d'erreur, avec les variables en cause (jamais leurs valeurs), et s'arrête.
 

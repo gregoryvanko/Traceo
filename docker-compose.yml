@@ -1,0 +1,47 @@
+# Services de développement LOCAL de Traceo (pas pour la production).
+# Démarrer : docker compose up -d   ·   Arrêter : docker compose down
+# Le serveur Node tourne hors Docker (npm run dev) et rejoint ces services via localhost.
+# Les ports sont ouverts uniquement sur 127.0.0.1.
+
+name: traceo-dev
+
+services:
+  mongodb:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Routage sur sentiers. Les données (fichiers .rd5, tuiles de 5° x 5°) ne sont pas versionnées :
+  # les télécharger avec scripts/fetch-brouter-segments.sh avant le premier démarrage.
+  # Image : branche master de BRouter, figée par son empreinte (décision de Gregory, 14/12/2026).
+  # Les tuiles servies par brouter.de sont au format 11 (« lookupversion »), que la dernière version
+  # publiée (v1.7.8, = latest) ne lit pas : erreur « lookup version mismatch ». Revenir à une version
+  # publiée dès qu'il en existe une qui lit le format 11. Cette image tourne en utilisateur non root
+  # (uid 1000) : les fichiers .rd5 doivent être lisibles par tous.
+  brouter:
+    image: ghcr.io/abrensch/brouter@sha256:e48f8eb9b5daeb14af708b3bf49c3d741697b8178968033ff14f21f25ccd56f2
+    ports:
+      - "127.0.0.1:17777:17777"
+    volumes:
+      - ./dev/brouter/segments4:/segments4:ro
+    environment:
+      MAXTHREADS: "2"
+      JAVA_OPTS: "-Xmx512M -Xms128M -DmaxRunningTime=300 -DuseRFCMimeType=false"
+
+  # Capture des e-mails : tout ce qui est envoyé en SMTP sur le port 1025 est retenu
+  # et lisible dans l'interface web http://localhost:8025 (rien ne part réellement).
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  mongodb-data:

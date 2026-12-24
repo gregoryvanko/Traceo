@@ -26,4 +26,4 @@ for tile in "${TILES[@]}"; do
   curl -fL --progress-bar -o "$DEST/$tile.rd5.part" "$BASE_URL/$tile.rd5"
   mv "$DEST/$tile.rd5.part" "$DEST/$tile.rd5"
 done
-echo "Terminé. Redémarrer BRouter : docker compose -f docker-compose.dev.yml restart brouter"
+echo "Terminé. Redémarrer BRouter : docker compose restart brouter"

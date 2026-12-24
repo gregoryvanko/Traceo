@@ -1,5 +1,5 @@
 // Envoi des e-mails (vérification de l'adresse, réinitialisation du mot de passe) par SMTP.
-// En développement, Mailpit (docker-compose.dev.yml) capture tout : http://localhost:8025.
+// En développement, Mailpit (docker-compose) capture tout : http://localhost:8025.
 
 import nodemailer from 'nodemailer';
 
