@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { HELP, HELP_IDS, helpKeys } from '../public/js/help-content.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const I18N_DIR = new URL('../public/i18n/', import.meta.url);
@@ -44,6 +45,20 @@ test('les captures de la landing page existent dans chaque langue', () => {
     for (const [key, src] of shots) {
       assert.match(src, new RegExp(`\\.${lang}\\.webp$`), key);
       assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+    }
+  }
+});
+
+test('aides : chaque texte existe, chaque bouton cité est dans index.html, aucun texte orphelin', () => {
+  const fr = load('fr');
+  const keys = HELP_IDS.flatMap(helpKeys);
+  for (const key of keys) assert.ok(key in fr, key);
+  const orphans = Object.keys(fr).filter((key) => /^help\.(map|hike|place)\./.test(key) && !keys.includes(key));
+  assert.deepEqual(orphans, []);
+  for (const { sections } of Object.values(HELP)) {
+    for (const row of sections.flatMap((s) => s.rows)) {
+      const id = /^#([\w-]+)/.exec(row.icon ?? '')?.[1];
+      if (id) assert.ok(HTML.includes(`id="${id}"`), id);
     }
   }
 });

@@ -56,7 +56,7 @@ const MODE_KEYS = {
   segment: { routed: 'track.segment.toRouted', free: 'track.segment.toFree', jump: 'track.segment.toJump' },
 };
 
-const ICONS = {
+export const ICONS = {
   // Saut (transport…) : deux points reliés par des tirets et une flèche en arc.
   jump: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 17C7 7 17 7 19 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/><path d="m16 14.5 3 2.5 1.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="19" r="1.8" fill="currentColor"/></svg>',
   trash: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',

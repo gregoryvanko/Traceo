@@ -26,7 +26,9 @@
 //                                    Confirmation : retaper son pseudo, sans tenir compte des
 //                                    majuscules (décision de Gregory, 17/12/2026), vérifié par le
 //                                    serveur pour que tout client (future app iOS) suive la même règle.
-// Erreurs : 400 INVALID_IDS, LOGIN_MISMATCH, CANNOT_DELETE_ADMIN ; 429 EXPORT_TOO_FREQUENT.
+//   POST /api/account/help-seen { help }  aide du premier usage ouverte (T-17) : 'map', 'hike' ou 'place'
+//                                    → { helpSeen } ; elle ne s'ouvrira plus d'elle-même, sur aucun appareil
+// Erreurs : 400 INVALID_IDS, INVALID_HELP, LOGIN_MISMATCH, CANNOT_DELETE_ADMIN ; 429 EXPORT_TOO_FREQUENT.
 
 import { Router } from 'express';
 import { ApiError } from '../middleware/errors.js';
@@ -40,6 +42,7 @@ import { Bivouac } from '../models/bivouac.js';
 import { Poi } from '../models/poi.js';
 import { listFavorites } from '../services/favorites.js';
 import { offlineStatuses } from '../services/offline-hike.js';
+import { HELP_IDS } from '../../public/js/help-content.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 
 export const EXPORT_INTERVAL_S = 60;
@@ -103,6 +106,14 @@ export function accountRouter({ logger }) {
 
   router.get('/footprint', async (req, res) => {
     res.json(await accountFootprint(req.user.id));
+  });
+
+  router.post('/help-seen', async (req, res) => {
+    const help = req.body?.help;
+    if (!HELP_IDS.includes(help)) throw new ApiError(400, 'INVALID_HELP', `Aide attendue : ${HELP_IDS.join(', ')}`);
+    const user = await User.findByIdAndUpdate(req.user.id, { $addToSet: { helpSeen: help } }, { returnDocument: 'after' });
+    if (!user) throw new ApiError(401, 'UNAUTHENTICATED', 'Compte introuvable');
+    res.json({ helpSeen: [...user.helpSeen] });
   });
 
   router.post('/delete', async (req, res) => {
