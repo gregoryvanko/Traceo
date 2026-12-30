@@ -108,6 +108,7 @@ import { findNearPlace, PLACE_MIN_DISTANCE_M } from '../services/place-proximity
 import { deletePlace, loginsOf } from '../services/place-actions.js';
 import { buildGpxFiles, fileSlug, GPX_CREATOR, GPX_FORMATS, DEFAULT_GPX_FORMAT } from '../../public/js/gpx-export.js';
 import { parseGpx, importableLines, linesSummary, planImport, appendPlan, appendBudget, GpxError } from '../services/gpx.js';
+import { assertHikeQuota, assertPlaceQuota } from '../services/quotas.js';
 import { createZip } from '../services/zip.js';
 import { canTakeOffline, offlineHike } from '../services/offline-hike.js';
 
@@ -259,6 +260,7 @@ async function linkBivouacs(hike, waypoints, user, lang = 'fr') {
   const lookup = keys.filter((k) => mongoose.isValidObjectId(k));
   const docs = new Map((await Bivouac.find({ _id: { $in: lookup } })).map((b) => [b._id.toString(), b]));
   const known = new Set((hike.bivouacs ?? []).map((id) => id.toString()));
+  await assertPlaceQuota(user, keys.filter((k) => !docs.has(k)).length);
   // Un bivouac communautaire (B-23), déjà dans la randonnée, créé par son propriétaire, ou encore
   // caché d'un autre mais repris parce que le point est à moins de 50 m (N7).
   const near50 = (b, w) => haversine([b.lon, b.lat], [w.lon, w.lat]) <= PLACE_MIN_DISTANCE_M;
@@ -418,7 +420,8 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
       const { distance, ascent, stageCount: stages } = hike.toSummaryJSON();
       return {
         id: hike._id.toString(),
-        title: hike.title,
+        // Un ancien front gardé sur un appareil lit ce titre comme du HTML : pas de balise possible.
+        title: hike.title.replaceAll('<', '‹'),
         owner: hike.owner.toString(),
         author: authorJSON(hike, logins),
         mine: isOwner(hike, req.user),
@@ -433,6 +436,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
   }
 
   router.post('/', async (req, res) => {
+    await assertHikeQuota(req.user);
     const hike = await Hike.create({
       owner: req.user.id,
       title: readTitle(req.body?.title),
@@ -598,9 +602,11 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
   // Corps = le fichier GPX brut, quel que soit son type déclaré (les navigateurs en donnent de
   // toutes sortes, ou aucun).
   router.post('/import', express.text({ type: () => true, limit: GPX_BODY_LIMIT }), async (req, res) => {
+    await assertHikeQuota(req.user);
     const lang = readLang(req.query.lang);
     const plan = readImport(req, res);
     if (!plan) return;
+    await assertPlaceQuota(req.user, plan.bivouacs.length);
 
     // Trace sans altitude (montre, planificateur) : altitudes demandées à BRouter, sans toucher à la
     // géométrie (demande de Gregory, 18/12/2026). Les routes (rte) seront calculées à l'ouverture.
@@ -642,6 +648,7 @@ export function hikesRouter({ logger, elevationOf = async () => null, elevateImp
     if (budget.waypointBudget < 3 || budget.pointBudget < 1000) throw new ApiError(400, 'GPX_TOO_LARGE', 'La randonnée est déjà à sa taille maximale');
     const plan = readImport(req, res, budget);
     if (!plan) return;
+    await assertPlaceQuota(req.user, plan.bivouacs.length);
 
     const elevated = plan.kind === 'track' ? await elevateImport(plan.segments, req) : 0;
     // Une seule étape ajoutée : elle prend le nom du GPX (même règle que le titre d'un import).

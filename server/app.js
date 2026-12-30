@@ -20,6 +20,8 @@ import { mapRouter } from './routes/map.js';
 import { createElevation } from './services/elevation.js';
 import { createImportElevation } from './services/gpx-elevation.js';
 import { accessControl, authenticate, requireAdmin } from './middleware/auth.js';
+import { LIMITS, byAddress, byUser, rateLimit } from './middleware/rate-limit.js';
+import { securityHeaders } from './middleware/security-headers.js';
 import { visitorLimit } from './middleware/visitor-limit.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { requestLog } from './middleware/request-log.js';
@@ -54,14 +56,17 @@ const VENDOR = Object.freeze({
 // elevationSettings : paramètres BRouter pour l'altitude des bivouacs (tests ; défaut : en base).
 // loadSettings : lecture des paramètres généraux (ADM-16), injectable pour les tests sans base.
 // maxPhotos : nombre maximal de photos d'un bivouac ou d'un POI (MAX_PHOTOS, lot 9).
+// limits : limites d'appels (défaut : LIMITS de rate-limit.js ; tests).
 // visitorRateLimit : appels par minute et par adresse IP sans compte (tests ; défaut : visitor-limit.js).
 // vectorTilesUrl : source du fond vectoriel (VECTOR_TILES_URL, lot C1-2), donnée aux connectés.
 // contactEmail : adresse de contact de l'éditeur, affichée par les pages juridiques (CONTACT_EMAIL, lot 13).
-export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, visitorRateLimit, contactEmail = null, vectorTilesUrl, loadSettings } = {}) {
+export function createApp({ isDatabaseConnected, logger = silentLogger, onError, trustProxy = false, auth, geocoder, router, routes, elevationSettings, maxPhotos = 3, visitorRateLimit, limits = LIMITS, contactEmail = null, vectorTilesUrl, loadSettings } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
   app.set('trust proxy', Array.isArray(trustProxy) ? [...trustProxy] : trustProxy);
+
+  app.use(securityHeaders({ vectorTilesUrl, appUrl: auth?.appUrl }));
 
   // API (JSON uniquement).
   const api = express.Router();
@@ -82,7 +87,11 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
     api.use(authenticate({ tokenTtlDays: auth.tokenTtlDays }));
     api.use(accessControl());
     api.use(visitorLimit({ limit: visitorRateLimit }));
-    api.use('/auth', authRouter({ ...auth, logger }));
+    for (const path of ['/auth/signup', '/auth/login']) api.post(path, rateLimit(limits[path.slice(6)], byAddress));
+    api.post(['/auth/forgot-password', '/auth/verify-email/:token', '/auth/reset-password/:token'], rateLimit(limits.link, byAddress));
+    api.post(['/hikes/import', '/hikes/:id/import'], rateLimit(limits.import, byUser));
+    api.post(['/bivouacs/:id/photos', '/pois/:id/photos'], rateLimit(limits.photo, byUser));
+    api.use('/auth', authRouter({ ...auth, logger, mailLimit: limits.mailPerAddress }));
     // Randonnées (lot 4), bivouacs (lots 7 et 8) et POI (lot 8) : lecture du public sans compte. L'altitude
     // d'un bivouac ou d'un POI vient de BRouter (A-51), si le service de routage est fourni.
     const elevationOf = createElevation({ router, logger, loadSettings: elevationSettings });
@@ -104,8 +113,8 @@ export function createApp({ isDatabaseConnected, logger = silentLogger, onError,
   // Pages juridiques (lot 13) : API publique, avec ou sans jeton.
   api.use('/legal', legalRouter({ contactEmail, loadSettings }));
   if (vectorTilesUrl) api.use('/map', mapRouter({ vectorTilesUrl }));
-  if (geocoder) api.use('/geocode', geocodeRouter({ geocoder, logger }));
-  if (router) api.use('/route', routeRouter({ router, logger }));
+  if (geocoder) api.use('/geocode', rateLimit(limits.geocode, byUser), rateLimit(limits.geocodeDay, byUser), geocodeRouter({ geocoder, logger }));
+  if (router) api.use('/route', rateLimit(limits.route, byUser), routeRouter({ router, logger }));
   // routes(api) : routes supplémentaires (tests).
   routes?.(api);
   api.use(apiNotFound);

@@ -3,6 +3,7 @@
 //   - mes chiffres, privés compris (GET /api/account/summary, demande de Gregory, 23/12/2026) ;
 //   - « Voir mon profil public » (B-40, lot B6) : la page que voient les autres ;
 //   - « Exporter mes données » : archive ZIP (GET /api/account/export) ;
+//   - « Changer mon mot de passe » (pas pour l'administrateur) et « Déconnecter mes autres appareils » (30/12/2026) ;
 //   - « Supprimer mon compte » (pas pour l'administrateur, défini dans le .env) : second dialogue
 //     qui dit ce qui sera effacé (GET /api/account/footprint) et demande de retaper son pseudo
 //     (POST /api/account/delete, décision de Gregory, 17/12/2026). Après la suppression, retour à la landing page.
@@ -22,6 +23,10 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
   const deleteDialog = $('account-delete-dialog');
   const deleteForm = deleteDialog.querySelector('form');
   const deleteError = deleteForm.querySelector('[data-role="error"]');
+
+  const passwordDialog = $('account-password-dialog');
+  const passwordForm = passwordDialog.querySelector('form');
+  const passwordError = passwordForm.querySelector('[data-role="error"]');
 
   let other = null; // utilisateur consulté par l'administrateur ; null : mon compte
   let summaryRequest = 0; // une réponse en retard ne remplace pas la suivante
@@ -52,6 +57,8 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
     const isAdmin = user.role === 'admin';
     $('account-role').hidden = !isAdmin;
     $('account-export-area').hidden = Boolean(other);
+    $('account-password').hidden = isAdmin || Boolean(other);
+    $('account-logout-others').hidden = Boolean(other);
     $('account-delete-area').hidden = isAdmin || Boolean(other);
     $('account-admin-note').hidden = !isAdmin || Boolean(other);
     error.hidden = true;
@@ -126,6 +133,59 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
     saveBlob(res.blob, res.filename);
   });
 
+  $('account-logout-others').addEventListener('click', async () => {
+    const button = $('account-logout-others');
+    button.disabled = true;
+    error.hidden = true;
+    status.hidden = true;
+    const res = await api('POST', '/auth/logout-others');
+    button.disabled = false;
+    if (res.status === 401) {
+      dialog.close();
+      onUnauthorized();
+      return;
+    }
+    if (!res.ok) {
+      showError(error, res.code);
+      return;
+    }
+    status.textContent = t(res.data.revoked ? 'account.logoutOthers.done' : 'account.logoutOthers.none');
+    status.hidden = false;
+  });
+
+  $('account-password').addEventListener('click', () => {
+    passwordForm.reset();
+    passwordForm.elements.username.value = getUser()?.login ?? '';
+    passwordError.hidden = true;
+    dialog.close(); // un seul dialogue à la fois
+    passwordDialog.showModal();
+  });
+  passwordDialog.querySelector('[data-action="cancel"]').addEventListener('click', () => passwordDialog.close());
+  passwordDialog.addEventListener('close', () => passwordForm.reset());
+  passwordForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const { current, next } = passwordForm.elements;
+    const button = passwordForm.querySelector('button[type="submit"]');
+    passwordError.hidden = true;
+    button.disabled = true;
+    const res = await api('POST', '/auth/change-password', { currentPassword: current.value, newPassword: next.value });
+    button.disabled = false;
+    if (res.status === 401) {
+      passwordDialog.close();
+      onUnauthorized();
+      return;
+    }
+    if (!res.ok) {
+      showError(passwordError, res.code);
+      (res.code === 'INVALID_PASSWORD' ? next : current).select();
+      return;
+    }
+    passwordDialog.close();
+    open();
+    status.textContent = t('account.password.done');
+    status.hidden = false;
+  });
+
   $('account-delete').addEventListener('click', async () => {
     error.hidden = true;
     const res = await api('GET', '/account/footprint');
@@ -185,6 +245,7 @@ export function setupAccount({ t, getLanguage, getUser, onUnauthorized, onOpenPr
   return {
     open,
     reset() {
+      if (passwordDialog.open) passwordDialog.close();
       if (deleteDialog.open) deleteDialog.close();
       if (dialog.open) dialog.close();
     },

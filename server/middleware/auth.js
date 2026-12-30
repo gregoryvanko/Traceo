@@ -9,6 +9,7 @@
 //    un appel sans jeton reçoit req.user = VISITOR ; chaque route filtre elle-même ce qu'il voit.
 // 3. requireAdmin : réservé à l'administrateur, contrôlé côté serveur.
 
+import { tokenDays } from '../auth/rules.js';
 import { bearerToken, hashToken } from '../auth/tokens.js';
 import { AuthToken } from '../models/auth-token.js';
 import { User } from '../models/user.js';
@@ -63,19 +64,19 @@ export function authenticate({ tokenTtlDays }) {
       if (!token) return next();
 
       const now = new Date();
-      // Repousse l'échéance à chaque appel authentifié, en une seule opération atomique.
-      const record = await AuthToken.findOneAndUpdate(
-        { tokenHash: hashToken(token), expiresAt: { $gt: now } },
-        { $set: { lastUsedAt: now, expiresAt: new Date(now.getTime() + tokenTtlDays * DAY_MS) } },
-        { returnDocument: 'after' },
-      );
+      const record = await AuthToken.findOne({ tokenHash: hashToken(token), expiresAt: { $gt: now } });
       if (!record) return next();
 
       const user = await User.findById(record.userId);
-      if (!user) {
+      const ttl = tokenDays(user?.role, tokenTtlDays) * DAY_MS;
+      // Compte supprimé, ou session d'administrateur trop ancienne.
+      if (!user || record.lastUsedAt.getTime() + ttl <= now.getTime()) {
         await AuthToken.deleteOne({ _id: record._id });
         return next();
       }
+      // Repousse l'échéance à chaque appel authentifié ; un jeton révoqué entre-temps reste refusé.
+      const { matchedCount } = await AuthToken.updateOne({ _id: record._id }, { $set: { lastUsedAt: now, expiresAt: new Date(now.getTime() + ttl) } });
+      if (!matchedCount) return next();
       req.user = { id: user._id.toString(), login: user.login, role: user.role };
       req.authTokenId = record._id;
       req.userDoc = user;

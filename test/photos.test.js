@@ -9,6 +9,7 @@ import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { processPhoto, detectFormat, PHOTO_MAX_SIDE, THUMB_MAX_SIDE } from '../server/services/photos.js';
 import { createApp } from '../server/app.js';
+import { NO_LIMITS } from './no-limits.js';
 import { createLogger } from '../server/logging/logger.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
 import { ensureAdmin } from '../server/auth/admin.js';
@@ -136,7 +137,7 @@ before(async () => {
     isDatabaseConnected: () => true,
     logger: createLogger({ store: { insert: async (e) => logs.push(e) } }),
     maxPhotos: MAX_PHOTOS,
-    auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: ADMIN.login, mailer: createMemoryMailer() },
+    limits: NO_LIMITS, auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: ADMIN.login, mailer: createMemoryMailer() },
   });
   server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));

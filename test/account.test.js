@@ -8,6 +8,7 @@ import { inflateRawSync } from 'node:zlib';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { createApp } from '../server/app.js';
+import { NO_LIMITS } from './no-limits.js';
 import { cloneHike } from './clone-hike.js';
 import { createLogger } from '../server/logging/logger.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
@@ -104,7 +105,7 @@ before(async () => {
   const app = createApp({
     isDatabaseConnected: () => true,
     logger,
-    auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: ADMIN.login, mailer: createMemoryMailer() },
+    limits: NO_LIMITS, auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: ADMIN.login, mailer: createMemoryMailer() },
     router: {
       async route(from, to) { return [[from.lon, from.lat, 100], [to.lon, to.lat, 110]]; },
       async elevation() { return null; },

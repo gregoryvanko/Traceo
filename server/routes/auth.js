@@ -1,13 +1,13 @@
 // API d'authentification : /api/auth/…
 // Publiques : signup, login, verify-email, forgot-password, reset-password (voir PUBLIC_ROUTES).
-// Authentifiées : logout, me, resend-verification.
+// Authentifiées : logout, logout-others, change-password, me, resend-verification.
 //
 // Décisions de Gregory appliquées (13/12/2026) : connexion immédiate après l'inscription, sans
 // attendre la vérification de l'e-mail ; la vérification sert au « mot de passe oublié ».
 // Une même adresse peut servir à plusieurs comptes : le « mot de passe oublié » demande le pseudo.
 
 import { Router } from 'express';
-import { hashPassword, verifyPassword, verifyAgainstDummy } from '../auth/passwords.js';
+import { hashPassword, needsRehash, verifyPassword, verifyAgainstDummy } from '../auth/passwords.js';
 import { generateToken, hashToken } from '../auth/tokens.js';
 import {
   EMAIL_RESEND_SECONDS,
@@ -16,6 +16,7 @@ import {
   RESET_LINK_HOURS,
   VERIFY_LINK_HOURS,
   emailLanguage,
+  tokenDays,
   isValidEmail,
   isValidLogin,
   isValidPassword,
@@ -25,6 +26,7 @@ import { CGU_VERSION } from '../legal.js';
 import { ACTIVITIES } from '../logging/logger.js';
 import { renderEmail } from '../mail/templates.js';
 import { ApiError } from '../middleware/errors.js';
+import { createCounter, LIMITS } from '../middleware/rate-limit.js';
 import { AuthToken, EMAIL_TOKEN_PURPOSES, EmailToken } from '../models/auth-token.js';
 import { User } from '../models/user.js';
 
@@ -46,8 +48,9 @@ function bodyOf(req) {
   return req.body && typeof req.body === 'object' ? req.body : {};
 }
 
-export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger }) {
+export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger, mailLimit = LIMITS.mailPerAddress }) {
   const router = Router();
+  const mailHit = createCounter(mailLimit);
 
   async function issueAuthToken(user) {
     const token = generateToken();
@@ -56,7 +59,7 @@ export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger })
       tokenHash: hashToken(token),
       userId: user._id,
       lastUsedAt: now,
-      expiresAt: new Date(now.getTime() + tokenTtlDays * DAY_MS),
+      expiresAt: new Date(now.getTime() + tokenDays(user.role, tokenTtlDays) * DAY_MS),
     });
     return token;
   }
@@ -71,6 +74,8 @@ export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger })
       createdAt: { $gt: new Date(Date.now() - EMAIL_RESEND_SECONDS * 1000) },
     });
     if (recent) return false;
+    // Une même adresse peut servir à plusieurs comptes : elle ne reçoit pas pour autant des e-mails sans fin.
+    if (mailHit(`${purpose}:${user.email.toLowerCase()}`)) return false;
 
     const hours = purpose === EMAIL_TOKEN_PURPOSES.RESET_PASSWORD ? RESET_LINK_HOURS : VERIFY_LINK_HOURS;
     const token = generateToken();
@@ -140,12 +145,41 @@ export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger })
 
     req.user = { id: user._id.toString(), login: user.login, role: user.role };
     logger.activity(ACTIVITIES.SIGNUP, { req, details: { cguVersion: CGU_VERSION } });
-    await sendLink(user, EMAIL_TOKEN_PURPOSES.VERIFY_EMAIL, lang, req);
-    logger.activity(ACTIVITIES.EMAIL_VERIFICATION_SENT, { req });
+    const sent = await sendLink(user, EMAIL_TOKEN_PURPOSES.VERIFY_EMAIL, lang, req);
+    if (sent) logger.activity(ACTIVITIES.EMAIL_VERIFICATION_SENT, { req });
 
     const token = await issueAuthToken(user);
     res.status(201).json({ token, user: userJSON(user) });
   });
+
+  // Vérifie le mot de passe d'un compte ou lève une erreur. L'essai est compté AVANT la vérification, et le
+  // compte bloqué dès le 5e : des essais envoyés en même temps ne passent pas tous. Un essai réussi
+  // efface le compteur et le blocage.
+  async function checkPassword(user, password, req, res, failure) {
+    const now = new Date();
+    const lockedUntil = new Date(now.getTime() + LOCK_MINUTES * 60 * 1000);
+    const reached = { $gte: [{ $add: [{ $ifNull: ['$failedLogins', 0] }, 1] }, MAX_FAILED_LOGINS] };
+    const counted = await User.findOneAndUpdate(
+      { _id: user._id, $or: [{ lockedUntil: null }, { lockedUntil: { $lte: now } }] },
+      [{ $set: {
+        failedLogins: { $cond: [reached, 0, { $add: [{ $ifNull: ['$failedLogins', 0] }, 1] }] },
+        lockedUntil: { $cond: [reached, lockedUntil, null] },
+      } }],
+      { returnDocument: 'after', updatePipeline: true },
+    );
+    if (!counted) {
+      const until = (await User.findById(user._id).select('lockedUntil'))?.lockedUntil ?? lockedUntil;
+      res.set('Retry-After', String(Math.max(1, Math.ceil((until - now) / 1000))));
+      logger.activity(ACTIVITIES.LOGIN_FAILED, { req, userId: user._id, details: { reason: 'locked' } });
+      throw new ApiError(429, 'ACCOUNT_LOCKED', `Trop d'échecs de connexion : réessayez dans ${LOCK_MINUTES} minutes au plus`);
+    }
+    if (!(await verifyPassword(password, user.passwordHash))) {
+      if (counted.lockedUntil) logger.activity(ACTIVITIES.LOCKED, { req, userId: user._id });
+      logger.activity(ACTIVITIES.LOGIN_FAILED, { req, userId: user._id, details: { reason: 'wrong_password' } });
+      throw failure;
+    }
+    await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0, lockedUntil: null } });
+  }
 
   // POST /api/auth/login { login, password } → 200 { token, user }
   router.post('/login', async (req, res) => {
@@ -161,29 +195,12 @@ export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger })
       throw invalidCredentials();
     }
 
-    const now = new Date();
-    if (user.lockedUntil && user.lockedUntil > now) {
-      const retryAfter = Math.ceil((user.lockedUntil - now) / 1000);
-      res.set('Retry-After', String(retryAfter));
-      logger.activity(ACTIVITIES.LOGIN_FAILED, { req, userId: user._id, details: { reason: 'locked' } });
-      throw new ApiError(429, 'ACCOUNT_LOCKED', `Trop d'échecs de connexion : réessayez dans ${LOCK_MINUTES} minutes au plus`);
+    await checkPassword(user, password, req, res, invalidCredentials());
+    // Remplacée seulement si elle n'a pas changé entre-temps (réinitialisation en même temps).
+    if (needsRehash(user.passwordHash)) {
+      await User.updateOne({ _id: user._id, passwordHash: user.passwordHash }, { $set: { passwordHash: await hashPassword(password) } });
     }
-
-    if (!(await verifyPassword(password, user.passwordHash))) {
-      // Compteur incrémenté de façon atomique (tentatives en parallèle).
-      const updated = await User.findOneAndUpdate({ _id: user._id }, { $inc: { failedLogins: 1 } }, { returnDocument: 'after' });
-      if (updated.failedLogins >= MAX_FAILED_LOGINS) {
-        await User.updateOne(
-          { _id: user._id },
-          { $set: { failedLogins: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60 * 1000) } },
-        );
-        logger.activity(ACTIVITIES.LOCKED, { req, userId: user._id });
-      }
-      logger.activity(ACTIVITIES.LOGIN_FAILED, { req, userId: user._id, details: { reason: 'wrong_password' } });
-      throw invalidCredentials();
-    }
-
-    await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0, lockedUntil: null, lastLoginAt: now } });
+    await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
     req.user = { id: user._id.toString(), login: user.login, role: user.role };
     logger.activity(ACTIVITIES.LOGIN, { req });
     const token = await issueAuthToken(user);
@@ -195,6 +212,38 @@ export function authRouter({ tokenTtlDays, appUrl, adminLogin, mailer, logger })
     await AuthToken.deleteOne({ _id: req.authTokenId });
     logger.activity(ACTIVITIES.LOGOUT, { req });
     res.status(204).end();
+  });
+
+  const revokeOthers = (req) => AuthToken.deleteMany({ userId: req.userDoc._id, _id: { $ne: req.authTokenId } });
+
+  // POST /api/auth/logout-others → 200 { revoked } : déconnecte ses autres appareils.
+  router.post('/logout-others', async (req, res) => {
+    const { deletedCount } = await revokeOthers(req);
+    logger.activity(ACTIVITIES.LOGOUT_OTHERS, { req, details: { revoked: deletedCount } });
+    res.json({ revoked: deletedCount });
+  });
+
+  // POST /api/auth/change-password { currentPassword, newPassword } → 200 { status: 'changed' }
+  // Déconnecte les autres appareils et annule les liens de réinitialisation en attente. Un mot de passe
+  // actuel faux compte comme un échec de connexion. L'administrateur change le sien dans le .env.
+  router.post('/change-password', async (req, res) => {
+    const { currentPassword, newPassword } = bodyOf(req);
+    const user = req.userDoc;
+    if (user.role === 'admin') throw new ApiError(400, 'ADMIN_PASSWORD_IN_ENV', 'Mot de passe défini dans le fichier .env');
+    if (!isValidPassword(newPassword)) {
+      throw new ApiError(400, 'INVALID_PASSWORD', 'Le mot de passe doit contenir au moins 8 caractères');
+    }
+    // 400 et non 401 : la session, elle, reste valable.
+    const wrong = new ApiError(400, 'WRONG_PASSWORD', 'Mot de passe actuel incorrect');
+    if (typeof currentPassword !== 'string') throw wrong;
+    await checkPassword(user, currentPassword, req, res, wrong);
+    await User.updateOne({ _id: user._id }, { $set: { passwordHash: await hashPassword(newPassword) } });
+    await Promise.all([
+      revokeOthers(req),
+      EmailToken.deleteMany({ userId: user._id, purpose: EMAIL_TOKEN_PURPOSES.RESET_PASSWORD }),
+    ]);
+    logger.activity(ACTIVITIES.PASSWORD_CHANGED, { req });
+    res.json({ status: 'changed' });
   });
 
   // GET /api/auth/me → 200 { user }
