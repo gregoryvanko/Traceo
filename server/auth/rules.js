@@ -12,6 +12,12 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MINUTES = 15;
 
+// L'administrateur est déconnecté après un jour sans visite (TOKEN_TTL_DAYS pour les autres).
+export const ADMIN_TOKEN_TTL_DAYS = 1;
+// En dessous, un avertissement est journalisé au démarrage (le serveur démarre quand même).
+export const ADMIN_PASSWORD_ADVISED_LENGTH = 16;
+export const tokenDays = (role, days) => (role === 'admin' ? Math.min(ADMIN_TOKEN_TTL_DAYS, days) : days);
+
 // Durée de validité des liens envoyés par e-mail.
 export const RESET_LINK_HOURS = 1; // T-16
 export const VERIFY_LINK_HOURS = 24; // validé par Gregory (13/12/2026)

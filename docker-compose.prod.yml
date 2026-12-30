@@ -6,6 +6,15 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    # Container limité au nécessaire : système de fichiers en lecture seule, aucun privilège, mémoire bornée.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${TRACEO_MEMORY:-1g}
+    pids_limit: 200
     environment:
       # Port interne du container, fixe : le port exposé se règle dans « ports ».
       PORT: "3000"
@@ -27,6 +36,9 @@ services:
   brouter:
     image: ghcr.io/abrensch/brouter@sha256:e48f8eb9b5daeb14af708b3bf49c3d741697b8178968033ff14f21f25ccd56f2
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ${BROUTER_SEGMENTS_DIR:?BROUTER_SEGMENTS_DIR doit être renseigné dans le .env}:/segments4:ro
     environment:

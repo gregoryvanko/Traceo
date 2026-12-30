@@ -8,7 +8,8 @@ export function createMailer(smtp) {
   const transport = nodemailer.createTransport({
     host: smtp.host,
     port: smtp.port,
-    secure: smtp.port === 465, // TLS direct sur 465 ; STARTTLS si le serveur le propose sinon
+    secure: smtp.port === 465, // TLS direct sur 465 ; STARTTLS sinon
+    requireTLS: Boolean(smtp.user), // jamais de mot de passe SMTP ni de lien en clair
     auth: smtp.user ? { user: smtp.user, pass: smtp.password ?? '' } : undefined,
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,

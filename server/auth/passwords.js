@@ -5,8 +5,8 @@
 
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
-// Paramètres recommandés par l'OWASP pour scrypt (N = 2^15 au minimum avec r = 8, p = 1 : ~32 Mo).
-const PARAMS = Object.freeze({ N: 2 ** 15, r: 8, p: 1 });
+// Paramètres recommandés par l'OWASP pour scrypt : N = 2^15, r = 8, p = 3 (~32 Mo).
+const PARAMS = Object.freeze({ N: 2 ** 15, r: 8, p: 3 });
 const KEY_LENGTH = 64;
 const SALT_LENGTH = 16;
 
@@ -33,6 +33,11 @@ export async function verifyPassword(password, stored) {
   const expected = Buffer.from(key, 'base64url');
   const actual = await derive(password, Buffer.from(salt, 'base64url'), { N: Number(N), r: Number(r), p: Number(p) });
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+// Empreinte calculée avec d'anciens paramètres : à refaire à la prochaine connexion réussie.
+export function needsRehash(stored) {
+  return !String(stored).startsWith(`scrypt$${PARAMS.N}$${PARAMS.r}$${PARAMS.p}$`);
 }
 
 // Empreinte factice : vérifiée quand l'identifiant n'existe pas, pour que la réponse prenne

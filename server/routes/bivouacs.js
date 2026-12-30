@@ -53,6 +53,7 @@ import { visibleFilter } from '../models/place-rights.js';
 import { hikesUsing } from '../services/bivouac-hikes.js';
 import { assertNotTooClose, findNearPlace } from '../services/place-proximity.js';
 import { createOnce, readClientId } from '../services/client-id.js';
+import { assertPlaceQuota } from '../services/quotas.js';
 import { movePlace, deletePlace, loginsOf } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
@@ -194,6 +195,7 @@ export function bivouacsRouter({ logger, elevationOf = async () => null, maxPhot
       if (near) return res.json({ bivouac: await fullJSON(near, req.user), reused: true });
     }
     const saved = await createOnce(Bivouac, { creator: req.user.id, clientId }, async () => {
+      await assertPlaceQuota(req.user);
       await assertNotTooClose('bivouac', position, req.user);
       doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
       return doc.save();

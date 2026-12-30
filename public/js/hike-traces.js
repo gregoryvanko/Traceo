@@ -231,7 +231,10 @@ export function setupHikeTraces({ mapView, markerGroup, onOpen, onUnauthorized, 
       if (editing) continue;
       // Trait large et transparent pour toucher la trace facilement.
       const hit = L.polyline(latlngs, { pane: PANE, renderer, className: 'hike-trace-hit', weight: isCoarsePointer() ? 24 : 14, opacity: 0 });
-      hit.bindTooltip(hike.title, { sticky: true, direction: 'top', className: 'hike-trace-tooltip' });
+      // Un élément, jamais une chaîne : Leaflet lit une chaîne comme du HTML.
+      const label = document.createElement('span');
+      label.textContent = hike.title;
+      hit.bindTooltip(label, { sticky: true, direction: 'top', className: 'hike-trace-tooltip' });
       hit.on('mouseover', () => line.getElement()?.classList.add('is-hover'));
       hit.on('mouseout', () => line.getElement()?.classList.remove('is-hover'));
       hit.on('click', (e) => {

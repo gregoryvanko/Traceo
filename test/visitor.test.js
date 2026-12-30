@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { createApp } from '../server/app.js';
+import { NO_LIMITS } from './no-limits.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
 import { isVisitorRoute } from '../server/middleware/auth.js';
 import { clientKey, visitorLimit } from '../server/middleware/visitor-limit.js';
@@ -32,7 +33,7 @@ const ids = {};
 
 const appOptions = () => ({
   isDatabaseConnected: () => true,
-  auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: 'chef', mailer: createMemoryMailer() },
+  limits: NO_LIMITS, auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: 'chef', mailer: createMemoryMailer() },
 });
 const listen = (app) => new Promise((resolve) => {
   const s = app.listen(0, '127.0.0.1', () => resolve(s));

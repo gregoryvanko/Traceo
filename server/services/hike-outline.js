@@ -67,6 +67,19 @@ export function simplify(line, tolerance = OUTLINE_TOLERANCE_M) {
   return line.filter((_, i) => keep[i]);
 }
 
+// Trace longue simplifiée par tranches : une trace en zigzag (pire cas, en n²) ne peut pas bloquer le
+// serveur ; les bouts de tranches sont gardés (écart négligeable).
+const SIMPLIFY_CHUNK = 1000;
+export function simplifyLine(points, tolerance = OUTLINE_TOLERANCE_M) {
+  if (points.length <= SIMPLIFY_CHUNK) return simplify(points, tolerance);
+  const out = [];
+  for (let start = 0; start < points.length - 1; start += SIMPLIFY_CHUNK) {
+    const part = simplify(points.slice(start, Math.min(points.length, start + SIMPLIFY_CHUNK + 1)), tolerance);
+    out.push(...(out.length ? part.slice(1) : part));
+  }
+  return out;
+}
+
 // Contour à enregistrer : null pour une randonnée sans trace.
 export function hikeOutline(segments) {
   const line = trackLine(segments);
@@ -82,7 +95,7 @@ export function hikeOutline(segments) {
     north = Math.max(north, lat);
   }
   const round = (v) => Math.round(v * 1e6) / 1e6;
-  return { west, south, east, north, line: simplify(line).map(([lon, lat]) => [round(lon), round(lat)]) };
+  return { west, south, east, north, line: simplifyLine(line).map(([lon, lat]) => [round(lon), round(lat)]) };
 }
 
 const inside = ([lon, lat], b) => lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north;

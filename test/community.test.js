@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { createApp } from '../server/app.js';
+import { NO_LIMITS } from './no-limits.js';
 import { createLogger } from '../server/logging/logger.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
 import { ensureAdmin } from '../server/auth/admin.js';
@@ -91,7 +92,7 @@ before(async () => {
     router: brouter,
     elevationSettings: async () => ({}),
     maxPhotos: 2,
-    auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: ADMIN.login, mailer: createMemoryMailer() },
+    limits: NO_LIMITS, auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: ADMIN.login, mailer: createMemoryMailer() },
   });
   server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));

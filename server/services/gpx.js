@@ -13,11 +13,13 @@
 
 import { GPX_CREATOR } from '../../public/js/gpx-export.js';
 import { haversine } from '../../public/js/track-stats.js';
-import { simplify } from './hike-outline.js';
+import { simplifyLine } from './hike-outline.js';
 import { parseXml, XmlError, childrenNamed, childNamed, childText } from './xml.js';
 import { MAX_WAYPOINTS, MAX_TRACK_POINTS } from '../models/track.js';
 
 export const IMPORT_SIMPLIFY_M = 5; // Q8
+// Au-delà, la trace n'aurait plus de sens : le fichier est refusé.
+const MAX_SIMPLIFY_M = 1000;
 export const IMPORT_WAYPOINT_SPACING_M = 500; // Q6 (1 km), ramené à 500 m par Gregory le 18/12/2026
 export const BIVOUAC_MATCH_M = 50; // distance d'un wpt « bivouac » à une fin d'étape (choix de Claude)
 // Types (ou symboles) reconnus comme bivouac à l'import : celui de l'export Traceo et ceux des
@@ -33,7 +35,7 @@ export class GpxError extends Error {
   constructor(code, message) {
     super(message);
     this.name = 'GpxError';
-    this.code = code; // GPX_INVALID, GPX_EMPTY
+    this.code = code; // GPX_INVALID, GPX_EMPTY, GPX_TOO_LARGE
   }
 }
 
@@ -91,19 +93,6 @@ export function parseGpx(text) {
   };
 }
 
-// Douglas-Peucker par tranches de SIMPLIFY_CHUNK points : une trace en zigzag (pire cas, en n²)
-// ne peut pas bloquer le serveur ; les bouts de tranches sont gardés (écart négligeable).
-const SIMPLIFY_CHUNK = 1000;
-function simplifyLine(points, tolerance) {
-  if (points.length <= SIMPLIFY_CHUNK) return simplify(points, tolerance);
-  const out = [];
-  for (let start = 0; start < points.length - 1; start += SIMPLIFY_CHUNK) {
-    const part = simplify(points.slice(start, Math.min(points.length, start + SIMPLIFY_CHUNK + 1)), tolerance);
-    out.push(...(out.length ? part.slice(1) : part));
-  }
-  return out;
-}
-
 const lineLength = (points) => points.reduce((sum, p, i) => (i ? sum + haversine(points[i - 1], p) : 0), 0);
 
 // Lignes importables du fichier : les traces (trk) si le fichier en a, sinon les routes (rte)
@@ -152,7 +141,7 @@ function jumpParts(parts) {
   for (const pts of parts) {
     const prev = out[out.length - 1];
     const last = prev?.[prev.length - 1];
-    if (last && last[0] === pts[0][0] && last[1] === pts[0][1]) prev.push(...pts.slice(1));
+    if (last && last[0] === pts[0][0] && last[1] === pts[0][1]) for (let i = 1; i < pts.length; i += 1) prev.push(pts[i]);
     else out.push([...pts]);
   }
   return out.filter((pts) => pts.length >= 2);
@@ -181,14 +170,17 @@ export function planImport(parsed, { choice = 'all', fallbackTitle = '', waypoin
     const traceo = parsed.creator === GPX_CREATOR;
     const portions = lines.map((l) => (traceo && l.parts?.length ? jumpParts(l.parts) : [l.points]));
     const count = portions.reduce((n, ps) => n + ps.length, 0);
+    // Chaque portion prend au moins deux points de passage.
+    if (count * 2 + 1 > waypointBudget) throw new GpxError('GPX_TOO_LARGE', 'Trop de traces dans ce fichier');
     // Simplification (~5 m), relâchée si la trace reste au-delà de la limite de points.
     let tolerance = IMPORT_SIMPLIFY_M;
-    const simplifyAll = () => portions.map((ps) => ps.map((pts) => simplifyLine(pts, tolerance)));
-    let simplified = simplifyAll();
+    const simplifyAll = (all) => all.map((ps) => ps.map((pts) => simplifyLine(pts, tolerance)));
+    let simplified = simplifyAll(portions);
     const pointsIn = () => simplified.reduce((n, ps) => n + ps.reduce((m, pts) => m + pts.length, 0), 0);
     while (pointsIn() > pointBudget - count * 2) {
       tolerance *= 2;
-      simplified = simplifyAll();
+      if (tolerance > MAX_SIMPLIFY_M) throw new GpxError('GPX_TOO_LARGE', 'Trop de points dans ce fichier');
+      simplified = simplifyAll(simplified);
     }
     // Espacement des points de passage : ~1 km, élargi pour rester sous la limite de 500.
     const total = simplified.reduce((n, ps) => n + ps.reduce((m, pts) => m + lineLength(pts), 0), 0);

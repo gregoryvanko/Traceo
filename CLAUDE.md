@@ -102,6 +102,16 @@ Web app PWA pour planifier des randonnées multi-jours avec bivouacs. Les specs 
 - Variables `.env` de l'administrateur : **`ADMIN_LOGIN`** et **`ADMIN_PASSWORD`** (validé).
 - Mots de passe utilisateurs stockés **hachés** (jamais en clair, jamais renvoyés par l'API) (validé par Gregory, 12/12/2026).
 
+### Protections (audit de sécurité, option B choisie par Gregory, 30/12/2026)
+
+- **En-têtes** (`server/middleware/security-headers.js`) : politique de contenu (CSP) limitée aux scripts de Traceo, donc aucun script écrit dans le HTML ; **toute nouvelle source** (fond de carte, tuiles, API appelée par le navigateur) **s'y ajoute**. Un texte d'utilisateur donné à Leaflet (infobulle, bulle) l'est dans un élément (`textContent`), jamais en chaîne.
+- **Limites d'appels** (`server/middleware/rate-limit.js`, `LIMITS`) : par adresse IP pour l'inscription, la connexion et les liens d'e-mail ; par compte pour lieux, itinéraires, imports et photos ; 10 e-mails par jour, par type et par adresse. `429 TOO_MANY_REQUESTS` avec `Retry-After`, compteurs en mémoire. Tests : `limits: NO_LIMITS` (`test/no-limits.js`).
+- **Nombre de contenus** (`server/services/quotas.js`, sauf administrateur) : 1 000 randonnées par compte (`409 HIKE_LIMIT_REACHED`), 200 bivouacs et POI par 24 h (`429 PLACE_LIMIT_REACHED`). Valeurs choisies par Claude, à ajuster au besoin.
+- **Session** : `POST /api/auth/change-password { currentPassword, newPassword }` (`400 WRONG_PASSWORD`, `ADMIN_PASSWORD_IN_ENV`) et `logout-others` ; administrateur déconnecté après un jour sans visite (`ADMIN_TOKEN_TTL_DAYS`).
+- **Fichiers lus** (GPX, XML) et calculs sur les traces : toujours en temps borné, le serveur n'ayant qu'un fil d'exécution (`test/security.test.js`).
+- **Publication** : `.github/workflows/tests.yml` (avec MongoDB) passe sur chaque PR et avant chaque image ; actions figées par empreinte ; Dependabot propose les mises à jour chaque mois vers `dev`.
+- `docker-compose.prod.yml` : container Traceo en lecture seule, sans privilège, mémoire bornée (`TRACEO_MEMORY`, lue par docker compose seulement).
+
 ### Mise en œuvre (lot 2)
 
 - Mots de passe : **scrypt** intégré à Node (`server/auth/passwords.js`, validé par Gregory, 13/12/2026). Jetons (connexion, liens d'e-mail) : 32 octets aléatoires, stockés en **SHA-256** (`server/auth/tokens.js`) ; collections `users`, `authtokens`, `emailtokens` (index TTL sur `expiresAt`).

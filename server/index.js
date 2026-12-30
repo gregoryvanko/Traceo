@@ -14,6 +14,7 @@ import { Poi } from './models/poi.js';
 import { Photo } from './models/photo.js';
 import { Review } from './models/review.js';
 import { ensureAdmin, AdminLoginConflictError } from './auth/admin.js';
+import { ADMIN_PASSWORD_ADVISED_LENGTH } from './auth/rules.js';
 import { createMailer } from './mail/mailer.js';
 import { createGeocoder } from './services/geocoding.js';
 import { createRouter } from './services/routing.js';
@@ -80,6 +81,10 @@ async function main() {
   try {
     const result = await ensureAdmin(config.admin);
     if (result !== 'unchanged') logger.activity(ACTIVITIES.ADMIN_SYNC, { details: { result } });
+    // Le démarrage n'est pas refusé : une mise à jour ne doit pas arrêter le site.
+    if (config.admin.password.length < ADMIN_PASSWORD_ADVISED_LENGTH) {
+      logger.activity(ACTIVITIES.WEAK_ADMIN_PASSWORD, { details: { advisedLength: ADMIN_PASSWORD_ADVISED_LENGTH } });
+    }
   } catch (err) {
     if (err instanceof AdminLoginConflictError) fatal(`${err.message} Choisir un autre ADMIN_LOGIN.`);
     fatal('Impossible de créer le compte administrateur dans MongoDB.');

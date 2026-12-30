@@ -30,6 +30,7 @@ import { Poi, POI_TYPES, POI_NAME_MAX_LENGTH, POI_REMARKS_MAX_LENGTH } from '../
 import { visibleFilter } from '../models/place-rights.js';
 import { assertNotTooClose } from '../services/place-proximity.js';
 import { createOnce, readClientId } from '../services/client-id.js';
+import { assertPlaceQuota } from '../services/quotas.js';
 import { movePlace, deletePlace, loginsOf } from '../services/place-actions.js';
 import { mountPhotoRoutes } from './photos.js';
 import { mountFavoriteRoutes, canFavoritePlace } from './favorites.js';
@@ -103,6 +104,7 @@ export function poisRouter({ logger, elevationOf = async () => null, maxPhotos =
     const doc = new Poi({ creator: req.user.id, clientId, type: readType(body.type), ...position });
     applyBody(doc, body);
     const saved = await createOnce(Poi, { creator: req.user.id, clientId }, async () => {
+      await assertPlaceQuota(req.user);
       await assertNotTooClose(doc.type, position, req.user);
       doc.elevation = body.elevation === undefined ? await elevationOf(position, req) : doc.elevation;
       return doc.save();

@@ -39,6 +39,11 @@ export function errorHandler({ onError = () => {} } = {}) {
       status = 413;
       code = 'PAYLOAD_TOO_LARGE';
       message = 'Corps de requête trop volumineux';
+    } else if (err instanceof URIError || (err.expose === true && err.status >= 400 && err.status < 500)) {
+      // Adresse mal encodée, corps illisible (encodage, longueur…) : faute du client.
+      status = 400;
+      code = 'INVALID_REQUEST';
+      message = 'Requête illisible';
     }
 
     // Seules les erreurs inattendues (5xx) sont des erreurs serveur à journaliser.

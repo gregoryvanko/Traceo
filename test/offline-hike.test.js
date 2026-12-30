@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import mongoose from 'mongoose';
 import { createApp } from '../server/app.js';
+import { NO_LIMITS } from './no-limits.js';
 import { createMemoryMailer } from '../server/mail/mailer.js';
 import { isVisitorRoute } from '../server/middleware/auth.js';
 import { User } from '../server/models/user.js';
@@ -255,7 +256,7 @@ before(async () => {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000, dbName });
   await mongoose.connection.dropDatabase();
   await Promise.all([User, AuthToken, EmailToken, Hike, Bivouac, Poi, Photo].map((m) => m.createIndexes()));
-  const app = createApp({ isDatabaseConnected: () => true, auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: 'patron', mailer: createMemoryMailer() } });
+  const app = createApp({ isDatabaseConnected: () => true, limits: NO_LIMITS, auth: { tokenTtlDays: 30, appUrl: 'http://traceo.test', adminLogin: 'patron', mailer: createMemoryMailer() } });
   server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   alice = await account('alice');
